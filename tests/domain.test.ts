@@ -12,7 +12,7 @@ const config = (target_subject_count: number | null): Config => ({
   target_subject_count,
   ideal_min_minutes: 50,
   ideal_max_minutes: 90,
-  review_gaps: [1],
+  review_gaps: [1], accuracy_target: 85,
 });
 const subject = (id: number, name: string, emphasis = 1): Subject => ({
   id,

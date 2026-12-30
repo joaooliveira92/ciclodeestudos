@@ -1,4 +1,4 @@
-import { MAX_REVIEWS, ROUND_COUNT, type Priority, type QuestionTopic, type Round } from '../db/types';
+import { DEFAULT_ACCURACY_TARGET, MAX_REVIEWS, ROUND_COUNT, type Priority, type QuestionTopic, type Round } from '../db/types';
 import { formatDate } from './date';
 
 export const PRIORITY_LABELS: Record<Priority, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
@@ -118,8 +118,13 @@ export function topicStatus(topic: QuestionTopic, today: string, gaps: number[])
 /** Share of correct answers, or null before any question is answered. */
 export const accuracy = (correct: number, total: number) => (total > 0 ? correct / total : null);
 
-export const accuracyTone = (ratio: number | null) =>
-  ratio === null ? '' : ratio > 0.85 ? 'text-ok' : ratio >= 0.7 ? 'text-caution' : 'text-danger';
+/** Green from the target up, amber within 15 points below it. */
+export const accuracyTone = (ratio: number | null, target = DEFAULT_ACCURACY_TARGET) => {
+  if (ratio === null) return '';
+  // Against the rounding of a ratio such as 0.57 × 100.
+  const percent = ratio * 100 + 1e-9;
+  return percent >= target ? 'text-ok' : percent >= target - 15 ? 'text-caution' : 'text-danger';
+};
 
 const percent = (digits: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits });

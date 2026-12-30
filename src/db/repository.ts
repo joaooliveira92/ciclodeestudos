@@ -18,11 +18,19 @@ import type {
   StudentProfile,
   StudyModule,
   StudyCursor,
+  StudyLogEntry,
   Subject,
   SubjectPatch,
   SubjectProgress,
 } from './types';
-import { MAX_REVIEW_GAP, MAX_REVIEWS, ROUND_COUNT } from './types';
+import {
+  DEFAULT_ACCURACY_TARGET,
+  MAX_ACCURACY_TARGET,
+  MAX_REVIEW_GAP,
+  MAX_REVIEWS,
+  MIN_ACCURACY_TARGET,
+  ROUND_COUNT,
+} from './types';
 
 const ROUNDS_TABLE = `
   topic_id INTEGER NOT NULL REFERENCES question_topics(id) ON DELETE CASCADE,
@@ -99,6 +107,13 @@ CREATE TABLE IF NOT EXISTS question_topics (
 
 CREATE TABLE IF NOT EXISTS question_rounds (${ROUNDS_TABLE}
 );
+
+CREATE TABLE IF NOT EXISTS study_log (
+  date TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  minutes INTEGER NOT NULL CHECK (minutes > 0),
+  PRIMARY KEY (date, subject_id)
+);
 `;
 
 /** Columns added after the first release; `subjects` may already exist without them. */
@@ -110,6 +125,11 @@ const SUBJECT_COLUMNS: Record<string, string> = {
 
 const CONFIG_COLUMNS: Record<string, string> = {
   review_gaps: "TEXT NOT NULL DEFAULT '1,7,30,40'",
+  accuracy_target: `INTEGER NOT NULL DEFAULT ${DEFAULT_ACCURACY_TARGET} CHECK (accuracy_target BETWEEN ${MIN_ACCURACY_TARGET} AND ${MAX_ACCURACY_TARGET})`,
+};
+
+const PROFILE_ADDED_COLUMNS: Record<string, string> = {
+  exam_date: "TEXT CHECK (exam_date IS NULL OR exam_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
 };
 
 const TOPIC_COLUMNS: Record<string, string> = {
@@ -121,6 +141,7 @@ function addMissingColumns(db: Database) {
     ['subjects', SUBJECT_COLUMNS],
     ['question_topics', TOPIC_COLUMNS],
     ['cycle_config', CONFIG_COLUMNS],
+    ['student_profile', PROFILE_ADDED_COLUMNS],
   ] as const) {
     const present = new Set(rows<{ name: string }>(db, `PRAGMA table_info(${table})`).map((c) => c.name));
     for (const [name, definition] of Object.entries(columns)) {
@@ -220,7 +241,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   config: (db) => {
     const [{ review_gaps, ...config }] = rows<Omit<Config, 'review_gaps'> & { review_gaps: string }>(
       db,
-      `SELECT cycle_divisor, target_subject_count, ideal_min_minutes, ideal_max_minutes, review_gaps
+      `SELECT cycle_divisor, target_subject_count, ideal_min_minutes, ideal_max_minutes, review_gaps, accuracy_target
        FROM cycle_config WHERE id = 1`,
     );
     return { ...config, review_gaps: review_gaps.split(',').map(Number) };
@@ -230,7 +251,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   profile: (db) =>
     rows<StudentProfile>(
       db,
-      'SELECT full_name, education, birth_date, next_exam, approvals FROM student_profile WHERE id = 1',
+      'SELECT full_name, education, birth_date, next_exam, exam_date, approvals FROM student_profile WHERE id = 1',
     )[0],
   progress: (db) => rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
   cursor: (db) =>
@@ -239,6 +260,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
       'SELECT stopped_subject_id, next_subject_id, elapsed_minutes, updated_on FROM study_cursor WHERE id = 1',
     )[0],
   questions: (db) => questionTopics(db),
+  studyLog: (db) => rows<StudyLogEntry>(db, 'SELECT date, subject_id, minutes FROM study_log ORDER BY date, subject_id'),
 };
 
 const ALL_SLICES = Object.keys(SLICES) as (keyof AppState)[];
@@ -261,6 +283,13 @@ export function setReviewGaps(db: Database, gaps: number[]) {
   const valid = (gap: number) => Number.isInteger(gap) && gap >= 1 && gap <= MAX_REVIEW_GAP;
   if (gaps.length < 1 || gaps.length > MAX_REVIEWS || !gaps.every(valid)) throw new Error('Intervalos de revisão inválidos.');
   db.exec({ sql: 'UPDATE cycle_config SET review_gaps = ? WHERE id = 1', bind: [gaps.join(',')] });
+}
+
+export function setAccuracyTarget(db: Database, percent: number) {
+  if (!Number.isInteger(percent) || percent < MIN_ACCURACY_TARGET || percent > MAX_ACCURACY_TARGET) {
+    throw new Error('Meta de acerto inválida.');
+  }
+  db.exec({ sql: 'UPDATE cycle_config SET accuracy_target = ? WHERE id = 1', bind: [percent] });
 }
 
 function refuseTakenName(subjects: Subject[], name: string, id?: number) {
@@ -351,6 +380,7 @@ export function resetDefaults(db: Database) {
       DELETE FROM subjects;
       DELETE FROM modules;
       DELETE FROM question_topics;
+      DELETE FROM study_log;
     `);
     seedDefaults(db);
   });
@@ -361,6 +391,7 @@ const PROFILE_COLUMNS: Record<keyof ProfilePatch, string> = {
   education: 'education',
   birthDate: 'birth_date',
   nextExam: 'next_exam',
+  examDate: 'exam_date',
   approvals: 'approvals',
 };
 
@@ -403,9 +434,45 @@ export function updateProfile(db: Database, patch: ProfilePatch) {
   updateFields(db, 'student_profile', 'id', 1, PROFILE_COLUMNS, patch);
 }
 
-export function updateSubjectProgress(db: Database, subjectId: number, patch: ProgressPatch) {
+/**
+ * Dates a change of a subject's total: time added counts for `today`, time taken back comes off the
+ * latest days first, so fixing a typo made last week doesn't leave it in the history.
+ */
+function logStudy(db: Database, subjectId: number, delta: number, today: string) {
+  if (delta > 0) {
+    db.exec({
+      sql: `INSERT INTO study_log (date, subject_id, minutes) VALUES (?, ?, ?)
+            ON CONFLICT (date, subject_id) DO UPDATE SET minutes = minutes + excluded.minutes`,
+      bind: [today, subjectId, delta],
+    });
+    return;
+  }
+  let left = -delta;
+  const entries = rows<StudyLogEntry>(
+    db,
+    `SELECT date, subject_id, minutes FROM study_log WHERE subject_id = ${Number(subjectId)} ORDER BY date DESC`,
+  );
+  for (const entry of entries) {
+    if (left <= 0) break;
+    const sql =
+      entry.minutes <= left
+        ? 'DELETE FROM study_log WHERE date = ? AND subject_id = ?'
+        : `UPDATE study_log SET minutes = minutes - ${left} WHERE date = ? AND subject_id = ?`;
+    db.exec({ sql, bind: [entry.date, subjectId] });
+    left -= entry.minutes;
+  }
+}
+
+export function updateSubjectProgress(db: Database, subjectId: number, patch: ProgressPatch, today?: string) {
   db.transaction(() => {
     db.exec({ sql: 'INSERT OR IGNORE INTO subject_progress (subject_id) VALUES (?)', bind: [subjectId] });
+    if (today && patch.studiedMinutes !== undefined) {
+      const [{ studied_minutes }] = rows<{ studied_minutes: number }>(
+        db,
+        `SELECT studied_minutes FROM subject_progress WHERE subject_id = ${Number(subjectId)}`,
+      );
+      logStudy(db, subjectId, patch.studiedMinutes - studied_minutes, today);
+    }
     updateFields(db, 'subject_progress', 'subject_id', subjectId, PROGRESS_COLUMNS, patch);
   });
 }
@@ -515,17 +582,18 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   updateDay: (db, ...args) => (updateDay(db, ...args), read(db, 'days')),
   updateConfig: (db, patch) => (updateConfig(db, patch), read(db, 'config')),
   setReviewGaps: (db, gaps) => (setReviewGaps(db, gaps), read(db, 'config')),
+  setAccuracyTarget: (db, percent) => (setAccuracyTarget(db, percent), read(db, 'config')),
   addSubject: (db, ...args) => (addSubject(db, ...args), read(db, 'subjects')),
   updateSubject: (db, ...args) => (updateSubject(db, ...args), read(db, 'subjects')),
   setEmphases: (db, changes) => (setEmphases(db, changes), read(db, 'subjects')),
   moveSubject: (db, ...args) => (moveSubject(db, ...args), read(db, 'subjects')),
-  deleteSubject: (db, id) => (deleteSubject(db, id), read(db, 'subjects', 'progress', 'cursor', 'questions')),
+  deleteSubject: (db, id) => (deleteSubject(db, id), read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog')),
   addModule: (db, name) => (addModule(db, name), read(db, 'modules')),
   renameModule: (db, ...args) => (renameModule(db, ...args), read(db, 'modules')),
   deleteModule: (db, id) => (deleteModule(db, id), read(db, 'modules', 'subjects')),
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
-  updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress')),
+  updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
   updateCursor: (db, patch) => (updateCursor(db, patch), read(db, 'cursor')),
   advanceCursorBlock: (db, today) => (advanceCursorBlock(db, today), read(db, 'cursor')),
   addQuestionTopic: (db, input) => topicPatch(db, addQuestionTopic(db, input)),

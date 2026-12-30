@@ -1,19 +1,19 @@
 import { useState } from 'preact/hooks';
-import type { QuestionTopic, Subject } from '../db/types';
+import { useTone } from '../state/target';
+import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from '../db/types';
+import { scoresByPoints, subjectRows } from '../domain/analytics';
+import { isActive, weeklyHours } from '../domain/calc';
 import { formatDate, todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
-import { accuracy, accuracyTone, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
+import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
-import type { Bar } from './BarChart';
+import { BarChart } from './BarChart';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
-import { lazy } from '../lazy';
+import { Diagnosis } from './stats/Diagnosis';
+import { Pressure } from './stats/Pressure';
+import { Verdict } from './stats/Verdict';
 
-// Recharts is by far the largest part of this page, and the rest of Execução has no use for it.
-const BarChart = lazy<{ bars: Bar[]; label: string }>(
-  () => import('./BarChart').then((m) => m.BarChart),
-  <div class="h-48" />,
-);
 
 type Period = '30' | '90' | 'all' | 'custom';
 type Unit = 'day' | 'week';
@@ -45,15 +45,31 @@ const Head = ({ columns }: { columns: string[] }) => (
   </thead>
 );
 
-type Props = { questions: QuestionTopic[]; subjects: Subject[]; gaps: number[] };
+type Props = {
+  questions: QuestionTopic[];
+  subjects: Subject[];
+  gaps: number[];
+  target: number;
+  days: Day[];
+  profile: StudentProfile;
+  studyLog: StudyLogEntry[];
+  /** The subject in focus, from the address. */
+  subjectId: number | null;
+};
 
-export function QuestionStats({ questions, subjects, gaps }: Props) {
+const focusOn = (id: number | null) => {
+  location.hash = id === null ? 'estatisticas' : `estatisticas/${id}`;
+};
+
+export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, subjectId }: Props) {
+  const tone = useTone();
   const today = todayInSaoPaulo();
   const [period, setPeriod] = useState<Period>('30');
   const [custom, setCustom] = useState({ from: addDays(today, -30), to: today });
   const [chosenUnit, setUnit] = useState<Unit>('day');
+  const [cumulative, setCumulative] = useState(false);
 
-  if (questions.length === 0) {
+  if (questions.length === 0 && studyLog.length === 0) {
     return (
       <p class="panel px-5 py-10 text-center text-fg-3">
         Sem dados ainda.{' '}
@@ -65,7 +81,15 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
     );
   }
 
-  const { dated, undated } = datedPasses(questions, gaps);
+  const named = subjects.filter(isActive);
+  // An address left over from a deleted subject shows everything.
+  const focus = named.some((s) => s.id === subjectId) ? subjectId : null;
+  const topics = focus === null ? questions : questions.filter((t) => t.subject_id === focus);
+  const log = focus === null ? studyLog : studyLog.filter((e) => e.subject_id === focus);
+  const rows = subjectRows(subjects, questions, today, gaps);
+  const byPoints = scoresByPoints(subjects);
+
+  const { dated, undated } = datedPasses(topics, gaps);
   const days = dated.map((p) => p.date).sort();
   const [from, to] =
     period === 'custom'
@@ -81,12 +105,38 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
   const studied = buckets.filter((b) => b.total > 0).reverse();
   const when = (date: string) => (unit === 'week' ? `Semana de ${formatDate(date)}` : formatDate(date));
 
-  const lateReviews = questions.flatMap((q) => reviewStatuses(q, today, gaps)).filter((s) => s === 'late').length;
-  const upcoming = upcomingReviews(questions, today, 8, gaps);
+  const lateReviews = topics.flatMap((q) => reviewStatuses(q, today, gaps)).filter((s) => s === 'late').length;
+  const upcoming = upcomingReviews(topics, today, 8, gaps);
   const dayName = (i: number, date: string) => (i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : shortDate(date));
 
   return (
     <>
+      {named.length > 0 && (
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Matéria em foco">
+          {[{ id: null, name: 'Todas' }, ...named].map((s) => (
+            <button
+              key={s.id ?? 'all'}
+              type="button"
+              class={`btn ${focus === s.id ? 'border-series! bg-surface text-fg!' : ''}`}
+              aria-pressed={focus === s.id}
+              onClick={() => focusOn(s.id)}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>
+      )}
+      <Verdict rows={rows} byPoints={byPoints} target={target} focus={focus} onFocus={focusOn} />
+      <Diagnosis rows={rows} topics={topics} byPoints={byPoints} target={target} focus={focus} onFocus={focusOn} today={today} gaps={gaps} />
+      <Pressure
+        topics={topics}
+        today={today}
+        gaps={gaps}
+        examDate={profile.exam_date}
+        log={log}
+        planned={focus === null ? weeklyHours(week) : null}
+      />
+
       <section class="panel" aria-labelledby="stats-title">
         <PanelHeader id="stats-title" eyebrow="Estatísticas" title="Questões no período">
           <div class="flex flex-wrap items-end gap-2">
@@ -116,7 +166,7 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
           <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-tiles>
             <Tile label="Questões" value={formatDecimal(summary.total)} />
             <Tile label="Acertos" value={formatDecimal(summary.correct)} />
-            <Tile label="% de acerto" value={formatAccuracy(summary.accuracy)} tone={accuracyTone(summary.accuracy)} />
+            <Tile label="% de acerto" value={formatAccuracy(summary.accuracy)} tone={tone(summary.accuracy)} />
             <Tile label="Questões por dia" value={whole(summary.perDay)} />
             <Tile label="Questões por semana" value={whole(summary.perWeek)} />
           </dl>
@@ -133,7 +183,15 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
             <>
               <div class="flex items-center justify-between gap-3">
                 <h3 class="font-semibold">Questões por {unit === 'day' ? 'dia' : 'semana'}</h3>
-                <div class="flex gap-1" role="group" aria-label="Agrupar por">
+                <div class="flex flex-wrap justify-end gap-1" role="group" aria-label="Agrupar por">
+                  <button
+                    type="button"
+                    class={`btn mr-2 ${cumulative ? 'border-line-strong! bg-surface text-fg!' : ''}`}
+                    aria-pressed={cumulative}
+                    onClick={() => setCumulative(!cumulative)}
+                  >
+                    Acumulado
+                  </button>
                   {(['day', 'week'] as const).map((value) => (
                     <button
                       key={value}
@@ -149,6 +207,7 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
                 </div>
               </div>
               <BarChart
+                cumulative={cumulative}
                 label={`Questões por ${unit === 'day' ? 'dia' : 'semana'}`}
                 bars={buckets.map((b) => ({
                   key: b.date,
@@ -166,7 +225,7 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
                         <td class="num px-2 sm:px-3 py-1.5">{formatDate(b.date)}</td>
                         <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.total)}</td>
                         <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.correct)}</td>
-                        <td class={`num px-2 sm:px-3 py-1.5 text-right ${accuracyTone(accuracy(b.correct, b.total))}`}>
+                        <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(accuracy(b.correct, b.total))}`}>
                           {formatAccuracy(accuracy(b.correct, b.total))}
                         </td>
                       </tr>
@@ -202,7 +261,7 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
             <Head columns={['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Questões', 'Acertos', '% acerto']} />
             <tbody class="divide-y divide-line">
               {bySubject(subjects, questions, today, gaps).map((row) => (
-                <tr key={row.id ?? 'none'}>
+                <tr key={row.id ?? 'none'} class={focus !== null && row.id === focus ? 'bg-surface' : ''}>
                   <th scope="row" class="px-3 py-2 text-left font-medium">
                     {row.id === null ? (
                       row.name
@@ -217,7 +276,7 @@ export function QuestionStats({ questions, subjects, gaps }: Props) {
                   <td class={`num px-3 py-2 text-right ${row.late ? 'text-danger' : ''}`}>{row.late}</td>
                   <td class="num px-3 py-2 text-right">{formatDecimal(row.total)}</td>
                   <td class="num px-3 py-2 text-right">{formatDecimal(row.correct)}</td>
-                  <td class={`num px-3 py-2 text-right ${accuracyTone(row.accuracy)}`}>{formatAccuracy(row.accuracy)}</td>
+                  <td class={`num px-3 py-2 text-right ${tone(row.accuracy)}`}>{formatAccuracy(row.accuracy)}</td>
                 </tr>
               ))}
             </tbody>

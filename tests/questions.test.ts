@@ -135,7 +135,8 @@ describe('review schedule', () => {
     const totals = summarize([topic], '2025-03-08', GAPS);
     expect(totals).toMatchObject({ topics: 1, studied: 1, total: 3759, correct: 2941, late: 0 });
     expect(formatAccuracy(totals.accuracy, 2)).toBe('78,24%');
-    expect([0.857, 0.85, 0.7, 0.676].map(accuracyTone)).toEqual(['text-ok', 'text-caution', 'text-caution', 'text-danger']);
+    expect([0.857, 0.85, 0.7, 0.676].map((r) => accuracyTone(r))).toEqual(['text-ok', 'text-ok', 'text-caution', 'text-danger']);
+    expect([0.6, 0.57, 0.44].map((r) => accuracyTone(r, 60))).toEqual(['text-ok', 'text-caution', 'text-danger']);
     expect([targetFor('alta'), targetFor('media'), targetFor(null)]).toEqual([100, 50, 30]);
   });
 });

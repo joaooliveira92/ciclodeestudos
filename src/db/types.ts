@@ -11,6 +11,8 @@ export interface Config {
   ideal_max_minutes: number;
   /** Days from each pass to the next review: one entry per review, R1 first. */
   review_gaps: number[];
+  /** The share of correct answers the student is aiming for, in whole percent. */
+  accuracy_target: number;
 }
 
 export interface Subject {
@@ -33,6 +35,8 @@ export interface StudyModule {
 }
 
 export interface StudentProfile {
+  /** The day of the next exam, for the countdown. */
+  exam_date: string | null;
   full_name: string;
   education: string;
   birth_date: string | null;
@@ -50,6 +54,13 @@ export interface SubjectProgress {
   question_start: number | null;
   question_end: number | null;
   last_studied_on: string | null;
+}
+
+/** Minutes studied on one day, as recorded when a subject's total changes. */
+export interface StudyLogEntry {
+  date: string;
+  subject_id: number;
+  minutes: number;
 }
 
 export interface StudyCursor {
@@ -86,6 +97,9 @@ export interface QuestionTopic {
 export const DEFAULT_REVIEW_GAPS = [1, 7, 30, 40];
 export const MAX_REVIEWS = 10;
 export const MAX_REVIEW_GAP = 3650;
+export const DEFAULT_ACCURACY_TARGET = 85;
+export const MIN_ACCURACY_TARGET = 50;
+export const MAX_ACCURACY_TARGET = 100;
 
 /** Passes stored per topic: the first study and every review the settings can ask for. */
 export const ROUND_COUNT = 1 + MAX_REVIEWS;
@@ -107,6 +121,8 @@ export interface AppState {
   progress: SubjectProgress[];
   cursor: StudyCursor;
   questions: QuestionTopic[];
+  /** Ordered by date. Starts empty: time studied before it existed has no date. */
+  studyLog: StudyLogEntry[];
 }
 
 /**
@@ -116,6 +132,7 @@ export interface AppState {
 export type StatePatch = Partial<AppState> & { topic?: QuestionTopic; removedTopicId?: number };
 
 export interface ProfilePatch {
+  examDate?: string | null;
   fullName?: string;
   education?: string;
   birthDate?: string | null;
@@ -159,6 +176,7 @@ export interface Requests {
   updateDay: { args: [dayIndex: number, netHours: number]; result: StatePatch };
   updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: StatePatch };
   setReviewGaps: { args: [gaps: number[]]; result: StatePatch };
+  setAccuracyTarget: { args: [percent: number]; result: StatePatch };
   addSubject: { args: [name?: string, moduleId?: number | null]; result: StatePatch };
   setEmphases: { args: [changes: EmphasisChange[]]; result: StatePatch };
   addModule: { args: [name: string]; result: StatePatch };
@@ -169,7 +187,7 @@ export interface Requests {
   deleteSubject: { args: [id: number]; result: StatePatch };
   resetDefaults: { args: []; result: StatePatch };
   updateProfile: { args: [patch: ProfilePatch]; result: StatePatch };
-  updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch]; result: StatePatch };
+  updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch, today?: string]; result: StatePatch };
   updateCursor: { args: [patch: CursorPatch]; result: StatePatch };
   advanceCursorBlock: { args: [todayIso: string]; result: StatePatch };
   addQuestionTopic: { args: [input: QuestionTopicInput]; result: StatePatch };

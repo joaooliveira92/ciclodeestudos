@@ -9,6 +9,7 @@ import { buildCycle } from './domain/calc';
 import { todayInSaoPaulo } from './domain/date';
 import { bySubject } from './domain/stats';
 import { warmAll } from './lazy';
+import { AccuracyTarget } from './state/target';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
 import { ExecutionViews, preloadView, QuestionControl } from './views';
@@ -70,7 +71,7 @@ export function App() {
   const cycle = computed!;
 
   return (
-    <>
+    <AccuracyTarget.Provider value={state.config.accuracy_target}>
       <TopBar
         view={view}
         status={status}
@@ -78,6 +79,8 @@ export function App() {
         questions={state.questions}
         reviewGaps={state.config.review_gaps}
         onSetReviewGaps={actions.setReviewGaps}
+        accuracyTarget={state.config.accuracy_target}
+        onSetAccuracyTarget={actions.setAccuracyTarget}
         onReset={actions.resetDefaults}
         onAddSubject={actions.addSubject}
         onAddTopic={actions.addQuestionTopic}
@@ -99,7 +102,7 @@ export function App() {
               onDelete={actions.deleteQuestionTopic}
             />
           ) : (
-            <ExecutionViews view={view} state={state} cycle={cycle} actions={actions} />
+            <ExecutionViews view={view} subjectId={subjectId} state={state} cycle={cycle} actions={actions} />
           )}
         </main>
       ) : (
@@ -142,6 +145,6 @@ export function App() {
           </aside>
         </main>
       )}
-    </>
+    </AccuracyTarget.Provider>
   );
 }

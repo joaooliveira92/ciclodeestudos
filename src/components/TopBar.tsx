@@ -11,6 +11,7 @@ import type { SettingsActions } from './SettingsDialog';
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 const ReviewGapsForm = lazy(() => import('./ReviewGapsForm').then((m) => m.ReviewGapsForm));
+const AccuracyTargetForm = lazy(() => import('./AccuracyTargetForm').then((m) => m.AccuracyTargetForm));
 const SettingsDialog = lazy(() => import('./SettingsDialog').then((m) => m.SettingsDialog));
 
 const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
@@ -42,9 +43,11 @@ interface Props extends SettingsActions {
   reviewGaps: number[];
   onSetReviewGaps: (gaps: number[]) => void;
   onReset: () => void;
+  accuracyTarget: number;
+  onSetAccuracyTarget: (percent: number) => void;
 }
 
-export function TopBar({ view, status, subjects, questions, reviewGaps, onSetReviewGaps, onReset, ...settingsActions }: Props) {
+export function TopBar({ view, status, subjects, questions, reviewGaps, onSetReviewGaps, onReset, accuracyTarget, onSetAccuracyTarget, ...settingsActions }: Props) {
   const [settings, setSettings] = useState<'closed' | 'open' | 'closing'>('closed');
   const settingsButton = useRef<HTMLButtonElement>(null);
   // Loaded before the dialog mounts, which measures its content to animate.
@@ -56,6 +59,7 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
   };
   const [confirming, setConfirming] = useState(false);
   const [editingGaps, setEditingGaps] = useState(false);
+  const [editingTarget, setEditingTarget] = useState(false);
   // Mounted closed on hover or focus, so the dialog's code is there and it can animate in.
   const [armed, setArmed] = useState(false);
   const arm = () => setArmed(true);
@@ -92,12 +96,19 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
               SettingsDialog.warm();
               Modal.warm();
               ReviewGapsForm.warm();
+              AccuracyTargetForm.warm();
               arm();
             }}
             onSubjects={openSettings}
             onReviewGaps={() =>
               Promise.all([Modal.preload(), ReviewGapsForm.preload()]).then(
                 () => (arm(), setEditingGaps(true)),
+                () => alert(LOAD_ERROR),
+              )
+            }
+            onAccuracyTarget={() =>
+              Promise.all([Modal.preload(), AccuracyTargetForm.preload()]).then(
+                () => (arm(), setEditingTarget(true)),
                 () => alert(LOAD_ERROR),
               )
             }
@@ -108,7 +119,7 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
               open={confirming}
               onClose={() => setConfirming(false)}
               title="Restaurar padrões?"
-              description="Apaga disciplinas, módulos, horas, perfil, avanço, intervalos de revisão e todo o histórico de questões. Não há como desfazer."
+              description="Apaga disciplinas, módulos, horas, perfil, avanço, intervalos de revisão, meta de acerto e todo o histórico de questões e de horas estudadas. Não há como desfazer."
             >
               <div class="mt-5 flex justify-end gap-2">
                 <button type="button" class="btn" onClick={() => setConfirming(false)}>
@@ -140,6 +151,23 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
                 onSave={(gaps) => {
                   setEditingGaps(false);
                   onSetReviewGaps(gaps);
+                }}
+              />
+            </Modal>
+          )}
+          {armed && (
+            <Modal
+              open={editingTarget}
+              onClose={() => setEditingTarget(false)}
+              title="Meta de acerto"
+              description="O percentual de acerto que você quer alcançar. As cores, os pontos em jogo e os gráficos usam esta meta."
+            >
+              <AccuracyTargetForm
+                target={accuracyTarget}
+                onCancel={() => setEditingTarget(false)}
+                onSave={(percent) => {
+                  setEditingTarget(false);
+                  onSetAccuracyTarget(percent);
                 }}
               />
             </Modal>

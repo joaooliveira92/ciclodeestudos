@@ -10,6 +10,7 @@ import {
   useTable,
   type Row,
 } from '@tanstack/react-table';
+import { useTone } from '../state/target';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
@@ -18,7 +19,6 @@ import { normalize } from '../domain/catalog';
 import { formatDate, todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import {
-  accuracyTone,
   daysBetween,
   dueDates,
   formatAccuracy,
@@ -127,6 +127,7 @@ function RoundCell({ topic, index, today, gaps, onClick }: {
   gaps: number[];
   onClick: () => void;
 }) {
+  const tone = useTone();
   const round = topic.rounds[index];
   // A column another topic needs for results from a longer schedule: nothing to do here.
   if (index >= passCount([topic], gaps)) return <span class="text-fg-3">—</span>;
@@ -146,7 +147,7 @@ function RoundCell({ topic, index, today, gaps, onClick }: {
     >
       {status === 'done' ? (
         <span class="num">
-          {round.correct}/{round.total} <span class={accuracyTone(ratio)}>{ratio === null ? '' : formatAccuracy(ratio)}</span>
+          {round.correct}/{round.total} <span class={tone(ratio)}>{ratio === null ? '' : formatAccuracy(ratio)}</span>
         </span>
       ) : label ? (
         <span class={`rounded-full border px-2 text-[11px] ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>
@@ -168,6 +169,7 @@ function TopicCard({ topic, subject, position, today, gaps, menu, onRound }: {
   menu: RowMenuActions;
   onRound: (index: number) => void;
 }) {
+  const tone = useTone();
   const totals = topicTotals(topic);
   return (
     <RowContextMenu topic={topic} {...menu} row={<li class="space-y-3 px-4 py-4 data-[popup-open]:bg-surface" />}>
@@ -187,7 +189,7 @@ function TopicCard({ topic, subject, position, today, gaps, menu, onRound }: {
         <span class="num">
           {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos
         </span>
-        <span class={`num ${accuracyTone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy)}</span>
+        <span class={`num ${tone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy)}</span>
         <span class="num">Meta {targetFor(topic.priority)}</span>
       </p>
       <ul class="grid grid-cols-3 gap-2">
@@ -221,12 +223,13 @@ const SORTS = [
 ];
 
 function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) {
+  const tone = useTone();
   return (
     <td class="num px-2 py-2 text-[11px] whitespace-nowrap">
       {total > 0 ? (
         <>
           {formatDecimal(correct)}/{formatDecimal(total)}
-          <span class={`block ${accuracyTone(ratio)}`}>{formatAccuracy(ratio)}</span>
+          <span class={`block ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>
         </>
       ) : (
         <span class="text-fg-3">—</span>
@@ -249,6 +252,7 @@ const showSubject = (id: number | null) => {
 };
 
 export function QuestionControl({ questions, subjects, subjectId, gaps, ...actions }: Props) {
+  const tone = useTone();
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
   const today = todayInSaoPaulo();
   // Tailwind's `md`: the table from there up, stacked cards below.
@@ -413,7 +417,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 </p>
                 <p class="num mt-1">
                   {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos{' '}
-                  <span class={accuracyTone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
+                  <span class={tone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
                 </p>
                 <p class="mt-1">
                   <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
@@ -477,7 +481,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                     <RoundTotal {...totals.byRound[0]} />
                     <td class="num px-2 py-2 text-right">{formatDecimal(totals.total)}</td>
                     <td class="num px-2 py-2 text-right">{formatDecimal(totals.correct)}</td>
-                    <td class={`num px-2 py-2 text-right ${accuracyTone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy, 2)}</td>
+                    <td class={`num px-2 py-2 text-right ${tone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy, 2)}</td>
                     {totals.byRound.slice(1, passes).map((round, i) => (
                       <RoundTotal key={i} {...round} />
                     ))}
@@ -516,7 +520,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                         {roundCell(0)}
                         <td class={`num ${cell('total')}`}>{formatDecimal(totalsOfRow.total)}</td>
                         <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
-                        <td class={`num ${cell('accuracy')} ${accuracyTone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
+                        <td class={`num ${cell('accuracy')} ${tone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
                         {reviewIndexes(passes).map(roundCell)}
                         <td class="sticky right-0 bg-inherit px-2 py-1 text-right">
                           <RowActionsButton topic={t} {...menu} />

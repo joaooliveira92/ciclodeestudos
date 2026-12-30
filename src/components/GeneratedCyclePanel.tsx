@@ -1,8 +1,9 @@
 import { useMemo } from 'preact/hooks';
+import { useTone } from '../state/target';
 import type { Config } from '../db/types';
 import { isOutOfBand, type buildCycle } from '../domain/calc';
 import { formatDecimal, formatDelta, formatEmphasis, formatHoursMinutes } from '../domain/format';
-import { accuracyTone, formatAccuracy } from '../domain/questions';
+import { formatAccuracy } from '../domain/questions';
 import type { bySubject } from '../domain/stats';
 import { PanelHeader } from './PanelHeader';
 
@@ -13,6 +14,7 @@ type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'>
 };
 
 export function GeneratedCyclePanel({ items, totals, minutes, config, practice }: Props) {
+  const tone = useTone();
   const target = config.target_subject_count;
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
 
@@ -79,7 +81,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
                       <span class="num">
                         {done.topics} {done.topics === 1 ? 'assunto' : 'assuntos'} · {formatDecimal(done.total)} questões
                       </span>
-                      {done.accuracy !== null && <span class={`num ${accuracyTone(done.accuracy)}`}>{formatAccuracy(done.accuracy)}</span>}
+                      {done.accuracy !== null && <span class={`num ${tone(done.accuracy)}`}>{formatAccuracy(done.accuracy)}</span>}
                       {done.late > 0 && <span class="text-danger">{done.late} com atraso</span>}
                       <span aria-hidden="true">→</span>
                     </>
