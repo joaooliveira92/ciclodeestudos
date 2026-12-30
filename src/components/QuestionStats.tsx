@@ -38,7 +38,9 @@ const Head = ({ columns }: { columns: string[] }) => (
   </thead>
 );
 
-export function QuestionStats({ questions, subjects }: { questions: QuestionTopic[]; subjects: Subject[] }) {
+type Props = { questions: QuestionTopic[]; subjects: Subject[]; gaps: number[] };
+
+export function QuestionStats({ questions, subjects, gaps }: Props) {
   const today = todayInSaoPaulo();
   const [period, setPeriod] = useState<Period>('30');
   const [custom, setCustom] = useState({ from: addDays(today, -30), to: today });
@@ -56,7 +58,7 @@ export function QuestionStats({ questions, subjects }: { questions: QuestionTopi
     );
   }
 
-  const { dated, undated } = datedPasses(questions);
+  const { dated, undated } = datedPasses(questions, gaps);
   const days = dated.map((p) => p.date).sort();
   const [from, to] =
     period === 'custom'
@@ -72,8 +74,8 @@ export function QuestionStats({ questions, subjects }: { questions: QuestionTopi
   const studied = buckets.filter((b) => b.total > 0).reverse();
   const when = (date: string) => (unit === 'week' ? `Semana de ${formatDate(date)}` : formatDate(date));
 
-  const lateReviews = questions.flatMap((q) => reviewStatuses(q, today)).filter((s) => s === 'late').length;
-  const upcoming = upcomingReviews(questions, today, 8);
+  const lateReviews = questions.flatMap((q) => reviewStatuses(q, today, gaps)).filter((s) => s === 'late').length;
+  const upcoming = upcomingReviews(questions, today, 8, gaps);
   const dayName = (i: number, date: string) => (i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : shortDate(date));
 
   return (
@@ -192,7 +194,7 @@ export function QuestionStats({ questions, subjects }: { questions: QuestionTopi
           <table class="w-full min-w-[36rem] text-[13px]" data-areas>
             <Head columns={['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Questões', 'Acertos', '% acerto']} />
             <tbody class="divide-y divide-line">
-              {bySubject(subjects, questions, today).map((row) => (
+              {bySubject(subjects, questions, today, gaps).map((row) => (
                 <tr key={row.id ?? 'none'}>
                   <th scope="row" class="px-3 py-2 text-left font-medium">
                     {row.id === null ? (

@@ -1,4 +1,4 @@
-import { BookOpen, RotateCcw, Settings } from 'lucide-preact';
+import { BookOpen, CalendarClock, RotateCcw, Settings } from 'lucide-preact';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
@@ -7,13 +7,14 @@ interface Props {
   /** The pointer or focus reached the button: a good moment to fetch what the entries open. */
   onIntent: () => void;
   onSubjects: () => void;
+  onReviewGaps: () => void;
   onReset: () => void;
 }
 
 const ITEM = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-surface';
 
 /** A disclosure, like the "Execução" menu, so the first script needs no menu library. */
-export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReset }: Props) {
+export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, onReset }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -70,6 +71,12 @@ export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReset }: Prop
             <button type="button" class={ITEM} onClick={choose(onSubjects)}>
               <BookOpen size={14} aria-hidden="true" />
               Matérias e assuntos
+            </button>
+          </li>
+          <li>
+            <button type="button" class={ITEM} onClick={choose(onReviewGaps)}>
+              <CalendarClock size={14} aria-hidden="true" />
+              Intervalos de revisão
             </button>
           </li>
           <li class="mt-1 border-t border-line pt-1">

@@ -8,7 +8,7 @@
 import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
-import type { Config, Day, QuestionTopic, Round, Subject } from '../src/db/types';
+import { DEFAULT_REVIEW_GAPS as GAPS, type Config, Day, QuestionTopic, Round, Subject } from '../src/db/types';
 import { buildCycle, isOutOfBand } from '../src/domain/calc';
 import { addMonths, inSameMonth, monthGrid, weekdayIndex } from '../src/domain/calendar';
 import { CATALOG, normalize, searchCatalog } from '../src/domain/catalog';
@@ -33,7 +33,7 @@ const subject = (id: number, name: string, patch: Partial<Subject> = {}): Subjec
   id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, ...patch,
 });
 const topic = (rounds: Round[], subject_id: number | null = null, id = 1): QuestionTopic => ({
-  id, topic: `T${id}`, priority: null, subject_id, rounds: [0, 1, 2, 3, 4].map((i) => rounds[i] ?? empty),
+  id, topic: `T${id}`, priority: null, subject_id, rounds: Array.from({ length: 11 }, (_, i) => i).map((i) => rounds[i] ?? empty),
 });
 
 /** Every date from 1900-01-01, the oldest a field accepts, to the end of 2999. */
@@ -96,7 +96,7 @@ describe('statistics', () => {
     for (let run = 0; run < 500; run++) {
       const subjects = [1, 2, 3].map((id) => subject(id, next(3) ? `S${id}` : ' '));
       const topics = Array.from({ length: next(20) }, (_, i) => topic([], next(5) || null, i + 1));
-      const rows = bySubject(subjects, topics, '2026-01-01');
+      const rows = bySubject(subjects, topics, '2026-01-01', GAPS);
       expect(rows.reduce((s, r) => s + r.topics, 0)).toBe(topics.length);
     }
   });
@@ -112,7 +112,7 @@ describe('statistics', () => {
         const index = next(5);
         const total = next(3) ? 10 : null;
         const round = { date: next(2) ? day() : null, total, correct: total && 7 };
-        const checked = checkRound(rounds, index, round, today);
+        const checked = checkRound(rounds, index, round, today, GAPS);
         if ('round' in checked) rounds = rounds.map((r, i) => (i === index ? checked.round : r));
         yield { rounds, today };
       }
@@ -121,13 +121,13 @@ describe('statistics', () => {
 
   it('a finished pass is never counted on a future date', () => {
     for (const { rounds, today } of acceptedHistories()) {
-      for (const pass of datedPasses([topic(rounds)]).dated) if (pass.date > today) expect.fail(JSON.stringify(rounds));
+      for (const pass of datedPasses([topic(rounds)], GAPS).dated) if (pass.date > today) expect.fail(JSON.stringify(rounds));
     }
   });
 
   it('each review falls due on or after the pass before it', () => {
     for (const { rounds } of acceptedHistories()) {
-      const due = dueDates(rounds).filter((d) => d !== null);
+      const due = dueDates(rounds, GAPS).filter((d) => d !== null);
       if (due.join() !== [...due].sort().join()) expect.fail(JSON.stringify(rounds));
     }
   });
@@ -135,14 +135,14 @@ describe('statistics', () => {
   it('a review saved without a date keeps its schedule, or takes today if that is still ahead', () => {
     const studied = topic([{ date: '2026-03-10', total: 10, correct: 8 }]).rounds;
     const result = { date: null, total: 10, correct: 9 };
-    expect(checkRound(studied, 1, result, '2026-03-20')).toEqual({ round: { ...result, date: '2026-03-11' } });
-    expect(checkRound(studied, 1, result, '2026-03-10')).toEqual({ round: { ...result, date: '2026-03-10' } });
+    expect(checkRound(studied, 1, result, '2026-03-20', GAPS)).toEqual({ round: { ...result, date: '2026-03-11' } });
+    expect(checkRound(studied, 1, result, '2026-03-10', GAPS)).toEqual({ round: { ...result, date: '2026-03-10' } });
   });
 
   it('a topic already out of order can still be corrected', () => {
     const wrong = topic([{ ...empty, date: '2026-03-10' }, { ...empty, date: '2026-01-01' }]).rounds;
-    expect(checkRound(wrong, 2, { ...empty, date: '2026-05-01' }, '2026-06-01')).toHaveProperty('round');
-    expect(checkRound(wrong, 1, { ...empty, date: '2026-03-12' }, '2026-06-01')).toHaveProperty('round');
+    expect(checkRound(wrong, 2, { ...empty, date: '2026-05-01' }, '2026-06-01', GAPS)).toHaveProperty('round');
+    expect(checkRound(wrong, 1, { ...empty, date: '2026-03-12' }, '2026-06-01', GAPS)).toHaveProperty('round');
   });
 });
 
@@ -226,7 +226,7 @@ describe('input', () => {
 
 describe('cycle', () => {
   const week = (hours: number[]): Day[] => hours.map((net_hours, i) => ({ day_index: i, day_label: `d${i}`, net_hours }));
-  const config: Config = { cycle_divisor: 3, target_subject_count: 7, ideal_min_minutes: 50, ideal_max_minutes: 90 };
+  const config: Config = { cycle_divisor: 3, target_subject_count: 7, ideal_min_minutes: 50, ideal_max_minutes: 90, review_gaps: GAPS };
 
   it('suggested ênfases are in range for ordinary points and weights', () => {
     const next = random(5);
@@ -320,6 +320,6 @@ describe('database', () => {
   it.fails('a stored date is a real date', () => {
     const db = fresh();
     repo.addQuestionTopic(db, { topic: 't', priority: null, subjectId: null, studyDate: '2026-99-99' });
-    expect(() => dueDates(repo.getState(db).questions[0].rounds)).not.toThrow();
+    expect(() => dueDates(repo.getState(db).questions[0].rounds, GAPS)).not.toThrow();
   });
 });

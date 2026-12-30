@@ -9,6 +9,8 @@ export interface Config {
   target_subject_count: number | null;
   ideal_min_minutes: number;
   ideal_max_minutes: number;
+  /** Days from each pass to the next review: one entry per review, R1 first. */
+  review_gaps: number[];
 }
 
 export interface Subject {
@@ -61,7 +63,7 @@ export const PRIORITIES = ['alta', 'media', 'baixa'] as const;
 
 export type Priority = (typeof PRIORITIES)[number];
 
-/** One pass over a topic: the first study (index 0) or a review (R1 to R4). */
+/** One pass over a topic: the first study (index 0) or a review (R1 onwards). */
 export interface Round {
   /** Study date for the first pass; for a review, a due date set by hand (null follows the schedule). */
   date: string | null;
@@ -81,7 +83,12 @@ export interface QuestionTopic {
   rounds: Round[];
 }
 
-export const ROUND_COUNT = 5;
+export const DEFAULT_REVIEW_GAPS = [1, 7, 30, 40];
+export const MAX_REVIEWS = 10;
+export const MAX_REVIEW_GAP = 3650;
+
+/** Passes stored per topic: the first study and every review the settings can ask for. */
+export const ROUND_COUNT = 1 + MAX_REVIEWS;
 
 export interface QuestionTopicInput {
   topic: string;
@@ -153,6 +160,7 @@ export interface Requests {
   getState: { args: []; result: AppState };
   updateDay: { args: [dayIndex: number, netHours: number]; result: StatePatch };
   updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: StatePatch };
+  setReviewGaps: { args: [gaps: number[]]; result: StatePatch };
   addSubject: { args: [name?: string, moduleId?: number | null]; result: StatePatch };
   setEmphases: { args: [changes: EmphasisChange[]]; result: StatePatch };
   addModule: { args: [name: string]; result: StatePatch };

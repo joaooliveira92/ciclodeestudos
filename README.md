@@ -12,8 +12,9 @@ npm run build    # type check and production build in dist/
 npm run preview  # serve the build
 ```
 
-`Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and four reviews, due
-1, 7, 30 and 40 days after the pass before. `Estatísticas` counts each pass's questions on that pass's date.
+`Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and its reviews, by default
+four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
+how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
 
 Subjects and their topics can also be registered under `Configurações` in the top bar, which holds
 `Restaurar padrões` too. A topic added there is a row of `Controle de Questões`, not yet studied.

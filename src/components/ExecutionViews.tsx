@@ -24,7 +24,7 @@ export function ExecutionViews({ view, state, cycle, actions }: Props) {
     return <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />;
   }
   if (view === 'registro') return <CheckpointControlList {...progressList} />;
-  if (view === 'estatisticas') return <QuestionStats questions={state.questions} subjects={state.subjects} />;
+  if (view === 'estatisticas') return <QuestionStats questions={state.questions} subjects={state.subjects} gaps={state.config.review_gaps} />;
   return (
     <>
       <ResumeCursorBar cursor={state.cursor} items={cycle.items} onChange={actions.updateCursor} onAdvance={actions.advanceCursorBlock} />

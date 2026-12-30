@@ -34,6 +34,7 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number):
   const all: { [M in Method]: () => unknown[] } = {
     updateDay: () => [next(7), next(10)],
     updateConfig: () => [{ target_subject_count: orNone(1 + next(9)) }],
+    setReviewGaps: () => [[1 + next(9), 1 + next(40)]],
     addSubject: () => [`s${next(9)}`, orNone(module())],
     updateSubject: () => [subject(), { name: `n${next(9)}`, module_id: orNone(module()), points: orNone(next(20)) }],
     setEmphases: () => [[{ id: subject(), emphasis: 0.5 + next(16) / 10 }]],
@@ -49,7 +50,7 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number):
     advanceCursorBlock: () => ['2026-02-01'],
     addQuestionTopic: () => [input()],
     updateQuestionTopic: () => [topic(), next(2) ? input() : { priority: orNone('baixa') }],
-    setQuestionRound: () => [topic(), next(5), { date: orNone('2026-03-01'), total: 9, correct: next(10) }],
+    setQuestionRound: () => [topic(), next(11), { date: orNone('2026-03-01'), total: 9, correct: next(10) }],
     deleteQuestionTopic: () => [topic()],
   };
   return all[method]();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { QuestionTopic, Round } from '../src/db/types';
+import { DEFAULT_REVIEW_GAPS as GAPS, ROUND_COUNT, type QuestionTopic, type Round } from '../src/db/types';
 import { bySubject, datedPasses, mondayOf, periodSummary, series, upcomingReviews } from '../src/domain/stats';
 
 const empty: Round = { date: null, total: null, correct: null };
@@ -8,7 +8,7 @@ const topic = (id: number, subject_id: number | null, ...rounds: Round[]): Quest
   topic: `T${id}`,
   priority: null,
   subject_id,
-  rounds: [0, 1, 2, 3, 4].map((i) => rounds[i] ?? empty),
+  rounds: Array.from({ length: ROUND_COUNT }, (_, i) => rounds[i] ?? empty),
 });
 
 const topics = [
@@ -18,7 +18,7 @@ const topics = [
 
 describe('statistics', () => {
   it('puts each pass on its date and leaves the undated ones aside', () => {
-    const { dated, undated } = datedPasses(topics);
+    const { dated, undated } = datedPasses(topics, GAPS);
     expect(dated).toEqual([
       { date: '2025-01-01', total: 10, correct: 8 },
       { date: '2025-01-02', total: 5, correct: 5 },
@@ -29,7 +29,7 @@ describe('statistics', () => {
 
   it('groups by week from Monday', () => {
     expect([mondayOf('2025-01-01'), mondayOf('2025-01-06'), mondayOf('2025-01-12')]).toEqual(['2024-12-30', '2025-01-06', '2025-01-06']);
-    const weekly = series(datedPasses(topics).dated, '2025-01-02', '2025-01-08', 'week');
+    const weekly = series(datedPasses(topics, GAPS).dated, '2025-01-02', '2025-01-08', 'week');
     expect(weekly).toEqual([
       { date: '2024-12-30', total: 5, correct: 5 },
       { date: '2025-01-06', total: 0, correct: 0 },
@@ -38,9 +38,9 @@ describe('statistics', () => {
 
   it('counts pending reviews by day and totals by subject', () => {
     // R2 of the first topic falls 7 days after its R1.
-    expect(upcomingReviews(topics, '2025-01-09', 2).map((d) => d.count)).toEqual([1, 0]);
+    expect(upcomingReviews(topics, '2025-01-09', 2, GAPS).map((d) => d.count)).toEqual([1, 0]);
     const subject = (id: number, name: string) => ({ id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null });
-    const rows = bySubject([subject(4, 'Redes'), subject(5, 'Bancos'), subject(6, '')], topics, '2025-01-03');
+    const rows = bySubject([subject(4, 'Redes'), subject(5, 'Bancos'), subject(6, '')], topics, '2025-01-03', GAPS);
     expect(rows.map((a) => [a.name, a.topics, a.total, a.late])).toEqual([
       ['Redes', 1, 15, 0],
       ['Bancos', 0, 0, 0],

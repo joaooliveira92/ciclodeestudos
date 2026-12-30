@@ -62,6 +62,7 @@ export function useStudyCycle() {
         mutate((s) => ({ ...s, config: { ...s.config, target_subject_count: target } }), 'updateConfig', {
           target_subject_count: target,
         }),
+      setReviewGaps: (gaps: number[]) => mutate(null, 'setReviewGaps', gaps),
       addSubject: (name?: string, moduleId?: number | null) => mutate(null, 'addSubject', name, moduleId),
       setEmphases: (changes: EmphasisChange[]) => mutate(null, 'setEmphases', changes),
       addModule: (name: string) => mutate(null, 'addModule', name),

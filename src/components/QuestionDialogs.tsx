@@ -10,7 +10,7 @@ import {
 } from '../db/types';
 import { commitDate, formatDate, todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
-import { checkRound, dueDates, PRIORITY_LABELS, ROUND_LABELS, targetFor } from '../domain/questions';
+import { checkRound, dueDates, passCount, PRIORITY_LABELS, ROUND_LABELS, targetFor } from '../domain/questions';
 import { Field } from './Field';
 import { Modal } from './Modal';
 
@@ -38,10 +38,11 @@ interface TopicFormProps {
   subjects: Subject[];
   /** Preselected for a new topic. */
   subjectId?: number | null;
+  gaps: number[];
   onSave: (input: QuestionTopicInput) => void;
 }
 
-function TopicForm({ topic, subjects, subjectId, onSave }: TopicFormProps) {
+function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps) {
   const [draft, setDraft] = useState({
     topic: topic?.topic ?? '',
     priority: topic?.priority ?? '',
@@ -66,7 +67,7 @@ function TopicForm({ topic, subjects, subjectId, onSave }: TopicFormProps) {
         if (!draft.subject && !(topic && topic.subject_id === null)) return setError('Escolha a disciplina.');
         if (studyDate === undefined) return setError(BAD_DATE);
         if (topic) {
-          const checked = checkRound(topic.rounds, 0, { ...topic.rounds[0], date: studyDate }, todayInSaoPaulo());
+          const checked = checkRound(topic.rounds, 0, { ...topic.rounds[0], date: studyDate }, todayInSaoPaulo(), gaps);
           if ('error' in checked) return setError(checked.error);
         }
         onSave({
@@ -112,14 +113,19 @@ function TopicForm({ topic, subjects, subjectId, onSave }: TopicFormProps) {
 }
 
 /** The first pass without results, or the last review when all are done. */
-const nextRound = (topic: QuestionTopic) => {
-  const open = topic.rounds.findIndex((r) => r.total === null);
-  return open < 0 ? topic.rounds.length - 1 : open;
+const nextRound = (topic: QuestionTopic, count: number) => {
+  const open = topic.rounds.slice(0, count).findIndex((r) => r.total === null);
+  return open < 0 ? count - 1 : open;
 };
 
-function RoundFields({ topic, index, onSave }: { topic: QuestionTopic; index: number; onSave: (round: Round) => void }) {
+function RoundFields({ topic, index, gaps, onSave }: {
+  topic: QuestionTopic;
+  index: number;
+  gaps: number[];
+  onSave: (round: Round) => void;
+}) {
   const round = topic.rounds[index];
-  const scheduled = index > 0 ? dueDates(topic.rounds.map((r, i) => (i === index ? { ...r, date: null } : r)))[index] : null;
+  const scheduled = index > 0 ? dueDates(topic.rounds.map((r, i) => (i === index ? { ...r, date: null } : r)), gaps)[index] : null;
   // Statistics count questions on the pass's date, so a new result starts on today, as typed over in the spreadsheet.
   const [date, setDate] = useState(() =>
     formatDate(round.total !== null ? round.date : index === 0 ? (round.date ?? todayInSaoPaulo()) : todayInSaoPaulo()),
@@ -139,7 +145,7 @@ function RoundFields({ topic, index, onSave }: { topic: QuestionTopic; index: nu
         if (done === undefined || right === undefined) return setError('Use apenas números inteiros, a partir de zero.');
         if ((done === null) !== (right === null)) return setError('Preencha as questões e os acertos, ou deixe os dois vazios.');
         if (done !== null && right! > done) return setError('Os acertos não podem passar do total de questões.');
-        const checked = checkRound(topic.rounds, index, { date: day, total: done, correct: right }, todayInSaoPaulo());
+        const checked = checkRound(topic.rounds, index, { date: day, total: done, correct: right }, todayInSaoPaulo(), gaps);
         if ('error' in checked) return setError(checked.error);
         onSave(checked.round);
       }}
@@ -165,13 +171,19 @@ function RoundFields({ topic, index, onSave }: { topic: QuestionTopic; index: nu
   );
 }
 
-function ResultsForm({ topic, initial, onSave }: { topic: QuestionTopic; initial?: number; onSave: (index: number, round: Round) => void }) {
-  const [index, setIndex] = useState(initial ?? nextRound(topic));
+function ResultsForm({ topic, initial, gaps, onSave }: {
+  topic: QuestionTopic;
+  initial?: number;
+  gaps: number[];
+  onSave: (index: number, round: Round) => void;
+}) {
+  const count = passCount([topic], gaps);
+  const [index, setIndex] = useState(initial ?? nextRound(topic, count));
   return (
     <div class="mt-4">
       <Field label="Rodada">
         <select class="field w-full" value={index} onChange={(e) => setIndex(Number(e.currentTarget.value))}>
-          {ROUND_LABELS.map((label, i) => (
+          {ROUND_LABELS.slice(0, count).map((label, i) => (
             <option key={label} value={i}>
               {label}
               {topic.rounds[i].total !== null ? ' (feita)' : ''}
@@ -179,7 +191,7 @@ function ResultsForm({ topic, initial, onSave }: { topic: QuestionTopic; initial
           ))}
         </select>
       </Field>
-      <RoundFields key={index} topic={topic} index={index} onSave={(round) => onSave(index, round)} />
+      <RoundFields key={index} topic={topic} index={index} gaps={gaps} onSave={(round) => onSave(index, round)} />
     </div>
   );
 }
@@ -212,10 +224,11 @@ type DialogsProps = QuestionActions & {
   dialog: QuestionDialog | null;
   subjects: Subject[];
   subjectId: number | null;
+  gaps: number[];
   onClose: () => void;
 };
 
-export function QuestionDialogs({ dialog, subjects, subjectId, onClose, ...actions }: DialogsProps) {
+export function QuestionDialogs({ dialog, subjects, subjectId, gaps, onClose, ...actions }: DialogsProps) {
   // Keeps the last content on screen while the dialog fades out.
   const [shown, setShown] = useState(dialog);
   if (dialog && dialog !== shown) setShown(dialog);
@@ -237,15 +250,16 @@ export function QuestionDialogs({ dialog, subjects, subjectId, onClose, ...actio
   return (
     <Modal open={dialog !== null} onClose={onClose} title={TITLES[shown.kind]} description={describe(shown)}>
       {shown.kind === 'add' && (
-        <TopicForm topic={null} subjects={subjects} subjectId={subjectId} onSave={(input) => done(() => actions.onAdd(input))} />
+        <TopicForm gaps={gaps} topic={null} subjects={subjects} subjectId={subjectId} onSave={(input) => done(() => actions.onAdd(input))} />
       )}
       {shown.kind === 'edit' && (
-        <TopicForm topic={shown.topic} subjects={subjects} onSave={(input) => done(() => actions.onUpdate(shown.topic.id, input))} />
+        <TopicForm gaps={gaps} topic={shown.topic} subjects={subjects} onSave={(input) => done(() => actions.onUpdate(shown.topic.id, input))} />
       )}
       {shown.kind === 'results' && (
         <ResultsForm
           topic={shown.topic}
           initial={shown.round}
+          gaps={gaps}
           onSave={(index, round) => done(() => actions.onSetRound(shown.topic.id, index, round))}
         />
       )}
