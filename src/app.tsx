@@ -52,8 +52,8 @@ export function App() {
   // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
   const today = todayInSaoPaulo();
   const practice = useMemo(
-    () => (state ? bySubject(state.subjects, state.questions, today) : []),
-    [state?.subjects, state?.questions, today],
+    () => (state ? bySubject(state.subjects, state.questions, today, state.config.review_gaps) : []),
+    [state?.subjects, state?.questions, state?.config.review_gaps, today],
   );
 
   if (!state) {
@@ -73,6 +73,8 @@ export function App() {
         status={status}
         subjects={state.subjects}
         questions={state.questions}
+        reviewGaps={state.config.review_gaps}
+        onSetReviewGaps={actions.setReviewGaps}
         onReset={actions.resetDefaults}
         onAddSubject={actions.addSubject}
         onAddTopic={actions.addQuestionTopic}
@@ -87,6 +89,7 @@ export function App() {
               questions={state.questions}
               subjects={state.subjects}
               subjectId={subjectId}
+              gaps={state.config.review_gaps}
               onAdd={actions.addQuestionTopic}
               onUpdate={actions.updateQuestionTopic}
               onSetRound={actions.setQuestionRound}

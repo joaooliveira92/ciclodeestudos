@@ -29,6 +29,7 @@ describe('repository', () => {
       target_subject_count: 8,
       ideal_min_minutes: 50,
       ideal_max_minutes: 90,
+      review_gaps: [1, 7, 30, 40],
     });
   });
 

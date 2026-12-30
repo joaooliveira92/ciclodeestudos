@@ -1,4 +1,4 @@
-import { ROUND_COUNT, type Priority, type QuestionTopic, type Round } from '../db/types';
+import { MAX_REVIEWS, ROUND_COUNT, type Priority, type QuestionTopic, type Round } from '../db/types';
 import { formatDate } from './date';
 
 export const PRIORITY_LABELS: Record<Priority, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
@@ -9,10 +9,16 @@ export const PRIORITY_RANK: Record<Priority, number> = { alta: 3, media: 2, baix
 /** Questions to aim for, by priority. Without one, a topic counts as low. */
 export const targetFor = (priority: Priority | null) => (priority === 'alta' ? 100 : priority === 'media' ? 50 : 30);
 
-export const ROUND_LABELS = ['Estudo', 'R1', 'R2', 'R3', 'R4'];
+export const ROUND_LABELS = ['Estudo', ...Array.from({ length: MAX_REVIEWS }, (_, i) => `R${i + 1}`)];
 
-/** Days from the previous pass's due date to each review. */
-const GAPS = [0, 1, 7, 30, 40];
+/** Passes worth showing: those the schedule asks for, and any with results from a longer schedule. */
+export function passCount(topics: QuestionTopic[], gaps: number[]) {
+  let count = gaps.length + 1;
+  for (const { rounds } of topics) {
+    for (let i = rounds.length - 1; i >= count; i--) if (rounds[i].total !== null) count = i + 1;
+  }
+  return count;
+}
 
 const shifted = new Map<string, string>();
 
@@ -30,12 +36,16 @@ export function addDays(iso: string, days: number): string {
   return result;
 }
 
-/** Due date of each pass: the one set by hand, or counted from the pass before. */
-export function dueDates(rounds: Round[]): (string | null)[] {
+/**
+ * Due date of each pass: the one set by hand, or counted from the pass before. `gaps` holds the days
+ * before each review. Past the last of them nothing is due, and only finished passes keep a date.
+ */
+export function dueDates(rounds: Round[], gaps: number[]): (string | null)[] {
   const dates: (string | null)[] = [rounds[0].date];
   for (let i = 1; i < ROUND_COUNT; i++) {
     const previous = dates[i - 1];
-    dates.push(rounds[i].date ?? (previous === null ? null : addDays(previous, GAPS[i])));
+    if (i > gaps.length) dates.push(rounds[i].total === null ? null : rounds[i].date);
+    else dates.push(rounds[i].date ?? (previous === null ? null : addDays(previous, gaps[i - 1])));
   }
   return dates;
 }
@@ -53,15 +63,21 @@ const inFuture = (rounds: Round[], due: (string | null)[], today: string) =>
  * a date: the scheduled one if it has arrived, otherwise today. Only problems the change itself
  * brings are refused, so a topic already out of order can still be corrected.
  */
-export function checkRound(rounds: Round[], index: number, round: Round, today: string): { round: Round } | { error: string } {
+export function checkRound(
+  rounds: Round[],
+  index: number,
+  round: Round,
+  today: string,
+  gaps: number[],
+): { round: Round } | { error: string } {
   let saved = round;
   if (index > 0 && round.total !== null && round.date === null) {
-    const scheduled = dueDates(rounds.map((r, i) => (i === index ? { ...r, date: null } : r)))[index];
+    const scheduled = dueDates(rounds.map((r, i) => (i === index ? { ...r, date: null } : r)), gaps)[index];
     saved = { ...round, date: scheduled !== null && scheduled < today ? scheduled : today };
   }
   const next = rounds.map((r, i) => (i === index ? saved : r));
-  const before = dueDates(rounds);
-  const after = dueDates(next);
+  const before = dueDates(rounds, gaps);
+  const after = dueDates(next, gaps);
 
   const wasFuture = inFuture(rounds, before, today);
   const future = inFuture(next, after, today).find((i) => !wasFuture.includes(i));
@@ -86,16 +102,16 @@ export function roundStatus(round: Round, due: string | null, today: string): Ro
 
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
 
-/** Statuses of the reviews R1 to R4 (the first study is not a review). */
-export function reviewStatuses(topic: QuestionTopic, today: string): RoundStatus[] {
-  const due = dueDates(topic.rounds);
+/** Statuses of the reviews (the first study is not one). */
+export function reviewStatuses(topic: QuestionTopic, today: string, gaps: number[]): RoundStatus[] {
+  const due = dueDates(topic.rounds, gaps);
   return topic.rounds.slice(1).map((round, i) => roundStatus(round, due[i + 1], today));
 }
 
 export type TopicStatus = 'late' | 'today' | 'ok';
 
-export function topicStatus(topic: QuestionTopic, today: string): TopicStatus {
-  const statuses = reviewStatuses(topic, today);
+export function topicStatus(topic: QuestionTopic, today: string, gaps: number[]): TopicStatus {
+  const statuses = reviewStatuses(topic, today, gaps);
   return statuses.includes('late') ? 'late' : statuses.includes('today') ? 'today' : 'ok';
 }
 
@@ -124,8 +140,8 @@ function addUp(rounds: Round[]) {
 export const topicTotals = (topic: QuestionTopic) => addUp(topic.rounds);
 
 /** Totals over the given rows. Ratios weigh every question equally, not every topic. */
-export function summarize(rows: QuestionTopic[], today: string) {
-  const statuses = rows.flatMap((row) => reviewStatuses(row, today));
+export function summarize(rows: QuestionTopic[], today: string, gaps: number[]) {
+  const statuses = rows.flatMap((row) => reviewStatuses(row, today, gaps));
   return {
     ...addUp(rows.flatMap((row) => row.rounds)),
     topics: rows.length,

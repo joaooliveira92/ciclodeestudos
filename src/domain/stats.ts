@@ -10,11 +10,11 @@ export interface Bucket {
 }
 
 /** Every pass with results, on its date. Passes of topics that have no date come out as `undated`. */
-export function datedPasses(topics: QuestionTopic[]) {
+export function datedPasses(topics: QuestionTopic[], gaps: number[]) {
   const dated: Bucket[] = [];
   let undated = 0;
   topics.forEach((topic) => {
-    const dates = dueDates(topic.rounds);
+    const dates = dueDates(topic.rounds, gaps);
     topic.rounds.forEach((round, i) => {
       if (round.total === null) return;
       const date = dates[i];
@@ -68,11 +68,11 @@ export function periodSummary(passes: Bucket[], from: string, to: string) {
 }
 
 /** Reviews still to be done on each of the `days` days starting today. */
-export function upcomingReviews(topics: QuestionTopic[], today: string, days: number) {
+export function upcomingReviews(topics: QuestionTopic[], today: string, days: number, gaps: number[]) {
   const list = Array.from({ length: days }, (_, i) => ({ date: addDays(today, i), count: 0 }));
   const byDate = new Map(list.map((entry) => [entry.date, entry]));
   topics.forEach((topic) => {
-    const dates = dueDates(topic.rounds);
+    const dates = dueDates(topic.rounds, gaps);
     topic.rounds.forEach((round, i) => {
       const entry = i > 0 && round.total === null && dates[i] !== null ? byDate.get(dates[i]!) : undefined;
       if (entry) entry.count++;
@@ -82,7 +82,7 @@ export function upcomingReviews(topics: QuestionTopic[], today: string, days: nu
 }
 
 /** One entry per subject of the cycle, in its order, then the topics without one. */
-export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string) {
+export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string, gaps: number[]) {
   const named = subjects.filter(isActive);
   // One pass over the ledger, not one per subject.
   const membersOf = new Map(named.map((s) => [s.id, [] as QuestionTopic[]]));
@@ -101,7 +101,7 @@ export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: s
       name,
       topics: members.length,
       studied: members.filter((m) => m.rounds.some((r) => r.total !== null)).length,
-      late: members.filter((m) => topicStatus(m, today) === 'late').length,
+      late: members.filter((m) => topicStatus(m, today, gaps) === 'late').length,
       total,
       correct,
       accuracy: accuracy(correct, total),

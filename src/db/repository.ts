@@ -22,7 +22,16 @@ import type {
   SubjectPatch,
   SubjectProgress,
 } from './types';
-import { ROUND_COUNT } from './types';
+import { MAX_REVIEW_GAP, MAX_REVIEWS, ROUND_COUNT } from './types';
+
+const ROUNDS_TABLE = `
+  topic_id INTEGER NOT NULL REFERENCES question_topics(id) ON DELETE CASCADE,
+  round INTEGER NOT NULL CHECK (round BETWEEN 0 AND ${MAX_REVIEWS}),
+  date TEXT CHECK (date IS NULL OR date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  total INTEGER CHECK (total IS NULL OR total >= 0),
+  correct INTEGER CHECK (correct IS NULL OR correct BETWEEN 0 AND total),
+  PRIMARY KEY (topic_id, round),
+  CHECK ((total IS NULL) = (correct IS NULL))`;
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS daily_availability (
@@ -88,14 +97,7 @@ CREATE TABLE IF NOT EXISTS question_topics (
   subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL
 );
 
-CREATE TABLE IF NOT EXISTS question_rounds (
-  topic_id INTEGER NOT NULL REFERENCES question_topics(id) ON DELETE CASCADE,
-  round INTEGER NOT NULL CHECK (round BETWEEN 0 AND 4),
-  date TEXT CHECK (date IS NULL OR date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
-  total INTEGER CHECK (total IS NULL OR total >= 0),
-  correct INTEGER CHECK (correct IS NULL OR correct BETWEEN 0 AND total),
-  PRIMARY KEY (topic_id, round),
-  CHECK ((total IS NULL) = (correct IS NULL))
+CREATE TABLE IF NOT EXISTS question_rounds (${ROUNDS_TABLE}
 );
 `;
 
@@ -106,6 +108,10 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   weight: 'REAL CHECK (weight IS NULL OR weight > 0)',
 };
 
+const CONFIG_COLUMNS: Record<string, string> = {
+  review_gaps: "TEXT NOT NULL DEFAULT '1,7,30,40'",
+};
+
 const TOPIC_COLUMNS: Record<string, string> = {
   subject_id: 'INTEGER REFERENCES subjects(id) ON DELETE SET NULL',
 };
@@ -114,6 +120,7 @@ function addMissingColumns(db: Database) {
   for (const [table, columns] of [
     ['subjects', SUBJECT_COLUMNS],
     ['question_topics', TOPIC_COLUMNS],
+    ['cycle_config', CONFIG_COLUMNS],
   ] as const) {
     const present = new Set(rows<{ name: string }>(db, `PRAGMA table_info(${table})`).map((c) => c.name));
     for (const [name, definition] of Object.entries(columns)) {
@@ -142,6 +149,19 @@ function moveQuestionTotals(db: Database) {
     ALTER TABLE question_topics DROP COLUMN questions_correct;
     ALTER TABLE question_topics DROP COLUMN questions_total;
     ALTER TABLE question_topics DROP COLUMN target;
+  `);
+}
+
+/** Databases created when there were always four reviews refuse a fifth; SQLite can't alter a CHECK. */
+function widenRounds(db: Database) {
+  const [{ sql }] = rows<{ sql: string }>(db, "SELECT sql FROM sqlite_master WHERE name = 'question_rounds'");
+  if (!sql.includes('BETWEEN 0 AND 4')) return;
+  db.exec(`
+    CREATE TABLE question_rounds_wide (${ROUNDS_TABLE}
+    );
+    INSERT INTO question_rounds_wide SELECT topic_id, round, date, total, correct FROM question_rounds;
+    DROP TABLE question_rounds;
+    ALTER TABLE question_rounds_wide RENAME TO question_rounds;
   `);
 }
 
@@ -176,6 +196,7 @@ export function migrate(db: Database) {
   db.transaction(() => {
     db.exec(SCHEMA);
     addMissingColumns(db);
+    widenRounds(db);
     moveQuestionTotals(db);
     seedDefaults(db);
     limitStoredNumbers(db);
@@ -196,12 +217,14 @@ const orderedSubjects = (db: Database) =>
 /** One reader per slice of the state, so a write can re-read only what it touched. */
 const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   days: (db) => rows<Day>(db, 'SELECT day_index, day_label, net_hours FROM daily_availability ORDER BY day_index'),
-  config: (db) =>
-    rows<Config>(
+  config: (db) => {
+    const [{ review_gaps, ...config }] = rows<Omit<Config, 'review_gaps'> & { review_gaps: string }>(
       db,
-      `SELECT cycle_divisor, target_subject_count, ideal_min_minutes, ideal_max_minutes
+      `SELECT cycle_divisor, target_subject_count, ideal_min_minutes, ideal_max_minutes, review_gaps
        FROM cycle_config WHERE id = 1`,
-    )[0],
+    );
+    return { ...config, review_gaps: review_gaps.split(',').map(Number) };
+  },
   subjects: orderedSubjects,
   modules: (db) => rows<StudyModule>(db, 'SELECT id, name, sort_order FROM modules ORDER BY sort_order ASC, id ASC'),
   profile: (db) =>
@@ -232,6 +255,12 @@ export function updateDay(db: Database, dayIndex: number, netHours: number) {
 
 export function updateConfig(db: Database, patch: Pick<Config, 'target_subject_count'>) {
   db.exec({ sql: 'UPDATE cycle_config SET target_subject_count = ? WHERE id = 1', bind: [patch.target_subject_count] });
+}
+
+export function setReviewGaps(db: Database, gaps: number[]) {
+  const valid = (gap: number) => Number.isInteger(gap) && gap >= 1 && gap <= MAX_REVIEW_GAP;
+  if (gaps.length < 1 || gaps.length > MAX_REVIEWS || !gaps.every(valid)) throw new Error('Intervalos de revisão inválidos.');
+  db.exec({ sql: 'UPDATE cycle_config SET review_gaps = ? WHERE id = 1', bind: [gaps.join(',')] });
 }
 
 function refuseTakenName(subjects: Subject[], name: string, id?: number) {
@@ -485,6 +514,7 @@ type Writes = Exclude<keyof Requests, 'init' | 'getState'>;
 export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args']) => StatePatch } = {
   updateDay: (db, ...args) => (updateDay(db, ...args), read(db, 'days')),
   updateConfig: (db, patch) => (updateConfig(db, patch), read(db, 'config')),
+  setReviewGaps: (db, gaps) => (setReviewGaps(db, gaps), read(db, 'config')),
   addSubject: (db, ...args) => (addSubject(db, ...args), read(db, 'subjects')),
   updateSubject: (db, ...args) => (updateSubject(db, ...args), read(db, 'subjects')),
   setEmphases: (db, changes) => (setEmphases(db, changes), read(db, 'subjects')),

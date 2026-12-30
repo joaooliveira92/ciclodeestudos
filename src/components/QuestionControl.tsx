@@ -22,6 +22,7 @@ import {
   daysBetween,
   dueDates,
   formatAccuracy,
+  passCount,
   PRIORITY_LABELS,
   PRIORITY_RANK,
   ROUND_LABELS,
@@ -57,8 +58,11 @@ const byNumber = (a: TopicRow, b: TopicRow, id: string) => a.getValue<number>(id
 
 const numeric = { sortFn: byNumber, sortUndefined: 'last', sortDescFirst: true } as const;
 
+/** 1 for R1 and so on, for a table of `passes` passes. */
+const reviewIndexes = (passes: number) => Array.from({ length: passes - 1 }, (_, i) => i + 1);
+
 /** Topics point at subjects by id, so the columns need their names. */
-const buildColumns = (nameOf: (subjectId: number | null) => string | undefined) => column.columns([
+const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, gaps: number[], passes: number) => column.columns([
   // The position in the ledger, which stays put when the table is sorted or filtered.
   // It also carries the status filter, which has no column of its own; the day rides in the value.
   column.accessor((_, index) => index + 1, {
@@ -68,7 +72,7 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined) 
     sortDescFirst: false,
     filterFn: (row, _, filter) => {
       const [status, today] = String(filter).split('@');
-      return topicStatus(row.original, today) === status;
+      return topicStatus(row.original, today, gaps) === status;
     },
   }),
   column.accessor('topic', {
@@ -90,13 +94,13 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined) 
     sortUndefined: 'last',
     filterFn: (row, _, filter) => row.original.subject_id === Number(filter),
   }),
-  column.accessor((t) => dueDates(t.rounds)[0] ?? undefined, { id: 'round0', header: 'Estudo', sortFn: byText, sortUndefined: 'last' }),
+  column.accessor((t) => dueDates(t.rounds, gaps)[0] ?? undefined, { id: 'round0', header: 'Estudo', sortFn: byText, sortUndefined: 'last' }),
   column.accessor((t) => topicTotals(t).total, { id: 'total', header: 'Questões', ...numeric }),
   column.accessor((t) => topicTotals(t).correct, { id: 'correct', header: 'Acertos', ...numeric }),
   column.accessor((t) => topicTotals(t).accuracy ?? undefined, { id: 'accuracy', header: '% acerto', ...numeric }),
   // Reviews sort by due date, the oldest first.
-  ...[1, 2, 3, 4].map((i) =>
-    column.accessor((t) => dueDates(t.rounds)[i] ?? undefined, {
+  ...reviewIndexes(passes).map((i) =>
+    column.accessor((t) => dueDates(t.rounds, gaps)[i] ?? undefined, {
       id: `round${i}`,
       header: ROUND_LABELS[i],
       sortFn: byText,
@@ -116,9 +120,17 @@ const STATUS_STYLE = {
 };
 
 /** One pass over a topic: its results once done, otherwise where it stands against its date. */
-function RoundCell({ topic, index, today, onClick }: { topic: QuestionTopic; index: number; today: string; onClick: () => void }) {
+function RoundCell({ topic, index, today, gaps, onClick }: {
+  topic: QuestionTopic;
+  index: number;
+  today: string;
+  gaps: number[];
+  onClick: () => void;
+}) {
   const round = topic.rounds[index];
-  const due = dueDates(topic.rounds)[index];
+  // A column another topic needs for results from a longer schedule: nothing to do here.
+  if (index >= passCount([topic], gaps)) return <span class="text-fg-3">—</span>;
+  const due = dueDates(topic.rounds, gaps)[index];
   // The first study isn't a review: it is never late.
   const status = index === 0 && round.total === null ? 'unscheduled' : roundStatus(round, due, today);
   const label =
@@ -147,11 +159,12 @@ function RoundCell({ topic, index, today, onClick }: { topic: QuestionTopic; ind
 }
 
 /** A row of the table, stacked for screens too narrow to hold its columns. */
-function TopicCard({ topic, subject, position, today, menu, onRound }: {
+function TopicCard({ topic, subject, position, today, gaps, menu, onRound }: {
   topic: QuestionTopic;
   subject?: string;
   position: number;
   today: string;
+  gaps: number[];
   menu: RowMenuActions;
   onRound: (index: number) => void;
 }) {
@@ -178,12 +191,12 @@ function TopicCard({ topic, subject, position, today, menu, onRound }: {
         <span class="num">Meta {targetFor(topic.priority)}</span>
       </p>
       <ul class="grid grid-cols-3 gap-2">
-        {ROUND_LABELS.map((label, i) => (
+        {ROUND_LABELS.slice(0, passCount([topic], gaps)).map((label, i) => (
           <li key={label} class="min-w-0 rounded-md border border-line px-2 py-1.5 [&_button]:text-left [&_button]:whitespace-normal">
             <span class="block text-[11px] text-fg-3" aria-hidden="true">
               {label}
             </span>
-            <RoundCell topic={topic} index={i} today={today} onClick={() => onRound(i)} />
+            <RoundCell topic={topic} index={i} today={today} gaps={gaps} onClick={() => onRound(i)} />
           </li>
         ))}
       </ul>
@@ -205,7 +218,6 @@ const SORTS = [
   ['subject', 'Disciplina'],
   ['total', 'Questões'],
   ['accuracy', '% acerto'],
-  ...ROUND_LABELS.map((label, i) => [`round${i}`, `Data: ${label}`]),
 ];
 
 function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) {
@@ -228,26 +240,31 @@ type Props = QuestionActions & {
   subjects: Subject[];
   /** From the address: the subject being looked at, or null for all. */
   subjectId: number | null;
+  /** Days before each review. */
+  gaps: number[];
 };
 
 const showSubject = (id: number | null) => {
   location.hash = id === null ? 'questoes' : `questoes/${id}`;
 };
 
-export function QuestionControl({ questions, subjects, subjectId, ...actions }: Props) {
+export function QuestionControl({ questions, subjects, subjectId, gaps, ...actions }: Props) {
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
   const today = todayInSaoPaulo();
   // Tailwind's `md`: the table from there up, stacked cards below.
   const wide = useMediaQuery('(min-width: 48rem)');
   const named = useMemo(() => subjects.filter(isActive), [subjects]);
+  const passes = useMemo(() => passCount(questions, gaps), [questions, gaps]);
   const columns = useMemo(() => {
     const names = new Map(named.map((s) => [s.id, s.name]));
-    return buildColumns((id) => (id === null ? undefined : names.get(id)));
-  }, [named]);
+    return buildColumns((id) => (id === null ? undefined : names.get(id)), gaps, passes);
+  }, [named, gaps, passes]);
+  // Rows remember their cell values; a new schedule has to start them over.
+  const data = useMemo(() => questions.slice(), [questions, gaps]);
   const selected = named.some((s) => s.id === subjectId) ? subjectId : null;
   const table = useTable({
     features,
-    data: questions,
+    data,
     columns,
     getRowId: (t) => String(t.id),
     // Every save brings a new array; editing a row must not jump back to page 1.
@@ -256,11 +273,17 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
   });
 
   const filtered = table.getFilteredRowModel().rows;
-  const totals = useMemo(() => summarize(filtered.map((r) => r.original), today), [filtered, today]);
-  const areas = useMemo(() => bySubject(named, questions, today), [named, questions, today]);
+  const totals = useMemo(() => summarize(filtered.map((r) => r.original), today, gaps), [filtered, today, gaps]);
+  const areas = useMemo(() => bySubject(named, questions, today, gaps), [named, questions, today, gaps]);
   const { pageIndex, pageSize } = table.state.pagination;
   const pages = Math.max(1, table.getPageCount());
   const sort = table.state.sorting[0];
+  const sorts = [...SORTS, ...ROUND_LABELS.slice(0, passes).map((label, i) => [`round${i}`, `Data: ${label}`])];
+
+  // A shorter schedule can take away the column the table is sorted by.
+  useEffect(() => {
+    if (sort && !columns.some((c) => (c.id ?? ('accessorKey' in c ? c.accessorKey : '')) === sort.id)) table.setSorting([]);
+  }, [columns, sort?.id]);
 
   // Deleting or filtering can leave the current page past the end.
   useEffect(() => {
@@ -369,7 +392,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                   value={sort?.id ?? 'index'}
                   onChange={(e) => table.setSorting([{ id: e.currentTarget.value, desc: sort?.desc ?? false }])}
                 >
-                  {SORTS.map(([id, label]) => (
+                  {sorts.map(([id, label]) => (
                     <option key={id} value={id}>
                       {label}
                     </option>
@@ -405,6 +428,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                     subject={row.getValue<string>('subject')}
                     position={row.getValue<number>('index')}
                     today={today}
+                    gaps={gaps}
                     menu={menuFor(row.original)}
                     onRound={(round) => setDialog({ kind: 'results', topic: row.original, round })}
                   />
@@ -414,7 +438,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
             </div>
           ) : (
             <div class="relative overflow-x-auto">
-              <table class="w-full min-w-[76rem] border-collapse text-[13px]">
+              <table class="w-full border-collapse text-[13px]" style={{ minWidth: `${52 + 6 * (passes - 1)}rem` }}>
                 <thead>
                   {table.getHeaderGroups().map((group) => (
                     <tr key={group.id} class="border-b border-line">
@@ -454,7 +478,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                     <td class="num px-2 py-2 text-right">{formatDecimal(totals.total)}</td>
                     <td class="num px-2 py-2 text-right">{formatDecimal(totals.correct)}</td>
                     <td class={`num px-2 py-2 text-right ${accuracyTone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy, 2)}</td>
-                    {totals.byRound.slice(1).map((round, i) => (
+                    {totals.byRound.slice(1, passes).map((round, i) => (
                       <RoundTotal key={i} {...round} />
                     ))}
                     <td class="sticky right-0 bg-surface" />
@@ -468,7 +492,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                     const totalsOfRow = topicTotals(t);
                     const roundCell = (i: number) => (
                       <td key={i} class="px-2 py-1">
-                        <RoundCell topic={t} index={i} today={today} onClick={() => setDialog({ kind: 'results', topic: t, round: i })} />
+                        <RoundCell topic={t} index={i} today={today} gaps={gaps} onClick={() => setDialog({ kind: 'results', topic: t, round: i })} />
                       </td>
                     );
                     return (
@@ -493,7 +517,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                         <td class={`num ${cell('total')}`}>{formatDecimal(totalsOfRow.total)}</td>
                         <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
                         <td class={`num ${cell('accuracy')} ${accuracyTone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
-                        {[1, 2, 3, 4].map(roundCell)}
+                        {reviewIndexes(passes).map(roundCell)}
                         <td class="sticky right-0 bg-inherit px-2 py-1 text-right">
                           <RowActionsButton topic={t} {...menu} />
                         </td>
@@ -502,7 +526,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={14} class="px-5 py-10 text-center text-fg-3">
+                      <td colSpan={columns.length + 1} class="px-5 py-10 text-center text-fg-3">
                         Nenhum assunto aqui. Ajuste os filtros ou adicione um.
                       </td>
                     </tr>
@@ -538,7 +562,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
         </>
       )}
 
-      <QuestionDialogs dialog={dialog} subjects={named} subjectId={selected} onClose={() => setDialog(null)} {...actions} />
+      <QuestionDialogs dialog={dialog} gaps={gaps} subjects={named} subjectId={selected} onClose={() => setDialog(null)} {...actions} />
     </section>
   );
 }

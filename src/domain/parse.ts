@@ -1,3 +1,5 @@
+import { MAX_REVIEW_GAP } from '../db/types';
+
 export const EMPHASIS_MIN = 0.5;
 export const EMPHASIS_MAX = 2.0;
 export const HOURS_MAX = 24;
@@ -65,4 +67,10 @@ export function commitWeight(raw: string): number | null | undefined {
   if (raw.trim() === '') return null;
   const value = parseDecimal(raw);
   return value === null || toShown(value) <= 0 ? undefined : toShown(value);
+}
+
+/** Days between two passes: at least one. */
+export function commitGap(raw: string): number | undefined {
+  const value = parseInteger(raw, 1);
+  return value !== undefined && value <= MAX_REVIEW_GAP ? value : undefined;
 }

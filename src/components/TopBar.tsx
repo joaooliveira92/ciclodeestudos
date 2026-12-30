@@ -10,6 +10,7 @@ import { SettingsMenu } from './SettingsMenu';
 import type { SettingsActions } from './SettingsDialog';
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
+const ReviewGapsForm = lazy(() => import('./ReviewGapsForm').then((m) => m.ReviewGapsForm));
 const SettingsDialog = lazy(() => import('./SettingsDialog').then((m) => m.SettingsDialog));
 
 const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
@@ -40,10 +41,12 @@ interface Props extends SettingsActions {
   status: SaveStatus;
   subjects: Subject[];
   questions: QuestionTopic[];
+  reviewGaps: number[];
+  onSetReviewGaps: (gaps: number[]) => void;
   onReset: () => void;
 }
 
-export function TopBar({ view, status, subjects, questions, onReset, ...settingsActions }: Props) {
+export function TopBar({ view, status, subjects, questions, reviewGaps, onSetReviewGaps, onReset, ...settingsActions }: Props) {
   const [settings, setSettings] = useState<'closed' | 'open' | 'closing'>('closed');
   const settingsButton = useRef<HTMLButtonElement>(null);
   // Loaded before the dialog mounts, which measures its content to animate.
@@ -54,6 +57,7 @@ export function TopBar({ view, status, subjects, questions, onReset, ...settings
     setSettings('closing');
   };
   const [confirming, setConfirming] = useState(false);
+  const [editingGaps, setEditingGaps] = useState(false);
   // Mounted closed on hover or focus, so the dialog's code is there and it can animate in.
   const [armed, setArmed] = useState(false);
   const arm = () => setArmed(true);
@@ -90,9 +94,16 @@ export function TopBar({ view, status, subjects, questions, onReset, ...settings
             onIntent={() => {
               SettingsDialog.warm();
               Modal.warm();
+              ReviewGapsForm.warm();
               arm();
             }}
             onSubjects={openSettings}
+            onReviewGaps={() =>
+              Promise.all([Modal.preload(), ReviewGapsForm.preload()]).then(
+                () => (arm(), setEditingGaps(true)),
+                () => alert(LOAD_ERROR),
+              )
+            }
             onReset={() => Modal.preload().then(() => (arm(), setConfirming(true)), () => alert(LOAD_ERROR))}
           />
           {armed && (
@@ -100,7 +111,7 @@ export function TopBar({ view, status, subjects, questions, onReset, ...settings
               open={confirming}
               onClose={() => setConfirming(false)}
               title="Restaurar padrões?"
-              description="Apaga disciplinas, módulos, horas, perfil, avanço e todo o histórico de questões. Não há como desfazer."
+              description="Apaga disciplinas, módulos, horas, perfil, avanço, intervalos de revisão e todo o histórico de questões. Não há como desfazer."
             >
               <div class="mt-5 flex justify-end gap-2">
                 <button type="button" class="btn" onClick={() => setConfirming(false)}>
@@ -117,6 +128,23 @@ export function TopBar({ view, status, subjects, questions, onReset, ...settings
                   Apagar tudo
                 </button>
               </div>
+            </Modal>
+          )}
+          {armed && (
+            <Modal
+              open={editingGaps}
+              onClose={() => setEditingGaps(false)}
+              title="Intervalos de revisão"
+              description="Quantos dias depois da passagem anterior vence cada revisão."
+            >
+              <ReviewGapsForm
+                gaps={reviewGaps}
+                onCancel={() => setEditingGaps(false)}
+                onSave={(gaps) => {
+                  setEditingGaps(false);
+                  onSetReviewGaps(gaps);
+                }}
+              />
             </Modal>
           )}
           {settings !== 'closed' && (
