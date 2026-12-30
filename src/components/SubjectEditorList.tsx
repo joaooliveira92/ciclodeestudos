@@ -5,10 +5,11 @@ import { formatEmphasis } from '../domain/format';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { PanelHeader } from './PanelHeader';
+import { SubjectSearch } from './SubjectSearch';
 
 interface Props {
   subjects: Subject[];
-  onAdd: () => void;
+  onAdd: (name?: string) => void;
   onUpdate: (id: number, patch: SubjectPatch) => void;
   onMove: (id: number, direction: MoveDirection) => void;
   onDelete: (id: number) => void;
@@ -106,11 +107,12 @@ export function SubjectEditorList({ subjects, onAdd, ...handlers }: Props) {
   return (
     <section class="panel" aria-labelledby="subjects-title">
       <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Matérias e ênfase">
-        <button type="button" class="btn-primary gap-1.5" onClick={onAdd}>
+        <button type="button" class="btn-primary gap-1.5" onClick={() => onAdd()}>
           <Plus size={14} aria-hidden="true" />
           Adicionar matéria
         </button>
       </PanelHeader>
+      <SubjectSearch taken={subjects.map((s) => s.name)} onPick={onAdd} />
       <p class="num border-b border-line px-5 py-2 text-[11px] text-fg-3">
         ÊNFASE: {formatEmphasis(EMPHASIS_MIN)} a {formatEmphasis(EMPHASIS_MAX)}
       </p>

@@ -73,7 +73,7 @@ export function useStudyCycle() {
         mutate((s) => ({ ...s, config: { ...s.config, target_subject_count: target } }), 'updateConfig', {
           target_subject_count: target,
         }),
-      addSubject: () => mutate(null, 'addSubject'),
+      addSubject: (name?: string) => mutate(null, 'addSubject', name),
       updateSubject: (id: number, patch: SubjectPatch) =>
         mutate(
           (s) => ({ ...s, subjects: s.subjects.map((x) => (x.id === id ? { ...x, ...patch } : x)) }),

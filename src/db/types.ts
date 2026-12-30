@@ -97,7 +97,7 @@ export interface Requests {
   getState: { args: []; result: AppState };
   updateDay: { args: [dayIndex: number, netHours: number]; result: AppState };
   updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: AppState };
-  addSubject: { args: []; result: AppState };
+  addSubject: { args: [name?: string]; result: AppState };
   updateSubject: { args: [id: number, patch: SubjectPatch]; result: AppState };
   moveSubject: { args: [id: number, direction: MoveDirection]; result: AppState };
   deleteSubject: { args: [id: number]; result: AppState };
