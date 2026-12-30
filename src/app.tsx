@@ -32,17 +32,23 @@ export function App() {
   return (
     <>
       <TopBar view={view} status={status} onReset={actions.resetDefaults} />
-      {view === 'execucao' ? (
-        <main class="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
-          <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
-          <ResumeCursorBar
-            cursor={state.cursor}
-            items={cycle.items}
-            onChange={actions.updateCursor}
-            onAdvance={actions.advanceCursorBlock}
-          />
-          <SubjectProgressTable {...progressList} />
-          <CheckpointControlList {...progressList} />
+      {view !== 'ciclo' ? (
+        <main class="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
+          {view === 'perfil' && (
+            <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
+          )}
+          {view === 'registro' && <CheckpointControlList {...progressList} />}
+          {view === 'execucao' && (
+            <>
+              <ResumeCursorBar
+                cursor={state.cursor}
+                items={cycle.items}
+                onChange={actions.updateCursor}
+                onAdvance={actions.advanceCursorBlock}
+              />
+              <SubjectProgressTable {...progressList} />
+            </>
+          )}
         </main>
       ) : (
         <main class="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-start">

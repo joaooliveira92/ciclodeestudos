@@ -1,6 +1,6 @@
 # Ciclo Pré
 
-Client-side study cycle planner with two tabs, `Ciclo Pré` (planning) and `Execução` (profile, progress per
+Client-side study cycle planner with `Ciclo Pré` (planning) and `Execução` (profile, progress per
 subject and where to resume): Vite, TypeScript, Preact, Tailwind CSS and SQLite Wasm persisted to OPFS.
 
 ```bash

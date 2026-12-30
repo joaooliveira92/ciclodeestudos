@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'preact/hooks';
 
-export type View = 'ciclo' | 'execucao';
+export const EXECUTION_VIEWS = ['execucao', 'registro', 'perfil'] as const;
 
-const fromHash = (): View => (location.hash === '#execucao' ? 'execucao' : 'ciclo');
+export type View = 'ciclo' | (typeof EXECUTION_VIEWS)[number];
 
-/** The open tab lives in the URL hash, so reload and back/forward keep it. */
+const fromHash = (): View => EXECUTION_VIEWS.find((view) => location.hash === `#${view}`) ?? 'ciclo';
+
+/** The open page lives in the URL hash, so reload and back/forward keep it. */
 export function useView(): View {
   const [view, setView] = useState(fromHash);
   useEffect(() => {
-    const onChange = () => setView(fromHash());
+    const onChange = () => {
+      setView(fromHash());
+      window.scrollTo(0, 0);
+    };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
