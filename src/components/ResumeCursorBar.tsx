@@ -53,10 +53,10 @@ export function ResumeCursorBar({ cursor, items, onChange, onAdvance }: Props) {
         </button>
       </PanelHeader>
       <div class="grid grid-cols-2 items-end gap-3 px-5 py-4 lg:grid-cols-12">
-        <Field label="Onde parei" class="col-span-2 lg:col-span-3">
+        <Field label="Onde parei" class="col-span-2 md:col-span-1 lg:col-span-3">
           <SubjectSelect value={cursor.stopped_subject_id} items={items} onSelect={(id) => onChange({ stoppedSubjectId: id })} />
         </Field>
-        <Field label="Próxima matéria" class="col-span-2 lg:col-span-3">
+        <Field label="Próxima matéria" class="col-span-2 md:col-span-1 lg:col-span-3">
           <SubjectSelect value={cursor.next_subject_id} items={items} onSelect={(id) => onChange({ nextSubjectId: id })} />
         </Field>
         <Field label="Data" class="lg:col-span-2">

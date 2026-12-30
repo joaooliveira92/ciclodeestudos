@@ -28,7 +28,7 @@ const Head = ({ columns }: { columns: string[] }) => (
   <thead>
     <tr class="border-b border-line text-[11px] text-fg-3">
       {columns.map((column, i) => (
-        <th key={column} scope="col" class={`px-3 py-2 font-medium ${i ? 'text-right' : 'text-left'}`}>
+        <th key={column} scope="col" class={`px-2 py-2 font-medium sm:px-3 ${i ? 'text-right' : 'text-left'}`}>
           {column}
         </th>
       ))}
@@ -150,10 +150,10 @@ export function QuestionStats({ questions, subjects }: { questions: QuestionTopi
                   <tbody class="divide-y divide-line">
                     {studied.map((b) => (
                       <tr key={b.date}>
-                        <td class="num px-3 py-1.5">{formatDate(b.date)}</td>
-                        <td class="num px-3 py-1.5 text-right">{formatDecimal(b.total)}</td>
-                        <td class="num px-3 py-1.5 text-right">{formatDecimal(b.correct)}</td>
-                        <td class={`num px-3 py-1.5 text-right ${accuracyTone(accuracy(b.correct, b.total))}`}>
+                        <td class="num px-2 sm:px-3 py-1.5">{formatDate(b.date)}</td>
+                        <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.total)}</td>
+                        <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.correct)}</td>
+                        <td class={`num px-2 sm:px-3 py-1.5 text-right ${accuracyTone(accuracy(b.correct, b.total))}`}>
                           {formatAccuracy(accuracy(b.correct, b.total))}
                         </td>
                       </tr>

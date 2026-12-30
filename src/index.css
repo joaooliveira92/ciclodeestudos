@@ -11,8 +11,12 @@
   --line-strong: #333333;
   --fg: #ededed;
   --fg-2: #a1a1a1;
-  --fg-3: #666666;
+  --fg-3: #858585;
   --series: #338ced;
+  --ok: #10b981;
+  --warn: #f5a623;
+  --caution: #ff9900;
+  --danger: #e5484d;
 }
 
 :root.light {
@@ -24,8 +28,12 @@
   --line-strong: #c9c9c9;
   --fg: #171717;
   --fg-2: #666666;
-  --fg-3: #8f8f8f;
+  --fg-3: #6f6f6f;
   --series: #257de0;
+  --ok: #047857;
+  --warn: #8a5a00;
+  --caution: #a84b00;
+  --danger: #c4262b;
 }
 
 @theme inline {
@@ -39,15 +47,20 @@
   --color-fg: var(--fg);
   --color-fg-2: var(--fg-2);
   --color-fg-3: var(--fg-3);
-  --color-ok: #10b981;
-  --color-warn: #f5a623;
-  --color-danger: #e5484d;
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
   --color-focus: #0070f3;
   --color-series: var(--series);
-  --color-caution: #ff9900;
+  --color-caution: var(--caution);
 }
 
 @layer base {
+  /* Keeps the edges still between pages that scroll and pages that don't. */
+  html {
+    scrollbar-gutter: stable;
+  }
+
   body {
     @apply bg-canvas font-sans text-sm text-fg antialiased;
   }
@@ -81,6 +94,10 @@
 }
 
 @layer components {
+  /* The one page width: the top bar and every page share these edges. */
+  .shell {
+    @apply mx-auto w-full max-w-7xl px-4 sm:px-6;
+  }
   .num {
     @apply font-mono tabular-nums;
   }
@@ -89,6 +106,14 @@
   }
   .field {
     @apply h-9 rounded-md border border-line bg-canvas px-3 text-fg placeholder:text-fg-3 hover:border-line-strong focus:border-line-strong;
+  }
+  select.field {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 0.875rem;
   }
   .btn {
     @apply inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-md border border-line px-3 text-[13px] text-fg-2 enabled:hover:border-line-strong enabled:hover:bg-surface enabled:hover:text-fg disabled:opacity-35;

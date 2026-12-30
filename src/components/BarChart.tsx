@@ -66,7 +66,9 @@ export function BarChart({ bars, label }: { bars: Bar[]; label: string }) {
       <div class="num relative mt-1 ml-8 h-4 text-[10px] text-fg-3" aria-hidden="true">
         {bars.map(
           (bar, i) =>
-            i % every === 0 && (
+            // A label starting in the last tenth would spill past the plot.
+            i % every === 0 &&
+            i <= bars.length * 0.9 && (
               <span key={bar.key} class="absolute whitespace-nowrap" style={{ left: `${(i / bars.length) * 100}%` }}>
                 {bar.tick}
               </span>

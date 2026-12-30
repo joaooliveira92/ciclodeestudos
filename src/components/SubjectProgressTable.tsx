@@ -42,7 +42,7 @@ export function SubjectProgressTable({ items, progressOf, onChange }: ProgressLi
               const extra = extraLessons(progress);
               return (
                 <li key={subject.id} class={`grid grid-cols-2 gap-3 px-5 py-3 ${COLUMNS}`}>
-                  <span class="col-span-2 truncate font-medium md:col-span-1 md:font-normal" title={subject.name}>
+                  <span class="col-span-2 font-medium break-words md:col-span-1 md:font-normal">
                     {subject.name}
                   </span>
                   <span class="md:text-right">

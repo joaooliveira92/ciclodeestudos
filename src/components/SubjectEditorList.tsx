@@ -49,7 +49,7 @@ function SubjectItem({ subject, module, index, count, onUpdate, onMove }: ItemPr
       <div class="flex flex-wrap items-center gap-2">
         <span class="num w-6 text-xs text-fg-3">{index + 1}</span>
         <div class="min-w-0 flex-1 basis-40">
-          <p class={`truncate font-medium ${subject.name.trim() ? '' : 'text-fg-3'}`} data-subject-name>
+          <p class={`font-medium break-words ${subject.name.trim() ? '' : 'text-fg-3'}`} data-subject-name>
             {subject.name.trim() || 'Sem nome'}
           </p>
           {(module || subject.points !== null) && (
@@ -59,18 +59,18 @@ function SubjectItem({ subject, module, index, count, onUpdate, onMove }: ItemPr
           )}
         </div>
         <div class="ml-auto flex gap-1">
-          <button ref={up} type="button" class="btn" disabled={index === 0} onClick={() => move(-1)} aria-label={`Subir ${label}`}>
-            <ArrowUp size={14} aria-hidden="true" /> Subir
+          <button ref={up} type="button" class="btn max-sm:w-8 max-sm:px-0" disabled={index === 0} onClick={() => move(-1)} aria-label={`Subir ${label}`}>
+            <ArrowUp size={14} aria-hidden="true" /> <span class="max-sm:hidden">Subir</span>
           </button>
           <button
             ref={down}
             type="button"
-            class="btn"
+            class="btn max-sm:w-8 max-sm:px-0"
             disabled={index === count - 1}
             onClick={() => move(1)}
             aria-label={`Descer ${label}`}
           >
-            <ArrowDown size={14} aria-hidden="true" /> Descer
+            <ArrowDown size={14} aria-hidden="true" /> <span class="max-sm:hidden">Descer</span>
           </button>
         </div>
       </div>

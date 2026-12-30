@@ -1,3 +1,4 @@
+import { useEffect } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
 import { CheckpointControlList } from './components/CheckpointControlList';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
@@ -12,11 +13,24 @@ import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
 import { emptyProgress } from './domain/progress';
 import { useStudyCycle } from './state/useStudyCycle';
-import { useView } from './state/useView';
+import { useView, type View } from './state/useView';
+
+const PAGE_TITLES: Record<View, string> = {
+  ciclo: 'Ciclo Pré',
+  questoes: 'Controle de Questões',
+  execucao: 'Retomada e avanço',
+  registro: 'Controle de onde parei',
+  estatisticas: 'Estatísticas',
+  perfil: 'Perfil do aluno',
+};
 
 export function App() {
   const { state, status, error, actions } = useStudyCycle();
   const { view, subjectId } = useView();
+
+  useEffect(() => {
+    document.title = `${PAGE_TITLES[view]} · ProfDiogoMoreira.com.br`;
+  }, [view]);
 
   if (!state) {
     return (
@@ -35,7 +49,8 @@ export function App() {
     <>
       <TopBar view={view} status={status} onReset={actions.resetDefaults} />
       {view !== 'ciclo' ? (
-        <main class={`mx-auto space-y-6 px-4 py-10 sm:px-6 ${view === 'questoes' ? 'max-w-[90rem]' : view === 'estatisticas' ? 'max-w-6xl' : 'max-w-4xl'}`}>
+        <main class="shell space-y-6 py-6 sm:py-10">
+          <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
           {view === 'perfil' && (
             <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
           )}
@@ -65,7 +80,8 @@ export function App() {
           )}
         </main>
       ) : (
-        <main class="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-start">
+        <main class="shell grid gap-6 py-6 sm:py-10 lg:grid-cols-12 lg:items-start">
+          <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
           <div class="min-w-0 space-y-6 lg:col-span-7">
             <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
             <CycleSummaryCard

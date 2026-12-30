@@ -243,7 +243,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
         </p>
       )}
       {named.length > 0 && (
-        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3" aria-label="Disciplinas do ciclo">
+        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 sm:flex-wrap" aria-label="Disciplinas do ciclo">
           {[{ id: null, name: 'Todas', topics: questions.length, late: 0 }, ...bySubject(named, questions, today).filter((r) => r.id !== null)].map(
             (row) => (
               <button
@@ -269,13 +269,13 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">
             <input
               type="search"
-              class="field min-w-48 flex-1"
+              class="field min-w-48 flex-1 max-sm:w-full"
               placeholder="Filtrar por assunto"
               aria-label="Filtrar por assunto"
               value={filterOf('topic')}
               onInput={(e) => setFilter('topic', e.currentTarget.value)}
             />
-            <select class="field" aria-label="Filtrar por prioridade" value={filterOf('priority')} onChange={(e) => setFilter('priority', e.currentTarget.value)}>
+            <select class="field max-sm:w-full" aria-label="Filtrar por prioridade" value={filterOf('priority')} onChange={(e) => setFilter('priority', e.currentTarget.value)}>
               <option value="">Todas as prioridades</option>
               {PRIORITIES.map((p) => (
                 <option key={p} value={p}>
@@ -284,7 +284,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
               ))}
             </select>
             <select
-              class="field"
+              class="field max-sm:w-full"
               aria-label="Filtrar por situação"
               value={filterOf('index').split('@')[0]}
               onChange={(e) => setFilter('index', e.currentTarget.value && `${e.currentTarget.value}@${today}`)}
@@ -318,7 +318,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                         </th>
                       );
                     })}
-                    <th class="w-14 px-3">
+                    <th class="sticky right-0 w-14 bg-panel px-3">
                       <span class="sr-only">Ações</span>
                     </th>
                   </tr>
@@ -340,7 +340,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                   {totals.byRound.slice(1).map((round, i) => (
                     <RoundTotal key={i} {...round} />
                   ))}
-                  <td />
+                  <td class="sticky right-0 bg-surface" />
                 </tr>
               </thead>
               <tbody>
@@ -359,7 +359,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                       key={row.id}
                       topic={t}
                       {...menu}
-                      row={<tr class="border-b border-line last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
+                      row={<tr class="border-b border-line bg-panel last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
                     >
                       <td class={`num text-fg-3 ${cell('index')}`}>{row.getValue<number>('index')}</td>
                       <td class={`min-w-48 ${cell('topic')}`}>
@@ -383,7 +383,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                       <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
                       <td class={`num ${cell('accuracy')} ${accuracyTone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
                       {[1, 2, 3, 4].map(roundCell)}
-                      <td class="px-2 py-1 text-right">
+                      <td class="sticky right-0 bg-inherit px-2 py-1 text-right">
                         <RowActionsButton topic={t} {...menu} />
                       </td>
                     </RowContextMenu>
