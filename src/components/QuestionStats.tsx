@@ -1,9 +1,9 @@
 import { useState } from 'preact/hooks';
-import type { QuestionTopic } from '../db/types';
+import type { QuestionTopic, Subject } from '../db/types';
 import { formatDate, todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, accuracyTone, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
-import { byArea, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
+import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
@@ -36,7 +36,7 @@ const Head = ({ columns }: { columns: string[] }) => (
   </thead>
 );
 
-export function QuestionStats({ questions }: { questions: QuestionTopic[] }) {
+export function QuestionStats({ questions, subjects }: { questions: QuestionTopic[]; subjects: Subject[] }) {
   const today = todayInSaoPaulo();
   const [period, setPeriod] = useState<Period>('30');
   const [custom, setCustom] = useState({ from: addDays(today, -30), to: today });
@@ -47,7 +47,7 @@ export function QuestionStats({ questions }: { questions: QuestionTopic[] }) {
       <p class="panel px-5 py-10 text-center text-fg-3">
         Sem dados ainda.{' '}
         <a class="text-fg underline" href="#questoes">
-          Cadastre ou importe no Controle de Questões
+          Cadastre no Controle de Questões
         </a>
         .
       </p>
@@ -183,15 +183,21 @@ export function QuestionStats({ questions }: { questions: QuestionTopic[] }) {
       </section>
 
       <section class="panel" aria-labelledby="areas-title">
-        <PanelHeader id="areas-title" eyebrow="Temas" title="Por área" />
+        <PanelHeader id="areas-title" eyebrow="Ciclo Pré" title="Por disciplina" />
         <div class="overflow-x-auto">
           <table class="w-full min-w-[36rem] text-[13px]" data-areas>
-            <Head columns={['Área', 'Assuntos', 'Estudados', 'Com atraso', 'Questões', 'Acertos', '% acerto']} />
+            <Head columns={['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Questões', 'Acertos', '% acerto']} />
             <tbody class="divide-y divide-line">
-              {byArea(questions, today).map((row) => (
-                <tr key={row.area}>
+              {bySubject(subjects, questions, today).map((row) => (
+                <tr key={row.id ?? 'none'}>
                   <th scope="row" class="px-3 py-2 text-left font-medium">
-                    {row.area || 'Sem área'}
+                    {row.id === null ? (
+                      row.name
+                    ) : (
+                      <a class="hover:underline" href={`#questoes/${row.id}`}>
+                        {row.name}
+                      </a>
+                    )}
                   </th>
                   <td class="num px-3 py-2 text-right">{row.topics}</td>
                   <td class="num px-3 py-2 text-right">{row.studied}</td>

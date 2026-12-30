@@ -5,7 +5,6 @@ import type {
   CursorPatch,
   EmphasisChange,
   FallbackReason,
-  ImportedTopic,
   MoveDirection,
   ProfilePatch,
   ProgressPatch,
@@ -103,7 +102,6 @@ export function useStudyCycle() {
         mutate(null, 'updateQuestionTopic', id, patch),
       setQuestionRound: (id: number, index: number, round: Round) =>
         mutate(null, 'setQuestionRound', id, index, round),
-      importQuestionTopics: (topics: ImportedTopic[]) => mutate(null, 'importQuestionTopics', topics),
       deleteQuestionTopic: (id: number) => mutate(null, 'deleteQuestionTopic', id),
     }),
     [mutate],

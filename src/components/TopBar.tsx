@@ -46,10 +46,10 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
       <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="truncate font-semibold">ProfDiogoMoreira.com.br</span>
-          <span class="hidden text-fg-3 md:inline" aria-hidden="true">
+          <span class="hidden text-fg-3 lg:inline" aria-hidden="true">
             /
           </span>
-          <MainNav current={view} className="hidden md:block" />
+          <MainNav current={view} className="hidden lg:block" />
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <p class="mr-1 flex items-center gap-2 text-xs text-fg-2" role="status" title={label}>
@@ -91,7 +91,7 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
           )}
         </div>
       </div>
-      <MainNav current={view} className="flex justify-center border-t border-line py-1.5 md:hidden" />
+      <MainNav current={view} className="flex justify-center border-t border-line py-1.5 lg:hidden" />
       {isFallback && (
         <p class="absolute inset-x-0 top-full border-b border-line bg-panel px-4 py-1.5 text-center text-xs text-warn md:hidden">
           {label}

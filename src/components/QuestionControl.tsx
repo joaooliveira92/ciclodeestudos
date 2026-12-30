@@ -10,13 +10,13 @@ import {
   useTable,
   type Row,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Plus, Upload } from 'lucide-preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { PRIORITIES, type QuestionTopic } from '../db/types';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
+import { useEffect, useMemo, useState } from 'preact/hooks';
+import { PRIORITIES, type QuestionTopic, type Subject } from '../db/types';
+import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
 import { formatDate, todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
-import { parseReviewSheet, SHEET_NAME } from '../domain/importSheet';
 import {
   accuracyTone,
   daysBetween,
@@ -32,6 +32,7 @@ import {
   topicTotals,
   accuracy,
 } from '../domain/questions';
+import { bySubject } from '../domain/stats';
 import { PanelHeader } from './PanelHeader';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
@@ -52,11 +53,11 @@ const column = createColumnHelper<typeof features, QuestionTopic>();
 const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
 const byText = (a: TopicRow, b: TopicRow, id: string) => collator.compare(a.getValue(id), b.getValue(id));
 const byNumber = (a: TopicRow, b: TopicRow, id: string) => a.getValue<number>(id) - b.getValue<number>(id);
-const isExactly = (row: TopicRow, id: string, filter: unknown) => String(row.getValue(id)) === filter;
 
 const numeric = { sortFn: byNumber, sortUndefined: 'last', sortDescFirst: true } as const;
 
-const columns = column.columns([
+/** Topics point at subjects by id, so the columns need their names. */
+const buildColumns = (nameOf: (subjectId: number | null) => string | undefined) => column.columns([
   // The position in the ledger, which stays put when the table is sorted or filtered.
   // It also carries the status filter, which has no column of its own; the day rides in the value.
   column.accessor((_, index) => index + 1, {
@@ -81,7 +82,13 @@ const columns = column.columns([
     filterFn: (row, _, filter) => row.original.priority === filter,
   }),
   column.accessor((t) => targetFor(t.priority), { id: 'target', header: 'Meta', ...numeric }),
-  column.accessor('area', { header: 'Área', sortFn: byText, filterFn: isExactly }),
+  column.accessor((t) => nameOf(t.subject_id), {
+    id: 'subject',
+    header: 'Disciplina',
+    sortFn: byText,
+    sortUndefined: 'last',
+    filterFn: (row, _, filter) => row.original.subject_id === Number(filter),
+  }),
   column.accessor((t) => dueDates(t.rounds)[0] ?? undefined, { id: 'round0', header: 'Estudo', sortFn: byText, sortUndefined: 'last' }),
   column.accessor((t) => topicTotals(t).total, { id: 'total', header: 'Questões', ...numeric }),
   column.accessor((t) => topicTotals(t).correct, { id: 'correct', header: 'Acertos', ...numeric }),
@@ -153,10 +160,26 @@ function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correc
   );
 }
 
-export function QuestionControl({ questions, ...actions }: QuestionActions & { questions: QuestionTopic[] }) {
+type Props = QuestionActions & {
+  questions: QuestionTopic[];
+  subjects: Subject[];
+  /** From the address: the subject being looked at, or null for all. */
+  subjectId: number | null;
+};
+
+const showSubject = (id: number | null) => {
+  location.hash = id === null ? 'questoes' : `questoes/${id}`;
+};
+
+export function QuestionControl({ questions, subjects, subjectId, ...actions }: Props) {
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
   const today = todayInSaoPaulo();
-  const file = useRef<HTMLInputElement>(null);
+  const named = useMemo(() => subjects.filter(isActive), [subjects]);
+  const columns = useMemo(() => {
+    const names = new Map(named.map((s) => [s.id, s.name]));
+    return buildColumns((id) => (id === null ? undefined : names.get(id)));
+  }, [named]);
+  const selected = named.some((s) => s.id === subjectId) ? subjectId : null;
   const table = useTable({
     features,
     data: questions,
@@ -166,11 +189,6 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
     autoResetPageIndex: false,
     initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
   });
-
-  const areas = useMemo(
-    () => [...new Set(questions.map((q) => q.area).filter(Boolean))].sort(collator.compare),
-    [questions],
-  );
 
   const filtered = table.getFilteredRowModel().rows;
   const totals = summarize(
@@ -191,11 +209,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
     table.setPageIndex(0);
   };
 
-  // A filtered area can vanish when its last row is edited or deleted.
-  const areaFilter = filterOf('area');
-  useEffect(() => {
-    if (areaFilter && !areas.includes(areaFilter)) setFilter('area', '');
-  }, [areaFilter, areas]);
+  useEffect(() => setFilter('subject', selected === null ? '' : String(selected)), [selected]);
 
   const menuFor = (topic: QuestionTopic): RowMenuActions => ({
     onResults: () => setDialog({ kind: 'results', topic }),
@@ -204,48 +218,52 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
     onPriority: (priority) => actions.onUpdate(topic.id, { priority }),
   });
 
-  const readFile = async (chosen: File) => {
-    try {
-      // Loaded on demand: only an import needs it.
-      const { readSheet } = await import('read-excel-file/browser');
-      const rows = await readSheet(chosen, SHEET_NAME);
-      setDialog({ kind: 'import', result: parseReviewSheet(rows), replacing: questions.length });
-    } catch (error) {
-      console.error(error);
-      setDialog({ kind: 'importError', message: (error as Error).message });
-    }
-  };
-
   return (
     <section class="panel" aria-labelledby="questions-title">
-      <PanelHeader id="questions-title" eyebrow="Execução" title="Controle de Questões">
+      <PanelHeader id="questions-title" eyebrow="Prática" title="Controle de Questões">
         <div class="flex flex-wrap gap-2">
-          <input
-            ref={file}
-            type="file"
-            accept=".xlsx"
-            class="hidden"
-            data-import
-            onChange={(e) => {
-              const input = e.currentTarget;
-              const chosen = input.files?.[0];
-              // Cleared so choosing the same file again still fires.
-              if (chosen) readFile(chosen).finally(() => (input.value = ''));
-            }}
-          />
-          <button type="button" class="btn" onClick={() => file.current!.click()}>
-            <Upload size={14} aria-hidden="true" />
-            Importar planilha
-          </button>
-          <button type="button" class="btn-primary gap-1.5" onClick={() => setDialog({ kind: 'add' })}>
+          <a class="btn hover:border-line-strong hover:bg-surface hover:text-fg" href="#estatisticas">
+            <ChartColumn size={14} aria-hidden="true" />
+            Estatísticas
+          </a>
+          <button type="button" class="btn-primary gap-1.5" disabled={named.length === 0} onClick={() => setDialog({ kind: 'add' })}>
             <Plus size={14} aria-hidden="true" />
             Novo assunto
           </button>
         </div>
       </PanelHeader>
 
+      {named.length === 0 && (
+        <p class="border-b border-line px-5 py-4 text-center text-fg-2">
+          As disciplinas vêm do Ciclo Pré.{' '}
+          <a class="text-fg underline" href="#ciclo">
+            Cadastre a primeira
+          </a>{' '}
+          para registrar assuntos.
+        </p>
+      )}
+      {named.length > 0 && (
+        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3" aria-label="Disciplinas do ciclo">
+          {[{ id: null, name: 'Todas', topics: questions.length, late: 0 }, ...bySubject(named, questions, today).filter((r) => r.id !== null)].map(
+            (row) => (
+              <button
+                key={row.id ?? 'all'}
+                type="button"
+                class={`btn shrink-0 ${selected === row.id ? 'border-line-strong! bg-surface text-fg!' : ''}`}
+                aria-pressed={selected === row.id}
+                onClick={() => showSubject(row.id)}
+              >
+                {row.name}
+                <span class="num text-[11px] text-fg-3">{row.topics}</span>
+                {row.late > 0 && <span class="size-1.5 rounded-full bg-danger" title={`${row.late} com revisão atrasada`} />}
+              </button>
+            ),
+          )}
+        </nav>
+      )}
+
       {questions.length === 0 ? (
-        <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto ainda. Adicione o primeiro ou importe sua planilha de revisões.</p>
+        named.length > 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto ainda. Adicione o primeiro de uma disciplina.</p>
       ) : (
         <>
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">
@@ -265,14 +283,6 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                 </option>
               ))}
             </select>
-            <select class="field" aria-label="Filtrar por área" value={areaFilter} onChange={(e) => setFilter('area', e.currentTarget.value)}>
-              <option value="">Todas as áreas</option>
-              {areas.map((area) => (
-                <option key={area} value={area}>
-                  {area}
-                </option>
-              ))}
-            </select>
             <select
               class="field"
               aria-label="Filtrar por situação"
@@ -286,7 +296,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
             </select>
           </div>
 
-          <div class="overflow-x-auto">
+          <div class="relative overflow-x-auto">
             <table class="w-full min-w-[76rem] border-collapse text-[13px]">
               <thead>
                 {table.getHeaderGroups().map((group) => (
@@ -367,7 +377,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                         )}
                       </td>
                       <td class={`num ${cell('target')}`}>{targetFor(t.priority)}</td>
-                      <td class={cell('area')}>{t.area || '—'}</td>
+                      <td class={cell('subject')}>{row.getValue<string>('subject') ?? <span class="text-fg-3">Sem disciplina</span>}</td>
                       {roundCell(0)}
                       <td class={`num ${cell('total')}`}>{formatDecimal(totalsOfRow.total)}</td>
                       <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
@@ -382,7 +392,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                 {filtered.length === 0 && (
                   <tr>
                     <td colSpan={14} class="px-5 py-10 text-center text-fg-3">
-                      Nenhum assunto com esses filtros.
+                      Nenhum assunto aqui. Ajuste os filtros ou adicione um.
                     </td>
                   </tr>
                 )}
@@ -416,7 +426,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
         </>
       )}
 
-      <QuestionDialogs dialog={dialog} areas={areas} onClose={() => setDialog(null)} {...actions} />
+      <QuestionDialogs dialog={dialog} subjects={named} subjectId={selected} onClose={() => setDialog(null)} {...actions} />
     </section>
   );
 }

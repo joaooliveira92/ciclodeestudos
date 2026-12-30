@@ -75,7 +75,8 @@ export interface QuestionTopic {
   id: number;
   topic: string;
   priority: Priority | null;
-  area: string;
+  /** The subject of the cycle it belongs to; null once that subject is deleted. */
+  subject_id: number | null;
   /** Always `ROUND_COUNT` entries, the first study first. */
   rounds: Round[];
 }
@@ -85,11 +86,9 @@ export const ROUND_COUNT = 5;
 export interface QuestionTopicInput {
   topic: string;
   priority: Priority | null;
-  area: string;
+  subjectId: number | null;
   studyDate: string | null;
 }
-
-export type ImportedTopic = Omit<QuestionTopic, 'id'>;
 
 export interface AppState {
   days: Day[];
@@ -166,7 +165,6 @@ export interface Requests {
   addQuestionTopic: { args: [input: QuestionTopicInput]; result: AppState };
   updateQuestionTopic: { args: [id: number, patch: Partial<QuestionTopicInput>]; result: AppState };
   setQuestionRound: { args: [id: number, index: number, round: Round]; result: AppState };
-  importQuestionTopics: { args: [topics: ImportedTopic[]]; result: AppState };
   deleteQuestionTopic: { args: [id: number]; result: AppState };
 }
 

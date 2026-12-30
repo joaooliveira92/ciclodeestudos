@@ -16,7 +16,7 @@ import { useView } from './state/useView';
 
 export function App() {
   const { state, status, error, actions } = useStudyCycle();
-  const view = useView();
+  const { view, subjectId } = useView();
 
   if (!state) {
     return (
@@ -43,14 +43,15 @@ export function App() {
           {view === 'questoes' && (
             <QuestionControl
               questions={state.questions}
+              subjects={state.subjects}
+              subjectId={subjectId}
               onAdd={actions.addQuestionTopic}
               onUpdate={actions.updateQuestionTopic}
               onSetRound={actions.setQuestionRound}
-              onImport={actions.importQuestionTopics}
               onDelete={actions.deleteQuestionTopic}
             />
           )}
-          {view === 'estatisticas' && <QuestionStats questions={state.questions} />}
+          {view === 'estatisticas' && <QuestionStats questions={state.questions} subjects={state.subjects} />}
           {view === 'execucao' && (
             <>
               <ResumeCursorBar
@@ -92,7 +93,13 @@ export function App() {
             />
           </div>
           <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-            <GeneratedCyclePanel items={cycle.items} totals={cycle.totals} minutes={cycle.minutes} config={state.config} />
+            <GeneratedCyclePanel
+              items={cycle.items}
+              totals={cycle.totals}
+              minutes={cycle.minutes}
+              config={state.config}
+              questions={state.questions}
+            />
           </aside>
         </main>
       )}

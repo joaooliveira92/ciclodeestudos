@@ -6,7 +6,6 @@ import type {
   CursorPatch,
   Day,
   EmphasisChange,
-  ImportedTopic,
   MoveDirection,
   ProfilePatch,
   ProgressPatch,
@@ -83,7 +82,7 @@ CREATE TABLE IF NOT EXISTS question_topics (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   topic TEXT NOT NULL CHECK (trim(topic) <> ''),
   priority TEXT CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
-  area TEXT NOT NULL DEFAULT ''
+  subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL
 );
 
 CREATE TABLE IF NOT EXISTS question_rounds (
@@ -104,10 +103,19 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   weight: 'REAL CHECK (weight IS NULL OR weight > 0)',
 };
 
+const TOPIC_COLUMNS: Record<string, string> = {
+  subject_id: 'INTEGER REFERENCES subjects(id) ON DELETE SET NULL',
+};
+
 function addMissingColumns(db: Database) {
-  const present = new Set(rows<{ name: string }>(db, 'PRAGMA table_info(subjects)').map((c) => c.name));
-  for (const [name, definition] of Object.entries(SUBJECT_COLUMNS)) {
-    if (!present.has(name)) db.exec(`ALTER TABLE subjects ADD COLUMN ${name} ${definition}`);
+  for (const [table, columns] of [
+    ['subjects', SUBJECT_COLUMNS],
+    ['question_topics', TOPIC_COLUMNS],
+  ] as const) {
+    const present = new Set(rows<{ name: string }>(db, `PRAGMA table_info(${table})`).map((c) => c.name));
+    for (const [name, definition] of Object.entries(columns)) {
+      if (!present.has(name)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${name} ${definition}`);
+    }
   }
 }
 
@@ -362,7 +370,7 @@ export function advanceCursorBlock(db: Database, todayIso: string) {
 function questionTopics(db: Database): QuestionTopic[] {
   const stored = rows<Round & { topic_id: number; round: number }>(db, 'SELECT * FROM question_rounds');
   const byKey = new Map(stored.map(({ topic_id, round, ...rest }) => [`${topic_id}:${round}`, rest]));
-  return rows<Omit<QuestionTopic, 'rounds'>>(db, 'SELECT id, topic, priority, area FROM question_topics ORDER BY id').map(
+  return rows<Omit<QuestionTopic, 'rounds'>>(db, 'SELECT id, topic, priority, subject_id FROM question_topics ORDER BY id').map(
     (topic) => ({
       ...topic,
       rounds: Array.from(
@@ -381,14 +389,6 @@ function writeRound(db: Database, topicId: number, index: number, round: Round) 
   });
 }
 
-function insertTopic(db: Database, { topic, priority, area }: Omit<QuestionTopicInput, 'studyDate'>) {
-  db.exec({
-    sql: 'INSERT INTO question_topics (topic, priority, area) VALUES (?, ?, ?)',
-    bind: [topic, priority, area],
-  });
-  return rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0].id;
-}
-
 /** The first study's date lives in its round; its results are left as they are. */
 function writeStudyDate(db: Database, topicId: number, date: string | null) {
   db.exec({
@@ -400,11 +400,15 @@ function writeStudyDate(db: Database, topicId: number, date: string | null) {
 
 export function addQuestionTopic(db: Database, input: QuestionTopicInput) {
   db.transaction(() => {
-    writeStudyDate(db, insertTopic(db, input), input.studyDate);
+    db.exec({
+      sql: 'INSERT INTO question_topics (topic, priority, subject_id) VALUES (?, ?, ?)',
+      bind: [input.topic, input.priority, input.subjectId],
+    });
+    writeStudyDate(db, rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0].id, input.studyDate);
   });
 }
 
-const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', area: 'area' };
+const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', subjectId: 'subject_id' };
 
 export function updateQuestionTopic(db: Database, id: number, patch: Partial<QuestionTopicInput>) {
   const { studyDate, ...fields } = patch;
@@ -416,17 +420,6 @@ export function updateQuestionTopic(db: Database, id: number, patch: Partial<Que
 
 export function setQuestionRound(db: Database, id: number, index: number, round: Round) {
   writeRound(db, id, index, round);
-}
-
-/** Replaces the whole ledger, all or nothing. */
-export function importQuestionTopics(db: Database, topics: ImportedTopic[]) {
-  db.transaction(() => {
-    db.exec('DELETE FROM question_topics');
-    topics.forEach((topic) => {
-      const id = insertTopic(db, topic);
-      topic.rounds.forEach((round, i) => writeRound(db, id, i, round));
-    });
-  });
 }
 
 export function deleteQuestionTopic(db: Database, id: number) {

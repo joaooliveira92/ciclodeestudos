@@ -2,13 +2,12 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import type { QuestionTopicInput, Round } from '../src/db/types';
-import { parseReviewSheet } from '../src/domain/importSheet';
 import { accuracyTone, dueDates, formatAccuracy, roundStatus, summarize, targetFor, topicStatus } from '../src/domain/questions';
 
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
 
-const input: QuestionTopicInput = { topic: 'ITIL v4', priority: 'alta', area: 'GT', studyDate: '2025-03-07' };
+const input: QuestionTopicInput = { topic: 'ITIL v4', priority: 'alta', subjectId: null, studyDate: '2025-03-07' };
 const empty: Round = { date: null, total: null, correct: null };
 const stored = () => repo.getState(db).questions;
 
@@ -41,10 +40,13 @@ describe('question ledger', () => {
     expect(() => repo.setQuestionRound(db, id, 1, { date: null, total: 1, correct: null })).toThrow();
   });
 
-  it('imports over what was there, and restoring the defaults clears it', () => {
-    repo.addQuestionTopic(db, input);
-    repo.importQuestionTopics(db, [{ topic: 'Redes', priority: null, area: '', rounds: [empty, empty, empty, empty, empty] }]);
-    expect(stored().map((t) => t.topic)).toEqual(['Redes']);
+  it('follows the cycle subject, and survives its removal', () => {
+    repo.addSubject(db, 'Redes');
+    const subjectId = repo.getState(db).subjects[0].id;
+    repo.addQuestionTopic(db, { ...input, subjectId });
+    expect(stored()[0].subject_id).toBe(subjectId);
+    repo.deleteSubject(db, subjectId);
+    expect(stored()).toMatchObject([{ topic: 'ITIL v4', subject_id: null }]);
     repo.resetDefaults(db);
     expect(stored()).toEqual([]);
   });
@@ -87,11 +89,11 @@ describe('review schedule', () => {
     expect(roundStatus(empty, '2025-03-08', '2025-03-08')).toBe('today');
     expect(roundStatus(empty, '2025-03-09', '2025-03-08')).toBe('upcoming');
     expect(roundStatus({ date: null, total: 5, correct: 5 }, '2025-03-07', '2025-03-08')).toBe('done');
-    expect(topicStatus({ id: 1, ...input, rounds: rounds('2025-03-07') }, '2025-03-08')).toBe('today');
+    expect(topicStatus({ id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, rounds: rounds('2025-03-07') }, '2025-03-08')).toBe('today');
   });
 
   it('sums every pass, in pt-BR and in the spreadsheet colours', () => {
-    const topic = { id: 1, ...input, rounds: rounds('2025-03-07') };
+    const topic = { id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, rounds: rounds('2025-03-07') };
     topic.rounds[0] = { date: '2025-03-07', total: 3190, correct: 2476 };
     topic.rounds[1] = { date: null, total: 569, correct: 465 };
     const totals = summarize([topic], '2025-03-08');
@@ -99,29 +101,5 @@ describe('review schedule', () => {
     expect(formatAccuracy(totals.accuracy, 2)).toBe('78,24%');
     expect([0.857, 0.85, 0.7, 0.676].map(accuracyTone)).toEqual(['text-ok', 'text-caution', 'text-caution', 'text-danger']);
     expect([targetFor('alta'), targetFor('media'), targetFor(null)]).toEqual([100, 50, 30]);
-  });
-});
-
-describe('spreadsheet import', () => {
-  const row = (cells: Record<number, unknown>) => Array.from({ length: 40 }, (_, i) => cells[i] ?? null);
-  const header = row({ 16: 'R1', 22: 'R2' });
-  const day = (iso: string) => new Date(`${iso}T00:00:00Z`);
-
-  it('reads rows with data and keeps only the dates that depart from the schedule', () => {
-    const { topics, problems } = parseReviewSheet([
-      header,
-      row({ 0: 1, 1: 'ITIL', 2: 'ALTA', 4: 'GT', 11: day('2025-03-07'), 12: 100, 13: 81, 16: day('2025-11-12'), 22: day('2025-11-19') }),
-      row({ 0: 2, 3: 30 }), // only the formula column: an empty slot
-      row({ 0: 3, 11: 45672, 12: 5, 13: 9 }),
-    ]);
-    expect(topics.map((t) => t.topic)).toEqual(['ITIL', 'Assunto 3']);
-    expect(topics[0]).toMatchObject({ priority: 'alta', area: 'GT' });
-    expect(topics[0].rounds.map((r) => r.date)).toEqual(['2025-03-07', '2025-11-12', null, null, null]);
-    expect(topics[1].rounds[0]).toEqual({ date: '2025-01-15', total: null, correct: null });
-    expect(problems).toEqual(['linha 4, Estudo']);
-  });
-
-  it('refuses another layout', () => {
-    expect(() => parseReviewSheet([row({ 0: 'x' })])).toThrow(/colunas esperadas/);
   });
 });
