@@ -1,8 +1,9 @@
 import { Moon, RotateCcw, Sun } from 'lucide-preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
 import { MainNav } from './MainNav';
+import { Modal } from './Modal';
 
 const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   saved: { label: 'Salvo no OPFS', dot: 'bg-ok' },
@@ -11,8 +12,6 @@ const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   unsupported: { label: 'Modo em memória (OPFS indisponível)', dot: 'bg-danger' },
   locked_other_tab: { label: 'Modo em memória (outra aba aberta)', dot: 'bg-danger' },
 };
-
-const CONFIRM_TIMEOUT_MS = 5000;
 
 function useTheme() {
   const [light, setLight] = useState(() => document.documentElement.classList.contains('light'));
@@ -35,15 +34,9 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
   const { label, dot } = STATUS[status];
   const isFallback = status === 'unsupported' || status === 'locked_other_tab';
 
-  useEffect(() => {
-    if (!confirming) return;
-    const timer = setTimeout(() => setConfirming(false), CONFIRM_TIMEOUT_MS);
-    return () => clearTimeout(timer);
-  }, [confirming]);
-
   return (
     <header class="sticky top-0 z-10 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
-      <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+      <div class="shell flex h-14 items-center justify-between gap-2 sm:gap-4">
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="truncate font-semibold">ProfDiogoMoreira.com.br</span>
           <span class="hidden text-fg-3 lg:inline" aria-hidden="true">
@@ -65,8 +58,20 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
           >
             {theme.light ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
           </button>
-          {confirming ? (
-            <>
+          <button type="button" class="btn max-sm:w-8 max-sm:px-0" onClick={() => setConfirming(true)} aria-label="Restaurar padrões" title="Restaurar padrões">
+            <RotateCcw size={14} aria-hidden="true" />
+            <span class="max-sm:hidden">Restaurar padrões</span>
+          </button>
+          <Modal
+            open={confirming}
+            onClose={() => setConfirming(false)}
+            title="Restaurar padrões?"
+            description="Apaga disciplinas, módulos, horas, perfil, avanço e todo o histórico de questões. Não há como desfazer."
+          >
+            <div class="mt-5 flex justify-end gap-2">
+              <button type="button" class="btn" onClick={() => setConfirming(false)}>
+                Cancelar
+              </button>
               <button
                 type="button"
                 class="btn border-danger! text-danger!"
@@ -75,20 +80,10 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
                   onReset();
                 }}
               >
-                <span class="sm:hidden">Confirmar</span>
-                <span class="hidden sm:inline">Confirmar restauração</span>
+                Apagar tudo
               </button>
-              <button type="button" class="btn" onClick={() => setConfirming(false)}>
-                Cancelar
-              </button>
-            </>
-          ) : (
-            <button type="button" class="btn" onClick={() => setConfirming(true)}>
-              <RotateCcw size={14} aria-hidden="true" />
-              <span class="sm:hidden">Restaurar</span>
-              <span class="hidden sm:inline">Restaurar padrões</span>
-            </button>
-          )}
+            </div>
+          </Modal>
         </div>
       </div>
       <MainNav current={view} className="flex justify-center border-t border-line py-1.5 lg:hidden" />

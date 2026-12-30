@@ -45,7 +45,7 @@ const fromOne = (raw: string) => commitOptionalInteger(raw, 1);
 export function CheckpointControlList({ items, progressOf, onChange }: ProgressListProps) {
   return (
     <section class="panel" aria-labelledby="checkpoint-title">
-      <PanelHeader id="checkpoint-title" eyebrow="Registro" title="CONTROLE DE ONDE PAREI" />
+      <PanelHeader id="checkpoint-title" eyebrow="Registro" title="Controle de onde parei" />
       {items.length === 0 ? (
         <p class="px-5 py-10 text-center text-fg-3">As matérias com nome aparecem aqui.</p>
       ) : (
@@ -60,7 +60,7 @@ export function CheckpointControlList({ items, progressOf, onChange }: ProgressL
                 {/* Sharing a name makes the browser keep a single subject open. */}
                 <details class="group" name="checkpoint">
                   <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-surface [&::-webkit-details-marker]:hidden">
-                    <h3 class="min-w-0 flex-1 truncate font-medium">{subject.name}</h3>
+                    <h3 class="min-w-0 flex-1 font-medium break-words">{subject.name}</h3>
                     {(badPages || badQuestions) && <TriangleAlert size={14} class="text-warn" aria-label="Há um intervalo invertido" />}
                     <span class="num text-xs whitespace-nowrap text-fg-2">
                       Aula {p.current_lesson}

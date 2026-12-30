@@ -20,7 +20,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, questions 
 
   return (
     <section class="panel" aria-labelledby="generated-title">
-      <PanelHeader id="generated-title" eyebrow="Resultado" title="SEU CICLO">
+      <PanelHeader id="generated-title" eyebrow="Resultado" title="Seu ciclo">
         {target !== null && target !== items.length && (
           <span class="num inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-[11px] text-fg-2">
             <span class="size-1.5 rounded-full bg-warn" aria-hidden="true" />
@@ -48,11 +48,12 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, questions 
                   {allocated !== null && (
                     <span class={`size-1.5 shrink-0 rounded-full ${outOfBand ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
                   )}
-                  <span class="min-w-0 flex-1 truncate" title={subject.name}>
-                    {subject.name}
-                  </span>
-                  <span class="num rounded-full border border-line px-2 py-0.5 text-[11px] text-fg-2">
-                    {formatEmphasis(subject.emphasis)}x
+                  {/* The emphasis follows the name, leaving it the whole row's width on phones. */}
+                  <span class="min-w-0 flex-1 break-words">
+                    {subject.name}{' '}
+                    <span class="num ml-1 inline-block rounded-full border border-line px-2 text-[11px] text-fg-2">
+                      {formatEmphasis(subject.emphasis)}x
+                    </span>
                   </span>
                   <span class="num w-20 text-right">
                     {rounded === null ? <span class="text-fg-3">—</span> : `${formatDecimal(rounded)} min`}
