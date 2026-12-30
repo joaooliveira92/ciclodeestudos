@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createDbClient } from '../db/client';
 import type {
   AppState,
@@ -11,9 +11,11 @@ import type {
   QuestionTopicInput,
   Requests,
   Round,
+  StatePatch,
   SubjectPatch,
 } from '../db/types';
 import { todayInSaoPaulo } from '../domain/date';
+import { createSync } from './sync';
 
 type Mutation = Exclude<keyof Requests, 'init' | 'getState'>;
 
@@ -27,8 +29,6 @@ export function useStudyCycle() {
   const [fallback, setFallback] = useState<FallbackReason | null>(null);
   const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
-  const inFlight = useRef(0);
-
   useEffect(() => {
     getClient()
       .request('init')
@@ -39,28 +39,15 @@ export function useStudyCycle() {
       .catch((e: Error) => setError(e.message));
   }, []);
 
-  /** Applies `optimistic` at once, then adopts the stored state after the last queued write. */
-  const mutate = useCallback(
-    async <M extends Mutation>(
-      optimistic: ((s: AppState) => AppState) | null,
-      method: M,
-      ...args: Requests[M]['args']
-    ) => {
-      inFlight.current++;
-      setPending(inFlight.current);
-      if (optimistic) setState((s) => s && optimistic(s));
-      try {
-        const next = (await getClient().request(method, ...args)) as AppState;
-        setError(null);
-        if (inFlight.current === 1) setState(next);
-      } catch (e) {
-        setError((e as Error).message);
-        getClient().request('getState').then(setState, () => {});
-      } finally {
-        setPending(--inFlight.current);
-      }
-    },
+  const run = useMemo(
+    () => createSync({ setState, setPending, setError, reload: () => getClient().request('getState') }),
     [],
+  );
+
+  const mutate = useCallback(
+    <M extends Mutation>(optimistic: ((s: AppState) => AppState) | null, method: M, ...args: Requests[M]['args']) =>
+      run(optimistic, () => getClient().request(method, ...args) as Promise<StatePatch>),
+    [run],
   );
 
   const actions = useMemo(

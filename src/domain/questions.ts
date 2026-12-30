@@ -1,4 +1,5 @@
 import { ROUND_COUNT, type Priority, type QuestionTopic, type Round } from '../db/types';
+import { formatDate } from './date';
 
 export const PRIORITY_LABELS: Record<Priority, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
 
@@ -13,10 +14,20 @@ export const ROUND_LABELS = ['Estudo', 'R1', 'R2', 'R3', 'R4'];
 /** Days from the previous pass's due date to each review. */
 const GAPS = [0, 1, 7, 30, 40];
 
+const shifted = new Map<string, string>();
+
+/** Remembered, because a large ledger asks for the same few dates thousands of times per render. */
 export function addDays(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+  const key = `${iso}+${days}`;
+  let result = shifted.get(key);
+  if (result === undefined) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    result = date.toISOString().slice(0, 10);
+    if (shifted.size >= 100_000) shifted.clear();
+    shifted.set(key, result);
+  }
+  return result;
 }
 
 /** Due date of each pass: the one set by hand, or counted from the pass before. */
@@ -27,6 +38,42 @@ export function dueDates(rounds: Round[]): (string | null)[] {
     dates.push(rounds[i].date ?? (previous === null ? null : addDays(previous, GAPS[i])));
   }
   return dates;
+}
+
+/** Passes due before the one they follow. */
+const outOfOrder = (due: (string | null)[]) =>
+  due.flatMap((date, i) => (i > 0 && date !== null && due[i - 1] !== null && date < due[i - 1]! ? [i] : []));
+
+/** Finished passes dated after `today`. */
+const inFuture = (rounds: Round[], due: (string | null)[], today: string) =>
+  due.flatMap((date, i) => (rounds[i].total !== null && date !== null && date > today ? [i] : []));
+
+/**
+ * What to store when pass `index` becomes `round`, or why it can't be. A finished review always gets
+ * a date: the scheduled one if it has arrived, otherwise today. Only problems the change itself
+ * brings are refused, so a topic already out of order can still be corrected.
+ */
+export function checkRound(rounds: Round[], index: number, round: Round, today: string): { round: Round } | { error: string } {
+  let saved = round;
+  if (index > 0 && round.total !== null && round.date === null) {
+    const scheduled = dueDates(rounds.map((r, i) => (i === index ? { ...r, date: null } : r)))[index];
+    saved = { ...round, date: scheduled !== null && scheduled < today ? scheduled : today };
+  }
+  const next = rounds.map((r, i) => (i === index ? saved : r));
+  const before = dueDates(rounds);
+  const after = dueDates(next);
+
+  const wasFuture = inFuture(rounds, before, today);
+  const future = inFuture(next, after, today).find((i) => !wasFuture.includes(i));
+  if (future !== undefined) return { error: `${ROUND_LABELS[future]} já foi feito: a data não pode ser futura.` };
+
+  const wasWrong = outOfOrder(before);
+  const wrong = outOfOrder(after).find((i) => !wasWrong.includes(i));
+  if (wrong !== undefined) {
+    const at = (i: number) => `${ROUND_LABELS[i]} (${formatDate(after[i])})`;
+    return { error: `Datas fora de ordem: ${at(wrong)} ficaria antes de ${at(wrong - 1)}.` };
+  }
+  return { round: saved };
 }
 
 export type RoundStatus = 'done' | 'late' | 'today' | 'upcoming' | 'unscheduled';

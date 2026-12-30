@@ -1,5 +1,11 @@
 export const EMPHASIS_MIN = 0.5;
 export const EMPHASIS_MAX = 2.0;
+export const HOURS_MAX = 24;
+
+/** As many decimals as a field shows, so the value in use is the one on screen. */
+const toShown = (value: number) => (Math.abs(value) < 1e15 ? Math.round(value * 100) / 100 : value);
+
+export const clampHours = (hours: number) => toShown(Math.min(HOURS_MAX, Math.max(0, hours)));
 
 /** Accepts "," or "." as the decimal separator. Returns null for anything that is not a number. */
 export function parseDecimal(raw: string): number | null {
@@ -16,7 +22,7 @@ export function parseDecimal(raw: string): number | null {
 export function commitHours(raw: string): number | undefined {
   if (raw.trim() === '') return 0;
   const value = parseDecimal(raw);
-  return value === null || value < 0 ? undefined : value + 0;
+  return value === null || value < 0 ? undefined : clampHours(value) + 0;
 }
 
 export function commitSubjectCount(raw: string): number | null | undefined {
@@ -29,7 +35,7 @@ export function commitSubjectCount(raw: string): number | null | undefined {
 
 export function commitEmphasis(raw: string): number | undefined {
   const value = parseDecimal(raw);
-  return value === null ? undefined : Math.min(EMPHASIS_MAX, Math.max(EMPHASIS_MIN, value));
+  return value === null ? undefined : Math.min(EMPHASIS_MAX, Math.max(EMPHASIS_MIN, toShown(value)));
 }
 
 /** Whole numbers from `min` up. */
@@ -51,12 +57,12 @@ export const commitCounter = (raw: string) => (raw.trim() === '' ? 0 : parseInte
 export function commitPoints(raw: string): number | null | undefined {
   if (raw.trim() === '') return null;
   const value = parseDecimal(raw);
-  return value === null || value < 0 ? undefined : value + 0;
+  return value === null || value < 0 ? undefined : toShown(value) + 0;
 }
 
 /** Optional personal weight; zero would erase a subject, so it must be positive. */
 export function commitWeight(raw: string): number | null | undefined {
   if (raw.trim() === '') return null;
   const value = parseDecimal(raw);
-  return value === null || value <= 0 ? undefined : value;
+  return value === null || toShown(value) <= 0 ? undefined : toShown(value);
 }

@@ -60,13 +60,18 @@ export const CATALOG: { area: string; names: string[] }[] = [
   },
 ];
 
-/** Ignores case, accents and surrounding space. */
+/** Ignores case, accents and extra space. */
 export const normalize = (text: string) =>
   text
     .normalize('NFD')
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
-    .trim();
+    .trim()
+    .replace(/\s+/g, ' ');
+
+/** Whether a subject other than `id` already goes by `name`. Blank names may repeat. */
+export const isNameTaken = (subjects: { id: number; name: string }[], name: string, id?: number) =>
+  normalize(name) !== '' && subjects.some((s) => s.id !== id && normalize(s.name) === normalize(name));
 
 /** Every typed word must appear, so "dir adm" finds "Direito Administrativo". Empty groups are dropped. */
 export function searchCatalog(query: string) {

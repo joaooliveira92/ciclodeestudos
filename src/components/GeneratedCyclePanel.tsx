@@ -1,22 +1,20 @@
-import type { Config, QuestionTopic } from '../db/types';
-import { todayInSaoPaulo } from '../domain/date';
+import { useMemo } from 'preact/hooks';
+import type { Config } from '../db/types';
 import { isOutOfBand, type buildCycle } from '../domain/calc';
 import { formatDecimal, formatDelta, formatEmphasis, formatHoursMinutes } from '../domain/format';
 import { accuracyTone, formatAccuracy } from '../domain/questions';
-import { bySubject } from '../domain/stats';
+import type { bySubject } from '../domain/stats';
 import { PanelHeader } from './PanelHeader';
 
-type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'> & { config: Config; questions: QuestionTopic[] };
+type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'> & {
+  config: Config;
+  /** The ledger by subject, as `bySubject` returns it. */
+  practice: ReturnType<typeof bySubject>;
+};
 
-export function GeneratedCyclePanel({ items, totals, minutes, config, questions }: Props) {
+export function GeneratedCyclePanel({ items, totals, minutes, config, practice }: Props) {
   const target = config.target_subject_count;
-  const practice = new Map(
-    bySubject(
-      items.map((i) => i.subject),
-      questions,
-      todayInSaoPaulo(),
-    ).map((row) => [row.id, row]),
-  );
+  const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
 
   return (
     <section class="panel" aria-labelledby="generated-title">
@@ -41,7 +39,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, questions 
             const rounded = allocated === null ? null : Math.round(allocated);
             const outOfBand = allocated !== null && isOutOfBand(allocated, config);
             const extra = rounded === null ? null : formatHoursMinutes(rounded);
-            const done = practice.get(subject.id)!;
+            const done = practiceOf.get(subject.id)!;
             return (
               <li key={subject.id} class="px-5 py-3">
                 <div class="flex items-center gap-3">

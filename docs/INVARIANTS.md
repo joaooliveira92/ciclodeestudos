@@ -1,0 +1,113 @@
+# Invariants
+
+Properties the code relies on without stating them. This is what a read of `src/` turned up, not a claim
+that there are no others. "Proved" says how:
+
+- **Z3**: `python verify/proofs.py`, over unbounded values, against a transcription of the source.
+- **All cases**: a test runs the real code over every input of a finite domain.
+- **Argument**: the proof below, with tests sampling it.
+- **Sampled**: seeded random inputs only. Evidence, not proof.
+
+## Hold
+
+| # | Invariant | How |
+|---|---|---|
+| H1 | After the last answer, the screen shows what is stored | Argument; all orderings of ≤ 4 writes (`tests/patch.test.ts`) |
+| H2 | A write's answer covers everything it changed | Argument; sampled |
+| H3 | `subjects.sort_order` is exactly 0…n−1 | Argument; sampled |
+| H4 | No reference points at a deleted row | SQLite foreign keys; sampled |
+| H5 | The ledger is ordered by id, and ids are not reused | `AUTOINCREMENT` |
+| H6 | A stored result is absent, or `0 ≤ correct ≤ total` | Z3 |
+| H7 | Block time: both sides ≥ 0, one is 0, their difference is block − elapsed | Z3 |
+| H8 | Progress ratio is in [0, 1]; "extra lessons" appear exactly past the total | Z3 |
+| H9 | Segment k is filled iff `100·current ≥ k·total`, for totals ≤ 500,000,000 | Z3; all cases to 3000 |
+| H10 | A formatted date reads back as itself (years 1900–2999) | All cases |
+| H11 | A month grid is whole Monday–Sunday weeks with each day of the month once (1900–2999) | All cases |
+| H12 | `mondayOf` is a Monday at most six days back (1900–2999) | All cases |
+| H13 | "Concluir bloco" visits every named subject in order and wraps | Argument; all cases to 8 |
+| H14 | Period totals equal the sum of the daily columns | Argument; sampled |
+| H15 | Every topic is in exactly one row of "Por disciplina" | Argument; sampled |
+| H16 | What a field accepts, the database accepts (hours, points, weight, counters, dates) | Sampled |
+| H17 | Catalog suggestions have distinct DOM ids | All cases |
+
+### H2: answers are complete
+
+A write changes the tables it names, plus those its foreign keys act on. From the schema:
+
+| Deleting from | also changes | answered with |
+|---|---|---|
+| `subjects` | `subject_progress` (cascade), `study_cursor` and `question_topics` (set null) | `subjects`, `progress`, `cursor`, `questions` |
+| `modules` | `subjects.module_id` (set null) | `modules`, `subjects` |
+| `question_topics` | `question_rounds` (cascade) | the removed id |
+
+No other write deletes, and there are no triggers. `resetDefaults` answers with everything.
+
+### H1: the screen converges
+
+The worker runs one request at a time and answers in order. Let S(i) be what is stored after request i,
+and p(i) its answer. By H2, patching S(i−1) with p(i) gives S(i). A refused write is rolled back, so
+S(i) = S(i−1).
+
+`createSync` queues answers and applies the queue, in order, when no other write is in flight.
+
+- Each slice (or topic) in the queue ends at the value of the last patch naming it, which is its stored
+  value: any later write to it would have a later patch in the same queue.
+- An optimistic echo only touches slices its own answer names, so the queue overwrites it.
+- A refused write's echo is in no answer. A reload is then sent, which is answered after every earlier
+  write and replaces the whole state. Patches still queued from before it are followed in the queue by
+  every later change to the same slice, so applying them again ends at the same values.
+
+The last answer is either a successful write with nothing else in flight, which flushes the queue, or a
+reload. Both leave the screen equal to S(n). ∎
+
+### H3: `sort_order` stays contiguous
+
+It holds for an empty table. Adding takes `max + 1`, which is n. Moving and deleting rewrite every
+position as 0…n−1 inside a transaction. No other write sets the column. ∎
+
+### H13: advancing is a cycle
+
+Let the named subjects be s(0…n−1) and `next = s(i)`. Advancing sets `stopped = s(i)` and
+`next = s((i+1) mod n)`. Without edits in between, k advances stop at s((i+k−1) mod n), and k ↦ (i+k) mod n
+is a bijection on any n consecutive steps. ∎
+
+### H14, H15
+
+`periodSummary` adds each pass whose date is in the range once; the daily columns partition the same range,
+so both sum the same set. The number of days is the difference of the dates plus one, and 0 when reversed.
+`bySubject` pushes each topic into exactly one list: its subject's, or the leftovers.
+
+## Enforced since they were found
+
+These did not hold at first. Each is now enforced, with a test in `tests/invariants.test.ts`,
+`tests/patch.test.ts` or `e2e/limits.spec.ts`.
+
+| # | Invariant | How it is kept |
+|---|---|---|
+| F1 | A day has at most 24 hours | Fields and stepper stop at 24; larger saved values are lowered on open |
+| F2 | An error stays on screen after a write is lost | Cleared only by a new write made with nothing pending |
+| F3 | A finished pass is not dated in the future | `checkRound` refuses it; a review saved without a date takes its scheduled date, or today if that is ahead |
+| F4 | Reviews fall due in order | `checkRound` refuses a change that would break the order, naming both passes |
+| F5 | The warning matches the minutes shown | It judges the rounded value |
+| F6 | Footer: allocated − cycle = difference | The difference is taken between the rounded values |
+| F7 | A field shows the value it holds | Values are kept to two decimals; longer saved ones are rounded on open |
+| F8 | Subject names are unique, ignoring case, accents and spacing | Refused on add and rename |
+| F9 | Suggestions have distinct DOM ids | `normalize` collapses spaces; all catalog names retyped with other spacing and punctuation |
+
+F3, F4 and F8 are kept on the way in. Topics and names saved before this can still break them: they are not
+rewritten, can be corrected by hand, and editing them is not blocked by the problem they already had.
+F3 and F4 are checked by the dialogs, not by the database.
+
+## Do not hold
+
+Each one marked "test" is an `it.fails` in `tests/invariants.test.ts`. They take absurd input or outside
+tampering, or were only read from the code.
+
+| # | Expected | Counterexample | What the student sees | Possible fix | Test |
+|---|---|---|---|---|---|
+| F10 | Suggested ênfases are numbers | Points `1` followed by 308 zeros, weight 2 | "Calcular ênfase" fails to save | Cap points and weight | yes |
+| F11 | Dates stay `YYYY-MM-DD` | Study date 31/12/9999 | Review dates like `+010000-01` | Cap the year | yes |
+| F12 | A segment fills only when its share is done | Total 10¹², current one short of half | The 50% segment fills early | Cap totals | yes |
+| F13 | Stored dates are real | Insert `2026-99-99` outside the UI | The ledger throws on render | Stricter `CHECK` | yes |
+| F14 | "Revisar hoje" means today | Leave the filter on past midnight | It still filters by yesterday | Keep the day out of the filter value | no, read from the code |
+| F15 | A failed upgrade does not look like lost data | `migrate` throws on a saved database | An empty app labelled "OPFS indisponível" (the file is untouched) | Report the failure instead of falling back | no, read from the code |

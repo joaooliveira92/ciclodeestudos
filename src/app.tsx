@@ -1,10 +1,12 @@
-import { useEffect } from 'preact/hooks';
+import { useEffect, useMemo } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { SubjectEditorList } from './components/SubjectEditorList';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
+import { todayInSaoPaulo } from './domain/date';
+import { bySubject } from './domain/stats';
 import { warmAll } from './lazy';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
@@ -42,6 +44,18 @@ export function App() {
     document.title = `${PAGE_TITLES[view]} · ProfDiogoMoreira.com.br`;
   }, [view]);
 
+  const computed = useMemo(
+    () => state && buildCycle(state.days, state.config, state.subjects),
+    [state?.days, state?.config, state?.subjects],
+  );
+
+  // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
+  const today = todayInSaoPaulo();
+  const practice = useMemo(
+    () => (state ? bySubject(state.subjects, state.questions, today) : []),
+    [state?.subjects, state?.questions, today],
+  );
+
   if (!state) {
     return (
       <p class={`p-10 text-center ${error ? 'text-danger' : 'text-fg-3'}`} role="status">
@@ -50,7 +64,7 @@ export function App() {
     );
   }
 
-  const cycle = buildCycle(state.days, state.config, state.subjects);
+  const cycle = computed!;
 
   return (
     <>
@@ -107,7 +121,7 @@ export function App() {
               totals={cycle.totals}
               minutes={cycle.minutes}
               config={state.config}
-              questions={state.questions}
+              practice={practice}
             />
           </aside>
         </main>

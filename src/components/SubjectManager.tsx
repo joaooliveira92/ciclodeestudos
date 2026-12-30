@@ -2,6 +2,7 @@ import { Calculator, Plus, Trash2, X } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { EmphasisChange, StudyModule, Subject, SubjectPatch } from '../db/types';
 import { isActive } from '../domain/calc';
+import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatForInput } from '../domain/format';
 import { commitPoints, commitWeight } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
@@ -66,9 +67,13 @@ const ROW = 'grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[minm
 
 const Caption = ({ children }: { children: string }) => <span class="mb-1 block text-[11px] text-fg-3 sm:hidden">{children}</span>;
 
-type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'> & { subject: Subject };
+type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'> & {
+  subject: Subject;
+  /** Saves the name, unless another subject has it. */
+  onRename: (id: number, name: string) => void;
+};
 
-function Row({ subject, modules, withProgress, onUpdate, onDelete }: RowProps) {
+function Row({ subject, modules, withProgress, onUpdate, onRename, onDelete }: RowProps) {
   const name = subject.name.trim() || 'sem nome';
   return (
     <li class={`${ROW} border-b border-line pb-3 last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0`} data-subject={name}>
@@ -77,7 +82,7 @@ function Row({ subject, modules, withProgress, onUpdate, onDelete }: RowProps) {
         aria-label={`Nome de ${name}`}
         placeholder="Nome da disciplina"
         value={subject.name}
-        onCommit={(next) => onUpdate(subject.id, { name: next })}
+        onCommit={(next) => onRename(subject.id, next)}
       />
       <span>
         <Caption>Pontos</Caption>
@@ -136,6 +141,12 @@ function Row({ subject, modules, withProgress, onUpdate, onDelete }: RowProps) {
 export function SubjectManager(props: Props) {
   const { titleId, subjects, modules, target, onClose } = props;
   const [applied, setApplied] = useState<number | null>(null);
+  const [refused, setRefused] = useState<string | null>(null);
+  const rename = (id: number, name: string) => {
+    const isTaken = isNameTaken(subjects, name, id);
+    setRefused(isTaken ? name : null);
+    if (!isTaken) props.onUpdate(id, { name });
+  };
   const taken = subjects.map((s) => s.name);
   const named = subjects.filter(isActive).length;
   const points = totalPoints(subjects);
@@ -212,7 +223,7 @@ export function SubjectManager(props: Props) {
                     </div>
                     <ul class="space-y-3 sm:space-y-2">
                       {members.map((s) => (
-                        <Row key={s.id} subject={s} {...props} />
+                        <Row key={s.id} subject={s} {...props} onRename={rename} />
                       ))}
                     </ul>
                   </>
@@ -230,11 +241,13 @@ export function SubjectManager(props: Props) {
       </div>
 
       <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6">
-        <p class="max-w-md text-xs text-fg-2" role="status">
-          {applied !== null
+        <p class={`max-w-md text-xs ${refused !== null ? 'text-danger' : 'text-fg-2'}`} role="status">
+          {refused !== null
+            ? `Já existe uma disciplina chamada “${refused.trim()}”. O nome não foi alterado.`
+            : applied !== null
             ? `Ênfase atualizada em ${applied} ${applied === 1 ? 'disciplina' : 'disciplinas'}.`
             : 'Pontos e peso só mudam o ciclo quando você calcula a ênfase. A média vale 1,0, entre 0,5 e 2,0.'}
-          {applied !== null && named !== target && (
+          {refused === null && applied !== null && named !== target && (
             <button type="button" class="ml-2 text-fg underline" onClick={() => props.onTargetChange(named)}>
               Usar {named} como quantidade de matérias
             </button>
@@ -249,6 +262,7 @@ export function SubjectManager(props: Props) {
           onConfirm={() => {
             if (suggestions.length) props.onSetEmphases(suggestions);
             setApplied(suggestions.length);
+            setRefused(null);
           }}
         >
           <Calculator size={14} aria-hidden="true" />

@@ -256,10 +256,8 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
   });
 
   const filtered = table.getFilteredRowModel().rows;
-  const totals = summarize(
-    filtered.map((r) => r.original),
-    today,
-  );
+  const totals = useMemo(() => summarize(filtered.map((r) => r.original), today), [filtered, today]);
+  const areas = useMemo(() => bySubject(named, questions, today), [named, questions, today]);
   const { pageIndex, pageSize } = table.state.pagination;
   const pages = Math.max(1, table.getPageCount());
   const sort = table.state.sorting[0];
@@ -310,7 +308,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
       )}
       {named.length > 0 && (
         <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 sm:flex-wrap" aria-label="Disciplinas do ciclo">
-          {[{ id: null, name: 'Todas', topics: questions.length, late: 0 }, ...bySubject(named, questions, today).filter((r) => r.id !== null)].map(
+          {[{ id: null, name: 'Todas', topics: questions.length, late: 0 }, ...areas.filter((r) => r.id !== null)].map(
             (row) => (
               <button
                 key={row.id ?? 'all'}

@@ -1,6 +1,6 @@
 import { Minus, Plus } from 'lucide-preact';
 import { formatDecimal, formatForInput } from '../domain/format';
-import { commitHours } from '../domain/parse';
+import { clampHours, commitHours, HOURS_MAX } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 
 interface Props {
@@ -40,7 +40,7 @@ export function HourBlocks({ hours, scale, onChange, name }: Props & { scale: nu
 }
 
 export function HourStepper({ hours, name, onChange }: Props) {
-  const step = (delta: number) => onChange(Math.max(0, hours + delta));
+  const step = (delta: number) => onChange(clampHours(hours + delta));
   return (
     <div class="flex items-stretch justify-center gap-0.5">
       <button type="button" class="btn h-9! w-7 shrink-0 px-0!" disabled={hours <= 0} onClick={() => step(-0.5)} aria-label={`Menos meia hora em ${name}`}>
@@ -56,7 +56,7 @@ export function HourStepper({ hours, name, onChange }: Props) {
           if (next !== undefined) onChange(next);
         }}
       />
-      <button type="button" class="btn h-9! w-7 shrink-0 px-0!" onClick={() => step(0.5)} aria-label={`Mais meia hora em ${name}`}>
+      <button type="button" class="btn h-9! w-7 shrink-0 px-0!" disabled={hours >= HOURS_MAX} onClick={() => step(0.5)} aria-label={`Mais meia hora em ${name}`}>
         <Plus size={14} aria-hidden="true" />
       </button>
     </div>

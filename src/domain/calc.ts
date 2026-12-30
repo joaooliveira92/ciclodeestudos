@@ -1,8 +1,5 @@
 import type { Config, Day, Subject } from '../db/types';
 
-/** Floating-point slack so that a value sitting exactly on a band edge is not flagged. */
-const EPSILON = 1e-9;
-
 export const weeklyHours = (days: Day[]) => days.reduce((sum, d) => sum + d.net_hours, 0);
 
 export const cycleHours = (weekly: number, divisor: number) => weekly / divisor;
@@ -15,8 +12,9 @@ export function baseMinutesPerSubject(minutes: number, target: number | null): n
 
 export const isActive = (s: Subject) => s.name.trim() !== '';
 
+/** Judged on the whole minutes shown, so the warning never contradicts them. */
 export const isOutOfBand = (minutes: number, config: Config) =>
-  minutes < config.ideal_min_minutes - EPSILON || minutes > config.ideal_max_minutes + EPSILON;
+  Math.round(minutes) < config.ideal_min_minutes || Math.round(minutes) > config.ideal_max_minutes;
 
 export interface CycleItem {
   subject: Subject;
@@ -40,7 +38,8 @@ export function buildCycle(days: Day[], config: Config, subjects: Subject[]) {
     const roundedCards = items.reduce((acc, i) => acc + Math.round(i.allocated!), 0);
     totals = {
       total: Math.round(sum),
-      delta: Math.round(sum - minutes),
+      // Between the two numbers shown, so the footer adds up.
+      delta: Math.round(sum) - Math.round(minutes),
       hasRoundingGap: roundedCards !== Math.round(sum),
     };
   }
