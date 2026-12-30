@@ -56,6 +56,7 @@ async function init(): Promise<InitResult> {
 async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['method']]['result']> {
   if (request.method === 'init') return init();
   if (request.method === 'getState') return repo.getState(db);
+  if (request.method === 'exportData') return repo.exportData(db);
   const write = repo.WRITES[request.method] as (db: Database, ...args: unknown[]) => StatePatch;
   return write(db, ...request.args);
 }

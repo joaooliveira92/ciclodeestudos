@@ -70,7 +70,7 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   await open(page);
   await addSubject(page, 'Redes');
   await open(page, '#estatisticas');
-  await expect(page.getByText('Sem dados ainda.')).toBeVisible();
+  await expect(page.getByText('Sem dados ainda')).toBeVisible();
 
   await open(page, '#registro');
   await page.getByRole('heading', { name: 'Redes' }).click();

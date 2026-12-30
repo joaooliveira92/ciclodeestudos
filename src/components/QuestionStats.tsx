@@ -1,3 +1,5 @@
+import { ChartColumn } from 'lucide-preact';
+import { EmptyState } from './EmptyState';
 import { useState } from 'preact/hooks';
 import { useTone } from '../state/target';
 import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from '../db/types';
@@ -71,13 +73,19 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
 
   if (questions.length === 0 && studyLog.length === 0) {
     return (
-      <p class="panel px-5 py-10 text-center text-fg-3">
-        Sem dados ainda.{' '}
-        <a class="text-fg underline" href="#questoes">
-          Cadastre no Controle de Questões
-        </a>
-        .
-      </p>
+      <div class="panel">
+        <EmptyState
+          icon={ChartColumn}
+          title="Sem dados ainda"
+          action={
+            <a class="btn-primary" href="#questoes">
+              Cadastrar no Controle de Questões
+            </a>
+          }
+        >
+          As estatísticas saem das questões e das horas que você registra.
+        </EmptyState>
+      </div>
     );
   }
 

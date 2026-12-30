@@ -37,6 +37,13 @@ A refused write is reported in a toast with its reason. Deleting a subject, modu
 for a few seconds (`restore` in `src/db/repository.ts`), and asks first if there is history to lose. A part that
 fails to load reloads the page once per build, unless offline.
 
+## Backup
+
+`Configurações` > `Exportar backup` saves every stored row to a JSON file, and `Restaurar backup` replaces the data
+with a file's, offering `Desfazer`. The file is loaded into the app's own schema in one transaction
+(`importData` in `src/db/repository.ts`), so a bad file changes nothing. A new table has to be added to `TABLES`
+there. After the first write the app asks the browser to keep its storage (`navigator.storage.persist`).
+
 ## Layout
 
 - `src/db` — worker, typed client, schema and SQL

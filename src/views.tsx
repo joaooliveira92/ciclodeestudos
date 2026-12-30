@@ -1,12 +1,8 @@
+import { PageSkeleton } from './components/PageSkeleton';
 import { lazy } from './lazy';
 import type { View } from './state/useView';
 
-// Holds the page's height while its code arrives.
-const loading = (
-  <p class="min-h-screen p-10 text-center text-fg-3" role="status">
-    Carregando...
-  </p>
-);
+const loading = <PageSkeleton />;
 
 export const QuestionControl = lazy(() => import('./components/QuestionControl').then((m) => m.QuestionControl), loading);
 /** The four "Execução" pages share one file, to keep requests few. */

@@ -1,3 +1,5 @@
+import { ListChecks } from 'lucide-preact';
+import { EmptyState } from './EmptyState';
 import { TriangleAlert } from 'lucide-preact';
 import type { ProgressPatch, SubjectProgress } from '../db/types';
 import type { CycleItem } from '../domain/calc';
@@ -22,9 +24,11 @@ export function SubjectProgressTable({ items, progressOf, onChange }: ProgressLi
     <section class="panel" aria-labelledby="progress-title">
       <PanelHeader id="progress-title" eyebrow="Etapa 2" title="Avanço por matéria" />
       {items.length === 0 ? (
-        <p class="px-5 py-10 text-center text-fg-3">
-          Nenhuma matéria com nome. <a class="text-fg underline" href="#ciclo">Cadastre no Ciclo Pré</a>.
-        </p>
+        <EmptyState icon={ListChecks} title="Nenhuma matéria com nome" action={<a class="btn-primary" href="#ciclo">
+            Ir para o Ciclo Pré
+          </a>}>
+          O avanço é acompanhado matéria por matéria.
+        </EmptyState>
       ) : (
         <>
           <div class={`hidden border-b border-line px-5 py-2 text-[11px] text-fg-3 ${COLUMNS}`} aria-hidden="true">

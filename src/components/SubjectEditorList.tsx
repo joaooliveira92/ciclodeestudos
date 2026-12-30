@@ -1,3 +1,5 @@
+import { BookOpen } from 'lucide-preact';
+import { EmptyState } from './EmptyState';
 import { GripVertical, Settings2 } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import type { StudyModule, Subject } from '../db/types';
@@ -145,7 +147,9 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
         ÊNFASE: {formatEmphasis(EMPHASIS_MIN)} a {formatEmphasis(EMPHASIS_MAX)}
       </p>
       {subjects.length === 0 ? (
-        <p class="px-5 py-10 text-center text-fg-3">Nenhuma matéria ainda. Use “Gerenciar disciplinas” para montar o ciclo.</p>
+        <EmptyState icon={BookOpen} title="Nenhuma matéria ainda">
+          Use “Gerenciar disciplinas” para montar o ciclo.
+        </EmptyState>
       ) : (
         <Sortable
           value={subjects}

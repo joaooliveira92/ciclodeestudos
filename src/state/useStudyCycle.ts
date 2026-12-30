@@ -18,7 +18,7 @@ import { todayInSaoPaulo } from '../domain/date';
 import { createSync } from './sync';
 import { dismissActions, toast } from './toast';
 
-type Mutation = Exclude<keyof Requests, 'init' | 'getState'>;
+type Mutation = Exclude<keyof Requests, 'init' | 'getState' | 'exportData'>;
 
 export type SaveStatus = 'saved' | 'syncing' | 'error';
 
@@ -26,6 +26,14 @@ function removed(deleted: Deleted) {
   if (deleted.kind === 'topic') return `Assunto “${deleted.topic.topic}” excluído`;
   if (deleted.kind === 'module') return `Módulo “${deleted.module.name || 'sem nome'}” removido`;
   return `Disciplina “${deleted.subject.name.trim() || 'sem nome'}” removida`;
+}
+
+let askedToPersist = false;
+/** Asks the browser not to discard the data when space runs low, once there is data to keep. */
+function keepStorage() {
+  if (askedToPersist) return;
+  askedToPersist = true;
+  navigator.storage?.persist?.().catch(() => {});
 }
 
 let client: ReturnType<typeof createDbClient> | null = null;
@@ -62,7 +70,10 @@ export function useStudyCycle() {
 
   const mutate = useCallback(
     <M extends Mutation>(optimistic: ((s: AppState) => AppState) | null, method: M, ...args: Requests[M]['args']) =>
-      run(optimistic, () => getClient().request(method, ...args) as Promise<StatePatch>),
+      run(optimistic, () => {
+        keepStorage();
+        return getClient().request(method, ...args) as Promise<StatePatch>;
+      }),
     [run],
   );
 
@@ -70,6 +81,7 @@ export function useStudyCycle() {
   const mutateThen = useCallback(
     <M extends Mutation>(then: (patch: StatePatch) => void, method: M, ...args: Requests[M]['args']) =>
       run(null, async () => {
+        keepStorage();
         const patch = (await getClient().request(method, ...args)) as StatePatch;
         then(patch);
         return patch;
@@ -83,7 +95,21 @@ export function useStudyCycle() {
         toast({ title: removed(deleted), action: { label: 'Desfazer', run: () => void mutate(null, 'restore', deleted) } });
       }
     };
+    /** Replaces the stored data with `data`, offering to bring back what was there. */
+    const replaceData = async (data: unknown, title: string) => {
+      const previous = await getClient().request('exportData');
+      await mutateThen(
+        () => {
+          dismissActions();
+          toast({ title, action: { label: 'Desfazer', run: () => void replaceData(previous, 'Dados anteriores de volta') } });
+        },
+        'importData',
+        data,
+      );
+    };
     return {
+      exportData: () => getClient().request('exportData'),
+      importData: (data: unknown) => replaceData(data, 'Backup restaurado'),
       updateDay: (dayIndex: number, netHours: number) =>
         mutate(
           (s) => ({ ...s, days: s.days.map((d) => (d.day_index === dayIndex ? { ...d, net_hours: netHours } : d)) }),

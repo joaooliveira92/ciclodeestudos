@@ -33,6 +33,7 @@ test('a subject and a topic are still there after a reload', async ({ page }) =>
 });
 
 test('the theme choice survives a reload', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark' });
   await open(page);
   await page.getByRole('button', { name: 'Ativar tema claro' }).click();
   await page.reload();

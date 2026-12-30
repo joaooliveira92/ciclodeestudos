@@ -5,6 +5,7 @@ import { CycleSummaryCard } from './components/CycleSummaryCard';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { ErrorScreen } from './components/ErrorScreen';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
+import { PageSkeleton } from './components/PageSkeleton';
 import { SubjectEditorList } from './components/SubjectEditorList';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
@@ -64,11 +65,7 @@ export function App() {
 
   if (!state) {
     if (error) return <ErrorScreen title="Não foi possível iniciar o banco de dados" error={new Error(error)} />;
-    return (
-      <p class="p-10 text-center text-fg-3" role="status">
-        Carregando...
-      </p>
-    );
+    return <PageSkeleton />;
   }
 
   const cycle = computed!;
@@ -85,6 +82,8 @@ export function App() {
         accuracyTarget={state.config.accuracy_target}
         onSetAccuracyTarget={actions.setAccuracyTarget}
         onReset={actions.resetDefaults}
+        onExport={actions.exportData}
+        onImport={actions.importData}
         onAddSubject={actions.addSubject}
         onAddTopic={actions.addQuestionTopic}
         onUpdateTopic={actions.updateQuestionTopic}

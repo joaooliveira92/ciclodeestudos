@@ -1,3 +1,5 @@
+import { CalendarClock } from 'lucide-preact';
+import { EmptyState } from './EmptyState';
 import { useMemo } from 'preact/hooks';
 import { useTone } from '../state/target';
 import type { Config } from '../db/types';
@@ -34,7 +36,9 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
       )}
 
       {items.length === 0 ? (
-        <p class="px-5 py-10 text-center text-fg-3">As matérias com nome aparecem aqui.</p>
+        <EmptyState icon={CalendarClock} title="Seu ciclo está vazio">
+          Cadastre as matérias e elas aparecem aqui, com o tempo de cada uma.
+        </EmptyState>
       ) : (
         <ol class="divide-y divide-line">
           {items.map(({ subject, allocated }) => {

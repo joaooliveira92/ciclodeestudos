@@ -4,12 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <link rel="icon" href="data:," />
+    <meta name="description" content="Planejador de ciclo de estudos para concursos. Os dados ficam no seu navegador." />
+    <meta name="theme-color" content="#000000" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Ciclo de Estudos · ProfDiogoMoreira.com.br</title>
     <script>
-      try {
-        if (localStorage.getItem('ciclo-pre-theme') === 'light') document.documentElement.classList.add('light');
-      } catch {}
+      {
+        let choice = null;
+        try {
+          choice = localStorage.getItem('ciclo-pre-theme');
+        } catch {}
+        if (choice ? choice === 'light' : matchMedia('(prefers-color-scheme: light)').matches) {
+          document.documentElement.classList.add('light');
+          document.querySelector('meta[name="theme-color"]').content = '#fafafa';
+        }
+      }
     </script>
   </head>
   <body>

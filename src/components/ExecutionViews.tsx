@@ -5,6 +5,7 @@ import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
 import { CheckpointControlList } from './CheckpointControlList';
 import { lazy } from '../lazy';
+import { PageSkeleton } from './PageSkeleton';
 import { ResumeCursorBar } from './ResumeCursorBar';
 import { StudentProfileCard } from './StudentProfileCard';
 import { SubjectProgressTable } from './SubjectProgressTable';
@@ -12,7 +13,7 @@ import { SubjectProgressTable } from './SubjectProgressTable';
 // The charts are by far the largest part of Execução, and the other pages have no use for them.
 const QuestionStats = lazy(
   () => import('./QuestionStats').then((m) => m.QuestionStats),
-  <p class="min-h-screen p-10 text-center text-fg-3">Carregando...</p>,
+  <PageSkeleton />,
 );
 
 interface Props {
