@@ -12,8 +12,12 @@ test('subjects are reordered by keyboard and by dragging, and stay so', async ({
   await handle.focus();
   await page.keyboard.press('Space');
   await expect(announced).toContainText('posição 1 de 3');
-  await page.keyboard.press('ArrowDown');
-  await expect(announced).toContainText('posição 2 de 3');
+  // The library starts listening a moment after the pickup and says nothing when it does,
+  // so an arrow can go unheard: press again until the row has moved.
+  await expect(async () => {
+    await page.keyboard.press('ArrowDown');
+    await expect(announced).toContainText('posição 2 de 3', { timeout: 1000 });
+  }).toPass();
   await page.keyboard.press('Space');
   await expect(names).toHaveText(['Bancos', 'Redes', 'Zootecnia']);
   await expect(handle).toBeFocused();
