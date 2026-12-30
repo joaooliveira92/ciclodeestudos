@@ -3,7 +3,7 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { describe, expect, it } from 'vitest';
 import { applyPatch } from '../src/db/patch';
 import * as repo from '../src/db/repository';
-import type { AppState, StatePatch } from '../src/db/types';
+import type { AppState, Deleted, StatePatch } from '../src/db/types';
 import { createSync } from '../src/state/sync';
 import { random } from './random';
 
@@ -24,7 +24,7 @@ const write = (db: Database, method: Method, args: unknown[]) =>
   (repo.WRITES[method] as (db: Database, ...a: unknown[]) => StatePatch)(db, ...args);
 
 /** Arguments for every write, aimed mostly at rows that exist. */
-function argumentsFor(method: Method, s: AppState, next: (n: number) => number): unknown[] {
+function argumentsFor(method: Method, s: AppState, next: (n: number) => number, removed: Deleted[]): unknown[] {
   const pick = <T>(list: T[], otherwise: T) => (list.length && next(8) ? list[next(list.length)] : otherwise);
   const subject = () => pick(s.subjects.map((x) => x.id), 999);
   const orNone = <T>(value: T) => (next(4) ? value : null);
@@ -53,6 +53,8 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number):
     updateQuestionTopic: () => [topic(), next(2) ? input() : { priority: orNone('baixa') }],
     setQuestionRound: () => [topic(), next(11), { date: orNone('2026-03-01'), total: 9, correct: next(10) }],
     deleteQuestionTopic: () => [topic()],
+    // Any earlier delete, as the screen may undo them in any order; with none there is nothing to do.
+    restore: () => [removed.length ? removed.splice(next(removed.length), 1)[0] : { kind: 'module', module: { id: 999, name: '', sort_order: 0 }, subjectIds: [] }],
   };
   return all[method]();
 }
@@ -66,12 +68,17 @@ describe('patches', () => {
       const next = random(seed);
       const db = fresh();
       let shown = repo.getState(db);
+      const removed: Deleted[] = [];
       for (let step = 0; step < 150; step++) {
         const method = METHODS[next(METHODS.length)];
         // A reset wipes everything; rarely, or the other writes never see much data.
         if (method === 'resetDefaults' && next(5)) continue;
         try {
-          shown = applyPatch(shown, write(db, method, argumentsFor(method, shown, next)));
+          const patch = write(db, method, argumentsFor(method, shown, next, removed));
+          if (patch.deleted) removed.push(patch.deleted);
+          // As the screen does: what a reset wiped is not offered back.
+          if (method === 'resetDefaults') removed.length = 0;
+          shown = applyPatch(shown, patch);
           tried.add(method);
         } catch {
           // Refused by a constraint: the transaction must have left nothing behind.

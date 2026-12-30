@@ -42,8 +42,8 @@ test('the defaults are restored from the settings', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Configurações' }).click();
   await page.getByRole('button', { name: 'Restaurar padrões' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Apagar tudo' }).click();
-  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar tudo' }).click();
+  await expect(page.getByRole('alertdialog')).toBeHidden();
 });
 
 test('the review intervals are edited in the settings', async ({ page }) => {

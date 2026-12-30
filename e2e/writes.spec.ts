@@ -27,7 +27,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Ações de Roteamento' }).click();
   await page.getByRole('menuitem', { name: 'Excluir' }).click();
-  await dialog.getByRole('button', { name: 'Excluir' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click();
   await expect(page.getByRole('button', { name: 'Roteamento', exact: true })).toBeHidden();
 });
 

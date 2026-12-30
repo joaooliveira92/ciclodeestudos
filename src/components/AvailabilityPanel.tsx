@@ -5,7 +5,7 @@ import { blockScale } from '../domain/calendar';
 import { weeklyHours } from '../domain/calc';
 import { formatForInput } from '../domain/format';
 import { commitHours } from '../domain/parse';
-import { lazy, LOAD_ERROR } from '../lazy';
+import { lazy, loadFailed } from '../lazy';
 import { CommitInput } from './CommitInput';
 import { ExpandingDialog } from './ExpandingDialog';
 import { HourBlocks, hoursLabel } from './HourControls';
@@ -20,7 +20,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   const scale = blockScale(days);
 
   // Loaded before the dialog mounts, which measures its content to animate.
-  const open = () => AvailabilityCalendar.preload().then(() => setMode('open'), () => alert(LOAD_ERROR));
+  const open = () => AvailabilityCalendar.need().then(() => setMode('open'), loadFailed);
 
   const close = () => {
     // Commits a field being typed in before the dialog goes away.

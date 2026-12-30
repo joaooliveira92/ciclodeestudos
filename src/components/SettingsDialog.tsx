@@ -3,8 +3,8 @@ import { useState } from 'preact/hooks';
 import type { QuestionTopic, QuestionTopicInput, Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
+import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
-import { ConfirmButton } from './ConfirmButton';
 import { Field } from './Field';
 import { SubjectSearch } from './SubjectSearch';
 
@@ -60,15 +60,24 @@ function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: T
                   if (!why && name !== topic.topic) onUpdateTopic(topic.id, { topic: name });
                 }}
               />
-              <ConfirmButton
-                ask={hasHistory(topic)}
-                confirmText="Apagar com o histórico"
-                label={`Remover assunto ${topic.topic}`}
+              <button
+                type="button"
                 class="btn w-8 px-0!"
-                onConfirm={() => onDeleteTopic(topic.id)}
+                aria-label={`Remover assunto ${topic.topic}`}
+                title={`Remover assunto ${topic.topic}`}
+                onClick={async () => {
+                  const yes =
+                    !hasHistory(topic) ||
+                    (await confirm({
+                      title: 'Excluir assunto?',
+                      description: `“${topic.topic}” e todo o seu histórico serão apagados.`,
+                      confirmLabel: 'Excluir',
+                    }));
+                  if (yes) onDeleteTopic(topic.id);
+                }}
               >
                 <Trash2 size={14} aria-hidden="true" />
-              </ConfirmButton>
+              </button>
             </li>
           ))}
         </ul>

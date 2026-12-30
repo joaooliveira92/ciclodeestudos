@@ -15,7 +15,7 @@ function upsert(list: QuestionTopic[], topic: QuestionTopic): QuestionTopic[] {
 }
 
 /** Slices the write didn't touch keep their identity, so what was derived from them stays valid. */
-export function applyPatch(state: AppState, { topic, removedTopicId, ...slices }: StatePatch): AppState {
+export function applyPatch(state: AppState, { topic, removedTopicId, deleted: _, ...slices }: StatePatch): AppState {
   const next = { ...state, ...slices };
   if (topic) next.questions = upsert(next.questions, topic);
   if (removedTopicId !== undefined) next.questions = next.questions.filter((t) => t.id !== removedTopicId);

@@ -31,6 +31,12 @@ The parts not needed for the first page are fetched while the browser is idle, u
 OPFS needs a secure context (`https:` or `localhost`). If it is unavailable, or another tab holds the database,
 the app shows why and offers to try again instead of opening, so nothing is typed that would not be saved.
 
+## Errors and deletions
+
+A refused write is reported in a toast with its reason. Deleting a subject, module or topic offers `Desfazer`
+for a few seconds (`restore` in `src/db/repository.ts`), and asks first if there is history to lose. A part that
+fails to load reloads the page once per build, unless offline.
+
 ## Layout
 
 - `src/db` — worker, typed client, schema and SQL

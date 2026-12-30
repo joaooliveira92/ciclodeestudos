@@ -198,7 +198,7 @@ function ResultsForm({ topic, initial, gaps, onSave }: {
 
 export type QuestionDialog =
   | { kind: 'add' }
-  | { kind: 'edit' | 'delete'; topic: QuestionTopic }
+  | { kind: 'edit'; topic: QuestionTopic }
   | { kind: 'results'; topic: QuestionTopic; round?: number };
 
 export interface QuestionActions {
@@ -212,11 +212,9 @@ const TITLES = {
   add: 'Novo assunto',
   edit: 'Editar assunto',
   results: 'Registrar questões',
-  delete: 'Excluir assunto?',
 };
 
 function describe(dialog: QuestionDialog) {
-  if (dialog.kind === 'delete') return `“${dialog.topic.topic}” e todo o seu histórico serão apagados.`;
   return dialog.kind === 'results' ? dialog.topic.topic : undefined;
 }
 
@@ -238,15 +236,6 @@ export function QuestionDialogs({ dialog, subjects, subjectId, gaps, onClose, ..
     action();
     onClose();
   };
-  const confirm = (label: string, style: string, action: () => void) => (
-    <div class="mt-5 flex justify-end gap-2">
-      <Dialog.Close className="btn">Cancelar</Dialog.Close>
-      <button type="button" class={style} onClick={() => done(action)}>
-        {label}
-      </button>
-    </div>
-  );
-
   return (
     <Modal open={dialog !== null} onClose={onClose} title={TITLES[shown.kind]} description={describe(shown)}>
       {shown.kind === 'add' && (
@@ -263,7 +252,6 @@ export function QuestionDialogs({ dialog, subjects, subjectId, gaps, onClose, ..
           onSave={(index, round) => done(() => actions.onSetRound(shown.topic.id, index, round))}
         />
       )}
-      {shown.kind === 'delete' && confirm('Excluir', 'btn border-danger! text-danger!', () => actions.onDelete(shown.topic.id))}
     </Modal>
   );
 }

@@ -1,6 +1,7 @@
 import { Moon, Sun } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
-import { lazy, LOAD_ERROR } from '../lazy';
+import { lazy, loadFailed } from '../lazy';
+import { confirm } from '../state/confirm';
 import type { QuestionTopic, Subject } from '../db/types';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
@@ -51,13 +52,12 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
   const [settings, setSettings] = useState<'closed' | 'open' | 'closing'>('closed');
   const settingsButton = useRef<HTMLButtonElement>(null);
   // Loaded before the dialog mounts, which measures its content to animate.
-  const openSettings = () => SettingsDialog.preload().then(() => setSettings('open'), () => alert(LOAD_ERROR));
+  const openSettings = () => SettingsDialog.need().then(() => setSettings('open'), loadFailed);
   const closeSettings = () => {
     // Commits a field being typed in before the dialog goes away.
     (document.activeElement as HTMLElement | null)?.blur();
     setSettings('closing');
   };
-  const [confirming, setConfirming] = useState(false);
   const [editingGaps, setEditingGaps] = useState(false);
   const [editingTarget, setEditingTarget] = useState(false);
   // Mounted closed on hover or focus, so the dialog's code is there and it can animate in.
@@ -101,43 +101,26 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
             }}
             onSubjects={openSettings}
             onReviewGaps={() =>
-              Promise.all([Modal.preload(), ReviewGapsForm.preload()]).then(
+              Promise.all([Modal.need(), ReviewGapsForm.need()]).then(
                 () => (arm(), setEditingGaps(true)),
-                () => alert(LOAD_ERROR),
+                loadFailed,
               )
             }
             onAccuracyTarget={() =>
-              Promise.all([Modal.preload(), AccuracyTargetForm.preload()]).then(
+              Promise.all([Modal.need(), AccuracyTargetForm.need()]).then(
                 () => (arm(), setEditingTarget(true)),
-                () => alert(LOAD_ERROR),
+                loadFailed,
               )
             }
-            onReset={() => Modal.preload().then(() => (arm(), setConfirming(true)), () => alert(LOAD_ERROR))}
+            onReset={() =>
+              void confirm({
+                title: 'Restaurar padrões?',
+                description:
+                  'Apaga disciplinas, módulos, horas, perfil, avanço, intervalos de revisão, meta de acerto e todo o histórico de questões e de horas estudadas. Não há como desfazer.',
+                confirmLabel: 'Apagar tudo',
+              }).then((yes) => yes && onReset())
+            }
           />
-          {armed && (
-            <Modal
-              open={confirming}
-              onClose={() => setConfirming(false)}
-              title="Restaurar padrões?"
-              description="Apaga disciplinas, módulos, horas, perfil, avanço, intervalos de revisão, meta de acerto e todo o histórico de questões e de horas estudadas. Não há como desfazer."
-            >
-              <div class="mt-5 flex justify-end gap-2">
-                <button type="button" class="btn" onClick={() => setConfirming(false)}>
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  class="btn border-danger! text-danger!"
-                  onClick={() => {
-                    setConfirming(false);
-                    onReset();
-                  }}
-                >
-                  Apagar tudo
-                </button>
-              </div>
-            </Modal>
-          )}
           {armed && (
             <Modal
               open={editingGaps}

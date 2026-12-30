@@ -71,7 +71,7 @@ self.onmessage = (event: MessageEvent<WorkerRequest>) => {
       response = { id: request.id, ok: true, result: await handle(request) };
     } catch (error) {
       console.error(error);
-      response = { id: request.id, ok: false, error: String(error) };
+      response = { id: request.id, ok: false, error: error instanceof Error ? error.message : String(error) };
     }
     self.postMessage(response);
   });

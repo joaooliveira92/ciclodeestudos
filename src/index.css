@@ -265,3 +265,43 @@
     transition: none;
   }
 }
+
+/* Toasts: in the corner of the screen, or of the modal dialog that is open. */
+.toaster {
+  position: fixed;
+  right: 1rem;
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  z-index: 50;
+  display: flex;
+  width: min(24rem, calc(100% - 2rem));
+  flex-direction: column;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+/* Clear of the dialogs' own footers. */
+.expanding-dialog .toaster {
+  bottom: 5rem;
+}
+
+.toast {
+  pointer-events: auto;
+  animation: view-enter 150ms ease;
+}
+
+.confirm-dialog {
+  margin: auto;
+  width: min(28rem, calc(100% - 2rem));
+  color: var(--fg);
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(4px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}

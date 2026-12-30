@@ -129,7 +129,26 @@ export interface AppState {
  * What one write changed. A slice that is present replaces the whole slice; the ledger, which grows
  * without bound, is patched one topic at a time instead.
  */
-export type StatePatch = Partial<AppState> & { topic?: QuestionTopic; removedTopicId?: number };
+export type StatePatch = Partial<AppState> & { topic?: QuestionTopic; removedTopicId?: number; deleted?: Deleted };
+
+/** Everything one delete removed or unlinked, kept by the screen so that it can be undone. */
+export type Deleted =
+  | {
+      kind: 'subject';
+      subject: Subject;
+      progress: SubjectProgress | null;
+      studyLog: StudyLogEntry[];
+      /** Whether the cursor pointed at it. */
+      stopped: boolean;
+      next: boolean;
+      topicIds: number[];
+    }
+  | { kind: 'module'; module: StudyModule; subjectIds: number[] }
+  | {
+      kind: 'topic';
+      topic: Pick<QuestionTopic, 'id' | 'topic' | 'priority' | 'subject_id'>;
+      rounds: (Round & { round: number })[];
+    };
 
 export interface ProfilePatch {
   examDate?: string | null;
@@ -194,6 +213,7 @@ export interface Requests {
   updateQuestionTopic: { args: [id: number, patch: Partial<QuestionTopicInput>]; result: StatePatch };
   setQuestionRound: { args: [id: number, index: number, round: Round]; result: StatePatch };
   deleteQuestionTopic: { args: [id: number]; result: StatePatch };
+  restore: { args: [deleted: Deleted]; result: StatePatch };
 }
 
 export type WorkerAction = keyof Requests;
