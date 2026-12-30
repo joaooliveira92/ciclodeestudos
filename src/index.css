@@ -121,3 +121,50 @@
   border-radius: 9999px;
   background: var(--fg);
 }
+
+.expanding-dialog {
+  position: fixed;
+  top: max(1rem, 4vh);
+  left: max(0.5rem, calc(50% - 36rem));
+  width: min(72rem, calc(100% - 1rem));
+  height: calc(100% - 2 * max(1rem, 4vh));
+  margin: 0;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  color: var(--fg);
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+}
+
+.expanding-dialog::backdrop {
+  background: rgb(0 0 0 / 0.6);
+  backdrop-filter: blur(4px);
+  animation: fade-in 380ms ease;
+}
+
+.view-enter {
+  animation: view-enter 220ms ease;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes view-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-enter,
+  .expanding-dialog::backdrop {
+    animation: none;
+  }
+}
