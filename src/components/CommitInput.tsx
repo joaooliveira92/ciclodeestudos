@@ -39,7 +39,11 @@ export function CommitInput({ value, onCommit, ...rest }: Props) {
       onBlur={commit}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.isComposing) commit();
-        if (e.key === 'Escape') update(null);
+        if (e.key === 'Escape' && draftRef.current !== null) {
+          // Cancels the edit only; keeps an enclosing dialog open.
+          e.preventDefault();
+          update(null);
+        }
       }}
     />
   );

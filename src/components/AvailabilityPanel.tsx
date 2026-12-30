@@ -1,22 +1,54 @@
+import { Maximize2 } from 'lucide-preact';
+import { useRef, useState } from 'preact/hooks';
 import type { Day } from '../db/types';
+import { blockScale } from '../domain/calendar';
+import { weeklyHours } from '../domain/calc';
 import { formatForInput } from '../domain/format';
 import { commitHours } from '../domain/parse';
+import { AvailabilityCalendar } from './AvailabilityCalendar';
 import { CommitInput } from './CommitInput';
+import { ExpandingDialog } from './ExpandingDialog';
+import { HourBlocks, hoursLabel } from './HourControls';
 import { PanelHeader } from './PanelHeader';
 
 export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (dayIndex: number, hours: number) => void }) {
+  const [mode, setMode] = useState<'compact' | 'open' | 'closing'>('compact');
+  const panel = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const scale = blockScale(days);
+
+  const close = () => {
+    // Commits a field being typed in before the dialog goes away.
+    (document.activeElement as HTMLElement | null)?.blur();
+    setMode('closing');
+  };
+
   return (
-    <section class="panel" aria-labelledby="availability-title">
+    <section ref={panel} class="panel" aria-labelledby="availability-title">
       <PanelHeader id="availability-title" eyebrow="Etapa 1" title="Disponibilidade semanal">
-        <span class="text-xs text-fg-3">Horas líq.</span>
+        <div class="flex items-center gap-4">
+          <p>
+            <span class="num text-2xl font-semibold">{hoursLabel(weeklyHours(days))}</span>{' '}
+            <span class="text-xs text-fg-3">líq.</span>
+          </p>
+          <button ref={trigger} type="button" class="btn" onClick={() => setMode('open')} aria-haspopup="dialog">
+            <Maximize2 size={14} aria-hidden="true" />
+            Calendário
+          </button>
+        </div>
       </PanelHeader>
-      <ul class="divide-y divide-line">
+      <ul class="grid grid-cols-7 gap-1 px-3 py-4 sm:gap-2 sm:px-5">
         {days.map((day) => (
-          <li key={day.day_index} class="flex items-center justify-between gap-4 px-5 py-2.5">
-            <label for={`day-${day.day_index}`}>{day.day_label}</label>
+          <li key={day.day_index} class="flex min-w-0 flex-col items-center gap-2">
+            <div class="h-40 w-full">
+              <HourBlocks hours={day.net_hours} scale={scale} name={day.day_label} onChange={(h) => onChange(day.day_index, h)} />
+            </div>
+            <label for={`day-${day.day_index}`} class="text-xs text-fg-2" title={day.day_label}>
+              {day.day_label.slice(0, 3)}
+            </label>
             <CommitInput
               id={`day-${day.day_index}`}
-              class="field num w-24 text-right"
+              class="field num w-full min-w-0 px-0! text-center"
               inputMode="decimal"
               aria-label={`Horas líq. de ${day.day_label}`}
               value={formatForInput(day.net_hours)}
@@ -28,6 +60,21 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
           </li>
         ))}
       </ul>
+
+      {mode !== 'compact' && (
+        <ExpandingDialog
+          origin={panel}
+          labelledBy="calendar-title"
+          closing={mode === 'closing'}
+          onRequestClose={close}
+          onClosed={() => {
+            setMode('compact');
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        >
+          <AvailabilityCalendar titleId="calendar-title" days={days} onChange={onChange} onClose={close} />
+        </ExpandingDialog>
+      )}
     </section>
   );
 }
