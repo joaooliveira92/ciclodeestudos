@@ -31,3 +31,18 @@ export function commitEmphasis(raw: string): number | undefined {
   const value = parseDecimal(raw);
   return value === null ? undefined : Math.min(EMPHASIS_MAX, Math.max(EMPHASIS_MIN, value));
 }
+
+/** Whole numbers from `min` up. */
+function parseInteger(raw: string, min: number): number | undefined {
+  const text = raw.trim();
+  if (!/^\d+$/.test(text)) return undefined;
+  const value = Number(text);
+  return Number.isSafeInteger(value) && value >= min ? value : undefined;
+}
+
+/** For optional fields: empty clears to null. */
+export const commitOptionalInteger = (raw: string, min: number) =>
+  raw.trim() === '' ? null : parseInteger(raw, min);
+
+/** For counters: empty means zero. */
+export const commitCounter = (raw: string) => (raw.trim() === '' ? 0 : parseInteger(raw, 0));

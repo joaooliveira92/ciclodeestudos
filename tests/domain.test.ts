@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { commitDate, formatDate, todayInSaoPaulo } from '../src/domain/date';
+import { blockTime, emptyProgress, isSegmentFilled, progressRatio, SEGMENTS } from '../src/domain/progress';
 import type { Config, Day, Subject } from '../src/db/types';
 import { buildCycle } from '../src/domain/calc';
 import { formatDecimal, formatDelta, formatEmphasis } from '../src/domain/format';
@@ -68,5 +70,42 @@ describe('input rules', () => {
     expect(formatEmphasis(1.5)).toBe('1,5');
     expect(formatDelta(12)).toBe('+12 min');
     expect(formatDelta(-0)).toBe('0 min');
+  });
+});
+
+describe('execution rules', () => {
+  const progress = (total_lessons: number | null, current_lesson: number) => ({
+    ...emptyProgress(1),
+    total_lessons,
+    current_lesson,
+  });
+
+  it('fills one block per full 10%', () => {
+    const ratio = progressRatio(progress(13, 7));
+    expect(Math.round(ratio! * 100)).toBe(54);
+    expect(SEGMENTS.filter((k) => isSegmentFilled(ratio, k))).toEqual([10, 20, 30, 40, 50]);
+    expect(progressRatio(progress(20, 12))).toBe(0.6);
+    expect(progressRatio(progress(10, 12))).toBe(1);
+  });
+
+  it('has no ratio without a total', () => {
+    expect(progressRatio(progress(null, 3))).toBeNull();
+    expect(progressRatio(progress(0, 3))).toBeNull();
+  });
+
+  it('computes remaining and excess block time', () => {
+    expect(blockTime(80, 50)).toEqual({ remaining: 30, excess: 0 });
+    expect(blockTime(80, 95)).toEqual({ remaining: 0, excess: 15 });
+    expect(blockTime(null, 95)).toEqual({ remaining: null, excess: 0 });
+  });
+
+  it('converts dates without inventing any', () => {
+    expect(commitDate('05/03/2026')).toBe('2026-03-05');
+    expect(commitDate('05032026')).toBe('2026-03-05');
+    expect(commitDate('')).toBeNull();
+    for (const bad of ['31/02/2026', '00/01/1900', 'ontem', '1/1/26']) expect(commitDate(bad)).toBeUndefined();
+    expect(formatDate(null)).toBe('');
+    expect(formatDate('2026-03-05')).toBe('05/03/2026');
+    expect(todayInSaoPaulo(new Date('2026-01-01T02:00:00Z'))).toBe('2025-12-31');
   });
 });

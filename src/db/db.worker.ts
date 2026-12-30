@@ -81,6 +81,18 @@ async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['m
     case 'resetDefaults':
       repo.resetDefaults(db);
       break;
+    case 'updateProfile':
+      repo.updateProfile(db, ...request.args);
+      break;
+    case 'updateSubjectProgress':
+      repo.updateSubjectProgress(db, ...request.args);
+      break;
+    case 'updateCursor':
+      repo.updateCursor(db, ...request.args);
+      break;
+    case 'advanceCursorBlock':
+      repo.advanceCursorBlock(db, ...request.args);
+      break;
   }
   return repo.getState(db);
 }

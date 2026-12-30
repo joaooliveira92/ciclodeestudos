@@ -53,3 +53,59 @@ describe('repository', () => {
     expect(state.config.target_subject_count).toBeNull();
   });
 });
+
+describe('execution data', () => {
+  it('cascades a deleted subject out of progress and cursor', () => {
+    ['A', 'B'].forEach(addNamed);
+    const [a, b] = repo.getState(db).subjects;
+    repo.updateSubjectProgress(db, a.id, { totalLessons: 13, currentLesson: 7 });
+    repo.updateCursor(db, { stoppedSubjectId: a.id, nextSubjectId: a.id });
+    repo.deleteSubject(db, a.id);
+    const state = repo.getState(db);
+    expect(state.progress).toEqual([]);
+    expect(state.cursor.stopped_subject_id).toBeNull();
+    expect(state.cursor.next_subject_id).toBeNull();
+    expect(state.subjects.map((s) => s.id)).toEqual([b.id]);
+  });
+
+  it('patches only the given fields', () => {
+    addNamed('A');
+    const { id } = repo.getState(db).subjects[0];
+    repo.updateSubjectProgress(db, id, { totalLessons: 13 });
+    repo.updateSubjectProgress(db, id, { pageStart: 4 });
+    repo.updateSubjectProgress(db, id, { totalLessons: null });
+    expect(repo.getState(db).progress[0]).toMatchObject({
+      total_lessons: null,
+      page_start: 4,
+      current_lesson: 0,
+      last_studied_on: null,
+    });
+  });
+
+  it('advances through the named subjects and wraps', () => {
+    ['A', ' ', 'B', 'C'].forEach(addNamed);
+    const [a, , b, c] = repo.getState(db).subjects;
+    const step = () => {
+      repo.advanceCursorBlock(db, '2026-03-05');
+      const { stopped_subject_id, next_subject_id } = repo.getState(db).cursor;
+      return [stopped_subject_id, next_subject_id];
+    };
+    expect(step()).toEqual([a.id, b.id]);
+    repo.updateCursor(db, { elapsedMinutes: 40 });
+    expect(step()).toEqual([b.id, c.id]);
+    expect(step()).toEqual([c.id, a.id]);
+    expect(repo.getState(db).cursor).toMatchObject({ elapsed_minutes: 0, updated_on: '2026-03-05' });
+  });
+
+  it('clears execution data on reset', () => {
+    addNamed('A');
+    repo.updateProfile(db, { fullName: 'Ana', birthDate: '2000-01-31' });
+    repo.updateSubjectProgress(db, repo.getState(db).subjects[0].id, { currentLesson: 2 });
+    repo.advanceCursorBlock(db, '2026-03-05');
+    repo.resetDefaults(db);
+    const state = repo.getState(db);
+    expect(state.profile).toEqual({ full_name: '', education: '', birth_date: null, next_exam: '', approvals: '' });
+    expect(state.progress).toEqual([]);
+    expect(state.cursor).toEqual({ stopped_subject_id: null, next_subject_id: null, elapsed_minutes: 0, updated_on: null });
+  });
+});

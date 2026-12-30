@@ -1,5 +1,8 @@
+import { Moon, RotateCcw, Sun } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { SaveStatus } from '../state/useStudyCycle';
+import type { View } from '../state/useView';
+import { ViewTabs } from './ViewTabs';
 
 const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   saved: { label: 'Salvo no OPFS', dot: 'bg-ok' },
@@ -26,7 +29,7 @@ function useTheme() {
   return { light, toggle };
 }
 
-export function TopBar({ status, onReset }: { status: SaveStatus; onReset: () => void }) {
+export function TopBar({ view, status, onReset }: { view: View; status: SaveStatus; onReset: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const theme = useTheme();
   const { label, dot } = STATUS[status];
@@ -39,16 +42,14 @@ export function TopBar({ status, onReset }: { status: SaveStatus; onReset: () =>
   }, [confirming]);
 
   return (
-    <header class="sticky top-0 z-10 h-14 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
-      <div class="mx-auto flex h-full max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+    <header class="sticky top-0 z-10 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
+      <div class="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <div class="flex min-w-0 items-center gap-2.5">
           <span class="truncate font-semibold">ProfDiogoMoreira.com.br</span>
-          <span class="hidden text-fg-3 sm:inline" aria-hidden="true">
+          <span class="hidden text-fg-3 md:inline" aria-hidden="true">
             /
           </span>
-          <span class="hidden rounded-full border border-line px-2 py-0.5 text-xs whitespace-nowrap text-fg-2 sm:inline">
-            Ciclo Pré
-          </span>
+          <ViewTabs current={view} class="hidden md:flex" />
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <p class="mr-1 flex items-center gap-2 text-xs text-fg-2" role="status" title={label}>
@@ -62,7 +63,7 @@ export function TopBar({ status, onReset }: { status: SaveStatus; onReset: () =>
             aria-label={theme.light ? 'Ativar tema escuro' : 'Ativar tema claro'}
             title={theme.light ? 'Ativar tema escuro' : 'Ativar tema claro'}
           >
-            <span aria-hidden="true">{theme.light ? '☾' : '☀'}</span>
+            {theme.light ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
           </button>
           {confirming ? (
             <>
@@ -83,12 +84,14 @@ export function TopBar({ status, onReset }: { status: SaveStatus; onReset: () =>
             </>
           ) : (
             <button type="button" class="btn" onClick={() => setConfirming(true)}>
+              <RotateCcw size={14} aria-hidden="true" />
               <span class="sm:hidden">Restaurar</span>
               <span class="hidden sm:inline">Restaurar padrões</span>
             </button>
           )}
         </div>
       </div>
+      <ViewTabs current={view} class="flex justify-center border-t border-line py-1.5 md:hidden" />
       {isFallback && (
         <p class="absolute inset-x-0 top-full border-b border-line bg-panel px-4 py-1.5 text-center text-xs text-warn md:hidden">
           {label}
