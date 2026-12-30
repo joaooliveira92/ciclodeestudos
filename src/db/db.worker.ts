@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import * as repo from './repository';
-import type { FallbackReason, Requests, StatePatch, WorkerRequest, WorkerResponse } from './types';
+import type { BlockReason, InitResult, Requests, StatePatch, WorkerRequest, WorkerResponse } from './types';
 
 const POOL_DIRECTORY = '/ciclo-pre-pool';
 const DB_PATH = '/ciclo-pre.sqlite3';
@@ -18,9 +18,8 @@ const POOL_OPTIONS = {
 };
 
 let db: Database;
-let fallback: FallbackReason | null = null;
 
-function classify(error: unknown): FallbackReason {
+function classify(error: unknown): BlockReason {
   const { name, message } = error as Error;
   return name === 'NoModificationAllowedError' || /access ?handle/i.test(message ?? '') && !/missing/i.test(message)
     ? 'locked_other_tab'
@@ -39,20 +38,19 @@ async function openPersistent(sqlite3: Sqlite3Static): Promise<Database> {
   }
 }
 
-async function init() {
+async function init(): Promise<InitResult> {
   if (!db) {
     const sqlite3 = await sqlite3InitModule();
     try {
-      db = await openPersistent(sqlite3);
-      repo.migrate(db);
+      const opened = await openPersistent(sqlite3);
+      repo.migrate(opened);
+      db = opened;
     } catch (error) {
-      console.warn('OPFS unavailable, using an in-memory database.', error);
-      fallback = classify(error);
-      db = new sqlite3.oo1.DB();
-      repo.migrate(db);
+      console.warn('The persistent database could not be opened.', error);
+      return { blocked: classify(error) };
     }
   }
-  return { fallback, state: repo.getState(db) };
+  return { blocked: null, state: repo.getState(db) };
 }
 
 async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['method']]['result']> {

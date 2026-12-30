@@ -4,7 +4,7 @@ import type {
   AppState,
   CursorPatch,
   EmphasisChange,
-  FallbackReason,
+  BlockReason,
   ProfilePatch,
   ProgressPatch,
   QuestionTopicInput,
@@ -18,22 +18,22 @@ import { createSync } from './sync';
 
 type Mutation = Exclude<keyof Requests, 'init' | 'getState'>;
 
-export type SaveStatus = 'saved' | 'syncing' | 'error' | FallbackReason;
+export type SaveStatus = 'saved' | 'syncing' | 'error';
 
 let client: ReturnType<typeof createDbClient> | null = null;
 const getClient = () => (client ??= createDbClient());
 
 export function useStudyCycle() {
   const [state, setState] = useState<AppState | null>(null);
-  const [fallback, setFallback] = useState<FallbackReason | null>(null);
+  const [blocked, setBlocked] = useState<BlockReason | null>(null);
   const [pending, setPending] = useState(0);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     getClient()
       .request('init')
       .then((result) => {
-        setFallback(result.fallback);
-        setState(result.state);
+        if (result.blocked) setBlocked(result.blocked);
+        else setState(result.state);
       })
       .catch((e: Error) => setError(e.message));
   }, []);
@@ -106,9 +106,9 @@ export function useStudyCycle() {
     [mutate],
   );
 
-  const status: SaveStatus = error ? 'error' : (fallback ?? (pending > 0 ? 'syncing' : 'saved'));
+  const status: SaveStatus = error ? 'error' : pending > 0 ? 'syncing' : 'saved';
 
-  return { state, status, error, actions };
+  return { state, blocked, status, error, actions };
 }
 
 export type StudyCycleActions = ReturnType<typeof useStudyCycle>['actions'];

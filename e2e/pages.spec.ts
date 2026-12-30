@@ -38,3 +38,19 @@ test('the theme choice survives a reload', async ({ page }) => {
   await page.reload();
   await expect(page.locator('html')).toHaveClass('light');
 });
+
+test('a second tab cannot edit until the first is closed', async ({ page, context, failures }) => {
+  const first = await context.newPage();
+  await open(first);
+
+  await page.goto('/');
+  await expect(page.getByRole('alert')).toContainText('O app está aberto em outra aba');
+  await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toBeHidden();
+  // The SQLite library logs the refused lock as an error. Nothing else may have failed.
+  expect(failures.filter((f) => !f.includes('NoModificationAllowedError'))).toEqual([]);
+  failures.length = 0;
+
+  await first.close();
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Salvo no OPFS' })).toBeAttached();
+});

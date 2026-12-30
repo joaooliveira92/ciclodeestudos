@@ -141,12 +141,10 @@ export interface CursorPatch {
   updatedOn?: string | null;
 }
 
-export type FallbackReason = 'unsupported' | 'locked_other_tab';
+export type BlockReason = 'unsupported' | 'locked_other_tab';
 
-export interface InitResult {
-  fallback: FallbackReason | null;
-  state: AppState;
-}
+/** Without persistent storage there is no state: nothing may be edited that a reload would discard. */
+export type InitResult = { blocked: null; state: AppState } | { blocked: BlockReason };
 
 export type SubjectPatch = Partial<Pick<Subject, 'name' | 'emphasis' | 'module_id' | 'points' | 'weight'>>;
 
