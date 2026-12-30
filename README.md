@@ -15,6 +15,10 @@ npm run preview  # serve the build
 `Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and its reviews, by default
 four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
 how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
+It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
+target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. Choosing a
+subject narrows the page to it (`#estatisticas/3`). Hours per week come from changes to `CH estudada`, dated the
+day they are typed; time recorded before this log existed has no date and isn't shown there.
 
 Subjects and their topics can also be registered under `Configurações` in the top bar, which holds
 `Restaurar padrões` too. A topic added there is a row of `Controle de Questões`, not yet studied.

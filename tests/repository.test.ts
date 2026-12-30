@@ -30,6 +30,7 @@ describe('repository', () => {
       ideal_min_minutes: 50,
       ideal_max_minutes: 90,
       review_gaps: [1, 7, 30, 40],
+      accuracy_target: 85,
     });
   });
 
@@ -108,8 +109,58 @@ describe('execution data', () => {
     repo.advanceCursorBlock(db, '2026-03-05');
     repo.resetDefaults(db);
     const state = repo.getState(db);
-    expect(state.profile).toEqual({ full_name: '', education: '', birth_date: null, next_exam: '', approvals: '' });
+    expect(state.profile).toEqual({ full_name: '', education: '', birth_date: null, next_exam: '', exam_date: null, approvals: '' });
     expect(state.progress).toEqual([]);
     expect(state.cursor).toEqual({ stopped_subject_id: null, next_subject_id: null, elapsed_minutes: 0, updated_on: null });
+  });
+});
+
+describe('study log', () => {
+  const minutes = () => repo.getState(db).studyLog.map((e) => [e.date, e.minutes]);
+  const study = (total: number, date: string) =>
+    repo.updateSubjectProgress(db, repo.getState(db).subjects[0].id, { studiedMinutes: total }, date);
+
+  beforeEach(() => addNamed('A'));
+
+  it('dates the time added to a total', () => {
+    study(60, '2026-03-01');
+    study(90, '2026-03-01');
+    study(120, '2026-03-02');
+    expect(minutes()).toEqual([['2026-03-01', 90], ['2026-03-02', 30]]);
+  });
+
+  it('takes time back from the latest days first', () => {
+    study(60, '2026-03-01');
+    study(100, '2026-03-02');
+    study(50, '2026-03-03');
+    expect(minutes()).toEqual([['2026-03-01', 50]]);
+    study(0, '2026-03-04');
+    expect(minutes()).toEqual([]);
+  });
+
+  it('goes with its subject and with a reset', () => {
+    study(60, '2026-03-01');
+    repo.deleteSubject(db, repo.getState(db).subjects[0].id);
+    expect(minutes()).toEqual([]);
+    addNamed('B');
+    study(10, '2026-03-01');
+    repo.resetDefaults(db);
+    expect(minutes()).toEqual([]);
+  });
+});
+
+describe('accuracy target', () => {
+  it('is kept within its limits', () => {
+    repo.setAccuracyTarget(db, 70);
+    for (const wrong of [49, 101, 80.5]) expect(() => repo.setAccuracyTarget(db, wrong)).toThrow();
+    repo.migrate(db);
+    expect(repo.getState(db).config.accuracy_target).toBe(70);
+  });
+
+  it('and the exam date are added to a database that predates them', () => {
+    db.exec('ALTER TABLE cycle_config DROP COLUMN accuracy_target; ALTER TABLE student_profile DROP COLUMN exam_date; DROP TABLE study_log');
+    repo.migrate(db);
+    const state = repo.getState(db);
+    expect([state.config.accuracy_target, state.profile.exam_date, state.studyLog]).toEqual([85, null, []]);
   });
 });

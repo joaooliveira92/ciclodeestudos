@@ -42,7 +42,19 @@ export function StudentProfileCard({ profile, weekly, onChange }: Props) {
         <Field label="Próxima prova" class="sm:col-span-2">
           <CommitInput class="field w-full" value={profile.next_exam} onCommit={(nextExam) => onChange({ nextExam })} />
         </Field>
-        <Field label="Aprovações" class="sm:col-span-2">
+        <Field label="Data da prova" class="sm:col-span-2">
+          <CommitInput
+            class="field num w-full"
+            inputMode="numeric"
+            placeholder="DD/MM/AAAA"
+            value={formatDate(profile.exam_date)}
+            onCommit={(raw) => {
+              const examDate = commitDate(raw);
+              if (examDate !== undefined) onChange({ examDate });
+            }}
+          />
+        </Field>
+        <Field label="Aprovações" class="sm:col-span-4">
           <CommitInput class="field w-full" value={profile.approvals} onCommit={(approvals) => onChange({ approvals })} />
         </Field>
       </div>

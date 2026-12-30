@@ -63,6 +63,7 @@ export function useStudyCycle() {
           target_subject_count: target,
         }),
       setReviewGaps: (gaps: number[]) => mutate(null, 'setReviewGaps', gaps),
+      setAccuracyTarget: (percent: number) => mutate(null, 'setAccuracyTarget', percent),
       addSubject: (name?: string, moduleId?: number | null) => mutate(null, 'addSubject', name, moduleId),
       setEmphases: (changes: EmphasisChange[]) => mutate(null, 'setEmphases', changes),
       addModule: (name: string) => mutate(null, 'addModule', name),
@@ -93,7 +94,7 @@ export function useStudyCycle() {
       // These three adopt the stored state directly; no field depends on an instant echo.
       updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),
       updateSubjectProgress: (subjectId: number, patch: ProgressPatch) =>
-        mutate(null, 'updateSubjectProgress', subjectId, patch),
+        mutate(null, 'updateSubjectProgress', subjectId, patch, todayInSaoPaulo()),
       updateCursor: (patch: CursorPatch) => mutate(null, 'updateCursor', patch),
       advanceCursorBlock: () => mutate(null, 'advanceCursorBlock', todayInSaoPaulo()),
       addQuestionTopic: (input: QuestionTopicInput) => mutate(null, 'addQuestionTopic', input),

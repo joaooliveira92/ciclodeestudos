@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, RotateCcw, Settings } from 'lucide-preact';
+import { BookOpen, CalendarClock, RotateCcw, Settings, Target } from 'lucide-preact';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
@@ -8,13 +8,14 @@ interface Props {
   onIntent: () => void;
   onSubjects: () => void;
   onReviewGaps: () => void;
+  onAccuracyTarget: () => void;
   onReset: () => void;
 }
 
 const ITEM = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-surface';
 
 /** A disclosure, like the "Execução" menu, so the first script needs no menu library. */
-export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, onReset }: Props) {
+export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, onAccuracyTarget, onReset }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -77,6 +78,12 @@ export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, o
             <button type="button" class={ITEM} onClick={choose(onReviewGaps)}>
               <CalendarClock size={14} aria-hidden="true" />
               Intervalos de revisão
+            </button>
+          </li>
+          <li>
+            <button type="button" class={ITEM} onClick={choose(onAccuracyTarget)}>
+              <Target size={14} aria-hidden="true" />
+              Meta de acerto
             </button>
           </li>
           <li class="mt-1 border-t border-line pt-1">

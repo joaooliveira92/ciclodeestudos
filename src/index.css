@@ -13,6 +13,10 @@
   --fg-2: #a1a1a1;
   --fg-3: #858585;
   --series: #338ced;
+  --series-2: #e76624;
+  --tier-1: #9cc8f8;
+  --tier-2: #338ced;
+  --tier-3: #22619f;
   --ok: #10b981;
   --warn: #f5a623;
   --caution: #ff9900;
@@ -30,6 +34,10 @@
   --fg-2: #666666;
   --fg-3: #6f6f6f;
   --series: #257de0;
+  --series-2: #d9601a;
+  --tier-1: #14528f;
+  --tier-2: #257de0;
+  --tier-3: #8fbdf0;
   --ok: #047857;
   --warn: #8a5a00;
   --caution: #a84b00;

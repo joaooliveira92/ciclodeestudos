@@ -1,0 +1,91 @@
+import type { Page } from '@playwright/test';
+import { addSubject, expect, open, test } from './helpers';
+
+/** Adds a topic to the subject and records its first study, done today. */
+async function study(page: Page, subject: string, topic: string, total: number, correct: number) {
+  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('combobox', { name: 'Disciplina' }).selectOption({ label: subject });
+  await dialog.getByRole('textbox', { name: 'Assunto' }).fill(topic);
+  await dialog.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(dialog).toBeHidden();
+  await page.getByRole('button', { name: `Estudo de ${topic}: registrar` }).click();
+  await dialog.getByRole('textbox', { name: 'Questões feitas' }).fill(String(total));
+  await dialog.getByRole('textbox', { name: 'Acertos' }).fill(String(correct));
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+}
+
+async function setTarget(page: Page, percent: number) {
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  await page.getByRole('button', { name: 'Meta de acerto' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Meta de acerto' });
+  await dialog.getByRole('textbox').fill(String(percent));
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+}
+
+test('the statistics follow the data, the subject in focus and the target', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await addSubject(page, 'Alemão');
+  await open(page, '#questoes');
+  await study(page, 'Redes', 'Roteamento', 40, 20);
+  await study(page, 'Alemão', 'Crase', 40, 36);
+
+  await open(page, '#estatisticas');
+  const card = (name: string) => page.getByRole('region', { name, exact: true });
+  // No points are registered, so both weigh the same: (50% + 90%) / 2.
+  await expect(page.locator('[data-projection]')).toContainText('70,0%');
+  await expect(page.locator('[data-steps] li')).toHaveCount(1);
+  await expect(page.locator('[data-steps]')).toContainText('1. Redes');
+
+  // A higher target puts the second subject to work too.
+  await setTarget(page, 95);
+  await expect(page.locator('[data-steps] li')).toHaveCount(2);
+  await expect(card('Ênfase em jogo')).toContainText('95% de acerto');
+
+  await page.getByRole('button', { name: 'Alemão', exact: true }).click();
+  await expect(page).toHaveURL(/#estatisticas\/\d+$/);
+  await expect(page.locator('[data-projection]')).toContainText('90,0%');
+  await expect(page.locator('[data-tiles]')).toContainText('40');
+  await page.goBack();
+  await expect(page.locator('[data-projection]')).toContainText('70,0%');
+
+  await card('Curva de retenção').getByRole('button', { name: 'Tabela' }).click();
+  await expect(card('Curva de retenção').getByRole('cell', { name: '70,0%' })).toBeVisible();
+
+  // The plots are reached and read with the keyboard.
+  const plot = card('Ênfase em jogo').locator('svg.recharts-surface');
+  await plot.focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(card('Ênfase em jogo').getByRole('status')).toContainText('questões');
+
+  // Everything survives a reload.
+  await open(page, '#estatisticas');
+  await expect(card('Ênfase em jogo')).toContainText('95% de acerto');
+});
+
+test('the countdown and the study hours start from what is recorded', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await open(page, '#estatisticas');
+  await expect(page.getByText('Sem dados ainda.')).toBeVisible();
+
+  await open(page, '#registro');
+  await page.getByRole('heading', { name: 'Redes' }).click();
+  const studied = page.getByRole('textbox', { name: 'CH estudada (min)' });
+  await studied.fill('90');
+  await studied.press('Enter');
+
+  await open(page, '#perfil');
+  const date = page.getByRole('textbox', { name: 'Data da prova' });
+  await date.fill('31/12/2999');
+  await date.press('Enter');
+
+  await open(page, '#estatisticas');
+  await expect(page.locator('[data-countdown]')).toContainText('dias');
+  const hours = page.getByRole('region', { name: 'Horas estudadas', exact: true });
+  await hours.getByRole('button', { name: 'Tabela' }).click();
+  await expect(hours.getByRole('cell', { name: '1,5' })).toBeVisible();
+});
