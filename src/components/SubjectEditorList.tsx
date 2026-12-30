@@ -2,7 +2,7 @@ import { GripVertical, Settings2 } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import type { StudyModule, Subject } from '../db/types';
 import { formatDecimal, formatEmphasis } from '../domain/format';
-import { lazy, LOAD_ERROR } from '../lazy';
+import { lazy, loadFailed } from '../lazy';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { ExpandingDialog } from './ExpandingDialog';
@@ -125,7 +125,7 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
   const trigger = useRef<HTMLButtonElement>(null);
 
   // Loaded before the dialog mounts, which measures its content to animate.
-  const open = () => SubjectManager.preload().then(() => setMode('open'), () => alert(LOAD_ERROR));
+  const open = () => SubjectManager.need().then(() => setMode('open'), loadFailed);
 
   const close = () => {
     // Commits a field being typed in before the dialog goes away.

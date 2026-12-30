@@ -36,6 +36,7 @@ import {
 import { bySubject } from '../domain/stats';
 import { useMediaQuery } from '../state/useMediaQuery';
 import { PanelHeader } from './PanelHeader';
+import { confirm } from '../state/confirm';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
 
@@ -305,7 +306,12 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   const menuFor = (topic: QuestionTopic): RowMenuActions => ({
     onResults: () => setDialog({ kind: 'results', topic }),
     onEdit: () => setDialog({ kind: 'edit', topic }),
-    onDelete: () => setDialog({ kind: 'delete', topic }),
+    onDelete: () =>
+      void confirm({
+        title: 'Excluir assunto?',
+        description: `“${topic.topic}” e todo o seu histórico serão apagados.`,
+        confirmLabel: 'Excluir',
+      }).then((yes) => yes && actions.onDelete(topic.id)),
     onPriority: (priority) => actions.onUpdate(topic.id, { priority }),
   });
 

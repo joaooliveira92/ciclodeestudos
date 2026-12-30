@@ -43,7 +43,8 @@ A write changes the tables it names, plus those its foreign keys act on. From th
 | `modules` | `subjects.module_id` (set null) | `modules`, `subjects` |
 | `question_topics` | `question_rounds` (cascade) | the removed id |
 
-No other write deletes, and there are no triggers. `resetDefaults` answers with everything.
+No other write deletes, and there are no triggers. `resetDefaults` answers with everything. `restore` puts a
+delete back under the same ids, and answers with the slices that delete could change.
 
 ### H1: the screen converges
 

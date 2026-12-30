@@ -3,6 +3,7 @@ import { createDbClient } from '../db/client';
 import type {
   AppState,
   CursorPatch,
+  Deleted,
   EmphasisChange,
   BlockReason,
   ProfilePatch,
@@ -15,10 +16,17 @@ import type {
 } from '../db/types';
 import { todayInSaoPaulo } from '../domain/date';
 import { createSync } from './sync';
+import { dismissActions, toast } from './toast';
 
 type Mutation = Exclude<keyof Requests, 'init' | 'getState'>;
 
 export type SaveStatus = 'saved' | 'syncing' | 'error';
+
+function removed(deleted: Deleted) {
+  if (deleted.kind === 'topic') return `Assunto “${deleted.topic.topic}” excluído`;
+  if (deleted.kind === 'module') return `Módulo “${deleted.module.name || 'sem nome'}” removido`;
+  return `Disciplina “${deleted.subject.name.trim() || 'sem nome'}” removida`;
+}
 
 let client: ReturnType<typeof createDbClient> | null = null;
 const getClient = () => (client ??= createDbClient());
@@ -39,7 +47,16 @@ export function useStudyCycle() {
   }, []);
 
   const run = useMemo(
-    () => createSync({ setState, setPending, setError, reload: () => getClient().request('getState') }),
+    () =>
+      createSync({
+        setState,
+        setPending,
+        setError: (message) => {
+          setError(message);
+          if (message) toast({ tone: 'error', title: 'Não foi possível salvar', description: message });
+        },
+        reload: () => getClient().request('getState'),
+      }),
     [],
   );
 
@@ -49,8 +66,24 @@ export function useStudyCycle() {
     [run],
   );
 
-  const actions = useMemo(
-    () => ({
+  /** Runs `then` with a write's own answer, as soon as it arrives and only if it succeeds. */
+  const mutateThen = useCallback(
+    <M extends Mutation>(then: (patch: StatePatch) => void, method: M, ...args: Requests[M]['args']) =>
+      run(null, async () => {
+        const patch = (await getClient().request(method, ...args)) as StatePatch;
+        then(patch);
+        return patch;
+      }),
+    [run],
+  );
+
+  const actions = useMemo(() => {
+    const offerUndo = ({ deleted }: StatePatch) => {
+      if (deleted) {
+        toast({ title: removed(deleted), action: { label: 'Desfazer', run: () => void mutate(null, 'restore', deleted) } });
+      }
+    };
+    return {
       updateDay: (dayIndex: number, netHours: number) =>
         mutate(
           (s) => ({ ...s, days: s.days.map((d) => (d.day_index === dayIndex ? { ...d, net_hours: netHours } : d)) }),
@@ -68,7 +101,7 @@ export function useStudyCycle() {
       setEmphases: (changes: EmphasisChange[]) => mutate(null, 'setEmphases', changes),
       addModule: (name: string) => mutate(null, 'addModule', name),
       renameModule: (id: number, name: string) => mutate(null, 'renameModule', id, name),
-      deleteModule: (id: number) => mutate(null, 'deleteModule', id),
+      deleteModule: (id: number) => mutateThen(offerUndo, 'deleteModule', id),
       updateSubject: (id: number, patch: SubjectPatch) =>
         mutate(
           (s) => ({ ...s, subjects: s.subjects.map((x) => (x.id === id ? { ...x, ...patch } : x)) }),
@@ -89,8 +122,13 @@ export function useStudyCycle() {
           id,
           to,
         ),
-      deleteSubject: (id: number) => mutate(null, 'deleteSubject', id),
-      resetDefaults: () => mutate(null, 'resetDefaults'),
+      deleteSubject: (id: number) => mutateThen(offerUndo, 'deleteSubject', id),
+      resetDefaults: () =>
+        mutateThen(() => {
+          // Nothing deleted before the reset may be brought back into the fresh state.
+          dismissActions();
+          toast({ title: 'Padrões restaurados' });
+        }, 'resetDefaults'),
       // These three adopt the stored state directly; no field depends on an instant echo.
       updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),
       updateSubjectProgress: (subjectId: number, patch: ProgressPatch) =>
@@ -102,10 +140,9 @@ export function useStudyCycle() {
         mutate(null, 'updateQuestionTopic', id, patch),
       setQuestionRound: (id: number, index: number, round: Round) =>
         mutate(null, 'setQuestionRound', id, index, round),
-      deleteQuestionTopic: (id: number) => mutate(null, 'deleteQuestionTopic', id),
-    }),
-    [mutate],
-  );
+      deleteQuestionTopic: (id: number) => mutateThen(offerUndo, 'deleteQuestionTopic', id),
+    };
+  }, [mutate, mutateThen]);
 
   const status: SaveStatus = error ? 'error' : pending > 0 ? 'syncing' : 'saved';
 

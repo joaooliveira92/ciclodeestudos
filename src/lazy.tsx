@@ -1,5 +1,7 @@
 import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
+import { reloadForMissingPart } from './chunkReload';
+import { toast } from './state/toast';
 
 const registry: (() => void)[] = [];
 
@@ -12,7 +14,7 @@ export function warmAll() {
 
 /**
  * A component fetched on first use. Once loaded it renders synchronously, so a dialog
- * that measures its content on mount can `preload` first and open after.
+ * that measures its content on mount can `need` it first and open after.
  */
 export function lazy<P extends object>(load: () => Promise<ComponentType<P>>, fallback: ComponentChildren = null) {
   let Loaded: ComponentType<P> | null = null;
@@ -29,11 +31,18 @@ export function lazy<P extends object>(load: () => Promise<ComponentType<P>>, fa
       },
     ));
 
+  /** For a part the visitor is waiting on, where a failure may be worth a reload. */
+  const need = () =>
+    preload().catch((error) => {
+      reloadForMissingPart();
+      throw error;
+    });
+
   function Lazy(props: P) {
     const [, setReady] = useState(false);
     const [failed, setFailed] = useState(false);
     useEffect(() => {
-      preload().then(
+      need().then(
         () => setReady(true),
         () => setFailed(true),
       );
@@ -41,9 +50,12 @@ export function lazy<P extends object>(load: () => Promise<ComponentType<P>>, fa
     if (Loaded) return <Loaded {...props} />;
     if (!failed) return <>{fallback}</>;
     return (
-      <p class="p-10 text-center text-danger" role="alert">
-        {LOAD_ERROR}
-      </p>
+      <div class="space-y-3 p-10 text-center" role="alert">
+        <p class="text-danger">{LOAD_ERROR}</p>
+        <button type="button" class="btn" onClick={() => location.reload()}>
+          Recarregar
+        </button>
+      </div>
     );
   }
 
@@ -51,7 +63,10 @@ export function lazy<P extends object>(load: () => Promise<ComponentType<P>>, fa
   const warm = () => void preload().catch(() => {});
   registry.push(warm);
 
-  return Object.assign(Lazy, { preload, warm });
+  return Object.assign(Lazy, { need, warm });
 }
 
-export const LOAD_ERROR = 'Não foi possível carregar esta parte. Recarregue a página.';
+const LOAD_ERROR = 'Não foi possível carregar esta parte. Recarregue a página.';
+
+export const loadFailed = () =>
+  toast({ tone: 'error', title: LOAD_ERROR, action: { label: 'Recarregar', run: () => location.reload() } });

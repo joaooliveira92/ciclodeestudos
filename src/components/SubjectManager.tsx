@@ -6,8 +6,8 @@ import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatForInput } from '../domain/format';
 import { commitPoints, commitWeight } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
+import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
-import { ConfirmButton } from './ConfirmButton';
 import { SubjectSearch } from './SubjectSearch';
 
 export interface ManagerActions {
@@ -93,15 +93,24 @@ function Row({ subject, modules, withProgress, onUpdate, onRename, onDelete }: R
           </option>
         ))}
       </select>
-      <ConfirmButton
-        ask={withProgress.has(subject.id)}
-        confirmText="Apagar com o avanço"
-        label={`Remover ${name}`}
+      <button
+        type="button"
         class="btn w-8 justify-self-end px-0!"
-        onConfirm={() => onDelete(subject.id)}
+        aria-label={`Remover ${name}`}
+        title={`Remover ${name}`}
+        onClick={async () => {
+          const yes =
+            !withProgress.has(subject.id) ||
+            (await confirm({
+              title: 'Remover disciplina?',
+              description: `O avanço registrado em “${name}” será apagado.`,
+              confirmLabel: 'Remover',
+            }));
+          if (yes) onDelete(subject.id);
+        }}
       >
         <Trash2 size={14} aria-hidden="true" />
-      </ConfirmButton>
+      </button>
     </li>
   );
 }
@@ -168,15 +177,24 @@ export function SubjectManager(props: Props) {
                 )}
                 {subtotal > 0 && <span class="num text-xs whitespace-nowrap text-fg-2">{formatDecimal(subtotal)} pontos</span>}
                 {module && (
-                  <ConfirmButton
-                    ask={members.length > 0}
-                    confirmText="Remover módulo"
-                    label={`Remover módulo ${title}`}
+                  <button
+                    type="button"
                     class="btn w-8 px-0!"
-                    onConfirm={() => props.onDeleteModule(module.id)}
+                    aria-label={`Remover módulo ${title}`}
+                    title={`Remover módulo ${title}`}
+                    onClick={async () => {
+                      const yes =
+                        members.length === 0 ||
+                        (await confirm({
+                          title: 'Remover módulo?',
+                          description: `As disciplinas de “${title}” continuam no ciclo, sem módulo.`,
+                          confirmLabel: 'Remover',
+                        }));
+                      if (yes) props.onDeleteModule(module.id);
+                    }}
                   >
                     <Trash2 size={14} aria-hidden="true" />
-                  </ConfirmButton>
+                  </button>
                 )}
               </header>
               <div class="space-y-3 p-3">
@@ -221,21 +239,30 @@ export function SubjectManager(props: Props) {
             </button>
           )}
         </p>
-        <ConfirmButton
-          key={suggestions.length > 0 ? 'ready' : 'empty'}
-          ask={suggestions.length > 0}
-          confirmText={`Substituir a ênfase de ${suggestions.length}`}
-          label="Calcular ênfase pelos pontos e pesos"
+        <button
+          type="button"
           class="btn"
-          onConfirm={() => {
-            if (suggestions.length) props.onSetEmphases(suggestions);
-            setApplied(suggestions.length);
+          title="Calcular ênfase pelos pontos e pesos"
+          aria-label="Calcular ênfase pelos pontos e pesos"
+          onClick={async () => {
+            const count = suggestions.length;
+            const yes =
+              count === 0 ||
+              (await confirm({
+                title: 'Calcular ênfase?',
+                description: count === 1 ? 'A ênfase de 1 disciplina será substituída.' : `A ênfase de ${count} disciplinas será substituída.`,
+                confirmLabel: 'Substituir',
+                tone: 'default',
+              }));
+            if (!yes) return;
+            if (count) props.onSetEmphases(suggestions);
+            setApplied(count);
             setRefused(null);
           }}
         >
           <Calculator size={14} aria-hidden="true" />
           Calcular ênfase
-        </ConfirmButton>
+        </button>
       </footer>
     </>
   );

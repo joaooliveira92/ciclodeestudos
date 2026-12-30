@@ -7,6 +7,7 @@ import type {
   Config,
   CursorPatch,
   Day,
+  Deleted,
   EmphasisChange,
   ProfilePatch,
   ProgressPatch,
@@ -341,8 +342,14 @@ export function renameModule(db: Database, id: number, name: string) {
 }
 
 /** Its subjects stay in the cycle, just without a module. */
-export function deleteModule(db: Database, id: number) {
-  db.exec({ sql: 'DELETE FROM modules WHERE id = ?', bind: [id] });
+export function deleteModule(db: Database, id: number): Deleted | undefined {
+  return db.transaction(() => {
+    const module = SLICES.modules(db).find((m) => m.id === id);
+    if (!module) return;
+    const subjectIds = orderedSubjects(db).filter((s) => s.module_id === id).map((s) => s.id);
+    db.exec({ sql: 'DELETE FROM modules WHERE id = ?', bind: [id] });
+    return { kind: 'module' as const, module, subjectIds };
+  });
 }
 
 function writeOrder(db: Database, ids: number[]) {
@@ -362,10 +369,23 @@ export function moveSubject(db: Database, id: number, to: number) {
   });
 }
 
-export function deleteSubject(db: Database, id: number) {
-  db.transaction(() => {
+export function deleteSubject(db: Database, id: number): Deleted | undefined {
+  return db.transaction(() => {
+    const subject = orderedSubjects(db).find((s) => s.id === id);
+    if (!subject) return;
+    const cursor = SLICES.cursor(db);
+    const deleted: Deleted = {
+      kind: 'subject',
+      subject,
+      progress: SLICES.progress(db).find((p) => p.subject_id === id) ?? null,
+      studyLog: SLICES.studyLog(db).filter((e) => e.subject_id === id),
+      stopped: cursor.stopped_subject_id === id,
+      next: cursor.next_subject_id === id,
+      topicIds: questionTopics(db).filter((t) => t.subject_id === id).map((t) => t.id),
+    };
     db.exec({ sql: 'DELETE FROM subjects WHERE id = ?', bind: [id] });
     writeOrder(db, orderedSubjects(db).map((s) => s.id));
+    return deleted;
   });
 }
 
@@ -568,8 +588,69 @@ export function setQuestionRound(db: Database, id: number, index: number, round:
   writeRound(db, id, index, round);
 }
 
-export function deleteQuestionTopic(db: Database, id: number) {
-  db.exec({ sql: 'DELETE FROM question_topics WHERE id = ?', bind: [id] });
+export function deleteQuestionTopic(db: Database, id: number): Deleted | undefined {
+  return db.transaction(() => {
+    const topic = rows<Omit<QuestionTopic, 'rounds'>>(
+      db,
+      `SELECT id, topic, priority, subject_id FROM question_topics WHERE id = ${Number(id)}`,
+    )[0];
+    if (!topic) return;
+    const rounds = rows<Round & { round: number }>(
+      db,
+      `SELECT round, date, total, correct FROM question_rounds WHERE topic_id = ${Number(id)}`,
+    );
+    db.exec({ sql: 'DELETE FROM question_topics WHERE id = ?', bind: [id] });
+    return { kind: 'topic' as const, topic, rounds };
+  });
+}
+
+/** Inserts `row` under the column names it carries, which all come from this file's own SELECTs. */
+function insert(db: Database, table: string, row: object) {
+  const columns = Object.keys(row);
+  db.exec({
+    sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
+    bind: Object.values(row) as (string | number | null)[],
+  });
+}
+
+/**
+ * Puts back what a delete removed, under its old id. Links are only restored where nothing was
+ * chosen since, and a link to something deleted in the meantime is left empty.
+ */
+export function restore(db: Database, deleted: Deleted) {
+  db.transaction(() => {
+    if (deleted.kind === 'module') {
+      insert(db, 'modules', deleted.module);
+      for (const id of deleted.subjectIds) {
+        db.exec({ sql: 'UPDATE subjects SET module_id = ? WHERE id = ? AND module_id IS NULL', bind: [deleted.module.id, id] });
+      }
+    } else if (deleted.kind === 'topic') {
+      const { subject_id } = deleted.topic;
+      const kept = orderedSubjects(db).some((s) => s.id === subject_id);
+      insert(db, 'question_topics', { ...deleted.topic, subject_id: kept ? subject_id : null });
+      for (const round of deleted.rounds) insert(db, 'question_rounds', { topic_id: deleted.topic.id, ...round });
+    } else {
+      const { subject, progress, studyLog, topicIds } = deleted;
+      const others = orderedSubjects(db);
+      refuseTakenName(others, subject.name);
+      const module = SLICES.modules(db).some((m) => m.id === subject.module_id);
+      insert(db, 'subjects', { ...subject, module_id: module ? subject.module_id : null });
+      const ids = others.map((s) => s.id);
+      ids.splice(subject.sort_order, 0, subject.id);
+      writeOrder(db, ids);
+      if (progress) insert(db, 'subject_progress', progress);
+      for (const entry of studyLog) insert(db, 'study_log', entry);
+      for (const [column, pointed] of [
+        ['stopped_subject_id', deleted.stopped],
+        ['next_subject_id', deleted.next],
+      ] as const) {
+        if (pointed) db.exec({ sql: `UPDATE study_cursor SET ${column} = ? WHERE ${column} IS NULL`, bind: [subject.id] });
+      }
+      for (const id of topicIds) {
+        db.exec({ sql: 'UPDATE question_topics SET subject_id = ? WHERE id = ? AND subject_id IS NULL', bind: [subject.id, id] });
+      }
+    }
+  });
 }
 
 type Writes = Exclude<keyof Requests, 'init' | 'getState'>;
@@ -587,10 +668,16 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   updateSubject: (db, ...args) => (updateSubject(db, ...args), read(db, 'subjects')),
   setEmphases: (db, changes) => (setEmphases(db, changes), read(db, 'subjects')),
   moveSubject: (db, ...args) => (moveSubject(db, ...args), read(db, 'subjects')),
-  deleteSubject: (db, id) => (deleteSubject(db, id), read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog')),
+  deleteSubject: (db, id) => {
+    const deleted = deleteSubject(db, id);
+    return { ...read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog'), deleted };
+  },
   addModule: (db, name) => (addModule(db, name), read(db, 'modules')),
   renameModule: (db, ...args) => (renameModule(db, ...args), read(db, 'modules')),
-  deleteModule: (db, id) => (deleteModule(db, id), read(db, 'modules', 'subjects')),
+  deleteModule: (db, id) => {
+    const deleted = deleteModule(db, id);
+    return { ...read(db, 'modules', 'subjects'), deleted };
+  },
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
   updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
@@ -599,5 +686,13 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   addQuestionTopic: (db, input) => topicPatch(db, addQuestionTopic(db, input)),
   updateQuestionTopic: (db, id, patch) => (updateQuestionTopic(db, id, patch), topicPatch(db, id)),
   setQuestionRound: (db, id, index, round) => (setQuestionRound(db, id, index, round), topicPatch(db, id)),
-  deleteQuestionTopic: (db, id) => (deleteQuestionTopic(db, id), { removedTopicId: id }),
+  deleteQuestionTopic: (db, id) => {
+    const deleted = deleteQuestionTopic(db, id);
+    return { removedTopicId: id, deleted };
+  },
+  restore: (db, deleted) => {
+    restore(db, deleted);
+    if (deleted.kind === 'topic') return topicPatch(db, deleted.topic.id);
+    return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog');
+  },
 };

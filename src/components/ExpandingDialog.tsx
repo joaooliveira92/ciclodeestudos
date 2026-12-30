@@ -1,5 +1,6 @@
 import type { ComponentChildren, RefObject } from 'preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
+import { Toaster } from './Toaster';
 
 interface Props {
   /** Element the dialog grows out of and shrinks back into. */
@@ -77,6 +78,8 @@ export function ExpandingDialog({ origin, labelledBy, closing, onRequestClose, o
       onClick={(e) => e.target === e.currentTarget && onRequestClose()}
     >
       <div class="flex h-full min-h-0 flex-col">{children}</div>
+      {/* Outside a modal dialog they would be covered and inert. */}
+      <Toaster />
     </dialog>
   );
 }

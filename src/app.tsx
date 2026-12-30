@@ -2,6 +2,8 @@ import { useEffect, useMemo } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
 import { BlockedNotice } from './components/BlockedNotice';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
+import { ErrorBoundary } from './components/ErrorBoundary';
+import { ErrorScreen } from './components/ErrorScreen';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { SubjectEditorList } from './components/SubjectEditorList';
 import { TopBar } from './components/TopBar';
@@ -61,9 +63,10 @@ export function App() {
   if (blocked) return <BlockedNotice reason={blocked} />;
 
   if (!state) {
+    if (error) return <ErrorScreen title="Não foi possível iniciar o banco de dados" error={new Error(error)} />;
     return (
-      <p class={`p-10 text-center ${error ? 'text-danger' : 'text-fg-3'}`} role="status">
-        {error ? `Não foi possível iniciar o banco de dados. ${error}` : 'Carregando...'}
+      <p class="p-10 text-center text-fg-3" role="status">
+        Carregando...
       </p>
     );
   }
@@ -87,64 +90,67 @@ export function App() {
         onUpdateTopic={actions.updateQuestionTopic}
         onDeleteTopic={actions.deleteQuestionTopic}
       />
-      {view !== 'ciclo' ? (
-        <main class="shell space-y-6 py-6 sm:py-10">
-          <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
-          {view === 'questoes' ? (
-            <QuestionControl
-              questions={state.questions}
-              subjects={state.subjects}
-              subjectId={subjectId}
-              gaps={state.config.review_gaps}
-              onAdd={actions.addQuestionTopic}
-              onUpdate={actions.updateQuestionTopic}
-              onSetRound={actions.setQuestionRound}
-              onDelete={actions.deleteQuestionTopic}
-            />
-          ) : (
-            <ExecutionViews view={view} subjectId={subjectId} state={state} cycle={cycle} actions={actions} />
-          )}
-        </main>
-      ) : (
-        <main class="shell grid gap-6 py-6 sm:py-10 lg:grid-cols-12 lg:items-start">
-          <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
-          <div class="min-w-0 space-y-6 lg:col-span-7">
-            <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
-            <CycleSummaryCard
-              config={state.config}
-              weekly={cycle.weekly}
-              hours={cycle.hours}
-              minutes={cycle.minutes}
-              base={cycle.base}
-              onTargetChange={actions.setTargetCount}
-            />
-            <SubjectEditorList
-              subjects={state.subjects}
-              modules={state.modules}
-              target={state.config.target_subject_count}
-              withProgress={new Set(state.progress.map((p) => p.subject_id))}
-              onAdd={actions.addSubject}
-              onUpdate={actions.updateSubject}
-              onMove={actions.moveSubject}
-              onDelete={actions.deleteSubject}
-              onAddModule={actions.addModule}
-              onRenameModule={actions.renameModule}
-              onDeleteModule={actions.deleteModule}
-              onSetEmphases={actions.setEmphases}
-              onTargetChange={actions.setTargetCount}
-            />
-          </div>
-          <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-            <GeneratedCyclePanel
-              items={cycle.items}
-              totals={cycle.totals}
-              minutes={cycle.minutes}
-              config={state.config}
-              practice={practice}
-            />
-          </aside>
-        </main>
-      )}
+      {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
+      <ErrorBoundary resetKey={view}>
+        {view !== 'ciclo' ? (
+          <main class="shell space-y-6 py-6 sm:py-10">
+            <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
+            {view === 'questoes' ? (
+              <QuestionControl
+                questions={state.questions}
+                subjects={state.subjects}
+                subjectId={subjectId}
+                gaps={state.config.review_gaps}
+                onAdd={actions.addQuestionTopic}
+                onUpdate={actions.updateQuestionTopic}
+                onSetRound={actions.setQuestionRound}
+                onDelete={actions.deleteQuestionTopic}
+              />
+            ) : (
+              <ExecutionViews view={view} subjectId={subjectId} state={state} cycle={cycle} actions={actions} />
+            )}
+          </main>
+        ) : (
+          <main class="shell grid gap-6 py-6 sm:py-10 lg:grid-cols-12 lg:items-start">
+            <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
+            <div class="min-w-0 space-y-6 lg:col-span-7">
+              <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
+              <CycleSummaryCard
+                config={state.config}
+                weekly={cycle.weekly}
+                hours={cycle.hours}
+                minutes={cycle.minutes}
+                base={cycle.base}
+                onTargetChange={actions.setTargetCount}
+              />
+              <SubjectEditorList
+                subjects={state.subjects}
+                modules={state.modules}
+                target={state.config.target_subject_count}
+                withProgress={new Set(state.progress.map((p) => p.subject_id))}
+                onAdd={actions.addSubject}
+                onUpdate={actions.updateSubject}
+                onMove={actions.moveSubject}
+                onDelete={actions.deleteSubject}
+                onAddModule={actions.addModule}
+                onRenameModule={actions.renameModule}
+                onDeleteModule={actions.deleteModule}
+                onSetEmphases={actions.setEmphases}
+                onTargetChange={actions.setTargetCount}
+              />
+            </div>
+            <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+              <GeneratedCyclePanel
+                items={cycle.items}
+                totals={cycle.totals}
+                minutes={cycle.minutes}
+                config={state.config}
+                practice={practice}
+              />
+            </aside>
+          </main>
+        )}
+      </ErrorBoundary>
     </AccuracyTarget.Provider>
   );
 }
