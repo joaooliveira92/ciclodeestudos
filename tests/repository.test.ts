@@ -35,9 +35,12 @@ describe('repository', () => {
   it('keeps sort_order contiguous through moves and deletes', () => {
     ['A', 'B', 'C'].forEach(addNamed);
     const [a, b] = repo.getState(db).subjects;
-    repo.moveSubject(db, b.id, -1);
+    repo.moveSubject(db, b.id, 0);
     expect(order()).toEqual([['B', 0], ['A', 1], ['C', 2]]);
-    repo.moveSubject(db, b.id, -1); // already first
+    repo.moveSubject(db, b.id, 2);
+    expect(order()).toEqual([['A', 0], ['C', 1], ['B', 2]]);
+    repo.moveSubject(db, b.id, 3); // past the end
+    repo.moveSubject(db, b.id, 0);
     repo.deleteSubject(db, a.id);
     expect(order()).toEqual([['B', 0], ['C', 1]]);
   });

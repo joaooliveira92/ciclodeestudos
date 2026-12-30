@@ -5,7 +5,6 @@ import type {
   CursorPatch,
   EmphasisChange,
   FallbackReason,
-  MoveDirection,
   ProfilePatch,
   ProgressPatch,
   QuestionTopicInput,
@@ -75,7 +74,19 @@ export function useStudyCycle() {
           id,
           patch,
         ),
-      moveSubject: (id: number, direction: MoveDirection) => mutate(null, 'moveSubject', id, direction),
+      // Optimistic, or the dropped item would jump back until the write returns.
+      moveSubject: (id: number, to: number) =>
+        mutate(
+          (s) => {
+            const subjects = s.subjects.slice();
+            const from = subjects.findIndex((x) => x.id === id);
+            if (from >= 0) subjects.splice(to, 0, ...subjects.splice(from, 1));
+            return { ...s, subjects };
+          },
+          'moveSubject',
+          id,
+          to,
+        ),
       deleteSubject: (id: number) => mutate(null, 'deleteSubject', id),
       resetDefaults: () => mutate(null, 'resetDefaults'),
       // These three adopt the stored state directly; no field depends on an instant echo.

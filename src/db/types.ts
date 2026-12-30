@@ -148,8 +148,6 @@ export interface EmphasisChange {
   emphasis: number;
 }
 
-export type MoveDirection = -1 | 1;
-
 export interface Requests {
   init: { args: []; result: InitResult };
   getState: { args: []; result: AppState };
@@ -161,7 +159,7 @@ export interface Requests {
   renameModule: { args: [id: number, name: string]; result: StatePatch };
   deleteModule: { args: [id: number]; result: StatePatch };
   updateSubject: { args: [id: number, patch: SubjectPatch]; result: StatePatch };
-  moveSubject: { args: [id: number, direction: MoveDirection]; result: StatePatch };
+  moveSubject: { args: [id: number, to: number]; result: StatePatch };
   deleteSubject: { args: [id: number]; result: StatePatch };
   resetDefaults: { args: []; result: StatePatch };
   updateProfile: { args: [patch: ProfilePatch]; result: StatePatch };
