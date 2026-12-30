@@ -13,6 +13,8 @@ type Unit = 'day' | 'week';
 
 /** Past this many days, daily columns get too thin to read. */
 const MAX_DAILY = 120;
+/** The oldest date any field accepts, as in `commitDate`. */
+const MIN_DATE = '1900-01-01';
 
 const shortDate = (iso: string) => formatDate(iso).slice(0, 5);
 const whole = (n: number) => formatDecimal(Math.round(n * 10) / 10);
@@ -91,8 +93,10 @@ export function QuestionStats({ questions, subjects }: { questions: QuestionTopi
                   <input
                     type="date"
                     class="field"
+                    min={MIN_DATE}
                     value={custom[key]}
-                    onChange={(e) => e.currentTarget.value && setCustom({ ...custom, [key]: e.currentTarget.value })}
+                    // Typing a year passes through 0002 and 0020, which would draw centuries of empty columns.
+                    onChange={(e) => e.currentTarget.value >= MIN_DATE && setCustom({ ...custom, [key]: e.currentTarget.value })}
                   />
                 </Field>
               ))}

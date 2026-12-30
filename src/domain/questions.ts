@@ -13,10 +13,20 @@ export const ROUND_LABELS = ['Estudo', 'R1', 'R2', 'R3', 'R4'];
 /** Days from the previous pass's due date to each review. */
 const GAPS = [0, 1, 7, 30, 40];
 
+const shifted = new Map<string, string>();
+
+/** Remembered, because a large ledger asks for the same few dates thousands of times per render. */
 export function addDays(iso: string, days: number): string {
-  const date = new Date(`${iso}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
+  const key = `${iso}+${days}`;
+  let result = shifted.get(key);
+  if (result === undefined) {
+    const date = new Date(`${iso}T00:00:00Z`);
+    date.setUTCDate(date.getUTCDate() + days);
+    result = date.toISOString().slice(0, 10);
+    if (shifted.size >= 100_000) shifted.clear();
+    shifted.set(key, result);
+  }
+  return result;
 }
 
 /** Due date of each pass: the one set by hand, or counted from the pass before. */

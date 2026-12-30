@@ -28,6 +28,10 @@ the app runs on an in-memory database and says so in the top bar.
 - `src/db` — worker, typed client, schema and SQL
 - `src/domain` — calculations, `pt-BR` formatting and input parsing
 - `src/components`, `src/state` — UI
+- `docs/INVARIANTS.md`, `verify/` — what the code relies on, proved or disproved
+
+A write answers with only what it changed (`WRITES` in `src/db/repository.ts`), and `src/db/patch.ts` merges
+that into the screen. A new write has to name every slice it can change, foreign key actions included.
 
 ## Loading and headers
 

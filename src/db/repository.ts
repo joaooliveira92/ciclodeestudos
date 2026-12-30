@@ -11,7 +11,9 @@ import type {
   ProgressPatch,
   QuestionTopic,
   QuestionTopicInput,
+  Requests,
   Round,
+  StatePatch,
   StudentProfile,
   StudyModule,
   StudyCursor,
@@ -178,28 +180,38 @@ const orderedSubjects = (db: Database) =>
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
-export function getState(db: Database): AppState {
-  return {
-    days: rows<Day>(db, 'SELECT day_index, day_label, net_hours FROM daily_availability ORDER BY day_index'),
-    config: rows<Config>(
+/** One reader per slice of the state, so a write can re-read only what it touched. */
+const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
+  days: (db) => rows<Day>(db, 'SELECT day_index, day_label, net_hours FROM daily_availability ORDER BY day_index'),
+  config: (db) =>
+    rows<Config>(
       db,
       `SELECT cycle_divisor, target_subject_count, ideal_min_minutes, ideal_max_minutes
        FROM cycle_config WHERE id = 1`,
     )[0],
-    subjects: orderedSubjects(db),
-    modules: rows<StudyModule>(db, 'SELECT id, name, sort_order FROM modules ORDER BY sort_order ASC, id ASC'),
-    profile: rows<StudentProfile>(
+  subjects: orderedSubjects,
+  modules: (db) => rows<StudyModule>(db, 'SELECT id, name, sort_order FROM modules ORDER BY sort_order ASC, id ASC'),
+  profile: (db) =>
+    rows<StudentProfile>(
       db,
       'SELECT full_name, education, birth_date, next_exam, approvals FROM student_profile WHERE id = 1',
     )[0],
-    progress: rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
-    cursor: rows<StudyCursor>(
+  progress: (db) => rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
+  cursor: (db) =>
+    rows<StudyCursor>(
       db,
       'SELECT stopped_subject_id, next_subject_id, elapsed_minutes, updated_on FROM study_cursor WHERE id = 1',
     )[0],
-    questions: questionTopics(db),
-  };
+  questions: (db) => questionTopics(db),
+};
+
+const ALL_SLICES = Object.keys(SLICES) as (keyof AppState)[];
+
+function read(db: Database, ...keys: (keyof AppState)[]): Partial<AppState> {
+  return Object.fromEntries(keys.map((key) => [key, SLICES[key](db)]));
 }
+
+export const getState = (db: Database) => read(db, ...ALL_SLICES) as AppState;
 
 export function updateDay(db: Database, dayIndex: number, netHours: number) {
   db.exec({ sql: 'UPDATE daily_availability SET net_hours = ? WHERE day_index = ?', bind: [netHours, dayIndex] });
@@ -351,7 +363,8 @@ export function updateCursor(db: Database, patch: CursorPatch) {
 
 export function advanceCursorBlock(db: Database, todayIso: string) {
   db.transaction(() => {
-    const { subjects, cursor } = getState(db);
+    const subjects = SLICES.subjects(db);
+    const cursor = SLICES.cursor(db);
     const ids = subjects.filter(isActive).map((s) => s.id);
     if (ids.length === 0) return;
     const after = (id: number | null) => ids[(ids.indexOf(id ?? -1) + 1) % ids.length];
@@ -369,18 +382,27 @@ export function advanceCursorBlock(db: Database, todayIso: string) {
   });
 }
 
-function questionTopics(db: Database): QuestionTopic[] {
-  const stored = rows<Round & { topic_id: number; round: number }>(db, 'SELECT * FROM question_rounds');
+/** The whole ledger, or only the topic with `id`. */
+function questionTopics(db: Database, id?: number): QuestionTopic[] {
+  const where = (column: string) => (id === undefined ? '' : `WHERE ${column} = ${Number(id)}`);
+  const stored = rows<Round & { topic_id: number; round: number }>(db, `SELECT * FROM question_rounds ${where('topic_id')}`);
   const byKey = new Map(stored.map(({ topic_id, round, ...rest }) => [`${topic_id}:${round}`, rest]));
-  return rows<Omit<QuestionTopic, 'rounds'>>(db, 'SELECT id, topic, priority, subject_id FROM question_topics ORDER BY id').map(
-    (topic) => ({
-      ...topic,
-      rounds: Array.from(
-        { length: ROUND_COUNT },
-        (_, i) => byKey.get(`${topic.id}:${i}`) ?? { date: null, total: null, correct: null },
-      ),
-    }),
-  );
+  return rows<Omit<QuestionTopic, 'rounds'>>(
+    db,
+    `SELECT id, topic, priority, subject_id FROM question_topics ${where('id')} ORDER BY id`,
+  ).map((topic) => ({
+    ...topic,
+    rounds: Array.from(
+      { length: ROUND_COUNT },
+      (_, i) => byKey.get(`${topic.id}:${i}`) ?? { date: null, total: null, correct: null },
+    ),
+  }));
+}
+
+/** A topic as stored now, or its removal if there is none. */
+function topicPatch(db: Database, id: number): StatePatch {
+  const [topic] = questionTopics(db, id);
+  return topic ? { topic } : { removedTopicId: id };
 }
 
 function writeRound(db: Database, topicId: number, index: number, round: Round) {
@@ -400,13 +422,15 @@ function writeStudyDate(db: Database, topicId: number, date: string | null) {
   });
 }
 
-export function addQuestionTopic(db: Database, input: QuestionTopicInput) {
-  db.transaction(() => {
+export function addQuestionTopic(db: Database, input: QuestionTopicInput): number {
+  return db.transaction(() => {
     db.exec({
       sql: 'INSERT INTO question_topics (topic, priority, subject_id) VALUES (?, ?, ?)',
       bind: [input.topic, input.priority, input.subjectId],
     });
-    writeStudyDate(db, rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0].id, input.studyDate);
+    const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
+    writeStudyDate(db, id, input.studyDate);
+    return id;
   });
 }
 
@@ -427,3 +451,31 @@ export function setQuestionRound(db: Database, id: number, index: number, round:
 export function deleteQuestionTopic(db: Database, id: number) {
   db.exec({ sql: 'DELETE FROM question_topics WHERE id = ?', bind: [id] });
 }
+
+type Writes = Exclude<keyof Requests, 'init' | 'getState'>;
+
+/**
+ * Every write with what it has to send back. A slice belongs in the list if the write, or a foreign
+ * key action it sets off, can change it: `tests/patch.test.ts` checks this against `getState`.
+ */
+export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args']) => StatePatch } = {
+  updateDay: (db, ...args) => (updateDay(db, ...args), read(db, 'days')),
+  updateConfig: (db, patch) => (updateConfig(db, patch), read(db, 'config')),
+  addSubject: (db, ...args) => (addSubject(db, ...args), read(db, 'subjects')),
+  updateSubject: (db, ...args) => (updateSubject(db, ...args), read(db, 'subjects')),
+  setEmphases: (db, changes) => (setEmphases(db, changes), read(db, 'subjects')),
+  moveSubject: (db, ...args) => (moveSubject(db, ...args), read(db, 'subjects')),
+  deleteSubject: (db, id) => (deleteSubject(db, id), read(db, 'subjects', 'progress', 'cursor', 'questions')),
+  addModule: (db, name) => (addModule(db, name), read(db, 'modules')),
+  renameModule: (db, ...args) => (renameModule(db, ...args), read(db, 'modules')),
+  deleteModule: (db, id) => (deleteModule(db, id), read(db, 'modules', 'subjects')),
+  resetDefaults: (db) => (resetDefaults(db), getState(db)),
+  updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
+  updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress')),
+  updateCursor: (db, patch) => (updateCursor(db, patch), read(db, 'cursor')),
+  advanceCursorBlock: (db, today) => (advanceCursorBlock(db, today), read(db, 'cursor')),
+  addQuestionTopic: (db, input) => topicPatch(db, addQuestionTopic(db, input)),
+  updateQuestionTopic: (db, id, patch) => (updateQuestionTopic(db, id, patch), topicPatch(db, id)),
+  setQuestionRound: (db, id, index, round) => (setQuestionRound(db, id, index, round), topicPatch(db, id)),
+  deleteQuestionTopic: (db, id) => (deleteQuestionTopic(db, id), { removedTopicId: id }),
+};

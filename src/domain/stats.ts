@@ -1,6 +1,6 @@
 import type { QuestionTopic, Subject } from '../db/types';
 import { isActive } from './calc';
-import { accuracy, addDays, dueDates, topicStatus, topicTotals } from './questions';
+import { accuracy, addDays, daysBetween, dueDates, topicStatus, topicTotals } from './questions';
 
 export interface Bucket {
   /** The day, or the Monday that opens the week. */
@@ -45,17 +45,25 @@ export function series(passes: Bucket[], from: string, to: string, unit: 'day' |
 
 /** `days` counts both ends, as the spreadsheet does. */
 export function periodSummary(passes: Bucket[], from: string, to: string) {
-  const daily = series(passes, from, to, 'day');
-  const total = daily.reduce((sum, b) => sum + b.total, 0);
-  const correct = daily.reduce((sum, b) => sum + b.correct, 0);
+  // Arithmetic over the passes: walking the calendar would cost a step per day of the range.
+  const days = from <= to ? daysBetween(from, to) + 1 : 0;
+  const studied = new Set<string>();
+  let total = 0;
+  let correct = 0;
+  for (const pass of passes) {
+    if (pass.date < from || pass.date > to) continue;
+    total += pass.total;
+    correct += pass.correct;
+    if (pass.total > 0) studied.add(pass.date);
+  }
   return {
-    days: daily.length,
-    daysStudied: daily.filter((b) => b.total > 0).length,
+    days,
+    daysStudied: studied.size,
     total,
     correct,
     accuracy: accuracy(correct, total),
-    perDay: daily.length ? total / daily.length : 0,
-    perWeek: daily.length ? (total / daily.length) * 7 : 0,
+    perDay: days ? total / days : 0,
+    perWeek: days ? (total / days) * 7 : 0,
   };
 }
 
@@ -76,10 +84,12 @@ export function upcomingReviews(topics: QuestionTopic[], today: string, days: nu
 /** One entry per subject of the cycle, in its order, then the topics without one. */
 export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string) {
   const named = subjects.filter(isActive);
-  const known = new Set(named.map((s) => s.id));
-  const orphans = topics.filter((t) => t.subject_id === null || !known.has(t.subject_id));
+  // One pass over the ledger, not one per subject.
+  const membersOf = new Map(named.map((s) => [s.id, [] as QuestionTopic[]]));
+  const orphans: QuestionTopic[] = [];
+  for (const topic of topics) (membersOf.get(topic.subject_id!) ?? orphans).push(topic);
   const groups = [
-    ...named.map((s) => ({ id: s.id as number | null, name: s.name, members: topics.filter((t) => t.subject_id === s.id) })),
+    ...named.map((s) => ({ id: s.id as number | null, name: s.name, members: membersOf.get(s.id)! })),
     ...(orphans.length ? [{ id: null, name: 'Sem disciplina', members: orphans }] : []),
   ];
   return groups.map(({ id, name, members }) => {

@@ -1,6 +1,6 @@
 import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
 import * as repo from './repository';
-import type { FallbackReason, Requests, WorkerRequest, WorkerResponse } from './types';
+import type { FallbackReason, Requests, StatePatch, WorkerRequest, WorkerResponse } from './types';
 
 const POOL_DIRECTORY = '/ciclo-pre-pool';
 const DB_PATH = '/ciclo-pre.sqlite3';
@@ -57,68 +57,9 @@ async function init() {
 
 async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['method']]['result']> {
   if (request.method === 'init') return init();
-  switch (request.method) {
-    case 'getState':
-      break;
-    case 'updateDay':
-      repo.updateDay(db, ...request.args);
-      break;
-    case 'updateConfig':
-      repo.updateConfig(db, ...request.args);
-      break;
-    case 'addSubject':
-      repo.addSubject(db, ...request.args);
-      break;
-    case 'updateSubject':
-      repo.updateSubject(db, ...request.args);
-      break;
-    case 'moveSubject':
-      repo.moveSubject(db, ...request.args);
-      break;
-    case 'deleteSubject':
-      repo.deleteSubject(db, ...request.args);
-      break;
-    case 'resetDefaults':
-      repo.resetDefaults(db);
-      break;
-    case 'setEmphases':
-      repo.setEmphases(db, ...request.args);
-      break;
-    case 'addModule':
-      repo.addModule(db, ...request.args);
-      break;
-    case 'renameModule':
-      repo.renameModule(db, ...request.args);
-      break;
-    case 'deleteModule':
-      repo.deleteModule(db, ...request.args);
-      break;
-    case 'updateProfile':
-      repo.updateProfile(db, ...request.args);
-      break;
-    case 'updateSubjectProgress':
-      repo.updateSubjectProgress(db, ...request.args);
-      break;
-    case 'updateCursor':
-      repo.updateCursor(db, ...request.args);
-      break;
-    case 'advanceCursorBlock':
-      repo.advanceCursorBlock(db, ...request.args);
-      break;
-    case 'addQuestionTopic':
-      repo.addQuestionTopic(db, ...request.args);
-      break;
-    case 'updateQuestionTopic':
-      repo.updateQuestionTopic(db, ...request.args);
-      break;
-    case 'setQuestionRound':
-      repo.setQuestionRound(db, ...request.args);
-      break;
-    case 'deleteQuestionTopic':
-      repo.deleteQuestionTopic(db, ...request.args);
-      break;
-  }
-  return repo.getState(db);
+  if (request.method === 'getState') return repo.getState(db);
+  const write = repo.WRITES[request.method] as (db: Database, ...args: unknown[]) => StatePatch;
+  return write(db, ...request.args);
 }
 
 // Requests run strictly one at a time, in arrival order.

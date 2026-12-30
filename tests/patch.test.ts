@@ -1,0 +1,171 @@
+/** The invariant the write path rests on: the UI, patched answer by answer, equals the database. */
+import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
+import { describe, expect, it } from 'vitest';
+import { applyPatch } from '../src/db/patch';
+import * as repo from '../src/db/repository';
+import type { AppState, StatePatch } from '../src/db/types';
+import { createSync } from '../src/state/sync';
+import { random } from './random';
+
+const sqlite3 = await sqlite3InitModule();
+const fresh = () => {
+  const db = new sqlite3.oo1.DB();
+  repo.migrate(db);
+  return db;
+};
+
+/** Lets every continuation of an answered request run. */
+const settle = async () => {
+  for (let i = 0; i < 10; i++) await null;
+};
+
+type Method = keyof typeof repo.WRITES;
+const write = (db: Database, method: Method, args: unknown[]) =>
+  (repo.WRITES[method] as (db: Database, ...a: unknown[]) => StatePatch)(db, ...args);
+
+/** Arguments for every write, aimed mostly at rows that exist. */
+function argumentsFor(method: Method, s: AppState, next: (n: number) => number): unknown[] {
+  const pick = <T>(list: T[], otherwise: T) => (list.length && next(8) ? list[next(list.length)] : otherwise);
+  const subject = () => pick(s.subjects.map((x) => x.id), 999);
+  const orNone = <T>(value: T) => (next(4) ? value : null);
+  const module = () => pick(s.modules.map((x) => x.id), 999);
+  const topic = () => pick(s.questions.map((x) => x.id), 999);
+  const input = () => ({ topic: `t${next(9)}`, priority: orNone('alta'), subjectId: orNone(subject()), studyDate: orNone('2026-01-05') });
+  const all: { [M in Method]: () => unknown[] } = {
+    updateDay: () => [next(7), next(10)],
+    updateConfig: () => [{ target_subject_count: orNone(1 + next(9)) }],
+    addSubject: () => [`s${next(9)}`, orNone(module())],
+    updateSubject: () => [subject(), { name: `n${next(9)}`, module_id: orNone(module()), points: orNone(next(20)) }],
+    setEmphases: () => [[{ id: subject(), emphasis: 0.5 + next(16) / 10 }]],
+    moveSubject: () => [subject(), next(2) ? 1 : -1],
+    deleteSubject: () => [subject()],
+    addModule: () => [`m${next(9)}`],
+    renameModule: () => [module(), `r${next(9)}`],
+    deleteModule: () => [module()],
+    resetDefaults: () => [],
+    updateProfile: () => [{ fullName: `p${next(9)}` }],
+    updateSubjectProgress: () => [subject(), { currentLesson: next(20) }],
+    updateCursor: () => [{ stoppedSubjectId: orNone(subject()), elapsedMinutes: next(90) }],
+    advanceCursorBlock: () => ['2026-02-01'],
+    addQuestionTopic: () => [input()],
+    updateQuestionTopic: () => [topic(), next(2) ? input() : { priority: orNone('baixa') }],
+    setQuestionRound: () => [topic(), next(5), { date: orNone('2026-03-01'), total: 9, correct: next(10) }],
+    deleteQuestionTopic: () => [topic()],
+  };
+  return all[method]();
+}
+
+const METHODS = Object.keys(repo.WRITES) as Method[];
+
+describe('patches', () => {
+  it('match a full read after any sequence of writes, and leave no dangling reference', () => {
+    const tried = new Set<Method>();
+    for (let seed = 1; seed <= 60; seed++) {
+      const next = random(seed);
+      const db = fresh();
+      let shown = repo.getState(db);
+      for (let step = 0; step < 150; step++) {
+        const method = METHODS[next(METHODS.length)];
+        // A reset wipes everything; rarely, or the other writes never see much data.
+        if (method === 'resetDefaults' && next(5)) continue;
+        try {
+          shown = applyPatch(shown, write(db, method, argumentsFor(method, shown, next)));
+          tried.add(method);
+        } catch {
+          // Refused by a constraint: the transaction must have left nothing behind.
+        }
+        expect(shown, `seed ${seed}, step ${step}, ${method}`).toEqual(repo.getState(db));
+        expect(shown.subjects.map((s) => s.sort_order)).toEqual(shown.subjects.map((_, i) => i));
+      }
+      expect(db.exec({ sql: 'PRAGMA foreign_key_check', returnValue: 'resultRows' })).toEqual([]);
+      db.close();
+    }
+    expect(tried.size).toBe(METHODS.length);
+  }, 60_000);
+});
+
+/**
+ * Every order of sending up to four writes and answering them, over the code the app runs. Requests
+ * are answered in the order sent; each write may succeed or fail. The store is a plain object:
+ * this is about the order of answers, and the test above covers SQLite.
+ */
+describe('write reconciliation', () => {
+  /** An hour change (echoed at once), a topic written and a topic removed. */
+  const KINDS = ['day', 'topic', 'remove'] as const;
+  type Kind = (typeof KINDS)[number];
+  type Choice = Kind | 'ok' | 'fail';
+
+  const initial = (() => {
+    const db = fresh();
+    const state = repo.getState(db);
+    db.close();
+    return state;
+  })();
+
+  async function replay(choices: Choice[]) {
+    let stored: AppState = initial;
+    let shown: AppState | null = initial;
+    let pending = 0;
+    const queue: { reload: boolean; patch: StatePatch; answer: (value: any, error?: Error) => void }[] = [];
+    const ask = <T>(reload: boolean, patch: StatePatch) =>
+      new Promise<T>((resolve, reject) => queue.push({ reload, patch, answer: (v, e) => (e ? reject(e) : resolve(v)) }));
+    const run = createSync({
+      setState: (update) => (shown = update(shown)),
+      setPending: (n) => (pending = n),
+      setError: () => {},
+      reload: () => ask<AppState>(true, {}),
+    });
+    let sent = 0;
+    for (const choice of choices) {
+      if (choice === 'ok' || choice === 'fail') {
+        const { reload, patch, answer } = queue.shift()!;
+        if (reload) answer(stored);
+        else if (choice === 'fail') answer(undefined, new Error('refused'));
+        else {
+          stored = applyPatch(stored, patch);
+          answer(patch);
+        }
+      } else {
+        const n = ++sent;
+        const days = (s: AppState) => s.days.map((d) => (d.day_index === 0 ? { ...d, net_hours: n } : d));
+        const topic = { id: 1 + (n % 2), topic: `t${n}`, priority: null, subject_id: null, rounds: [] };
+        const patch: StatePatch =
+          choice === 'day' ? { days: days(initial) } : choice === 'topic' ? { topic } : { removedTopicId: 1 };
+        void run(choice === 'day' ? (s) => ({ ...s, days: days(s) }) : null, () => ask<StatePatch>(false, patch));
+      }
+      await settle();
+    }
+    return { shown, stored, pending, waiting: queue.map((q) => q.reload), sent };
+  }
+
+  it('always ends showing what is stored', async () => {
+    let finished = 0;
+    const explore = async (choices: Choice[]): Promise<void> => {
+      const { shown, stored, pending, waiting, sent } = await replay(choices);
+      if (waiting.length === 0 && choices.length > 0) {
+        expect(shown, choices.join(' ')).toEqual(stored);
+        expect(pending).toBe(0);
+        finished++;
+      }
+      const options: Choice[] = sent < 4 ? [...KINDS] : [];
+      if (waiting.length) options.push('ok');
+      if (waiting[0] === false) options.push('fail');
+      for (const option of options) await explore([...choices, option]);
+    };
+    await explore([]);
+    console.log(`${finished} complete orderings checked`);
+  }, 300_000);
+
+  // docs/INVARIANTS.md: the screen converges, but the lost write is no longer reported.
+  it.fails('an error stays on screen while the write it reports is lost', async () => {
+    let error: string | null = null;
+    const answers: { resolve: (patch: StatePatch) => void; reject: (error: Error) => void }[] = [];
+    const run = createSync({ setState: () => {}, setPending: () => {}, setError: (e) => (error = e), reload: async () => initial });
+    const send = () => new Promise<StatePatch>((resolve, reject) => answers.push({ resolve, reject }));
+    const writes = [run(null, send), run(null, send)];
+    answers[0].reject(new Error('refused'));
+    answers[1].resolve({});
+    await Promise.all(writes);
+    expect(error).toBe('refused');
+  });
+});

@@ -102,6 +102,12 @@ export interface AppState {
   questions: QuestionTopic[];
 }
 
+/**
+ * What one write changed. A slice that is present replaces the whole slice; the ledger, which grows
+ * without bound, is patched one topic at a time instead.
+ */
+export type StatePatch = Partial<AppState> & { topic?: QuestionTopic; removedTopicId?: number };
+
 export interface ProfilePatch {
   fullName?: string;
   education?: string;
@@ -147,25 +153,25 @@ export type MoveDirection = -1 | 1;
 export interface Requests {
   init: { args: []; result: InitResult };
   getState: { args: []; result: AppState };
-  updateDay: { args: [dayIndex: number, netHours: number]; result: AppState };
-  updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: AppState };
-  addSubject: { args: [name?: string, moduleId?: number | null]; result: AppState };
-  setEmphases: { args: [changes: EmphasisChange[]]; result: AppState };
-  addModule: { args: [name: string]; result: AppState };
-  renameModule: { args: [id: number, name: string]; result: AppState };
-  deleteModule: { args: [id: number]; result: AppState };
-  updateSubject: { args: [id: number, patch: SubjectPatch]; result: AppState };
-  moveSubject: { args: [id: number, direction: MoveDirection]; result: AppState };
-  deleteSubject: { args: [id: number]; result: AppState };
-  resetDefaults: { args: []; result: AppState };
-  updateProfile: { args: [patch: ProfilePatch]; result: AppState };
-  updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch]; result: AppState };
-  updateCursor: { args: [patch: CursorPatch]; result: AppState };
-  advanceCursorBlock: { args: [todayIso: string]; result: AppState };
-  addQuestionTopic: { args: [input: QuestionTopicInput]; result: AppState };
-  updateQuestionTopic: { args: [id: number, patch: Partial<QuestionTopicInput>]; result: AppState };
-  setQuestionRound: { args: [id: number, index: number, round: Round]; result: AppState };
-  deleteQuestionTopic: { args: [id: number]; result: AppState };
+  updateDay: { args: [dayIndex: number, netHours: number]; result: StatePatch };
+  updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: StatePatch };
+  addSubject: { args: [name?: string, moduleId?: number | null]; result: StatePatch };
+  setEmphases: { args: [changes: EmphasisChange[]]; result: StatePatch };
+  addModule: { args: [name: string]; result: StatePatch };
+  renameModule: { args: [id: number, name: string]; result: StatePatch };
+  deleteModule: { args: [id: number]; result: StatePatch };
+  updateSubject: { args: [id: number, patch: SubjectPatch]; result: StatePatch };
+  moveSubject: { args: [id: number, direction: MoveDirection]; result: StatePatch };
+  deleteSubject: { args: [id: number]; result: StatePatch };
+  resetDefaults: { args: []; result: StatePatch };
+  updateProfile: { args: [patch: ProfilePatch]; result: StatePatch };
+  updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch]; result: StatePatch };
+  updateCursor: { args: [patch: CursorPatch]; result: StatePatch };
+  advanceCursorBlock: { args: [todayIso: string]; result: StatePatch };
+  addQuestionTopic: { args: [input: QuestionTopicInput]; result: StatePatch };
+  updateQuestionTopic: { args: [id: number, patch: Partial<QuestionTopicInput>]; result: StatePatch };
+  setQuestionRound: { args: [id: number, index: number, round: Round]; result: StatePatch };
+  deleteQuestionTopic: { args: [id: number]; result: StatePatch };
 }
 
 export type WorkerAction = keyof Requests;
