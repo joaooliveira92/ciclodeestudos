@@ -1,4 +1,4 @@
-import { TriangleAlert } from 'lucide-preact';
+import { ChevronDown, TriangleAlert } from 'lucide-preact';
 import type { ProgressPatch } from '../db/types';
 import { commitDate, formatDate } from '../domain/date';
 import { commitCounter, commitOptionalInteger } from '../domain/parse';
@@ -56,30 +56,43 @@ export function CheckpointControlList({ items, progressOf, onChange }: ProgressL
             const badPages = isRangeInverted(p.page_start, p.page_end);
             const badQuestions = isRangeInverted(p.question_start, p.question_end);
             return (
-              <li key={subject.id} class="px-5 py-4" aria-label={subject.name}>
-                <h3 class="mb-3 truncate font-medium">{subject.name}</h3>
-                <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4 lg:grid-cols-[repeat(6,minmax(0,1fr))_8.5rem]">
-                  <NumberField label="Aula" value={p.current_lesson} parse={commitCounter} onCommit={(v) => set({ currentLesson: v! })} />
-                  <NumberField label="Página início" value={p.page_start} warn={badPages} parse={fromOne} onCommit={(pageStart) => set({ pageStart })} />
-                  <NumberField label="Página fim" value={p.page_end} warn={badPages} parse={fromOne} onCommit={(pageEnd) => set({ pageEnd })} />
-                  <NumberField label="CH estudada (min)" value={p.studied_minutes} parse={commitCounter} onCommit={(v) => set({ studiedMinutes: v! })} />
-                  <NumberField label="Questão inicial" value={p.question_start} warn={badQuestions} parse={fromOne} onCommit={(questionStart) => set({ questionStart })} />
-                  <NumberField label="Questão final" value={p.question_end} warn={badQuestions} parse={fromOne} onCommit={(questionEnd) => set({ questionEnd })} />
-                  <Field label="Data">
-                    <CommitInput
-                      class="field num w-full"
-                      inputMode="numeric"
-                      placeholder="DD/MM/AAAA"
-                      value={formatDate(p.last_studied_on)}
-                      onCommit={(raw) => {
-                        const lastStudiedOn = commitDate(raw);
-                        if (lastStudiedOn !== undefined) set({ lastStudiedOn });
-                      }}
-                    />
-                  </Field>
-                </div>
-                {badPages && <Warning>Página fim menor que a página início.</Warning>}
-                {badQuestions && <Warning>Questão final menor que a questão inicial.</Warning>}
+              <li key={subject.id} aria-label={subject.name}>
+                {/* Sharing a name makes the browser keep a single subject open. */}
+                <details class="group" name="checkpoint">
+                  <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-surface [&::-webkit-details-marker]:hidden">
+                    <h3 class="min-w-0 flex-1 truncate font-medium">{subject.name}</h3>
+                    {(badPages || badQuestions) && <TriangleAlert size={14} class="text-warn" aria-label="Há um intervalo invertido" />}
+                    <span class="num text-xs whitespace-nowrap text-fg-2">
+                      Aula {p.current_lesson}
+                      {p.last_studied_on && `, ${formatDate(p.last_studied_on)}`}
+                    </span>
+                    <ChevronDown size={14} class="text-fg-3 group-open:rotate-180" aria-hidden="true" />
+                  </summary>
+                  <div class="px-5 pt-1 pb-4">
+                    <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+                      <NumberField label="Aula" value={p.current_lesson} parse={commitCounter} onCommit={(v) => set({ currentLesson: v! })} />
+                      <NumberField label="Página início" value={p.page_start} warn={badPages} parse={fromOne} onCommit={(pageStart) => set({ pageStart })} />
+                      <NumberField label="Página fim" value={p.page_end} warn={badPages} parse={fromOne} onCommit={(pageEnd) => set({ pageEnd })} />
+                      <NumberField label="CH estudada (min)" value={p.studied_minutes} parse={commitCounter} onCommit={(v) => set({ studiedMinutes: v! })} />
+                      <NumberField label="Questão inicial" value={p.question_start} warn={badQuestions} parse={fromOne} onCommit={(questionStart) => set({ questionStart })} />
+                      <NumberField label="Questão final" value={p.question_end} warn={badQuestions} parse={fromOne} onCommit={(questionEnd) => set({ questionEnd })} />
+                      <Field label="Data">
+                        <CommitInput
+                          class="field num w-full"
+                          inputMode="numeric"
+                          placeholder="DD/MM/AAAA"
+                          value={formatDate(p.last_studied_on)}
+                          onCommit={(raw) => {
+                            const lastStudiedOn = commitDate(raw);
+                            if (lastStudiedOn !== undefined) set({ lastStudiedOn });
+                          }}
+                        />
+                      </Field>
+                    </div>
+                    {badPages && <Warning>Página fim menor que a página início.</Warning>}
+                    {badQuestions && <Warning>Questão final menor que a questão inicial.</Warning>}
+                  </div>
+                </details>
               </li>
             );
           })}

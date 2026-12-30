@@ -2,7 +2,7 @@ import { Moon, RotateCcw, Sun } from 'lucide-preact';
 import { useEffect, useState } from 'preact/hooks';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
-import { ViewTabs } from './ViewTabs';
+import { MainNav } from './MainNav';
 
 const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   saved: { label: 'Salvo no OPFS', dot: 'bg-ok' },
@@ -49,7 +49,7 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
           <span class="hidden text-fg-3 md:inline" aria-hidden="true">
             /
           </span>
-          <ViewTabs current={view} class="hidden md:flex" />
+          <MainNav current={view} className="hidden md:block" />
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <p class="mr-1 flex items-center gap-2 text-xs text-fg-2" role="status" title={label}>
@@ -91,7 +91,7 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
           )}
         </div>
       </div>
-      <ViewTabs current={view} class="flex justify-center border-t border-line py-1.5 md:hidden" />
+      <MainNav current={view} className="flex justify-center border-t border-line py-1.5 md:hidden" />
       {isFallback && (
         <p class="absolute inset-x-0 top-full border-b border-line bg-panel px-4 py-1.5 text-center text-xs text-warn md:hidden">
           {label}

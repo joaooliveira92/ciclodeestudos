@@ -10,11 +10,14 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@base-ui/react": "^1.10.0",
     "@fontsource-variable/geist": "^6.0.1",
     "@fontsource-variable/geist-mono": "^6.0.1",
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "lucide-preact": "^1.97.0",
-    "preact": "^11.3.0"
+    "preact": "^11.3.0",
+    "react": "npm:@preact/compat@^18.3.2",
+    "react-dom": "npm:@preact/compat@^18.3.2"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",
@@ -23,5 +26,9 @@
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "react": "npm:@preact/compat@^18.3.2",
+    "react-dom": "npm:@preact/compat@^18.3.2"
   }
 }
