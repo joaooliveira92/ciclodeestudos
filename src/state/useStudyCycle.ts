@@ -1,6 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { createDbClient } from '../db/client';
-import type { AppState, FallbackReason, MoveDirection, Requests, SubjectPatch } from '../db/types';
+import type {
+  AppState,
+  CursorPatch,
+  FallbackReason,
+  MoveDirection,
+  ProfilePatch,
+  ProgressPatch,
+  Requests,
+  SubjectPatch,
+} from '../db/types';
+import { todayInSaoPaulo } from '../domain/date';
 
 type Mutation = Exclude<keyof Requests, 'init' | 'getState'>;
 
@@ -74,6 +84,12 @@ export function useStudyCycle() {
       moveSubject: (id: number, direction: MoveDirection) => mutate(null, 'moveSubject', id, direction),
       deleteSubject: (id: number) => mutate(null, 'deleteSubject', id),
       resetDefaults: () => mutate(null, 'resetDefaults'),
+      // These three adopt the stored state directly; no field depends on an instant echo.
+      updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),
+      updateSubjectProgress: (subjectId: number, patch: ProgressPatch) =>
+        mutate(null, 'updateSubjectProgress', subjectId, patch),
+      updateCursor: (patch: CursorPatch) => mutate(null, 'updateCursor', patch),
+      advanceCursorBlock: () => mutate(null, 'advanceCursorBlock', todayInSaoPaulo()),
     }),
     [mutate],
   );

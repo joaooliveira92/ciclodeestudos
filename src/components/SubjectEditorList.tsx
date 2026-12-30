@@ -1,3 +1,4 @@
+import { ArrowDown, ArrowUp, Plus, X } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoveDirection, Subject, SubjectPatch } from '../db/types';
 import { formatEmphasis } from '../domain/format';
@@ -53,7 +54,7 @@ function SubjectItem({ subject, index, count, onUpdate, onMove, onDelete }: Item
         />
         <div class="ml-auto flex gap-1">
           <button ref={up} type="button" class="btn" disabled={index === 0} onClick={() => move(-1)} aria-label={`Subir ${label}`}>
-            <span aria-hidden="true">↑</span> Subir
+            <ArrowUp size={14} aria-hidden="true" /> Subir
           </button>
           <button
             ref={down}
@@ -63,10 +64,10 @@ function SubjectItem({ subject, index, count, onUpdate, onMove, onDelete }: Item
             onClick={() => move(1)}
             aria-label={`Descer ${label}`}
           >
-            <span aria-hidden="true">↓</span> Descer
+            <ArrowDown size={14} aria-hidden="true" /> Descer
           </button>
           <button type="button" class="btn w-8 px-0!" onClick={() => onDelete(subject.id)} aria-label={`Excluir ${label}`} title="Excluir">
-            <span aria-hidden="true">✕</span>
+            <X size={14} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -105,7 +106,8 @@ export function SubjectEditorList({ subjects, onAdd, ...handlers }: Props) {
   return (
     <section class="panel" aria-labelledby="subjects-title">
       <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Matérias e ênfase">
-        <button type="button" class="btn-primary" onClick={onAdd}>
+        <button type="button" class="btn-primary gap-1.5" onClick={onAdd}>
+          <Plus size={14} aria-hidden="true" />
           Adicionar matéria
         </button>
       </PanelHeader>

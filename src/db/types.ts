@@ -18,10 +18,67 @@ export interface Subject {
   sort_order: number;
 }
 
+export interface StudentProfile {
+  full_name: string;
+  education: string;
+  birth_date: string | null;
+  next_exam: string;
+  approvals: string;
+}
+
+export interface SubjectProgress {
+  subject_id: number;
+  total_lessons: number | null;
+  current_lesson: number;
+  page_start: number | null;
+  page_end: number | null;
+  studied_minutes: number;
+  question_start: number | null;
+  question_end: number | null;
+  last_studied_on: string | null;
+}
+
+export interface StudyCursor {
+  stopped_subject_id: number | null;
+  next_subject_id: number | null;
+  elapsed_minutes: number;
+  updated_on: string | null;
+}
+
 export interface AppState {
   days: Day[];
   config: Config;
   subjects: Subject[];
+  profile: StudentProfile;
+  /** Only subjects that already have something recorded. */
+  progress: SubjectProgress[];
+  cursor: StudyCursor;
+}
+
+export interface ProfilePatch {
+  fullName?: string;
+  education?: string;
+  birthDate?: string | null;
+  nextExam?: string;
+  approvals?: string;
+}
+
+export interface ProgressPatch {
+  totalLessons?: number | null;
+  currentLesson?: number;
+  pageStart?: number | null;
+  pageEnd?: number | null;
+  studiedMinutes?: number;
+  questionStart?: number | null;
+  questionEnd?: number | null;
+  lastStudiedOn?: string | null;
+}
+
+export interface CursorPatch {
+  stoppedSubjectId?: number | null;
+  nextSubjectId?: number | null;
+  elapsedMinutes?: number;
+  updatedOn?: string | null;
 }
 
 export type FallbackReason = 'unsupported' | 'locked_other_tab';
@@ -45,13 +102,17 @@ export interface Requests {
   moveSubject: { args: [id: number, direction: MoveDirection]; result: AppState };
   deleteSubject: { args: [id: number]; result: AppState };
   resetDefaults: { args: []; result: AppState };
+  updateProfile: { args: [patch: ProfilePatch]; result: AppState };
+  updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch]; result: AppState };
+  updateCursor: { args: [patch: CursorPatch]; result: AppState };
+  advanceCursorBlock: { args: [todayIso: string]; result: AppState };
 }
 
-export type Method = keyof Requests;
+export type WorkerAction = keyof Requests;
 
 export type WorkerRequest = {
-  [M in Method]: { id: number; method: M; args: Requests[M]['args'] };
-}[Method];
+  [M in WorkerAction]: { id: number; method: M; args: Requests[M]['args'] };
+}[WorkerAction];
 
 export type WorkerResponse =
   | { id: number; ok: true; result: unknown }

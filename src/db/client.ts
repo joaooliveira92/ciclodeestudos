@@ -1,4 +1,4 @@
-import type { Method, Requests, WorkerResponse } from './types';
+import type { WorkerAction, Requests, WorkerResponse } from './types';
 
 export function createDbClient() {
   const worker = new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
@@ -22,7 +22,7 @@ export function createDbClient() {
   };
 
   return {
-    request<M extends Method>(method: M, ...args: Requests[M]['args']): Promise<Requests[M]['result']> {
+    request<M extends WorkerAction>(method: M, ...args: Requests[M]['args']): Promise<Requests[M]['result']> {
       if (crashed) return Promise.reject(crashed);
       return new Promise((resolve, reject) => {
         const id = ++nextId;

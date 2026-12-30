@@ -1,13 +1,20 @@
 import { AvailabilityPanel } from './components/AvailabilityPanel';
+import { CheckpointControlList } from './components/CheckpointControlList';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
+import { ResumeCursorBar } from './components/ResumeCursorBar';
+import { StudentProfileCard } from './components/StudentProfileCard';
 import { SubjectEditorList } from './components/SubjectEditorList';
+import { SubjectProgressTable } from './components/SubjectProgressTable';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
+import { emptyProgress } from './domain/progress';
 import { useStudyCycle } from './state/useStudyCycle';
+import { useView } from './state/useView';
 
 export function App() {
   const { state, status, error, actions } = useStudyCycle();
+  const view = useView();
 
   if (!state) {
     return (
@@ -19,32 +26,49 @@ export function App() {
 
   const cycle = buildCycle(state.days, state.config, state.subjects);
 
+  const progressOf = (id: number) => state.progress.find((p) => p.subject_id === id) ?? emptyProgress(id);
+  const progressList = { items: cycle.items, progressOf, onChange: actions.updateSubjectProgress };
+
   return (
     <>
-      <TopBar status={status} onReset={actions.resetDefaults} />
-      <main class="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-start">
-        <div class="min-w-0 space-y-6 lg:col-span-7">
-          <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
-          <CycleSummaryCard
-            config={state.config}
-            weekly={cycle.weekly}
-            hours={cycle.hours}
-            minutes={cycle.minutes}
-            base={cycle.base}
-            onTargetChange={actions.setTargetCount}
+      <TopBar view={view} status={status} onReset={actions.resetDefaults} />
+      {view === 'execucao' ? (
+        <main class="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6">
+          <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
+          <ResumeCursorBar
+            cursor={state.cursor}
+            items={cycle.items}
+            onChange={actions.updateCursor}
+            onAdvance={actions.advanceCursorBlock}
           />
-          <SubjectEditorList
-            subjects={state.subjects}
-            onAdd={actions.addSubject}
-            onUpdate={actions.updateSubject}
-            onMove={actions.moveSubject}
-            onDelete={actions.deleteSubject}
-          />
-        </div>
-        <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-          <GeneratedCyclePanel items={cycle.items} totals={cycle.totals} minutes={cycle.minutes} config={state.config} />
-        </aside>
-      </main>
+          <SubjectProgressTable {...progressList} />
+          <CheckpointControlList {...progressList} />
+        </main>
+      ) : (
+        <main class="mx-auto grid max-w-6xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-12 lg:items-start">
+          <div class="min-w-0 space-y-6 lg:col-span-7">
+            <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
+            <CycleSummaryCard
+              config={state.config}
+              weekly={cycle.weekly}
+              hours={cycle.hours}
+              minutes={cycle.minutes}
+              base={cycle.base}
+              onTargetChange={actions.setTargetCount}
+            />
+            <SubjectEditorList
+              subjects={state.subjects}
+              onAdd={actions.addSubject}
+              onUpdate={actions.updateSubject}
+              onMove={actions.moveSubject}
+              onDelete={actions.deleteSubject}
+            />
+          </div>
+          <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+            <GeneratedCyclePanel items={cycle.items} totals={cycle.totals} minutes={cycle.minutes} config={state.config} />
+          </aside>
+        </main>
+      )}
     </>
   );
 }

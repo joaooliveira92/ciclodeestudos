@@ -1,5 +1,19 @@
 import type { Database } from '@sqlite.org/sqlite-wasm';
-import type { AppState, Config, Day, MoveDirection, Subject, SubjectPatch } from './types';
+import { isActive } from '../domain/calc';
+import type {
+  AppState,
+  Config,
+  CursorPatch,
+  Day,
+  MoveDirection,
+  ProfilePatch,
+  ProgressPatch,
+  StudentProfile,
+  StudyCursor,
+  Subject,
+  SubjectPatch,
+  SubjectProgress,
+} from './types';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS daily_availability (
@@ -22,6 +36,35 @@ CREATE TABLE IF NOT EXISTS subjects (
   emphasis REAL NOT NULL DEFAULT 1.0 CHECK (emphasis >= 0.5 AND emphasis <= 2.0),
   sort_order INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS student_profile (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  full_name TEXT NOT NULL DEFAULT '',
+  education TEXT NOT NULL DEFAULT '',
+  birth_date TEXT CHECK (birth_date IS NULL OR birth_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  next_exam TEXT NOT NULL DEFAULT '',
+  approvals TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS subject_progress (
+  subject_id INTEGER PRIMARY KEY REFERENCES subjects(id) ON DELETE CASCADE,
+  total_lessons INTEGER CHECK (total_lessons IS NULL OR total_lessons >= 0),
+  current_lesson INTEGER NOT NULL DEFAULT 0 CHECK (current_lesson >= 0),
+  page_start INTEGER CHECK (page_start IS NULL OR page_start >= 1),
+  page_end INTEGER CHECK (page_end IS NULL OR page_end >= 1),
+  studied_minutes INTEGER NOT NULL DEFAULT 0 CHECK (studied_minutes >= 0),
+  question_start INTEGER CHECK (question_start IS NULL OR question_start >= 1),
+  question_end INTEGER CHECK (question_end IS NULL OR question_end >= 1),
+  last_studied_on TEXT CHECK (last_studied_on IS NULL OR last_studied_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+);
+
+CREATE TABLE IF NOT EXISTS study_cursor (
+  id INTEGER PRIMARY KEY CHECK (id = 1),
+  stopped_subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+  next_subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+  elapsed_minutes INTEGER NOT NULL DEFAULT 0 CHECK (elapsed_minutes >= 0),
+  updated_on TEXT CHECK (updated_on IS NULL OR updated_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+);
 `;
 
 const DEFAULT_DAYS: [label: string, hours: number][] = [
@@ -34,7 +77,7 @@ const DEFAULT_DAYS: [label: string, hours: number][] = [
   ['Domingo', 2],
 ];
 
-function seed(db: Database) {
+function seedDefaults(db: Database) {
   DEFAULT_DAYS.forEach(([label, hours], index) => {
     db.exec({
       sql: 'INSERT OR IGNORE INTO daily_availability (day_index, day_label, net_hours) VALUES (?, ?, ?)',
@@ -42,12 +85,16 @@ function seed(db: Database) {
     });
   });
   db.exec('INSERT OR IGNORE INTO cycle_config (id) VALUES (1)');
+  db.exec('INSERT OR IGNORE INTO student_profile (id) VALUES (1)');
+  db.exec('INSERT OR IGNORE INTO study_cursor (id) VALUES (1)');
 }
 
 export function migrate(db: Database) {
+  // Per connection, and ignored inside a transaction, so it runs first.
+  db.exec('PRAGMA foreign_keys = ON');
   db.transaction(() => {
     db.exec(SCHEMA);
-    seed(db);
+    seedDefaults(db);
   });
 }
 
@@ -67,6 +114,15 @@ export function getState(db: Database): AppState {
        FROM cycle_config WHERE id = 1`,
     )[0],
     subjects: orderedSubjects(db),
+    profile: rows<StudentProfile>(
+      db,
+      'SELECT full_name, education, birth_date, next_exam, approvals FROM student_profile WHERE id = 1',
+    )[0],
+    progress: rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
+    cursor: rows<StudyCursor>(
+      db,
+      'SELECT stopped_subject_id, next_subject_id, elapsed_minutes, updated_on FROM study_cursor WHERE id = 1',
+    )[0],
   };
 }
 
@@ -119,7 +175,92 @@ export function deleteSubject(db: Database, id: number) {
 
 export function resetDefaults(db: Database) {
   db.transaction(() => {
-    db.exec('DELETE FROM daily_availability; DELETE FROM cycle_config; DELETE FROM subjects;');
-    seed(db);
+    db.exec(`
+      DELETE FROM subject_progress;
+      DELETE FROM study_cursor;
+      DELETE FROM student_profile;
+      DELETE FROM daily_availability;
+      DELETE FROM cycle_config;
+      DELETE FROM subjects;
+    `);
+    seedDefaults(db);
+  });
+}
+
+const PROFILE_COLUMNS: Record<keyof ProfilePatch, string> = {
+  fullName: 'full_name',
+  education: 'education',
+  birthDate: 'birth_date',
+  nextExam: 'next_exam',
+  approvals: 'approvals',
+};
+
+const PROGRESS_COLUMNS: Record<keyof ProgressPatch, string> = {
+  totalLessons: 'total_lessons',
+  currentLesson: 'current_lesson',
+  pageStart: 'page_start',
+  pageEnd: 'page_end',
+  studiedMinutes: 'studied_minutes',
+  questionStart: 'question_start',
+  questionEnd: 'question_end',
+  lastStudiedOn: 'last_studied_on',
+};
+
+const CURSOR_COLUMNS: Record<keyof CursorPatch, string> = {
+  stoppedSubjectId: 'stopped_subject_id',
+  nextSubjectId: 'next_subject_id',
+  elapsedMinutes: 'elapsed_minutes',
+  updatedOn: 'updated_on',
+};
+
+/** Writes only the fields present in `patch`. Column names come from the fixed maps above. */
+function updateFields<P extends object>(
+  db: Database,
+  table: string,
+  key: string,
+  keyValue: number,
+  columns: Record<keyof P, string>,
+  patch: P,
+) {
+  const fields = (Object.keys(columns) as (keyof P)[]).filter((field) => patch[field] !== undefined);
+  if (fields.length === 0) return;
+  db.exec({
+    sql: `UPDATE ${table} SET ${fields.map((f) => `${columns[f]} = ?`).join(', ')} WHERE ${key} = ?`,
+    bind: [...fields.map((f) => patch[f] as string | number | null), keyValue],
+  });
+}
+
+export function updateProfile(db: Database, patch: ProfilePatch) {
+  updateFields(db, 'student_profile', 'id', 1, PROFILE_COLUMNS, patch);
+}
+
+export function updateSubjectProgress(db: Database, subjectId: number, patch: ProgressPatch) {
+  db.transaction(() => {
+    db.exec({ sql: 'INSERT OR IGNORE INTO subject_progress (subject_id) VALUES (?)', bind: [subjectId] });
+    updateFields(db, 'subject_progress', 'subject_id', subjectId, PROGRESS_COLUMNS, patch);
+  });
+}
+
+export function updateCursor(db: Database, patch: CursorPatch) {
+  updateFields(db, 'study_cursor', 'id', 1, CURSOR_COLUMNS, patch);
+}
+
+export function advanceCursorBlock(db: Database, todayIso: string) {
+  db.transaction(() => {
+    const { subjects, cursor } = getState(db);
+    const ids = subjects.filter(isActive).map((s) => s.id);
+    if (ids.length === 0) return;
+    const after = (id: number | null) => ids[(ids.indexOf(id ?? -1) + 1) % ids.length];
+    // With no usable "next" (unset or since renamed to blank), continue from where the student stopped.
+    const stopped =
+      cursor.next_subject_id !== null && ids.includes(cursor.next_subject_id)
+        ? cursor.next_subject_id
+        : after(cursor.stopped_subject_id);
+    updateCursor(db, {
+      stoppedSubjectId: stopped,
+      nextSubjectId: after(stopped),
+      elapsedMinutes: 0,
+      updatedOn: todayIso,
+    });
   });
 }
