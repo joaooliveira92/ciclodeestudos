@@ -3,6 +3,7 @@ import { createDbClient } from '../db/client';
 import type {
   AppState,
   CursorPatch,
+  EmphasisChange,
   FallbackReason,
   MoveDirection,
   ProfilePatch,
@@ -73,7 +74,11 @@ export function useStudyCycle() {
         mutate((s) => ({ ...s, config: { ...s.config, target_subject_count: target } }), 'updateConfig', {
           target_subject_count: target,
         }),
-      addSubject: (name?: string) => mutate(null, 'addSubject', name),
+      addSubject: (name?: string, moduleId?: number | null) => mutate(null, 'addSubject', name, moduleId),
+      setEmphases: (changes: EmphasisChange[]) => mutate(null, 'setEmphases', changes),
+      addModule: (name: string) => mutate(null, 'addModule', name),
+      renameModule: (id: number, name: string) => mutate(null, 'renameModule', id, name),
+      deleteModule: (id: number) => mutate(null, 'deleteModule', id),
       updateSubject: (id: number, patch: SubjectPatch) =>
         mutate(
           (s) => ({ ...s, subjects: s.subjects.map((x) => (x.id === id ? { ...x, ...patch } : x)) }),

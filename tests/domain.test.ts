@@ -13,7 +13,15 @@ const config = (target_subject_count: number | null): Config => ({
   ideal_min_minutes: 50,
   ideal_max_minutes: 90,
 });
-const subject = (id: number, name: string, emphasis = 1): Subject => ({ id, name, emphasis, sort_order: id });
+const subject = (id: number, name: string, emphasis = 1): Subject => ({
+  id,
+  name,
+  emphasis,
+  sort_order: id,
+  module_id: null,
+  points: null,
+  weight: null,
+});
 
 describe('buildCycle', () => {
   it('derives the defaults at full precision', () => {

@@ -1,27 +1,29 @@
-import { ArrowDown, ArrowUp, Plus, X } from 'lucide-preact';
+import { ArrowDown, ArrowUp, Settings2 } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { MoveDirection, Subject, SubjectPatch } from '../db/types';
-import { formatEmphasis } from '../domain/format';
+import type { MoveDirection, StudyModule, Subject } from '../db/types';
+import { formatDecimal, formatEmphasis } from '../domain/format';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { CommitInput } from './CommitInput';
+import { ExpandingDialog } from './ExpandingDialog';
 import { PanelHeader } from './PanelHeader';
-import { SubjectSearch } from './SubjectSearch';
+import { SubjectManager, type ManagerActions } from './SubjectManager';
 
-interface Props {
+interface Props extends ManagerActions {
   subjects: Subject[];
-  onAdd: (name?: string) => void;
-  onUpdate: (id: number, patch: SubjectPatch) => void;
+  modules: StudyModule[];
+  target: number | null;
+  withProgress: Set<number>;
   onMove: (id: number, direction: MoveDirection) => void;
-  onDelete: (id: number) => void;
 }
 
-type ItemProps = Pick<Props, 'onUpdate' | 'onMove' | 'onDelete'> & {
+type ItemProps = Pick<Props, 'onUpdate' | 'onMove'> & {
   subject: Subject;
+  module?: StudyModule;
   index: number;
   count: number;
 };
 
-function SubjectItem({ subject, index, count, onUpdate, onMove, onDelete }: ItemProps) {
+function SubjectItem({ subject, module, index, count, onUpdate, onMove }: ItemProps) {
   const [dragged, setDragged] = useState<number | null>(null);
   const emphasis = dragged ?? subject.emphasis;
   const moved = useRef<MoveDirection | null>(null);
@@ -46,13 +48,16 @@ function SubjectItem({ subject, index, count, onUpdate, onMove, onDelete }: Item
     <li class="space-y-3 px-5 py-4">
       <div class="flex flex-wrap items-center gap-2">
         <span class="num w-6 text-xs text-fg-3">{index + 1}</span>
-        <CommitInput
-          class="field min-w-0 flex-1 basis-40"
-          aria-label={`Matéria ${index + 1}`}
-          placeholder="Matéria"
-          value={subject.name}
-          onCommit={(name) => onUpdate(subject.id, { name })}
-        />
+        <div class="min-w-0 flex-1 basis-40">
+          <p class={`truncate font-medium ${subject.name.trim() ? '' : 'text-fg-3'}`} data-subject-name>
+            {subject.name.trim() || 'Sem nome'}
+          </p>
+          {(module || subject.points !== null) && (
+            <p class="truncate text-[11px] text-fg-3">
+              {[module?.name, subject.points !== null && `${formatDecimal(subject.points)} pontos`].filter(Boolean).join(', ')}
+            </p>
+          )}
+        </div>
         <div class="ml-auto flex gap-1">
           <button ref={up} type="button" class="btn" disabled={index === 0} onClick={() => move(-1)} aria-label={`Subir ${label}`}>
             <ArrowUp size={14} aria-hidden="true" /> Subir
@@ -66,9 +71,6 @@ function SubjectItem({ subject, index, count, onUpdate, onMove, onDelete }: Item
             aria-label={`Descer ${label}`}
           >
             <ArrowDown size={14} aria-hidden="true" /> Descer
-          </button>
-          <button type="button" class="btn w-8 px-0!" onClick={() => onDelete(subject.id)} aria-label={`Excluir ${label}`} title="Excluir">
-            <X size={14} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -103,27 +105,67 @@ function SubjectItem({ subject, index, count, onUpdate, onMove, onDelete }: Item
   );
 }
 
-export function SubjectEditorList({ subjects, onAdd, ...handlers }: Props) {
+export function SubjectEditorList({ subjects, modules, target, withProgress, onMove, ...actions }: Props) {
+  const [mode, setMode] = useState<'closed' | 'open' | 'closing'>('closed');
+  const panel = useRef<HTMLElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const close = () => {
+    // Commits a field being typed in before the dialog goes away.
+    (document.activeElement as HTMLElement | null)?.blur();
+    setMode('closing');
+  };
+
   return (
-    <section class="panel" aria-labelledby="subjects-title">
+    <section ref={panel} class="panel" aria-labelledby="subjects-title">
       <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Matérias e ênfase">
-        <button type="button" class="btn-primary gap-1.5" onClick={() => onAdd()}>
-          <Plus size={14} aria-hidden="true" />
-          Adicionar matéria
+        <button ref={trigger} type="button" class="btn-primary gap-1.5" onClick={() => setMode('open')} aria-haspopup="dialog">
+          <Settings2 size={14} aria-hidden="true" />
+          Gerenciar disciplinas
         </button>
       </PanelHeader>
-      <SubjectSearch taken={subjects.map((s) => s.name)} onPick={onAdd} />
       <p class="num border-b border-line px-5 py-2 text-[11px] text-fg-3">
         ÊNFASE: {formatEmphasis(EMPHASIS_MIN)} a {formatEmphasis(EMPHASIS_MAX)}
       </p>
       {subjects.length === 0 ? (
-        <p class="px-5 py-10 text-center text-fg-3">Nenhuma matéria ainda. Adicione a primeira para montar o ciclo.</p>
+        <p class="px-5 py-10 text-center text-fg-3">Nenhuma matéria ainda. Use “Gerenciar disciplinas” para montar o ciclo.</p>
       ) : (
         <ul class="divide-y divide-line">
           {subjects.map((subject, index) => (
-            <SubjectItem key={subject.id} subject={subject} index={index} count={subjects.length} {...handlers} />
+            <SubjectItem
+              key={subject.id}
+              subject={subject}
+              module={modules.find((m) => m.id === subject.module_id)}
+              index={index}
+              count={subjects.length}
+              onMove={onMove}
+              onUpdate={actions.onUpdate}
+            />
           ))}
         </ul>
+      )}
+
+      {mode !== 'closed' && (
+        <ExpandingDialog
+          origin={panel}
+          labelledBy="manager-title"
+          closing={mode === 'closing'}
+          onRequestClose={close}
+          onClosed={() => {
+            setMode('closed');
+            trigger.current?.focus({ preventScroll: true });
+          }}
+        >
+          <SubjectManager
+            titleId="manager-title"
+            subjects={subjects}
+            modules={modules}
+            target={target}
+            withProgress={withProgress}
+            onClose={close}
+            {...actions}
+          />
+        </ExpandingDialog>
       )}
     </section>
   );

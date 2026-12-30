@@ -16,6 +16,18 @@ export interface Subject {
   name: string;
   emphasis: number;
   sort_order: number;
+  module_id: number | null;
+  /** As printed in the exam notice, when it has them. */
+  points: number | null;
+  /** The student's own weighting. */
+  weight: number | null;
+}
+
+/** A block of subjects, such as "Conhecimentos Gerais (Módulo I)". */
+export interface StudyModule {
+  id: number;
+  name: string;
+  sort_order: number;
 }
 
 export interface StudentProfile {
@@ -49,6 +61,7 @@ export interface AppState {
   days: Day[];
   config: Config;
   subjects: Subject[];
+  modules: StudyModule[];
   profile: StudentProfile;
   /** Only subjects that already have something recorded. */
   progress: SubjectProgress[];
@@ -88,7 +101,12 @@ export interface InitResult {
   state: AppState;
 }
 
-export type SubjectPatch = Partial<Pick<Subject, 'name' | 'emphasis'>>;
+export type SubjectPatch = Partial<Pick<Subject, 'name' | 'emphasis' | 'module_id' | 'points' | 'weight'>>;
+
+export interface EmphasisChange {
+  id: number;
+  emphasis: number;
+}
 
 export type MoveDirection = -1 | 1;
 
@@ -97,7 +115,11 @@ export interface Requests {
   getState: { args: []; result: AppState };
   updateDay: { args: [dayIndex: number, netHours: number]; result: AppState };
   updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: AppState };
-  addSubject: { args: [name?: string]; result: AppState };
+  addSubject: { args: [name?: string, moduleId?: number | null]; result: AppState };
+  setEmphases: { args: [changes: EmphasisChange[]]; result: AppState };
+  addModule: { args: [name: string]; result: AppState };
+  renameModule: { args: [id: number, name: string]; result: AppState };
+  deleteModule: { args: [id: number]; result: AppState };
   updateSubject: { args: [id: number, patch: SubjectPatch]; result: AppState };
   moveSubject: { args: [id: number, direction: MoveDirection]; result: AppState };
   deleteSubject: { args: [id: number]; result: AppState };

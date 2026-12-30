@@ -81,6 +81,18 @@ async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['m
     case 'resetDefaults':
       repo.resetDefaults(db);
       break;
+    case 'setEmphases':
+      repo.setEmphases(db, ...request.args);
+      break;
+    case 'addModule':
+      repo.addModule(db, ...request.args);
+      break;
+    case 'renameModule':
+      repo.renameModule(db, ...request.args);
+      break;
+    case 'deleteModule':
+      repo.deleteModule(db, ...request.args);
+      break;
     case 'updateProfile':
       repo.updateProfile(db, ...request.args);
       break;
