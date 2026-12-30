@@ -198,25 +198,14 @@
   }
 }
 
-/* Navigation menu popup, sized by Base UI to fit its content. */
 .nav-popup {
-  width: var(--popup-width);
-  height: var(--popup-height);
-  transform-origin: var(--transform-origin);
-  transition:
-    opacity 150ms ease,
-    transform 150ms ease;
-}
-
-.nav-popup[data-starting-style],
-.nav-popup[data-ending-style] {
-  opacity: 0;
-  transform: scale(0.96);
+  transform-origin: top left;
+  animation: view-enter 150ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .nav-popup {
-    transition: none;
+    animation: none;
   }
 }
 

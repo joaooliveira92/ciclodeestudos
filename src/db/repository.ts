@@ -157,6 +157,8 @@ function seedDefaults(db: Database) {
 export function migrate(db: Database) {
   // Per connection, and ignored inside a transaction, so it runs first.
   db.exec('PRAGMA foreign_keys = ON');
+  // Overwrites deleted rows, so "Restaurar padrões" leaves no personal data in the file.
+  db.exec('PRAGMA secure_delete = ON');
   db.transaction(() => {
     db.exec(SCHEMA);
     addMissingColumns(db);
