@@ -5,6 +5,7 @@ import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { SubjectEditorList } from './components/SubjectEditorList';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
+import { warmAll } from './lazy';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
 import { ExecutionViews, preloadView, QuestionControl } from './views';
@@ -24,6 +25,18 @@ export function App() {
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
   useEffect(() => preloadView(view), [view]);
+
+  // Once the first screen is up, the rest is fetched while the browser is idle.
+  const ready = state !== null;
+  useEffect(() => {
+    if (!ready) return;
+    if (!window.requestIdleCallback) {
+      const timer = setTimeout(warmAll, 1000);
+      return () => clearTimeout(timer);
+    }
+    const idle = requestIdleCallback(warmAll, { timeout: 3000 });
+    return () => cancelIdleCallback(idle);
+  }, [ready]);
 
   useEffect(() => {
     document.title = `${PAGE_TITLES[view]} · ProfDiogoMoreira.com.br`;

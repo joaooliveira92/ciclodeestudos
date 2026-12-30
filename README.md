@@ -7,12 +7,18 @@ subject, where to resume and a question-practice ledger): Vite, TypeScript, Prea
 npm install
 npm run dev      # development server
 npm test         # domain and repository tests
+npm run test:e2e # builds the app and runs it in a real browser
 npm run build    # type check and production build in dist/
 npm run preview  # serve the build
 ```
 
 `Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and four reviews, due
 1, 7, 30 and 40 days after the pass before. `Estatísticas` counts each pass's questions on that pass's date.
+
+The browser tests need Chromium (`npx playwright install chromium`) and fail on any script error or failed request.
+GitHub Actions runs both suites on pull requests and on pushes to `main`.
+
+The parts not needed for the first page are fetched while the browser is idle, unless data saver is on.
 
 OPFS needs a secure context (`https:` or `localhost`). If it is unavailable, or another tab holds the database,
 the app runs on an in-memory database and says so in the top bar.
