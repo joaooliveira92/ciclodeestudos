@@ -1,6 +1,15 @@
 import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 
+const registry: (() => void)[] = [];
+
+/** Fetches every part not loaded yet, unless the visitor is saving data or on a very slow connection. */
+export function warmAll() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
+  if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return;
+  registry.forEach((warm) => warm());
+}
+
 /**
  * A component fetched on first use. Once loaded it renders synchronously, so a dialog
  * that measures its content on mount can `preload` first and open after.
@@ -38,11 +47,11 @@ export function lazy<P extends object>(load: () => Promise<ComponentType<P>>, fa
     );
   }
 
-  return Object.assign(Lazy, {
-    preload,
-    /** For hover and focus: a failure here is reported when the component is actually used. */
-    warm: () => void preload().catch(() => {}),
-  });
+  /** Ahead of use: a failure here is reported when the component is actually used. */
+  const warm = () => void preload().catch(() => {});
+  registry.push(warm);
+
+  return Object.assign(Lazy, { preload, warm });
 }
 
 export const LOAD_ERROR = 'Não foi possível carregar esta parte. Recarregue a página.';

@@ -16,12 +16,20 @@ const CURRENT = 'border-line-strong bg-surface text-fg';
 
 const HOVER_CLOSE_MS = 150;
 
-/** The link to a page, fetching its code as soon as the pointer or focus reaches it. */
+/**
+ * The link to a page, fetching its code as soon as the pointer or focus reaches it.
+ * A plain mouse press opens it without waiting for the button to come up.
+ */
 const linkTo = (view: View, current: View) => ({
   href: `#${view}`,
   'aria-current': current === view ? ('page' as const) : undefined,
   onPointerEnter: () => preloadView(view),
   onFocus: () => preloadView(view),
+  onPointerDown: (e: PointerEvent) => {
+    const plain = e.button === 0 && !(e.ctrlKey || e.metaKey || e.shiftKey || e.altKey);
+    // Touch waits for the click, so that a swipe over a link still scrolls.
+    if (plain && e.pointerType === 'mouse') location.hash = view;
+  },
 });
 
 /** A disclosure: the "Execução" button shows its links on hover or click. */
