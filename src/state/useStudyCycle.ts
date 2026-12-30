@@ -5,11 +5,13 @@ import type {
   CursorPatch,
   EmphasisChange,
   FallbackReason,
+  ImportedTopic,
   MoveDirection,
   ProfilePatch,
   ProgressPatch,
   QuestionTopicInput,
   Requests,
+  Round,
   SubjectPatch,
 } from '../db/types';
 import { todayInSaoPaulo } from '../domain/date';
@@ -99,8 +101,9 @@ export function useStudyCycle() {
       addQuestionTopic: (input: QuestionTopicInput) => mutate(null, 'addQuestionTopic', input),
       updateQuestionTopic: (id: number, patch: Partial<QuestionTopicInput>) =>
         mutate(null, 'updateQuestionTopic', id, patch),
-      addQuestionResults: (id: number, total: number, correct: number) =>
-        mutate(null, 'addQuestionResults', id, total, correct),
+      setQuestionRound: (id: number, index: number, round: Round) =>
+        mutate(null, 'setQuestionRound', id, index, round),
+      importQuestionTopics: (topics: ImportedTopic[]) => mutate(null, 'importQuestionTopics', topics),
       deleteQuestionTopic: (id: number) => mutate(null, 'deleteQuestionTopic', id),
     }),
     [mutate],

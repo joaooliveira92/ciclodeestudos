@@ -41,6 +41,7 @@
   --color-warn: #f5a623;
   --color-danger: #e5484d;
   --color-focus: #0070f3;
+  --color-caution: #ff9900;
 }
 
 @layer base {

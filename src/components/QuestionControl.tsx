@@ -10,12 +10,28 @@ import {
   useTable,
   type Row,
 } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Plus, Upload } from 'lucide-preact';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { PRIORITIES, type QuestionTopic } from '../db/types';
 import { normalize } from '../domain/catalog';
+import { formatDate, todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
-import { accuracy, formatAccuracy, PRIORITY_LABELS, PRIORITY_RANK, summarize } from '../domain/questions';
+import { parseReviewSheet, SHEET_NAME } from '../domain/importSheet';
+import {
+  accuracyTone,
+  daysBetween,
+  dueDates,
+  formatAccuracy,
+  PRIORITY_LABELS,
+  PRIORITY_RANK,
+  ROUND_LABELS,
+  roundStatus,
+  summarize,
+  targetFor,
+  topicStatus,
+  topicTotals,
+  accuracy,
+} from '../domain/questions';
 import { PanelHeader } from './PanelHeader';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
@@ -42,7 +58,17 @@ const numeric = { sortFn: byNumber, sortUndefined: 'last', sortDescFirst: true }
 
 const columns = column.columns([
   // The position in the ledger, which stays put when the table is sorted or filtered.
-  column.accessor((_, index) => index + 1, { id: 'index', header: '#', ...numeric, sortDescFirst: false }),
+  // It also carries the status filter, which has no column of its own; the day rides in the value.
+  column.accessor((_, index) => index + 1, {
+    id: 'index',
+    header: '#',
+    ...numeric,
+    sortDescFirst: false,
+    filterFn: (row, _, filter) => {
+      const [status, today] = String(filter).split('@');
+      return topicStatus(row.original, today) === status;
+    },
+  }),
   column.accessor('topic', {
     header: 'Assunto',
     sortFn: byText,
@@ -54,23 +80,83 @@ const columns = column.columns([
     ...numeric,
     filterFn: (row, _, filter) => row.original.priority === filter,
   }),
-  column.accessor('target', { header: 'Meta', ...numeric, sortFn: byNumber }),
+  column.accessor((t) => targetFor(t.priority), { id: 'target', header: 'Meta', ...numeric }),
   column.accessor('area', { header: 'Área', sortFn: byText, filterFn: isExactly }),
-  column.accessor('questions_total', { header: 'Questões', ...numeric }),
-  column.accessor('questions_correct', { header: 'Acertos', ...numeric }),
-  column.accessor((t) => accuracy(t.questions_correct, t.questions_total) ?? undefined, {
-    id: 'accuracy',
-    header: '% acerto',
-    ...numeric,
-  }),
+  column.accessor((t) => dueDates(t.rounds)[0] ?? undefined, { id: 'round0', header: 'Estudo', sortFn: byText, sortUndefined: 'last' }),
+  column.accessor((t) => topicTotals(t).total, { id: 'total', header: 'Questões', ...numeric }),
+  column.accessor((t) => topicTotals(t).correct, { id: 'correct', header: 'Acertos', ...numeric }),
+  column.accessor((t) => topicTotals(t).accuracy ?? undefined, { id: 'accuracy', header: '% acerto', ...numeric }),
+  // Reviews sort by due date, the oldest first.
+  ...[1, 2, 3, 4].map((i) =>
+    column.accessor((t) => dueDates(t.rounds)[i] ?? undefined, {
+      id: `round${i}`,
+      header: ROUND_LABELS[i],
+      sortFn: byText,
+      sortUndefined: 'last',
+    }),
+  ),
 ]);
 
-const RIGHT = new Set(['target', 'questions_total', 'questions_correct', 'accuracy']);
+const RIGHT = new Set(['target', 'total', 'correct', 'accuracy']);
 const align = (id: string) => (RIGHT.has(id) ? 'text-right' : 'text-left');
 const PAGE_SIZES = [10, 25, 50, 100];
 
+const STATUS_STYLE = {
+  late: 'border-danger text-danger',
+  today: 'border-warn text-warn',
+  upcoming: 'border-line-strong text-fg-2',
+};
+
+/** One pass over a topic: its results once done, otherwise where it stands against its date. */
+function RoundCell({ topic, index, today, onClick }: { topic: QuestionTopic; index: number; today: string; onClick: () => void }) {
+  const round = topic.rounds[index];
+  const due = dueDates(topic.rounds)[index];
+  // The first study isn't a review: it is never late.
+  const status = index === 0 && round.total === null ? 'unscheduled' : roundStatus(round, due, today);
+  const label =
+    status === 'late' ? 'Atrasado' : status === 'today' ? 'Hoje' : status === 'upcoming' ? `${daysBetween(today, due!)} D` : '';
+  const ratio = status === 'done' ? accuracy(round.correct!, round.total!) : null;
+
+  return (
+    <button
+      type="button"
+      class="-mx-1 flex flex-col items-start rounded-md px-1 py-0.5 whitespace-nowrap hover:bg-panel"
+      aria-label={`${ROUND_LABELS[index]} de ${topic.topic}: registrar`}
+      onClick={onClick}
+    >
+      {status === 'done' ? (
+        <span class="num">
+          {round.correct}/{round.total} <span class={accuracyTone(ratio)}>{ratio === null ? '' : formatAccuracy(ratio)}</span>
+        </span>
+      ) : label ? (
+        <span class={`rounded-full border px-2 text-[11px] ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>
+      ) : (
+        <span class="text-fg-3">—</span>
+      )}
+      {due && <span class="num text-[11px] text-fg-3">{formatDate(due)}</span>}
+    </button>
+  );
+}
+
+function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) {
+  return (
+    <td class="num px-2 py-2 text-[11px] whitespace-nowrap">
+      {total > 0 ? (
+        <>
+          {formatDecimal(correct)}/{formatDecimal(total)}
+          <span class={`block ${accuracyTone(ratio)}`}>{formatAccuracy(ratio)}</span>
+        </>
+      ) : (
+        <span class="text-fg-3">—</span>
+      )}
+    </td>
+  );
+}
+
 export function QuestionControl({ questions, ...actions }: QuestionActions & { questions: QuestionTopic[] }) {
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
+  const today = todayInSaoPaulo();
+  const file = useRef<HTMLInputElement>(null);
   const table = useTable({
     features,
     data: questions,
@@ -87,7 +173,10 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
   );
 
   const filtered = table.getFilteredRowModel().rows;
-  const totals = summarize(filtered.map((r) => r.original));
+  const totals = summarize(
+    filtered.map((r) => r.original),
+    today,
+  );
   const { pageIndex, pageSize } = table.state.pagination;
   const pages = Math.max(1, table.getPageCount());
 
@@ -115,17 +204,48 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
     onPriority: (priority) => actions.onUpdate(topic.id, { priority }),
   });
 
+  const readFile = async (chosen: File) => {
+    try {
+      // Loaded on demand: only an import needs it.
+      const { readSheet } = await import('read-excel-file/browser');
+      const rows = await readSheet(chosen, SHEET_NAME);
+      setDialog({ kind: 'import', result: parseReviewSheet(rows), replacing: questions.length });
+    } catch (error) {
+      console.error(error);
+      setDialog({ kind: 'importError', message: (error as Error).message });
+    }
+  };
+
   return (
     <section class="panel" aria-labelledby="questions-title">
       <PanelHeader id="questions-title" eyebrow="Execução" title="Controle de Questões">
-        <button type="button" class="btn-primary gap-1.5" onClick={() => setDialog({ kind: 'add' })}>
-          <Plus size={14} aria-hidden="true" />
-          Novo assunto
-        </button>
+        <div class="flex flex-wrap gap-2">
+          <input
+            ref={file}
+            type="file"
+            accept=".xlsx"
+            class="hidden"
+            data-import
+            onChange={(e) => {
+              const input = e.currentTarget;
+              const chosen = input.files?.[0];
+              // Cleared so choosing the same file again still fires.
+              if (chosen) readFile(chosen).finally(() => (input.value = ''));
+            }}
+          />
+          <button type="button" class="btn" onClick={() => file.current!.click()}>
+            <Upload size={14} aria-hidden="true" />
+            Importar planilha
+          </button>
+          <button type="button" class="btn-primary gap-1.5" onClick={() => setDialog({ kind: 'add' })}>
+            <Plus size={14} aria-hidden="true" />
+            Novo assunto
+          </button>
+        </div>
       </PanelHeader>
 
       {questions.length === 0 ? (
-        <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto ainda. Adicione o primeiro para acompanhar seus acertos.</p>
+        <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto ainda. Adicione o primeiro ou importe sua planilha de revisões.</p>
       ) : (
         <>
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">
@@ -153,10 +273,21 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                 </option>
               ))}
             </select>
+            <select
+              class="field"
+              aria-label="Filtrar por situação"
+              value={filterOf('index').split('@')[0]}
+              onChange={(e) => setFilter('index', e.currentTarget.value && `${e.currentTarget.value}@${today}`)}
+            >
+              <option value="">Todas as situações</option>
+              <option value="late">Atrasado</option>
+              <option value="today">Revisar hoje</option>
+              <option value="ok">Em dia</option>
+            </select>
           </div>
 
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[52rem] border-collapse text-[13px]">
+            <table class="w-full min-w-[76rem] border-collapse text-[13px]">
               <thead>
                 {table.getHeaderGroups().map((group) => (
                   <tr key={group.id} class="border-b border-line">
@@ -168,7 +299,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                           key={header.id}
                           scope="col"
                           aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-                          class={`px-3 py-2 text-[11px] font-medium text-fg-3 ${align(header.column.id)}`}
+                          class={`px-2 py-2 text-[11px] font-medium text-fg-3 ${align(header.column.id)}`}
                         >
                           <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={header.column.getToggleSortingHandler()}>
                             <table.FlexRender header={header} />
@@ -183,14 +314,22 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                   </tr>
                 ))}
                 {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
-                <tr class="border-b border-line-strong bg-surface font-medium" data-summary>
+                <tr class="border-b border-line-strong bg-surface align-top font-medium" data-summary>
                   <td />
-                  <td class="px-3 py-2" colSpan={4}>
+                  <td class="px-2 py-2" colSpan={4}>
                     Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
+                    <span class="block text-[11px] font-normal">
+                      <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
+                      <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
+                    </span>
                   </td>
-                  <td class="num px-3 py-2 text-right">{formatDecimal(totals.total)}</td>
-                  <td class="num px-3 py-2 text-right">{formatDecimal(totals.correct)}</td>
-                  <td class="num px-3 py-2 text-right">{formatAccuracy(totals.accuracy, 2)}</td>
+                  <RoundTotal {...totals.byRound[0]} />
+                  <td class="num px-2 py-2 text-right">{formatDecimal(totals.total)}</td>
+                  <td class="num px-2 py-2 text-right">{formatDecimal(totals.correct)}</td>
+                  <td class={`num px-2 py-2 text-right ${accuracyTone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy, 2)}</td>
+                  {totals.byRound.slice(1).map((round, i) => (
+                    <RoundTotal key={i} {...round} />
+                  ))}
                   <td />
                 </tr>
               </thead>
@@ -198,7 +337,13 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                 {table.getRowModel().rows.map((row) => {
                   const t = row.original;
                   const menu = menuFor(t);
-                  const cell = (id: string) => `px-3 py-2 ${align(id)}`;
+                  const cell = (id: string) => `px-2 py-2 ${align(id)}`;
+                  const totalsOfRow = topicTotals(t);
+                  const roundCell = (i: number) => (
+                    <td key={i} class="px-2 py-1">
+                      <RoundCell topic={t} index={i} today={today} onClick={() => setDialog({ kind: 'results', topic: t, round: i })} />
+                    </td>
+                  );
                   return (
                     <RowContextMenu
                       key={row.id}
@@ -207,7 +352,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                       row={<tr class="border-b border-line last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
                     >
                       <td class={`num text-fg-3 ${cell('index')}`}>{row.getValue<number>('index')}</td>
-                      <td class={cell('topic')}>
+                      <td class={`min-w-48 ${cell('topic')}`}>
                         <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
                           {t.topic}
                         </button>
@@ -221,12 +366,14 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                           '—'
                         )}
                       </td>
-                      <td class={`num ${cell('target')}`}>{t.target === null ? '—' : formatDecimal(t.target)}</td>
+                      <td class={`num ${cell('target')}`}>{targetFor(t.priority)}</td>
                       <td class={cell('area')}>{t.area || '—'}</td>
-                      <td class={`num ${cell('questions_total')}`}>{formatDecimal(t.questions_total)}</td>
-                      <td class={`num ${cell('questions_correct')}`}>{formatDecimal(t.questions_correct)}</td>
-                      <td class={`num ${cell('accuracy')}`}>{formatAccuracy(accuracy(t.questions_correct, t.questions_total))}</td>
-                      <td class="px-3 py-1 text-right">
+                      {roundCell(0)}
+                      <td class={`num ${cell('total')}`}>{formatDecimal(totalsOfRow.total)}</td>
+                      <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
+                      <td class={`num ${cell('accuracy')} ${accuracyTone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
+                      {[1, 2, 3, 4].map(roundCell)}
+                      <td class="px-2 py-1 text-right">
                         <RowActionsButton topic={t} {...menu} />
                       </td>
                     </RowContextMenu>
@@ -234,7 +381,7 @@ export function QuestionControl({ questions, ...actions }: QuestionActions & { q
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={9} class="px-5 py-10 text-center text-fg-3">
+                    <td colSpan={14} class="px-5 py-10 text-center text-fg-3">
                       Nenhum assunto com esses filtros.
                     </td>
                   </tr>

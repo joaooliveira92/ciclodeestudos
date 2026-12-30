@@ -1,13 +1,22 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { useId, useState } from 'preact/hooks';
-import { PRIORITIES, type Priority, type QuestionTopic, type QuestionTopicInput } from '../db/types';
-import { commitCounter, commitOptionalInteger } from '../domain/parse';
-import { PRIORITY_LABELS } from '../domain/questions';
+import {
+  PRIORITIES,
+  type ImportedTopic,
+  type Priority,
+  type QuestionTopic,
+  type QuestionTopicInput,
+  type Round,
+} from '../db/types';
+import { commitDate, formatDate } from '../domain/date';
+import { formatDecimal } from '../domain/format';
+import type { ImportResult } from '../domain/importSheet';
+import { commitOptionalInteger } from '../domain/parse';
+import { AREAS, dueDates, PRIORITY_LABELS, ROUND_LABELS, summarize, targetFor } from '../domain/questions';
 import { Field } from './Field';
 import { Modal } from './Modal';
 
-const TOO_MANY = 'Os acertos não podem passar do total de questões.';
-const NOT_A_NUMBER = 'Use apenas números inteiros, a partir de zero.';
+const BAD_DATE = 'Data inválida. Use DD/MM/AAAA.';
 
 const Footer = ({ error, submit }: { error: string; submit: string }) => (
   <>
@@ -30,10 +39,8 @@ function TopicForm({ topic, areas, onSave }: { topic: QuestionTopic | null; area
   const [draft, setDraft] = useState({
     topic: topic?.topic ?? '',
     priority: topic?.priority ?? '',
-    target: String(topic?.target ?? ''),
     area: topic?.area ?? '',
-    total: String(topic?.questions_total ?? ''),
-    correct: String(topic?.questions_correct ?? ''),
+    studyDate: formatDate(topic?.rounds[0].date ?? null),
   });
   const [error, setError] = useState('');
 
@@ -47,19 +54,14 @@ function TopicForm({ topic, areas, onSave }: { topic: QuestionTopic | null; area
       class="mt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const target = commitOptionalInteger(draft.target, 0);
-        const total = commitCounter(draft.total);
-        const correct = commitCounter(draft.correct);
+        const studyDate = commitDate(draft.studyDate);
         if (!draft.topic.trim()) return setError('Informe o assunto.');
-        if (target === undefined || total === undefined || correct === undefined) return setError(NOT_A_NUMBER);
-        if (correct > total) return setError(TOO_MANY);
+        if (studyDate === undefined) return setError(BAD_DATE);
         onSave({
           topic: draft.topic.trim(),
           priority: (draft.priority || null) as Priority | null,
-          target,
           area: draft.area.trim(),
-          questions_total: total,
-          questions_correct: correct,
+          studyDate,
         });
       }}
     >
@@ -80,111 +82,177 @@ function TopicForm({ topic, areas, onSave }: { topic: QuestionTopic | null; area
         <Field label="Área">
           <input class="field w-full" autocomplete="off" placeholder="Ex.: GT" list={areaList} {...bind('area')} />
           <datalist id={areaList}>
-            {areas.map((area) => (
+            {[...new Set([...areas, ...AREAS])].map((area) => (
               <option key={area} value={area} />
             ))}
           </datalist>
         </Field>
-        <Field label="Meta" class="col-span-2">
-          <input class="field num w-full" inputMode="numeric" {...bind('target')} />
-        </Field>
-        <Field label="Total de questões">
-          <input class="field num w-full" inputMode="numeric" placeholder="0" {...bind('total')} />
-        </Field>
-        <Field label="Acertos">
-          <input class="field num w-full" inputMode="numeric" placeholder="0" {...bind('correct')} />
+        <Field label="Data do estudo" class="col-span-2">
+          <input class="field num w-full" placeholder="DD/MM/AAAA" {...bind('studyDate')} />
         </Field>
       </div>
+      <p class="num mt-2 text-xs text-fg-2">Meta pela prioridade: {targetFor((draft.priority || null) as Priority | null)} questões.</p>
       <Footer error={error} submit={topic ? 'Salvar' : 'Adicionar'} />
     </form>
   );
 }
 
-function ResultsForm({ onSave }: { onSave: (total: number, correct: number) => void }) {
-  const [total, setTotal] = useState('');
-  const [correct, setCorrect] = useState('');
+/** The first pass without results, or the last review when all are done. */
+const nextRound = (topic: QuestionTopic) => {
+  const open = topic.rounds.findIndex((r) => r.total === null);
+  return open < 0 ? topic.rounds.length - 1 : open;
+};
+
+function RoundFields({ topic, index, onSave }: { topic: QuestionTopic; index: number; onSave: (round: Round) => void }) {
+  const round = topic.rounds[index];
+  const scheduled = index > 0 ? dueDates(topic.rounds.map((r, i) => (i === index ? { ...r, date: null } : r)))[index] : null;
+  const [date, setDate] = useState(formatDate(round.date));
+  const [total, setTotal] = useState(String(round.total ?? ''));
+  const [correct, setCorrect] = useState(String(round.correct ?? ''));
   const [error, setError] = useState('');
 
   return (
     <form
-      class="mt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const done = commitCounter(total);
-        const right = commitCounter(correct);
-        if (done === undefined || right === undefined) return setError(NOT_A_NUMBER);
-        if (done === 0) return setError('Informe quantas questões você fez.');
-        if (right > done) return setError(TOO_MANY);
-        onSave(done, right);
+        const day = commitDate(date);
+        const done = commitOptionalInteger(total, 0);
+        const right = commitOptionalInteger(correct, 0);
+        if (day === undefined) return setError(BAD_DATE);
+        if (done === undefined || right === undefined) return setError('Use apenas números inteiros, a partir de zero.');
+        if ((done === null) !== (right === null)) return setError('Preencha as questões e os acertos, ou deixe os dois vazios.');
+        if (done !== null && right! > done) return setError('Os acertos não podem passar do total de questões.');
+        onSave({ date: day, total: done, correct: right });
       }}
     >
-      <div class="grid grid-cols-2 gap-3">
+      <div class="mt-3 grid grid-cols-2 gap-3">
+        <Field label={index === 0 ? 'Data do estudo' : 'Data da revisão'} class="col-span-2">
+          <input
+            class="field num w-full"
+            placeholder={scheduled ? `Automática: ${formatDate(scheduled)}` : 'DD/MM/AAAA'}
+            value={date}
+            onInput={(e) => setDate(e.currentTarget.value)}
+          />
+        </Field>
         <Field label="Questões feitas">
           <input class="field num w-full" inputMode="numeric" value={total} onInput={(e) => setTotal(e.currentTarget.value)} />
         </Field>
-        <Field label="Acertos nesta sessão">
+        <Field label="Acertos">
           <input class="field num w-full" inputMode="numeric" value={correct} onInput={(e) => setCorrect(e.currentTarget.value)} />
         </Field>
       </div>
-      <Footer error={error} submit="Somar ao assunto" />
+      <Footer error={error} submit="Salvar" />
     </form>
+  );
+}
+
+function ResultsForm({ topic, initial, onSave }: { topic: QuestionTopic; initial?: number; onSave: (index: number, round: Round) => void }) {
+  const [index, setIndex] = useState(initial ?? nextRound(topic));
+  return (
+    <div class="mt-4">
+      <Field label="Rodada">
+        <select class="field w-full" value={index} onChange={(e) => setIndex(Number(e.currentTarget.value))}>
+          {ROUND_LABELS.map((label, i) => (
+            <option key={label} value={i}>
+              {label}
+              {topic.rounds[i].total !== null ? ' (feita)' : ''}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <RoundFields key={index} topic={topic} index={index} onSave={(round) => onSave(index, round)} />
+    </div>
   );
 }
 
 export type QuestionDialog =
   | { kind: 'add' }
-  | { kind: 'edit' | 'results' | 'delete'; topic: QuestionTopic };
+  | { kind: 'edit' | 'delete'; topic: QuestionTopic }
+  | { kind: 'results'; topic: QuestionTopic; round?: number }
+  | { kind: 'import'; result: ImportResult; replacing: number }
+  | { kind: 'importError'; message: string };
 
 export interface QuestionActions {
   onAdd: (input: QuestionTopicInput) => void;
   onUpdate: (id: number, patch: Partial<QuestionTopicInput>) => void;
-  onAddResults: (id: number, total: number, correct: number) => void;
+  onSetRound: (id: number, index: number, round: Round) => void;
   onDelete: (id: number) => void;
+  onImport: (topics: ImportedTopic[]) => void;
 }
 
-const TITLES = { add: 'Novo assunto', edit: 'Editar assunto', results: 'Registrar questões', delete: 'Excluir assunto?' };
+const TITLES = {
+  add: 'Novo assunto',
+  edit: 'Editar assunto',
+  results: 'Registrar questões',
+  delete: 'Excluir assunto?',
+  import: 'Importar planilha?',
+  importError: 'Não foi possível importar',
+};
+
+function describe(dialog: QuestionDialog) {
+  switch (dialog.kind) {
+    case 'delete':
+      return `“${dialog.topic.topic}” e todo o seu histórico serão apagados.`;
+    case 'results':
+      return dialog.topic.topic;
+    case 'importError':
+      return dialog.message;
+    case 'import': {
+      const { topics, problems } = dialog.result;
+      const { total } = summarize(
+        topics.map((t, id) => ({ ...t, id })),
+        '',
+      );
+      return [
+        `${topics.length} assuntos e ${formatDecimal(total)} questões encontrados.`,
+        dialog.replacing > 0 && `Eles substituem os ${dialog.replacing} assuntos que estão aqui.`,
+        problems.length > 0 && `Sem os números, por estarem incompletos ou inconsistentes: ${problems.join('; ')}.`,
+      ]
+        .filter(Boolean)
+        .join(' ');
+    }
+    default:
+      return undefined;
+  }
+}
 
 export function QuestionDialogs({ dialog, areas, onClose, ...actions }: QuestionActions & { dialog: QuestionDialog | null; areas: string[]; onClose: () => void }) {
   // Keeps the last content on screen while the dialog fades out.
   const [shown, setShown] = useState(dialog);
   if (dialog && dialog !== shown) setShown(dialog);
   if (!shown) return null;
-  const topic = shown.kind === 'add' ? null : shown.topic;
 
   const done = (action: () => void) => {
     action();
     onClose();
   };
+  const confirm = (label: string, style: string, action: () => void) => (
+    <div class="mt-5 flex justify-end gap-2">
+      <Dialog.Close className="btn">Cancelar</Dialog.Close>
+      <button type="button" class={style} onClick={() => done(action)}>
+        {label}
+      </button>
+    </div>
+  );
 
   return (
-    <Modal
-      open={dialog !== null}
-      onClose={onClose}
-      title={TITLES[shown.kind]}
-      description={
-        shown.kind === 'delete'
-          ? `“${shown.topic.topic}” e suas ${shown.topic.questions_total} questões registradas serão apagados.`
-          : shown.kind === 'results'
-            ? shown.topic.topic
-            : undefined
-      }
-    >
-      {shown.kind === 'results' ? (
-        <ResultsForm onSave={(total, correct) => done(() => actions.onAddResults(shown.topic.id, total, correct))} />
-      ) : shown.kind === 'delete' ? (
-        <div class="mt-5 flex justify-end gap-2">
-          <Dialog.Close className="btn">Cancelar</Dialog.Close>
-          <button type="button" class="btn border-danger! text-danger!" onClick={() => done(() => actions.onDelete(shown.topic.id))}>
-            Excluir
-          </button>
-        </div>
-      ) : (
-        <TopicForm
-          topic={topic}
-          areas={areas}
-          onSave={(input) => done(() => (topic ? actions.onUpdate(topic.id, input) : actions.onAdd(input)))}
+    <Modal open={dialog !== null} onClose={onClose} title={TITLES[shown.kind]} description={describe(shown)}>
+      {shown.kind === 'add' && <TopicForm topic={null} areas={areas} onSave={(input) => done(() => actions.onAdd(input))} />}
+      {shown.kind === 'edit' && (
+        <TopicForm topic={shown.topic} areas={areas} onSave={(input) => done(() => actions.onUpdate(shown.topic.id, input))} />
+      )}
+      {shown.kind === 'results' && (
+        <ResultsForm
+          topic={shown.topic}
+          initial={shown.round}
+          onSave={(index, round) => done(() => actions.onSetRound(shown.topic.id, index, round))}
         />
       )}
+      {shown.kind === 'delete' && confirm('Excluir', 'btn border-danger! text-danger!', () => actions.onDelete(shown.topic.id))}
+      {shown.kind === 'import' &&
+        (shown.result.topics.length > 0
+          ? confirm('Importar', 'btn-primary', () => actions.onImport(shown.result.topics))
+          : null)}
     </Modal>
   );
 }

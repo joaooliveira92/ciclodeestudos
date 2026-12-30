@@ -111,8 +111,11 @@ async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['m
     case 'updateQuestionTopic':
       repo.updateQuestionTopic(db, ...request.args);
       break;
-    case 'addQuestionResults':
-      repo.addQuestionResults(db, ...request.args);
+    case 'setQuestionRound':
+      repo.setQuestionRound(db, ...request.args);
+      break;
+    case 'importQuestionTopics':
+      repo.importQuestionTopics(db, ...request.args);
       break;
     case 'deleteQuestionTopic':
       repo.deleteQuestionTopic(db, ...request.args);

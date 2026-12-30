@@ -6,11 +6,13 @@ import type {
   CursorPatch,
   Day,
   EmphasisChange,
+  ImportedTopic,
   MoveDirection,
   ProfilePatch,
   ProgressPatch,
   QuestionTopic,
   QuestionTopicInput,
+  Round,
   StudentProfile,
   StudyModule,
   StudyCursor,
@@ -18,6 +20,7 @@ import type {
   SubjectPatch,
   SubjectProgress,
 } from './types';
+import { ROUND_COUNT } from './types';
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS daily_availability (
@@ -80,10 +83,17 @@ CREATE TABLE IF NOT EXISTS question_topics (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   topic TEXT NOT NULL CHECK (trim(topic) <> ''),
   priority TEXT CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
-  target INTEGER CHECK (target IS NULL OR target >= 0),
-  area TEXT NOT NULL DEFAULT '',
-  questions_total INTEGER NOT NULL DEFAULT 0 CHECK (questions_total >= 0),
-  questions_correct INTEGER NOT NULL DEFAULT 0 CHECK (questions_correct BETWEEN 0 AND questions_total)
+  area TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS question_rounds (
+  topic_id INTEGER NOT NULL REFERENCES question_topics(id) ON DELETE CASCADE,
+  round INTEGER NOT NULL CHECK (round BETWEEN 0 AND 4),
+  date TEXT CHECK (date IS NULL OR date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  total INTEGER CHECK (total IS NULL OR total >= 0),
+  correct INTEGER CHECK (correct IS NULL OR correct BETWEEN 0 AND total),
+  PRIMARY KEY (topic_id, round),
+  CHECK ((total IS NULL) = (correct IS NULL))
 );
 `;
 
@@ -111,6 +121,19 @@ const DEFAULT_DAYS: [label: string, hours: number][] = [
   ['Domingo', 2],
 ];
 
+/** The first ledger kept one running total per topic; it becomes the first study. */
+function moveQuestionTotals(db: Database) {
+  const present = new Set(rows<{ name: string }>(db, 'PRAGMA table_info(question_topics)').map((c) => c.name));
+  if (!present.has('questions_total')) return;
+  db.exec(`
+    INSERT INTO question_rounds (topic_id, round, total, correct)
+      SELECT id, 0, questions_total, questions_correct FROM question_topics WHERE questions_total > 0;
+    ALTER TABLE question_topics DROP COLUMN questions_correct;
+    ALTER TABLE question_topics DROP COLUMN questions_total;
+    ALTER TABLE question_topics DROP COLUMN target;
+  `);
+}
+
 function seedDefaults(db: Database) {
   DEFAULT_DAYS.forEach(([label, hours], index) => {
     db.exec({
@@ -129,6 +152,7 @@ export function migrate(db: Database) {
   db.transaction(() => {
     db.exec(SCHEMA);
     addMissingColumns(db);
+    moveQuestionTotals(db);
     seedDefaults(db);
   });
 }
@@ -163,7 +187,7 @@ export function getState(db: Database): AppState {
       db,
       'SELECT stopped_subject_id, next_subject_id, elapsed_minutes, updated_on FROM study_cursor WHERE id = 1',
     )[0],
-    questions: rows<QuestionTopic>(db, 'SELECT * FROM question_topics ORDER BY id'),
+    questions: questionTopics(db),
   };
 }
 
@@ -335,36 +359,73 @@ export function advanceCursorBlock(db: Database, todayIso: string) {
   });
 }
 
-const QUESTION_COLUMNS: Record<keyof QuestionTopicInput, string> = {
-  topic: 'topic',
-  priority: 'priority',
-  target: 'target',
-  area: 'area',
-  questions_total: 'questions_total',
-  questions_correct: 'questions_correct',
-};
+function questionTopics(db: Database): QuestionTopic[] {
+  const stored = rows<Round & { topic_id: number; round: number }>(db, 'SELECT * FROM question_rounds');
+  const byKey = new Map(stored.map(({ topic_id, round, ...rest }) => [`${topic_id}:${round}`, rest]));
+  return rows<Omit<QuestionTopic, 'rounds'>>(db, 'SELECT id, topic, priority, area FROM question_topics ORDER BY id').map(
+    (topic) => ({
+      ...topic,
+      rounds: Array.from(
+        { length: ROUND_COUNT },
+        (_, i) => byKey.get(`${topic.id}:${i}`) ?? { date: null, total: null, correct: null },
+      ),
+    }),
+  );
+}
 
-export function addQuestionTopic(db: Database, input: QuestionTopicInput) {
-  const fields = Object.keys(QUESTION_COLUMNS) as (keyof QuestionTopicInput)[];
+function writeRound(db: Database, topicId: number, index: number, round: Round) {
   db.exec({
-    sql: `INSERT INTO question_topics (${fields.map((f) => QUESTION_COLUMNS[f]).join(', ')})
-          VALUES (${fields.map(() => '?').join(', ')})`,
-    bind: fields.map((f) => input[f]),
+    sql: `INSERT INTO question_rounds (topic_id, round, date, total, correct) VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT (topic_id, round) DO UPDATE SET date = excluded.date, total = excluded.total, correct = excluded.correct`,
+    bind: [topicId, index, round.date, round.total, round.correct],
   });
 }
 
-export function updateQuestionTopic(db: Database, id: number, patch: Partial<QuestionTopicInput>) {
-  updateFields(db, 'question_topics', 'id', id, QUESTION_COLUMNS, patch);
+function insertTopic(db: Database, { topic, priority, area }: Omit<QuestionTopicInput, 'studyDate'>) {
+  db.exec({
+    sql: 'INSERT INTO question_topics (topic, priority, area) VALUES (?, ?, ?)',
+    bind: [topic, priority, area],
+  });
+  return rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0].id;
 }
 
-/** Adds a practice session on top of what the topic already has. */
-export function addQuestionResults(db: Database, id: number, total: number, correct: number) {
-  if (correct > total) throw new Error('Há mais acertos do que questões.');
+/** The first study's date lives in its round; its results are left as they are. */
+function writeStudyDate(db: Database, topicId: number, date: string | null) {
   db.exec({
-    sql: `UPDATE question_topics
-          SET questions_total = questions_total + ?, questions_correct = questions_correct + ?
-          WHERE id = ?`,
-    bind: [total, correct, id],
+    sql: `INSERT INTO question_rounds (topic_id, round, date) VALUES (?, 0, ?)
+          ON CONFLICT (topic_id, round) DO UPDATE SET date = excluded.date`,
+    bind: [topicId, date],
+  });
+}
+
+export function addQuestionTopic(db: Database, input: QuestionTopicInput) {
+  db.transaction(() => {
+    writeStudyDate(db, insertTopic(db, input), input.studyDate);
+  });
+}
+
+const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', area: 'area' };
+
+export function updateQuestionTopic(db: Database, id: number, patch: Partial<QuestionTopicInput>) {
+  const { studyDate, ...fields } = patch;
+  db.transaction(() => {
+    updateFields(db, 'question_topics', 'id', id, QUESTION_COLUMNS, fields);
+    if (studyDate !== undefined) writeStudyDate(db, id, studyDate);
+  });
+}
+
+export function setQuestionRound(db: Database, id: number, index: number, round: Round) {
+  writeRound(db, id, index, round);
+}
+
+/** Replaces the whole ledger, all or nothing. */
+export function importQuestionTopics(db: Database, topics: ImportedTopic[]) {
+  db.transaction(() => {
+    db.exec('DELETE FROM question_topics');
+    topics.forEach((topic) => {
+      const id = insertTopic(db, topic);
+      topic.rounds.forEach((round, i) => writeRound(db, id, i, round));
+    });
   });
 }
 

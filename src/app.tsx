@@ -34,7 +34,7 @@ export function App() {
     <>
       <TopBar view={view} status={status} onReset={actions.resetDefaults} />
       {view !== 'ciclo' ? (
-        <main class={`mx-auto space-y-6 px-4 py-10 sm:px-6 ${view === 'questoes' ? 'max-w-6xl' : 'max-w-4xl'}`}>
+        <main class={`mx-auto space-y-6 px-4 py-10 sm:px-6 ${view === 'questoes' ? 'max-w-[90rem]' : 'max-w-4xl'}`}>
           {view === 'perfil' && (
             <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
           )}
@@ -44,7 +44,8 @@ export function App() {
               questions={state.questions}
               onAdd={actions.addQuestionTopic}
               onUpdate={actions.updateQuestionTopic}
-              onAddResults={actions.addQuestionResults}
+              onSetRound={actions.setQuestionRound}
+              onImport={actions.importQuestionTopics}
               onDelete={actions.deleteQuestionTopic}
             />
           )}
