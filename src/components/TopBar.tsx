@@ -1,11 +1,16 @@
-import { Moon, RotateCcw, Sun } from 'lucide-preact';
-import { useState } from 'preact/hooks';
+import { Moon, Sun } from 'lucide-preact';
+import { useRef, useState } from 'preact/hooks';
 import { lazy, LOAD_ERROR } from '../lazy';
+import type { QuestionTopic, Subject } from '../db/types';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
+import { ExpandingDialog } from './ExpandingDialog';
 import { MainNav } from './MainNav';
+import { SettingsMenu } from './SettingsMenu';
+import type { SettingsActions } from './SettingsDialog';
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
+const SettingsDialog = lazy(() => import('./SettingsDialog').then((m) => m.SettingsDialog));
 
 const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   saved: { label: 'Salvo no OPFS', dot: 'bg-ok' },
@@ -30,7 +35,24 @@ function useTheme() {
   return { light, toggle };
 }
 
-export function TopBar({ view, status, onReset }: { view: View; status: SaveStatus; onReset: () => void }) {
+interface Props extends SettingsActions {
+  view: View;
+  status: SaveStatus;
+  subjects: Subject[];
+  questions: QuestionTopic[];
+  onReset: () => void;
+}
+
+export function TopBar({ view, status, subjects, questions, onReset, ...settingsActions }: Props) {
+  const [settings, setSettings] = useState<'closed' | 'open' | 'closing'>('closed');
+  const settingsButton = useRef<HTMLButtonElement>(null);
+  // Loaded before the dialog mounts, which measures its content to animate.
+  const openSettings = () => SettingsDialog.preload().then(() => setSettings('open'), () => alert(LOAD_ERROR));
+  const closeSettings = () => {
+    // Commits a field being typed in before the dialog goes away.
+    (document.activeElement as HTMLElement | null)?.blur();
+    setSettings('closing');
+  };
   const [confirming, setConfirming] = useState(false);
   // Mounted closed on hover or focus, so the dialog's code is there and it can animate in.
   const [armed, setArmed] = useState(false);
@@ -63,13 +85,16 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
           >
             {theme.light ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
           </button>
-          <button type="button" class="btn max-sm:w-8 max-sm:px-0" onClick={() => Modal.preload().then(() => (arm(), setConfirming(true)), () => alert(LOAD_ERROR))}
-            onPointerEnter={() => (Modal.warm(), arm())}
-            onFocus={() => (Modal.warm(), arm())}
-            aria-label="Restaurar padrões" title="Restaurar padrões">
-            <RotateCcw size={14} aria-hidden="true" />
-            <span class="max-sm:hidden">Restaurar padrões</span>
-          </button>
+          <SettingsMenu
+            triggerRef={settingsButton}
+            onIntent={() => {
+              SettingsDialog.warm();
+              Modal.warm();
+              arm();
+            }}
+            onSubjects={openSettings}
+            onReset={() => Modal.preload().then(() => (arm(), setConfirming(true)), () => alert(LOAD_ERROR))}
+          />
           {armed && (
             <Modal
               open={confirming}
@@ -93,6 +118,26 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
                 </button>
               </div>
             </Modal>
+          )}
+          {settings !== 'closed' && (
+            <ExpandingDialog
+              origin={settingsButton}
+              labelledBy="settings-title"
+              closing={settings === 'closing'}
+              onRequestClose={closeSettings}
+              onClosed={() => {
+                setSettings('closed');
+                settingsButton.current?.focus({ preventScroll: true });
+              }}
+            >
+              <SettingsDialog
+                titleId="settings-title"
+                subjects={subjects}
+                questions={questions}
+                onClose={closeSettings}
+                {...settingsActions}
+              />
+            </ExpandingDialog>
           )}
         </div>
       </div>

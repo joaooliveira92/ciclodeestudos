@@ -68,7 +68,17 @@ export function App() {
 
   return (
     <>
-      <TopBar view={view} status={status} onReset={actions.resetDefaults} />
+      <TopBar
+        view={view}
+        status={status}
+        subjects={state.subjects}
+        questions={state.questions}
+        onReset={actions.resetDefaults}
+        onAddSubject={actions.addSubject}
+        onAddTopic={actions.addQuestionTopic}
+        onUpdateTopic={actions.updateQuestionTopic}
+        onDeleteTopic={actions.deleteQuestionTopic}
+      />
       {view !== 'ciclo' ? (
         <main class="shell space-y-6 py-6 sm:py-10">
           <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
