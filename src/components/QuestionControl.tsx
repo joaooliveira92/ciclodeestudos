@@ -33,6 +33,7 @@ import {
   accuracy,
 } from '../domain/questions';
 import { bySubject } from '../domain/stats';
+import { useMediaQuery } from '../state/useMediaQuery';
 import { PanelHeader } from './PanelHeader';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
@@ -236,6 +237,8 @@ const showSubject = (id: number | null) => {
 export function QuestionControl({ questions, subjects, subjectId, ...actions }: Props) {
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
   const today = todayInSaoPaulo();
+  // Tailwind's `md`: the table from there up, stacked cards below.
+  const wide = useMediaQuery('(min-width: 48rem)');
   const named = useMemo(() => subjects.filter(isActive), [subjects]);
   const columns = useMemo(() => {
     const names = new Map(named.map((s) => [s.id, s.name]));
@@ -359,155 +362,157 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
             </select>
           </div>
 
-          <div class="md:hidden">
-            <div class="flex gap-2 border-b border-line px-4 py-3">
-              <select
-                class="field min-w-0 flex-1"
-                aria-label="Ordenar por"
-                value={sort?.id ?? 'index'}
-                onChange={(e) => table.setSorting([{ id: e.currentTarget.value, desc: sort?.desc ?? false }])}
-              >
-                {SORTS.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                class="btn h-9! w-9 px-0!"
-                aria-label={sort?.desc ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}
-                onClick={() => table.setSorting([{ id: sort?.id ?? 'index', desc: !sort?.desc }])}
-              >
-                {sort?.desc ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
-              </button>
-            </div>
-            <div class="border-b border-line-strong bg-surface px-4 py-3 text-xs">
-              <p class="font-medium">
-                Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
-              </p>
-              <p class="num mt-1">
-                {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos{' '}
-                <span class={accuracyTone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
-              </p>
-              <p class="mt-1">
-                <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
-                <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
-              </p>
-            </div>
-            <ul class="divide-y divide-line">
-              {table.getRowModel().rows.map((row) => (
-                <TopicCard
-                  key={row.id}
-                  topic={row.original}
-                  subject={row.getValue<string>('subject')}
-                  position={row.getValue<number>('index')}
-                  today={today}
-                  menu={menuFor(row.original)}
-                  onRound={(round) => setDialog({ kind: 'results', topic: row.original, round })}
-                />
-              ))}
-            </ul>
-            {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto aqui. Ajuste os filtros ou adicione um.</p>}
-          </div>
-
-          <div class="relative overflow-x-auto max-md:hidden">
-            <table class="w-full min-w-[76rem] border-collapse text-[13px]">
-              <thead>
-                {table.getHeaderGroups().map((group) => (
-                  <tr key={group.id} class="border-b border-line">
-                    {group.headers.map((header) => {
-                      const sorted = header.column.getIsSorted();
-                      const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown;
-                      return (
-                        <th
-                          key={header.id}
-                          scope="col"
-                          aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-                          class={`px-2 py-2 text-[11px] font-medium text-fg-3 ${align(header.column.id)}`}
-                        >
-                          <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={header.column.getToggleSortingHandler()}>
-                            <table.FlexRender header={header} />
-                            <Icon size={11} class={sorted ? 'text-fg' : ''} aria-hidden="true" />
-                          </button>
-                        </th>
-                      );
-                    })}
-                    <th class="sticky right-0 w-14 bg-panel px-3">
-                      <span class="sr-only">Ações</span>
-                    </th>
-                  </tr>
-                ))}
-                {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
-                <tr class="border-b border-line-strong bg-surface align-top font-medium" data-summary>
-                  <td />
-                  <td class="px-2 py-2" colSpan={4}>
-                    Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
-                    <span class="block text-[11px] font-normal">
-                      <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
-                      <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
-                    </span>
-                  </td>
-                  <RoundTotal {...totals.byRound[0]} />
-                  <td class="num px-2 py-2 text-right">{formatDecimal(totals.total)}</td>
-                  <td class="num px-2 py-2 text-right">{formatDecimal(totals.correct)}</td>
-                  <td class={`num px-2 py-2 text-right ${accuracyTone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy, 2)}</td>
-                  {totals.byRound.slice(1).map((round, i) => (
-                    <RoundTotal key={i} {...round} />
+          {!wide ? (
+            <div>
+              <div class="flex gap-2 border-b border-line px-4 py-3">
+                <select
+                  class="field min-w-0 flex-1"
+                  aria-label="Ordenar por"
+                  value={sort?.id ?? 'index'}
+                  onChange={(e) => table.setSorting([{ id: e.currentTarget.value, desc: sort?.desc ?? false }])}
+                >
+                  {SORTS.map(([id, label]) => (
+                    <option key={id} value={id}>
+                      {label}
+                    </option>
                   ))}
-                  <td class="sticky right-0 bg-surface" />
-                </tr>
-              </thead>
-              <tbody>
-                {table.getRowModel().rows.map((row) => {
-                  const t = row.original;
-                  const menu = menuFor(t);
-                  const cell = (id: string) => `px-2 py-2 ${align(id)}`;
-                  const totalsOfRow = topicTotals(t);
-                  const roundCell = (i: number) => (
-                    <td key={i} class="px-2 py-1">
-                      <RoundCell topic={t} index={i} today={today} onClick={() => setDialog({ kind: 'results', topic: t, round: i })} />
+                </select>
+                <button
+                  type="button"
+                  class="btn h-9! w-9 px-0!"
+                  aria-label={sort?.desc ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}
+                  onClick={() => table.setSorting([{ id: sort?.id ?? 'index', desc: !sort?.desc }])}
+                >
+                  {sort?.desc ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
+                </button>
+              </div>
+              <div class="border-b border-line-strong bg-surface px-4 py-3 text-xs">
+                <p class="font-medium">
+                  Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
+                </p>
+                <p class="num mt-1">
+                  {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos{' '}
+                  <span class={accuracyTone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
+                </p>
+                <p class="mt-1">
+                  <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
+                  <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
+                </p>
+              </div>
+              <ul class="divide-y divide-line">
+                {table.getRowModel().rows.map((row) => (
+                  <TopicCard
+                    key={row.id}
+                    topic={row.original}
+                    subject={row.getValue<string>('subject')}
+                    position={row.getValue<number>('index')}
+                    today={today}
+                    menu={menuFor(row.original)}
+                    onRound={(round) => setDialog({ kind: 'results', topic: row.original, round })}
+                  />
+                ))}
+              </ul>
+              {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto aqui. Ajuste os filtros ou adicione um.</p>}
+            </div>
+          ) : (
+            <div class="relative overflow-x-auto">
+              <table class="w-full min-w-[76rem] border-collapse text-[13px]">
+                <thead>
+                  {table.getHeaderGroups().map((group) => (
+                    <tr key={group.id} class="border-b border-line">
+                      {group.headers.map((header) => {
+                        const sorted = header.column.getIsSorted();
+                        const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown;
+                        return (
+                          <th
+                            key={header.id}
+                            scope="col"
+                            aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
+                            class={`px-2 py-2 text-[11px] font-medium text-fg-3 ${align(header.column.id)}`}
+                          >
+                            <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={header.column.getToggleSortingHandler()}>
+                              <table.FlexRender header={header} />
+                              <Icon size={11} class={sorted ? 'text-fg' : ''} aria-hidden="true" />
+                            </button>
+                          </th>
+                        );
+                      })}
+                      <th class="sticky right-0 w-14 bg-panel px-3">
+                        <span class="sr-only">Ações</span>
+                      </th>
+                    </tr>
+                  ))}
+                  {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
+                  <tr class="border-b border-line-strong bg-surface align-top font-medium" data-summary>
+                    <td />
+                    <td class="px-2 py-2" colSpan={4}>
+                      Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
+                      <span class="block text-[11px] font-normal">
+                        <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
+                        <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
+                      </span>
                     </td>
-                  );
-                  return (
-                    <RowContextMenu
-                      key={row.id}
-                      topic={t}
-                      {...menu}
-                      row={<tr class="border-b border-line bg-panel last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
-                    >
-                      <td class={`num text-fg-3 ${cell('index')}`}>{row.getValue<number>('index')}</td>
-                      <td class={`min-w-48 ${cell('topic')}`}>
-                        <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
-                          {t.topic}
-                        </button>
-                      </td>
-                      <td class={cell('priority')}>
-                        {t.priority ? <PriorityBadge priority={t.priority} /> : '—'}
-                      </td>
-                      <td class={`num ${cell('target')}`}>{targetFor(t.priority)}</td>
-                      <td class={cell('subject')}>{row.getValue<string>('subject') ?? <span class="text-fg-3">Sem disciplina</span>}</td>
-                      {roundCell(0)}
-                      <td class={`num ${cell('total')}`}>{formatDecimal(totalsOfRow.total)}</td>
-                      <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
-                      <td class={`num ${cell('accuracy')} ${accuracyTone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
-                      {[1, 2, 3, 4].map(roundCell)}
-                      <td class="sticky right-0 bg-inherit px-2 py-1 text-right">
-                        <RowActionsButton topic={t} {...menu} />
-                      </td>
-                    </RowContextMenu>
-                  );
-                })}
-                {filtered.length === 0 && (
-                  <tr>
-                    <td colSpan={14} class="px-5 py-10 text-center text-fg-3">
-                      Nenhum assunto aqui. Ajuste os filtros ou adicione um.
-                    </td>
+                    <RoundTotal {...totals.byRound[0]} />
+                    <td class="num px-2 py-2 text-right">{formatDecimal(totals.total)}</td>
+                    <td class="num px-2 py-2 text-right">{formatDecimal(totals.correct)}</td>
+                    <td class={`num px-2 py-2 text-right ${accuracyTone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy, 2)}</td>
+                    {totals.byRound.slice(1).map((round, i) => (
+                      <RoundTotal key={i} {...round} />
+                    ))}
+                    <td class="sticky right-0 bg-surface" />
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {table.getRowModel().rows.map((row) => {
+                    const t = row.original;
+                    const menu = menuFor(t);
+                    const cell = (id: string) => `px-2 py-2 ${align(id)}`;
+                    const totalsOfRow = topicTotals(t);
+                    const roundCell = (i: number) => (
+                      <td key={i} class="px-2 py-1">
+                        <RoundCell topic={t} index={i} today={today} onClick={() => setDialog({ kind: 'results', topic: t, round: i })} />
+                      </td>
+                    );
+                    return (
+                      <RowContextMenu
+                        key={row.id}
+                        topic={t}
+                        {...menu}
+                        row={<tr class="border-b border-line bg-panel last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
+                      >
+                        <td class={`num text-fg-3 ${cell('index')}`}>{row.getValue<number>('index')}</td>
+                        <td class={`min-w-48 ${cell('topic')}`}>
+                          <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
+                            {t.topic}
+                          </button>
+                        </td>
+                        <td class={cell('priority')}>
+                          {t.priority ? <PriorityBadge priority={t.priority} /> : '—'}
+                        </td>
+                        <td class={`num ${cell('target')}`}>{targetFor(t.priority)}</td>
+                        <td class={cell('subject')}>{row.getValue<string>('subject') ?? <span class="text-fg-3">Sem disciplina</span>}</td>
+                        {roundCell(0)}
+                        <td class={`num ${cell('total')}`}>{formatDecimal(totalsOfRow.total)}</td>
+                        <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
+                        <td class={`num ${cell('accuracy')} ${accuracyTone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
+                        {[1, 2, 3, 4].map(roundCell)}
+                        <td class="sticky right-0 bg-inherit px-2 py-1 text-right">
+                          <RowActionsButton topic={t} {...menu} />
+                        </td>
+                      </RowContextMenu>
+                    );
+                  })}
+                  {filtered.length === 0 && (
+                    <tr>
+                      <td colSpan={14} class="px-5 py-10 text-center text-fg-3">
+                        Nenhum assunto aqui. Ajuste os filtros ou adicione um.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-fg-2">
             <label class="flex items-center gap-2">

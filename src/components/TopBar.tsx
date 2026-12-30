@@ -1,9 +1,11 @@
 import { Moon, RotateCcw, Sun } from 'lucide-preact';
 import { useState } from 'preact/hooks';
+import { lazy, LOAD_ERROR } from '../lazy';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
 import { MainNav } from './MainNav';
-import { Modal } from './Modal';
+
+const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 
 const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   saved: { label: 'Salvo no OPFS', dot: 'bg-ok' },
@@ -30,6 +32,9 @@ function useTheme() {
 
 export function TopBar({ view, status, onReset }: { view: View; status: SaveStatus; onReset: () => void }) {
   const [confirming, setConfirming] = useState(false);
+  // Mounted closed on hover or focus, so the dialog's code is there and it can animate in.
+  const [armed, setArmed] = useState(false);
+  const arm = () => setArmed(true);
   const theme = useTheme();
   const { label, dot } = STATUS[status];
   const isFallback = status === 'unsupported' || status === 'locked_other_tab';
@@ -58,32 +63,37 @@ export function TopBar({ view, status, onReset }: { view: View; status: SaveStat
           >
             {theme.light ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
           </button>
-          <button type="button" class="btn max-sm:w-8 max-sm:px-0" onClick={() => setConfirming(true)} aria-label="Restaurar padrões" title="Restaurar padrões">
+          <button type="button" class="btn max-sm:w-8 max-sm:px-0" onClick={() => Modal.preload().then(() => (arm(), setConfirming(true)), () => alert(LOAD_ERROR))}
+            onPointerEnter={() => (Modal.warm(), arm())}
+            onFocus={() => (Modal.warm(), arm())}
+            aria-label="Restaurar padrões" title="Restaurar padrões">
             <RotateCcw size={14} aria-hidden="true" />
             <span class="max-sm:hidden">Restaurar padrões</span>
           </button>
-          <Modal
-            open={confirming}
-            onClose={() => setConfirming(false)}
-            title="Restaurar padrões?"
-            description="Apaga disciplinas, módulos, horas, perfil, avanço e todo o histórico de questões. Não há como desfazer."
-          >
-            <div class="mt-5 flex justify-end gap-2">
-              <button type="button" class="btn" onClick={() => setConfirming(false)}>
-                Cancelar
-              </button>
-              <button
-                type="button"
-                class="btn border-danger! text-danger!"
-                onClick={() => {
-                  setConfirming(false);
-                  onReset();
-                }}
-              >
-                Apagar tudo
-              </button>
-            </div>
-          </Modal>
+          {armed && (
+            <Modal
+              open={confirming}
+              onClose={() => setConfirming(false)}
+              title="Restaurar padrões?"
+              description="Apaga disciplinas, módulos, horas, perfil, avanço e todo o histórico de questões. Não há como desfazer."
+            >
+              <div class="mt-5 flex justify-end gap-2">
+                <button type="button" class="btn" onClick={() => setConfirming(false)}>
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="btn border-danger! text-danger!"
+                  onClick={() => {
+                    setConfirming(false);
+                    onReset();
+                  }}
+                >
+                  Apagar tudo
+                </button>
+              </div>
+            </Modal>
+          )}
         </div>
       </div>
       <MainNav current={view} className="flex justify-center border-t border-line py-1.5 lg:hidden" />

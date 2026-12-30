@@ -23,5 +23,12 @@ the app runs on an in-memory database and says so in the top bar.
 - `src/domain` — calculations, `pt-BR` formatting and input parsing
 - `src/components`, `src/state` — UI
 
+## Loading and headers
+
+Only `Ciclo Pré` is in the first script; other pages and dialogs are fetched on first use (`src/views.tsx`,
+`src/lazy.tsx`). The build adds a Content-Security-Policy to `index.html`, so a new external host has to be
+listed in `vite.config.ts`. `public/_headers` sets caching and security headers on Netlify and Cloudflare Pages;
+other hosts need the same in their own config, plus Brotli or gzip for `.js`, `.css` and `.wasm`.
+
 `preserveOnInitFailure` in `src/db/db.worker.ts` must stay on: without it, `opfs-sahpool` tries to delete the
 stored pool when it fails to start.

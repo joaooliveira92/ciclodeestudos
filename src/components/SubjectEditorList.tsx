@@ -2,11 +2,14 @@ import { ArrowDown, ArrowUp, Settings2 } from 'lucide-preact';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { MoveDirection, StudyModule, Subject } from '../db/types';
 import { formatDecimal, formatEmphasis } from '../domain/format';
+import { lazy, LOAD_ERROR } from '../lazy';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { ExpandingDialog } from './ExpandingDialog';
 import { PanelHeader } from './PanelHeader';
-import { SubjectManager, type ManagerActions } from './SubjectManager';
+import type { ManagerActions } from './SubjectManager';
+
+const SubjectManager = lazy(() => import('./SubjectManager').then((m) => m.SubjectManager));
 
 interface Props extends ManagerActions {
   subjects: Subject[];
@@ -110,6 +113,9 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
   const panel = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
 
+  // Loaded before the dialog mounts, which measures its content to animate.
+  const open = () => SubjectManager.preload().then(() => setMode('open'), () => alert(LOAD_ERROR));
+
   const close = () => {
     // Commits a field being typed in before the dialog goes away.
     (document.activeElement as HTMLElement | null)?.blur();
@@ -119,7 +125,7 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
   return (
     <section ref={panel} class="panel" aria-labelledby="subjects-title">
       <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Matérias e ênfase">
-        <button ref={trigger} type="button" class="btn-primary gap-1.5" onClick={() => setMode('open')} aria-haspopup="dialog">
+        <button ref={trigger} type="button" class="btn-primary gap-1.5" onClick={open} onPointerEnter={SubjectManager.warm} onFocus={SubjectManager.warm} aria-haspopup="dialog">
           <Settings2 size={14} aria-hidden="true" />
           Gerenciar disciplinas
         </button>

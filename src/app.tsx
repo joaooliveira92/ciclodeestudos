@@ -1,19 +1,13 @@
 import { useEffect } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
-import { CheckpointControlList } from './components/CheckpointControlList';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
-import { QuestionControl } from './components/QuestionControl';
-import { ResumeCursorBar } from './components/ResumeCursorBar';
-import { QuestionStats } from './components/QuestionStats';
-import { StudentProfileCard } from './components/StudentProfileCard';
 import { SubjectEditorList } from './components/SubjectEditorList';
-import { SubjectProgressTable } from './components/SubjectProgressTable';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
-import { emptyProgress } from './domain/progress';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
+import { ExecutionViews, preloadView, QuestionControl } from './views';
 
 const PAGE_TITLES: Record<View, string> = {
   ciclo: 'Ciclo Pré',
@@ -27,6 +21,9 @@ const PAGE_TITLES: Record<View, string> = {
 export function App() {
   const { state, status, error, actions } = useStudyCycle();
   const { view, subjectId } = useView();
+
+  // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
+  useEffect(() => preloadView(view), [view]);
 
   useEffect(() => {
     document.title = `${PAGE_TITLES[view]} · ProfDiogoMoreira.com.br`;
@@ -42,20 +39,13 @@ export function App() {
 
   const cycle = buildCycle(state.days, state.config, state.subjects);
 
-  const progressOf = (id: number) => state.progress.find((p) => p.subject_id === id) ?? emptyProgress(id);
-  const progressList = { items: cycle.items, progressOf, onChange: actions.updateSubjectProgress };
-
   return (
     <>
       <TopBar view={view} status={status} onReset={actions.resetDefaults} />
       {view !== 'ciclo' ? (
         <main class="shell space-y-6 py-6 sm:py-10">
           <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
-          {view === 'perfil' && (
-            <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
-          )}
-          {view === 'registro' && <CheckpointControlList {...progressList} />}
-          {view === 'questoes' && (
+          {view === 'questoes' ? (
             <QuestionControl
               questions={state.questions}
               subjects={state.subjects}
@@ -65,18 +55,8 @@ export function App() {
               onSetRound={actions.setQuestionRound}
               onDelete={actions.deleteQuestionTopic}
             />
-          )}
-          {view === 'estatisticas' && <QuestionStats questions={state.questions} subjects={state.subjects} />}
-          {view === 'execucao' && (
-            <>
-              <ResumeCursorBar
-                cursor={state.cursor}
-                items={cycle.items}
-                onChange={actions.updateCursor}
-                onAdvance={actions.advanceCursorBlock}
-              />
-              <SubjectProgressTable {...progressList} />
-            </>
+          ) : (
+            <ExecutionViews view={view} state={state} cycle={cycle} actions={actions} />
           )}
         </main>
       ) : (

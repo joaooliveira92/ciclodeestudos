@@ -1,6 +1,7 @@
-import { NavigationMenu } from '@base-ui/react/navigation-menu';
 import { BookmarkCheck, CalendarClock, ChartColumn, ChevronDown, ListChecks, Table2, UserRound } from 'lucide-preact';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { EXECUTION_VIEWS, type View } from '../state/useView';
+import { preloadView } from '../views';
 
 const ENTRIES = {
   execucao: { title: 'Retomada e avanço', description: 'Onde continuar e quanto falta em cada matéria.', Icon: ListChecks },
@@ -13,74 +14,137 @@ const ITEM =
   'inline-flex h-8 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap text-fg-2 hover:border-line-strong hover:text-fg';
 const CURRENT = 'border-line-strong bg-surface text-fg';
 
-/** Composed like shadcn/ui's Navigation Menu, on the same Base UI primitive. */
-export function MainNav({ current, className = '' }: { current: View; className?: string }) {
+const HOVER_CLOSE_MS = 150;
+
+/** The link to a page, fetching its code as soon as the pointer or focus reaches it. */
+const linkTo = (view: View, current: View) => ({
+  href: `#${view}`,
+  'aria-current': current === view ? ('page' as const) : undefined,
+  onPointerEnter: () => preloadView(view),
+  onFocus: () => preloadView(view),
+});
+
+/** A disclosure: the "Execução" button shows its links on hover or click. */
+function ExecutionMenu({ current }: { current: View }) {
+  const [open, setOpen] = useState(false);
+  const hovering = useRef(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const item = useRef<HTMLLIElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const popup = useRef<HTMLUListElement>(null);
   const inExecution = (EXECUTION_VIEWS as readonly View[]).includes(current);
 
+  const close = () => {
+    hovering.current = false;
+    setOpen(false);
+  };
+
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (e: PointerEvent) => {
+      if (!item.current!.contains(e.target as Node)) close();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (item.current!.contains(document.activeElement)) trigger.current!.focus();
+      close();
+    };
+    document.addEventListener('pointerdown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  // Under the button, pulled left as far as needed to stay on screen.
+  useLayoutEffect(() => {
+    if (!open) return;
+    const list = popup.current!;
+    const overflow = item.current!.getBoundingClientRect().left + list.offsetWidth + 8 - document.documentElement.clientWidth;
+    list.style.left = `${Math.min(0, -overflow)}px`;
+  }, [open]);
+
   return (
-    <NavigationMenu.Root aria-label="Navegação principal" className={className}>
-      <NavigationMenu.List className="flex list-none items-center gap-1">
-        <NavigationMenu.Item>
-          <NavigationMenu.Link href="#ciclo" active={current === 'ciclo'} closeOnClick className={`${ITEM} ${current === 'ciclo' ? CURRENT : ''}`}>
+    <li
+      ref={item}
+      class="relative"
+      onPointerEnter={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        clearTimeout(timer.current);
+        if (!open) {
+          hovering.current = true;
+          setOpen(true);
+        }
+      }}
+      onPointerLeave={(e) => {
+        if (e.pointerType === 'mouse') timer.current = setTimeout(close, HOVER_CLOSE_MS);
+      }}
+      onFocusOut={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget as Node)) close();
+      }}
+    >
+      <button
+        ref={trigger}
+        type="button"
+        class={`${ITEM} ${open ? 'bg-surface text-fg' : ''} ${inExecution ? CURRENT : ''}`}
+        aria-expanded={open}
+        onClick={() => {
+          // A click on a menu the pointer just opened keeps it open.
+          setOpen(hovering.current || !open);
+          hovering.current = false;
+        }}
+        onPointerEnter={() => preloadView('execucao')}
+        onFocus={() => preloadView('execucao')}
+      >
+        <ListChecks size={14} aria-hidden="true" />
+        Execução
+        <ChevronDown size={12} class={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+      </button>
+      {open && (
+        <ul ref={popup} class="nav-popup absolute top-full z-30 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-lg border border-line-strong bg-panel p-1">
+          {EXECUTION_VIEWS.map((view) => {
+            const { title, description, Icon } = ENTRIES[view];
+            return (
+              <li key={view}>
+                <a {...linkTo(view, current)} class="flex gap-3 rounded-md p-2.5 hover:bg-surface aria-[current=page]:bg-surface" onClick={close}>
+                  <Icon size={16} class="mt-0.5 shrink-0 text-fg-2" aria-hidden="true" />
+                  <span>
+                    <span class="block text-[13px] font-medium text-fg">{title}</span>
+                    <span class="block text-xs text-fg-2">{description}</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </li>
+  );
+}
+
+export function MainNav({ current, className = '' }: { current: View; className?: string }) {
+  return (
+    <nav aria-label="Navegação principal" class={className}>
+      <ul class="flex list-none items-center gap-1">
+        <li>
+          <a {...linkTo('ciclo', current)} class={`${ITEM} ${current === 'ciclo' ? CURRENT : ''}`}>
             <CalendarClock size={14} aria-hidden="true" />
             Ciclo Pré
-          </NavigationMenu.Link>
-        </NavigationMenu.Item>
-        <NavigationMenu.Item>
-          <NavigationMenu.Link
-            href="#questoes"
-            aria-label="Controle de Questões"
-            active={current === 'questoes'}
-            closeOnClick
-            className={`${ITEM} ${current === 'questoes' ? CURRENT : ''}`}
-          >
+          </a>
+        </li>
+        <li>
+          <a {...linkTo('questoes', current)} aria-label="Controle de Questões" class={`${ITEM} ${current === 'questoes' ? CURRENT : ''}`}>
             <Table2 size={14} aria-hidden="true" />
             <span>
               <span class="max-sm:hidden">Controle de </span>Questões
             </span>
-          </NavigationMenu.Link>
-        </NavigationMenu.Item>
-        <NavigationMenu.Item value="execucao">
-          <NavigationMenu.Trigger className={`${ITEM} data-[popup-open]:bg-surface data-[popup-open]:text-fg ${inExecution ? CURRENT : ''}`}>
-            <ListChecks size={14} aria-hidden="true" />
-            Execução
-            <NavigationMenu.Icon className="transition-transform duration-200 data-[popup-open]:rotate-180">
-              <ChevronDown size={12} aria-hidden="true" />
-            </NavigationMenu.Icon>
-          </NavigationMenu.Trigger>
-          <NavigationMenu.Content className="nav-content w-[min(20rem,calc(100vw-2rem))] p-1">
-            <ul>
-              {EXECUTION_VIEWS.map((view) => {
-                const { title, description, Icon } = ENTRIES[view];
-                return (
-                  <li key={view}>
-                    <NavigationMenu.Link
-                      href={`#${view}`}
-                      active={current === view}
-                      closeOnClick
-                      className="flex gap-3 rounded-md p-2.5 hover:bg-surface aria-[current=page]:bg-surface"
-                    >
-                      <Icon size={16} class="mt-0.5 shrink-0 text-fg-2" aria-hidden="true" />
-                      <span>
-                        <span class="block text-[13px] font-medium text-fg">{title}</span>
-                        <span class="block text-xs text-fg-2">{description}</span>
-                      </span>
-                    </NavigationMenu.Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </NavigationMenu.Content>
-        </NavigationMenu.Item>
-      </NavigationMenu.List>
-
-      <NavigationMenu.Portal>
-        <NavigationMenu.Positioner className="z-30" sideOffset={8} align="start" collisionPadding={8}>
-          <NavigationMenu.Popup className="nav-popup rounded-lg border border-line-strong bg-panel">
-            <NavigationMenu.Viewport />
-          </NavigationMenu.Popup>
-        </NavigationMenu.Positioner>
-      </NavigationMenu.Portal>
-    </NavigationMenu.Root>
+          </a>
+        </li>
+        <ExecutionMenu current={current} />
+      </ul>
+    </nav>
   );
 }
