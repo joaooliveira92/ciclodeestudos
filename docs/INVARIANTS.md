@@ -77,27 +77,37 @@ is a bijection on any n consecutive steps. ∎
 so both sum the same set. The number of days is the difference of the dates plus one, and 0 when reversed.
 `bySubject` pushes each topic into exactly one list: its subject's, or the leftovers.
 
+## Enforced since they were found
+
+These did not hold at first. Each is now enforced, with a test in `tests/invariants.test.ts`,
+`tests/patch.test.ts` or `e2e/limits.spec.ts`.
+
+| # | Invariant | How it is kept |
+|---|---|---|
+| F1 | A day has at most 24 hours | Fields and stepper stop at 24; larger saved values are lowered on open |
+| F2 | An error stays on screen after a write is lost | Cleared only by a new write made with nothing pending |
+| F3 | A finished pass is not dated in the future | `checkRound` refuses it; a review saved without a date takes its scheduled date, or today if that is ahead |
+| F4 | Reviews fall due in order | `checkRound` refuses a change that would break the order, naming both passes |
+| F5 | The warning matches the minutes shown | It judges the rounded value |
+| F6 | Footer: allocated − cycle = difference | The difference is taken between the rounded values |
+| F7 | A field shows the value it holds | Values are kept to two decimals; longer saved ones are rounded on open |
+| F8 | Subject names are unique, ignoring case, accents and spacing | Refused on add and rename |
+| F9 | Suggestions have distinct DOM ids | `normalize` collapses spaces; all catalog names retyped with other spacing and punctuation |
+
+F3, F4 and F8 are kept on the way in. Topics and names saved before this can still break them: they are not
+rewritten, can be corrected by hand, and editing them is not blocked by the problem they already had.
+F3 and F4 are checked by the dialogs, not by the database.
+
 ## Do not hold
 
-Each one marked "test" is an `it.fails` in `tests/invariants.test.ts` or `tests/patch.test.ts`. None is
-fixed here: most need a decision about what the app should do.
+Each one marked "test" is an `it.fails` in `tests/invariants.test.ts`. They take absurd input or outside
+tampering, or were only read from the code.
 
 | # | Expected | Counterexample | What the student sees | Possible fix | Test |
 |---|---|---|---|---|---|
-| F1 | A day has at most 24 hours | Type `100` | A 100-hour day, and a cycle built on it | Cap in `commitHours` | yes |
-| F2 | An error stays until the lost write is dealt with | Two writes; the first is refused, the second succeeds | "Salvo no OPFS", though one change was lost | Clear the error only when the student acts | yes |
-| F3 | A finished pass is not dated in the future | Save today's R1 with the date left empty | It counts on its scheduled date, tomorrow or later | Fill in today when saving a result | yes |
-| F4 | Reviews fall due in order | Set R1 by hand before the study date | R1 due before the study | Refuse, or warn | yes |
-| F5 | The warning matches the minutes shown | 90.36 minutes | "90 min" flagged as outside 50–90 | Test the rounded value | yes |
-| F6 | Footer: allocated − cycle = difference | 12.25 h a week, 7 subjects | The three numbers are off by one minute | Subtract the rounded values | yes |
-| F7 | A field shows the value it holds | Type `1,234` hours | "1,23", while 1.234 is used | Round on commit | yes |
-| F8 | Subject names are unique | Rename one to another's name | Two subjects that look the same | Check on rename | yes |
-| F9 | Suggestions have distinct DOM ids | Type `Direito  Civil` (two spaces) | A near-duplicate is offered; screen readers may announce the wrong option | Collapse spaces in `normalize` | yes |
 | F10 | Suggested ênfases are numbers | Points `1` followed by 308 zeros, weight 2 | "Calcular ênfase" fails to save | Cap points and weight | yes |
 | F11 | Dates stay `YYYY-MM-DD` | Study date 31/12/9999 | Review dates like `+010000-01` | Cap the year | yes |
 | F12 | A segment fills only when its share is done | Total 10¹², current one short of half | The 50% segment fills early | Cap totals | yes |
 | F13 | Stored dates are real | Insert `2026-99-99` outside the UI | The ledger throws on render | Stricter `CHECK` | yes |
 | F14 | "Revisar hoje" means today | Leave the filter on past midnight | It still filters by yesterday | Keep the day out of the filter value | no, read from the code |
 | F15 | A failed upgrade does not look like lost data | `migrate` throws on a saved database | An empty app labelled "OPFS indisponível" (the file is untouched) | Report the failure instead of falling back | no, read from the code |
-
-F1 to F9 are reachable in ordinary use; F10 to F13 take absurd input or outside tampering.

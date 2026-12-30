@@ -156,8 +156,7 @@ describe('write reconciliation', () => {
     console.log(`${finished} complete orderings checked`);
   }, 300_000);
 
-  // docs/INVARIANTS.md: the screen converges, but the lost write is no longer reported.
-  it.fails('an error stays on screen while the write it reports is lost', async () => {
+  it('an error outlasts later successes, until the student writes again', async () => {
     let error: string | null = null;
     const answers: { resolve: (patch: StatePatch) => void; reject: (error: Error) => void }[] = [];
     const run = createSync({ setState: () => {}, setPending: () => {}, setError: (e) => (error = e), reload: async () => initial });
@@ -167,5 +166,7 @@ describe('write reconciliation', () => {
     answers[1].resolve({});
     await Promise.all(writes);
     expect(error).toBe('refused');
+    void run(null, send);
+    expect(error).toBeNull();
   });
 });

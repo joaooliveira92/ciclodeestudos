@@ -1,5 +1,7 @@
 import type { Database } from '@sqlite.org/sqlite-wasm';
 import { isActive } from '../domain/calc';
+import { isNameTaken, normalize } from '../domain/catalog';
+import { HOURS_MAX } from '../domain/parse';
 import type {
   AppState,
   Config,
@@ -156,6 +158,17 @@ function seedDefaults(db: Database) {
   db.exec('INSERT OR IGNORE INTO study_cursor (id) VALUES (1)');
 }
 
+/** Values saved before the fields enforced these limits. */
+function limitStoredNumbers(db: Database) {
+  db.exec(`
+    UPDATE daily_availability SET net_hours = min(${HOURS_MAX}, round(net_hours, 2))
+      WHERE net_hours <> min(${HOURS_MAX}, round(net_hours, 2));
+    UPDATE subjects SET emphasis = round(emphasis, 2) WHERE emphasis <> round(emphasis, 2);
+    UPDATE subjects SET points = round(points, 2) WHERE points <> round(points, 2);
+    UPDATE subjects SET weight = round(weight, 2) WHERE weight <> round(weight, 2) AND round(weight, 2) > 0;
+  `);
+}
+
 export function migrate(db: Database) {
   // Per connection, and ignored inside a transaction, so it runs first.
   db.exec('PRAGMA foreign_keys = ON');
@@ -166,6 +179,7 @@ export function migrate(db: Database) {
     addMissingColumns(db);
     moveQuestionTotals(db);
     seedDefaults(db);
+    limitStoredNumbers(db);
   });
 }
 
@@ -221,7 +235,12 @@ export function updateConfig(db: Database, patch: Pick<Config, 'target_subject_c
   db.exec({ sql: 'UPDATE cycle_config SET target_subject_count = ? WHERE id = 1', bind: [patch.target_subject_count] });
 }
 
+function refuseTakenName(subjects: Subject[], name: string, id?: number) {
+  if (isNameTaken(subjects, name, id)) throw new Error(`Já existe uma disciplina chamada “${name}”.`);
+}
+
 export function addSubject(db: Database, name = '', moduleId: number | null = null) {
+  refuseTakenName(orderedSubjects(db), name);
   db.exec({
     sql: `INSERT INTO subjects (name, module_id, sort_order)
           SELECT ?, ?, COALESCE(MAX(sort_order) + 1, 0) FROM subjects`,
@@ -238,6 +257,12 @@ const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
 };
 
 export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
+  if (patch.name !== undefined) {
+    const subjects = orderedSubjects(db);
+    const current = subjects.find((s) => s.id === id);
+    // A name that was already doubled may still be saved again.
+    if (current && normalize(current.name) !== normalize(patch.name)) refuseTakenName(subjects, patch.name, id);
+  }
   updateFields(db, 'subjects', 'id', id, EDITABLE_SUBJECT_FIELDS, patch);
 }
 

@@ -14,9 +14,9 @@ import { addMonths, inSameMonth, monthGrid, weekdayIndex } from '../src/domain/c
 import { CATALOG, normalize, searchCatalog } from '../src/domain/catalog';
 import { commitDate, formatDate } from '../src/domain/date';
 import { formatForInput } from '../src/domain/format';
-import { commitCounter, commitHours, commitPoints, commitWeight, parseDecimal } from '../src/domain/parse';
+import { clampHours, commitCounter, commitEmphasis, commitHours, commitPoints, commitWeight, parseDecimal } from '../src/domain/parse';
 import { isSegmentFilled, progressRatio, SEGMENTS } from '../src/domain/progress';
-import { addDays, dueDates } from '../src/domain/questions';
+import { addDays, checkRound, dueDates } from '../src/domain/questions';
 import { suggestEmphases } from '../src/domain/relevance';
 import { bySubject, datedPasses, mondayOf, periodSummary, series, type Bucket } from '../src/domain/stats';
 import { random } from './random';
@@ -101,15 +101,48 @@ describe('statistics', () => {
     }
   });
 
-  it.fails('a finished pass is never counted on a future date', () => {
-    // R1 was done today but saved with the date left empty, so it takes its scheduled date.
-    const rounds = [{ date: '2026-12-30', total: 10, correct: 8 }, { date: null, total: 10, correct: 9 }];
-    for (const pass of datedPasses([topic(rounds)]).dated) expect(pass.date <= '2026-12-30').toBe(true);
+  /** Records random passes through `checkRound`, as the dialogs do. */
+  function* acceptedHistories() {
+    const next = random(13);
+    const today = '2026-06-15';
+    const day = () => addDays(today, next(120) - 90);
+    for (let run = 0; run < 3000; run++) {
+      let { rounds } = topic([]);
+      for (let step = 0; step < 8; step++) {
+        const index = next(5);
+        const total = next(3) ? 10 : null;
+        const round = { date: next(2) ? day() : null, total, correct: total && 7 };
+        const checked = checkRound(rounds, index, round, today);
+        if ('round' in checked) rounds = rounds.map((r, i) => (i === index ? checked.round : r));
+        yield { rounds, today };
+      }
+    }
+  }
+
+  it('a finished pass is never counted on a future date', () => {
+    for (const { rounds, today } of acceptedHistories()) {
+      for (const pass of datedPasses([topic(rounds)]).dated) if (pass.date > today) expect.fail(JSON.stringify(rounds));
+    }
   });
 
-  it.fails('each review falls due on or after the pass before it', () => {
-    const due = dueDates(topic([{ ...empty, date: '2026-03-10' }, { ...empty, date: '2026-01-01' }]).rounds) as string[];
-    expect(due).toEqual([...due].sort());
+  it('each review falls due on or after the pass before it', () => {
+    for (const { rounds } of acceptedHistories()) {
+      const due = dueDates(rounds).filter((d) => d !== null);
+      if (due.join() !== [...due].sort().join()) expect.fail(JSON.stringify(rounds));
+    }
+  });
+
+  it('a review saved without a date keeps its schedule, or takes today if that is still ahead', () => {
+    const studied = topic([{ date: '2026-03-10', total: 10, correct: 8 }]).rounds;
+    const result = { date: null, total: 10, correct: 9 };
+    expect(checkRound(studied, 1, result, '2026-03-20')).toEqual({ round: { ...result, date: '2026-03-11' } });
+    expect(checkRound(studied, 1, result, '2026-03-10')).toEqual({ round: { ...result, date: '2026-03-10' } });
+  });
+
+  it('a topic already out of order can still be corrected', () => {
+    const wrong = topic([{ ...empty, date: '2026-03-10' }, { ...empty, date: '2026-01-01' }]).rounds;
+    expect(checkRound(wrong, 2, { ...empty, date: '2026-05-01' }, '2026-06-01')).toHaveProperty('round');
+    expect(checkRound(wrong, 1, { ...empty, date: '2026-03-12' }, '2026-06-01')).toHaveProperty('round');
   });
 });
 
@@ -161,12 +194,33 @@ describe('input', () => {
     }
   }, 120_000);
 
-  it.fails('a day holds at most 24 hours', () => {
-    expect(commitHours('100') ?? 0).toBeLessThanOrEqual(24);
+  it('a day holds at most 24 hours', () => {
+    expect(commitHours('100')).toBe(24);
+    expect(clampHours(23.75 + 0.5)).toBe(24);
   });
 
-  it.fails('the text shown in a field parses back to the stored value', () => {
-    expect(parseDecimal(formatForInput(commitHours('1,234')!))).toBe(1.234);
+  it('the text shown in a field parses back to the stored value', () => {
+    const next = random(17);
+    for (let run = 0; run < 20_000; run++) {
+      const raw = `${next(30)},${next(100_000)}`;
+      for (const value of [commitHours(raw), commitPoints(raw), commitWeight(raw), commitEmphasis(raw)]) {
+        if (value != null && parseDecimal(formatForInput(value)) !== value) expect.fail(`${raw} → ${value}`);
+      }
+    }
+  });
+
+  it('numbers saved before the limits are brought within them on open', () => {
+    const db = fresh();
+    repo.addSubject(db, 'A');
+    const { id } = repo.getState(db).subjects[0];
+    repo.updateDay(db, 0, 100);
+    repo.updateDay(db, 1, 1.234);
+    repo.updateSubject(db, id, { emphasis: 1.234, points: 2.345678, weight: 0.001 });
+    repo.migrate(db);
+    const state = repo.getState(db);
+    expect(state.days.slice(0, 2).map((d) => d.net_hours)).toEqual([24, 1.23]);
+    // A weight that would round to nothing is left alone: the column refuses zero.
+    expect(state.subjects[0]).toMatchObject({ emphasis: 1.23, points: 2.35, weight: 0.001 });
   });
 });
 
@@ -192,7 +246,7 @@ describe('cycle', () => {
     expect(change.emphasis).not.toBeNaN();
   });
 
-  it.fails('the warning agrees with the minutes on screen', () => {
+  it('the warning agrees with the minutes on screen', () => {
     // 12 h 40 a week over 3, split between 3: 84.44 minutes, times 1,07 is 90.36, shown as "90 min".
     const [item] = buildCycle(week([12.66666667, 0, 0, 0, 0, 0, 0]), { ...config, target_subject_count: 3 }, [
       subject(1, 'A', { emphasis: 1.07 }),
@@ -200,7 +254,7 @@ describe('cycle', () => {
     expect(isOutOfBand(item.allocated!, config)).toBe(isOutOfBand(Math.round(item.allocated!), config));
   });
 
-  it.fails('the footer adds up: total allocated minus cycle length is the difference shown', () => {
+  it('the footer adds up: total allocated minus cycle length is the difference shown', () => {
     for (let quarters = 1; quarters < 400; quarters++) {
       for (let target = 1; target <= 12; target++) {
         const subjects = Array.from({ length: 3 }, (_, i) => subject(i + 1, 'S', { emphasis: [1.1, 1.3, 0.7][i] }));
@@ -228,12 +282,14 @@ describe('subjects', () => {
     }
   });
 
-  it.fails('two subjects never share a name', () => {
+  it('two subjects never share a name', () => {
     const db = fresh();
     repo.addSubject(db, 'Redes');
     repo.addSubject(db, 'Bancos');
-    repo.updateSubject(db, repo.getState(db).subjects[1].id, { name: 'Redes' });
-    const names = repo.getState(db).subjects.map((s) => s.name);
+    expect(() => repo.updateSubject(db, repo.getState(db).subjects[1].id, { name: ' redes ' })).toThrow();
+    expect(() => repo.addSubject(db, 'REDES')).toThrow();
+    repo.updateSubject(db, repo.getState(db).subjects[0].id, { name: 'REDES' });
+    const names = repo.getState(db).subjects.map((s) => normalize(s.name));
     expect(new Set(names).size).toBe(names.length);
   });
 
@@ -245,10 +301,18 @@ describe('subjects', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it.fails('suggestions on screen have distinct option ids, the typed name included', () => {
-    const typed = 'Direito  Civil'; // two spaces: not "known", yet it matches "Direito Civil"
-    const names = [...searchCatalog(typed).flatMap((g) => g.names), typed];
-    expect(new Set(names.map(optionId)).size).toBe(names.length);
+  it('suggestions on screen have distinct option ids, the typed name included', () => {
+    const catalog = CATALOG.flatMap((g) => g.names);
+    // Every catalog name, retyped with other spacing, punctuation, case and word order.
+    for (const name of catalog) {
+      const words = name.split(' ');
+      for (const typed of [...['  ', ' - ', '-', ', ', '\u00a0'].map((gap) => words.join(gap)), name.toUpperCase(), words.reverse().join(' ')]) {
+        const known = catalog.some((n) => normalize(n) === normalize(typed));
+        const listed = searchCatalog(typed).flatMap((g) => g.names);
+        const ids = [...listed, ...(known ? [] : [typed])].map(optionId);
+        expect(new Set(ids).size, typed).toBe(ids.length);
+      }
+    }
   });
 });
 

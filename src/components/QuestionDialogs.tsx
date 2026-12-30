@@ -10,7 +10,7 @@ import {
 } from '../db/types';
 import { commitDate, formatDate, todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
-import { dueDates, PRIORITY_LABELS, ROUND_LABELS, targetFor } from '../domain/questions';
+import { checkRound, dueDates, PRIORITY_LABELS, ROUND_LABELS, targetFor } from '../domain/questions';
 import { Field } from './Field';
 import { Modal } from './Modal';
 
@@ -65,6 +65,10 @@ function TopicForm({ topic, subjects, subjectId, onSave }: TopicFormProps) {
         // Only a topic that already lost its subject may stay without one.
         if (!draft.subject && !(topic && topic.subject_id === null)) return setError('Escolha a disciplina.');
         if (studyDate === undefined) return setError(BAD_DATE);
+        if (topic) {
+          const checked = checkRound(topic.rounds, 0, { ...topic.rounds[0], date: studyDate }, todayInSaoPaulo());
+          if ('error' in checked) return setError(checked.error);
+        }
         onSave({
           topic: draft.topic.trim(),
           priority: (draft.priority || null) as Priority | null,
@@ -135,7 +139,9 @@ function RoundFields({ topic, index, onSave }: { topic: QuestionTopic; index: nu
         if (done === undefined || right === undefined) return setError('Use apenas números inteiros, a partir de zero.');
         if ((done === null) !== (right === null)) return setError('Preencha as questões e os acertos, ou deixe os dois vazios.');
         if (done !== null && right! > done) return setError('Os acertos não podem passar do total de questões.');
-        onSave({ date: day, total: done, correct: right });
+        const checked = checkRound(topic.rounds, index, { date: day, total: done, correct: right }, todayInSaoPaulo());
+        if ('error' in checked) return setError(checked.error);
+        onSave(checked.round);
       }}
     >
       <div class="mt-3 grid grid-cols-2 gap-3">

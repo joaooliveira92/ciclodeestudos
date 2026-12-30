@@ -10,6 +10,7 @@ export interface SyncHost {
 }
 
 /**
+ * An error stays until the student writes again with nothing pending, so a later success can't hide it.
  * Applies `optimistic` at once, then adopts what was stored after the last queued write.
  * Relies on answers arriving in the order the requests were sent, which the worker's queue ensures.
  */
@@ -19,11 +20,11 @@ export function createSync({ setState, setPending, setError, reload }: SyncHost)
   const unapplied: StatePatch[] = [];
 
   return async function run(optimistic: ((s: AppState) => AppState) | null, send: () => Promise<StatePatch>) {
+    if (inFlight === 0) setError(null);
     setPending(++inFlight);
     if (optimistic) setState((s) => s && optimistic(s));
     try {
       unapplied.push(await send());
-      setError(null);
       if (inFlight === 1) {
         const patches = unapplied.splice(0);
         setState((s) => s && patches.reduce(applyPatch, s));
