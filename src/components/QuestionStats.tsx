@@ -4,9 +4,16 @@ import { formatDate, todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, accuracyTone, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
-import { BarChart } from './BarChart';
+import type { Bar } from './BarChart';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
+import { lazy } from '../lazy';
+
+// Recharts is by far the largest part of this page, and the rest of Execução has no use for it.
+const BarChart = lazy<{ bars: Bar[]; label: string }>(
+  () => import('./BarChart').then((m) => m.BarChart),
+  <div class="h-48" />,
+);
 
 type Period = '30' | '90' | 'all' | 'custom';
 type Unit = 'day' | 'week';

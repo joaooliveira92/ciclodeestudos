@@ -53,6 +53,12 @@
   --color-focus: #0070f3;
   --color-series: var(--series);
   --color-caution: var(--caution);
+  /* The names shadcn components are written with, on this app's palette. */
+  --color-background: var(--panel);
+  --color-foreground: var(--fg);
+  --color-muted: var(--surface);
+  --color-muted-foreground: var(--fg-3);
+  --color-border: var(--line-strong);
 }
 
 @layer base {
