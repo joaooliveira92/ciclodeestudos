@@ -4,6 +4,7 @@ import { CycleSummaryCard } from './components/CycleSummaryCard';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { QuestionControl } from './components/QuestionControl';
 import { ResumeCursorBar } from './components/ResumeCursorBar';
+import { QuestionStats } from './components/QuestionStats';
 import { StudentProfileCard } from './components/StudentProfileCard';
 import { SubjectEditorList } from './components/SubjectEditorList';
 import { SubjectProgressTable } from './components/SubjectProgressTable';
@@ -34,7 +35,7 @@ export function App() {
     <>
       <TopBar view={view} status={status} onReset={actions.resetDefaults} />
       {view !== 'ciclo' ? (
-        <main class={`mx-auto space-y-6 px-4 py-10 sm:px-6 ${view === 'questoes' ? 'max-w-[90rem]' : 'max-w-4xl'}`}>
+        <main class={`mx-auto space-y-6 px-4 py-10 sm:px-6 ${view === 'questoes' ? 'max-w-[90rem]' : view === 'estatisticas' ? 'max-w-6xl' : 'max-w-4xl'}`}>
           {view === 'perfil' && (
             <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
           )}
@@ -49,6 +50,7 @@ export function App() {
               onDelete={actions.deleteQuestionTopic}
             />
           )}
+          {view === 'estatisticas' && <QuestionStats questions={state.questions} />}
           {view === 'execucao' && (
             <>
               <ResumeCursorBar

@@ -13,7 +13,7 @@ npm run preview  # serve the build
 
 `Controle de Questões` tracks each topic through a first study and four reviews, due 1, 7, 30 and 40 days
 after the pass before. `Importar planilha` replaces the ledger with the `Revisões 2025` tab of an `.xlsx`
-file, read in the browser.
+file, read in the browser. `Estatísticas` counts each pass's questions on that pass's date.
 
 OPFS needs a secure context (`https:` or `localhost`). If it is unavailable, or another tab holds the database,
 the app runs on an in-memory database and says so in the top bar.

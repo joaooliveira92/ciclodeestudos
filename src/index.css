@@ -12,6 +12,7 @@
   --fg: #ededed;
   --fg-2: #a1a1a1;
   --fg-3: #666666;
+  --series: #338ced;
 }
 
 :root.light {
@@ -24,6 +25,7 @@
   --fg: #171717;
   --fg-2: #666666;
   --fg-3: #8f8f8f;
+  --series: #257de0;
 }
 
 @theme inline {
@@ -41,6 +43,7 @@
   --color-warn: #f5a623;
   --color-danger: #e5484d;
   --color-focus: #0070f3;
+  --color-series: var(--series);
   --color-caution: #ff9900;
 }
 

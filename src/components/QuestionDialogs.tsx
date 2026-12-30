@@ -8,7 +8,7 @@ import {
   type QuestionTopicInput,
   type Round,
 } from '../db/types';
-import { commitDate, formatDate } from '../domain/date';
+import { commitDate, formatDate, todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import type { ImportResult } from '../domain/importSheet';
 import { commitOptionalInteger } from '../domain/parse';
@@ -106,7 +106,10 @@ const nextRound = (topic: QuestionTopic) => {
 function RoundFields({ topic, index, onSave }: { topic: QuestionTopic; index: number; onSave: (round: Round) => void }) {
   const round = topic.rounds[index];
   const scheduled = index > 0 ? dueDates(topic.rounds.map((r, i) => (i === index ? { ...r, date: null } : r)))[index] : null;
-  const [date, setDate] = useState(formatDate(round.date));
+  // Statistics count questions on the pass's date, so a new result starts on today, as typed over in the spreadsheet.
+  const [date, setDate] = useState(() =>
+    formatDate(round.total !== null ? round.date : index === 0 ? (round.date ?? todayInSaoPaulo()) : todayInSaoPaulo()),
+  );
   const [total, setTotal] = useState(String(round.total ?? ''));
   const [correct, setCorrect] = useState(String(round.correct ?? ''));
   const [error, setError] = useState('');
