@@ -1,18 +1,16 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { useId, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import {
   PRIORITIES,
-  type ImportedTopic,
   type Priority,
   type QuestionTopic,
   type QuestionTopicInput,
   type Round,
+  type Subject,
 } from '../db/types';
 import { commitDate, formatDate, todayInSaoPaulo } from '../domain/date';
-import { formatDecimal } from '../domain/format';
-import type { ImportResult } from '../domain/importSheet';
 import { commitOptionalInteger } from '../domain/parse';
-import { AREAS, dueDates, PRIORITY_LABELS, ROUND_LABELS, summarize, targetFor } from '../domain/questions';
+import { dueDates, PRIORITY_LABELS, ROUND_LABELS, targetFor } from '../domain/questions';
 import { Field } from './Field';
 import { Modal } from './Modal';
 
@@ -34,12 +32,20 @@ const Footer = ({ error, submit }: { error: string; submit: string }) => (
   </>
 );
 
-function TopicForm({ topic, areas, onSave }: { topic: QuestionTopic | null; areas: string[]; onSave: (input: QuestionTopicInput) => void }) {
-  const areaList = useId();
+interface TopicFormProps {
+  topic: QuestionTopic | null;
+  /** The named subjects of the cycle. */
+  subjects: Subject[];
+  /** Preselected for a new topic. */
+  subjectId?: number | null;
+  onSave: (input: QuestionTopicInput) => void;
+}
+
+function TopicForm({ topic, subjects, subjectId, onSave }: TopicFormProps) {
   const [draft, setDraft] = useState({
     topic: topic?.topic ?? '',
     priority: topic?.priority ?? '',
-    area: topic?.area ?? '',
+    subject: String((topic ? topic.subject_id : (subjectId ?? (subjects.length === 1 ? subjects[0].id : null))) ?? ''),
     studyDate: formatDate(topic?.rounds[0].date ?? null),
   });
   const [error, setError] = useState('');
@@ -56,16 +62,28 @@ function TopicForm({ topic, areas, onSave }: { topic: QuestionTopic | null; area
         e.preventDefault();
         const studyDate = commitDate(draft.studyDate);
         if (!draft.topic.trim()) return setError('Informe o assunto.');
+        // Only a topic that already lost its subject may stay without one.
+        if (!draft.subject && !(topic && topic.subject_id === null)) return setError('Escolha a disciplina.');
         if (studyDate === undefined) return setError(BAD_DATE);
         onSave({
           topic: draft.topic.trim(),
           priority: (draft.priority || null) as Priority | null,
-          area: draft.area.trim(),
+          subjectId: draft.subject ? Number(draft.subject) : null,
           studyDate,
         });
       }}
     >
       <div class="grid grid-cols-2 gap-3">
+        <Field label="Disciplina" class="col-span-2">
+          <select class="field w-full" {...bind('subject')}>
+            <option value="">Escolha a disciplina</option>
+            {subjects.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label="Assunto" class="col-span-2">
           <input class="field w-full" autocomplete="off" {...bind('topic')} />
         </Field>
@@ -79,15 +97,7 @@ function TopicForm({ topic, areas, onSave }: { topic: QuestionTopic | null; area
             ))}
           </select>
         </Field>
-        <Field label="Área">
-          <input class="field w-full" autocomplete="off" placeholder="Ex.: GT" list={areaList} {...bind('area')} />
-          <datalist id={areaList}>
-            {[...new Set([...areas, ...AREAS])].map((area) => (
-              <option key={area} value={area} />
-            ))}
-          </datalist>
-        </Field>
-        <Field label="Data do estudo" class="col-span-2">
+        <Field label="Data do estudo">
           <input class="field num w-full" placeholder="DD/MM/AAAA" {...bind('studyDate')} />
         </Field>
       </div>
@@ -171,16 +181,13 @@ function ResultsForm({ topic, initial, onSave }: { topic: QuestionTopic; initial
 export type QuestionDialog =
   | { kind: 'add' }
   | { kind: 'edit' | 'delete'; topic: QuestionTopic }
-  | { kind: 'results'; topic: QuestionTopic; round?: number }
-  | { kind: 'import'; result: ImportResult; replacing: number }
-  | { kind: 'importError'; message: string };
+  | { kind: 'results'; topic: QuestionTopic; round?: number };
 
 export interface QuestionActions {
   onAdd: (input: QuestionTopicInput) => void;
   onUpdate: (id: number, patch: Partial<QuestionTopicInput>) => void;
   onSetRound: (id: number, index: number, round: Round) => void;
   onDelete: (id: number) => void;
-  onImport: (topics: ImportedTopic[]) => void;
 }
 
 const TITLES = {
@@ -188,38 +195,21 @@ const TITLES = {
   edit: 'Editar assunto',
   results: 'Registrar questões',
   delete: 'Excluir assunto?',
-  import: 'Importar planilha?',
-  importError: 'Não foi possível importar',
 };
 
 function describe(dialog: QuestionDialog) {
-  switch (dialog.kind) {
-    case 'delete':
-      return `“${dialog.topic.topic}” e todo o seu histórico serão apagados.`;
-    case 'results':
-      return dialog.topic.topic;
-    case 'importError':
-      return dialog.message;
-    case 'import': {
-      const { topics, problems } = dialog.result;
-      const { total } = summarize(
-        topics.map((t, id) => ({ ...t, id })),
-        '',
-      );
-      return [
-        `${topics.length} assuntos e ${formatDecimal(total)} questões encontrados.`,
-        dialog.replacing > 0 && `Eles substituem os ${dialog.replacing} assuntos que estão aqui.`,
-        problems.length > 0 && `Sem os números, por estarem incompletos ou inconsistentes: ${problems.join('; ')}.`,
-      ]
-        .filter(Boolean)
-        .join(' ');
-    }
-    default:
-      return undefined;
-  }
+  if (dialog.kind === 'delete') return `“${dialog.topic.topic}” e todo o seu histórico serão apagados.`;
+  return dialog.kind === 'results' ? dialog.topic.topic : undefined;
 }
 
-export function QuestionDialogs({ dialog, areas, onClose, ...actions }: QuestionActions & { dialog: QuestionDialog | null; areas: string[]; onClose: () => void }) {
+type DialogsProps = QuestionActions & {
+  dialog: QuestionDialog | null;
+  subjects: Subject[];
+  subjectId: number | null;
+  onClose: () => void;
+};
+
+export function QuestionDialogs({ dialog, subjects, subjectId, onClose, ...actions }: DialogsProps) {
   // Keeps the last content on screen while the dialog fades out.
   const [shown, setShown] = useState(dialog);
   if (dialog && dialog !== shown) setShown(dialog);
@@ -240,9 +230,11 @@ export function QuestionDialogs({ dialog, areas, onClose, ...actions }: Question
 
   return (
     <Modal open={dialog !== null} onClose={onClose} title={TITLES[shown.kind]} description={describe(shown)}>
-      {shown.kind === 'add' && <TopicForm topic={null} areas={areas} onSave={(input) => done(() => actions.onAdd(input))} />}
+      {shown.kind === 'add' && (
+        <TopicForm topic={null} subjects={subjects} subjectId={subjectId} onSave={(input) => done(() => actions.onAdd(input))} />
+      )}
       {shown.kind === 'edit' && (
-        <TopicForm topic={shown.topic} areas={areas} onSave={(input) => done(() => actions.onUpdate(shown.topic.id, input))} />
+        <TopicForm topic={shown.topic} subjects={subjects} onSave={(input) => done(() => actions.onUpdate(shown.topic.id, input))} />
       )}
       {shown.kind === 'results' && (
         <ResultsForm
@@ -252,10 +244,6 @@ export function QuestionDialogs({ dialog, areas, onClose, ...actions }: Question
         />
       )}
       {shown.kind === 'delete' && confirm('Excluir', 'btn border-danger! text-danger!', () => actions.onDelete(shown.topic.id))}
-      {shown.kind === 'import' &&
-        (shown.result.topics.length > 0
-          ? confirm('Importar', 'btn-primary', () => actions.onImport(shown.result.topics))
-          : null)}
     </Modal>
   );
 }

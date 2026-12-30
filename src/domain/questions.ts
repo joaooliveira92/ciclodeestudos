@@ -8,8 +8,6 @@ export const PRIORITY_RANK: Record<Priority, number> = { alta: 3, media: 2, baix
 /** Questions to aim for, by priority. Without one, a topic counts as low. */
 export const targetFor = (priority: Priority | null) => (priority === 'alta' ? 100 : priority === 'media' ? 50 : 30);
 
-export const AREAS = ['PO', 'MT', 'IN', 'DI', 'CD', 'BD', 'SI', 'ES', 'IT', 'GT'];
-
 export const ROUND_LABELS = ['Estudo', 'R1', 'R2', 'R3', 'R4'];
 
 /** Days from the previous pass's due date to each review. */

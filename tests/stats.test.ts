@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import type { QuestionTopic, Round } from '../src/db/types';
-import { byArea, datedPasses, mondayOf, periodSummary, series, upcomingReviews } from '../src/domain/stats';
+import { bySubject, datedPasses, mondayOf, periodSummary, series, upcomingReviews } from '../src/domain/stats';
 
 const empty: Round = { date: null, total: null, correct: null };
-const topic = (id: number, area: string, ...rounds: Round[]): QuestionTopic => ({
+const topic = (id: number, subject_id: number | null, ...rounds: Round[]): QuestionTopic => ({
   id,
   topic: `T${id}`,
   priority: null,
-  area,
+  subject_id,
   rounds: [0, 1, 2, 3, 4].map((i) => rounds[i] ?? empty),
 });
 
 const topics = [
-  topic(1, 'TI', { date: '2025-01-01', total: 10, correct: 8 }, { date: null, total: 5, correct: 5 }),
-  topic(2, '', { date: null, total: 7, correct: 1 }),
+  topic(1, 4, { date: '2025-01-01', total: 10, correct: 8 }, { date: null, total: 5, correct: 5 }),
+  topic(2, null, { date: null, total: 7, correct: 1 }),
 ];
 
 describe('statistics', () => {
@@ -36,12 +36,15 @@ describe('statistics', () => {
     ]);
   });
 
-  it('counts pending reviews by day and totals by area', () => {
+  it('counts pending reviews by day and totals by subject', () => {
     // R2 of the first topic falls 7 days after its R1.
     expect(upcomingReviews(topics, '2025-01-09', 2).map((d) => d.count)).toEqual([1, 0]);
-    expect(byArea(topics, '2025-01-03').map((a) => [a.area, a.topics, a.total, a.late])).toEqual([
-      ['TI', 1, 15, 0],
-      ['', 1, 7, 0],
+    const subject = (id: number, name: string) => ({ id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null });
+    const rows = bySubject([subject(4, 'Redes'), subject(5, 'Bancos'), subject(6, '')], topics, '2025-01-03');
+    expect(rows.map((a) => [a.name, a.topics, a.total, a.late])).toEqual([
+      ['Redes', 1, 15, 0],
+      ['Bancos', 0, 0, 0],
+      ['Sem disciplina', 1, 7, 0],
     ]);
   });
 });

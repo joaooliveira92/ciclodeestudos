@@ -18,8 +18,7 @@
     "lucide-preact": "^1.97.0",
     "preact": "^11.3.0",
     "react": "npm:@preact/compat@^18.3.2",
-    "react-dom": "npm:@preact/compat@^18.3.2",
-    "read-excel-file": "^9.3.34"
+    "react-dom": "npm:@preact/compat@^18.3.2"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

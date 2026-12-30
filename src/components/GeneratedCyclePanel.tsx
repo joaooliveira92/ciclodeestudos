@@ -1,12 +1,22 @@
-import type { Config } from '../db/types';
+import type { Config, QuestionTopic } from '../db/types';
+import { todayInSaoPaulo } from '../domain/date';
 import { isOutOfBand, type buildCycle } from '../domain/calc';
 import { formatDecimal, formatDelta, formatEmphasis, formatHoursMinutes } from '../domain/format';
+import { accuracyTone, formatAccuracy } from '../domain/questions';
+import { bySubject } from '../domain/stats';
 import { PanelHeader } from './PanelHeader';
 
-type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'> & { config: Config };
+type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'> & { config: Config; questions: QuestionTopic[] };
 
-export function GeneratedCyclePanel({ items, totals, minutes, config }: Props) {
+export function GeneratedCyclePanel({ items, totals, minutes, config, questions }: Props) {
   const target = config.target_subject_count;
+  const practice = new Map(
+    bySubject(
+      items.map((i) => i.subject),
+      questions,
+      todayInSaoPaulo(),
+    ).map((row) => [row.id, row]),
+  );
 
   return (
     <section class="panel" aria-labelledby="generated-title">
@@ -31,6 +41,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config }: Props) {
             const rounded = allocated === null ? null : Math.round(allocated);
             const outOfBand = allocated !== null && isOutOfBand(allocated, config);
             const extra = rounded === null ? null : formatHoursMinutes(rounded);
+            const done = practice.get(subject.id)!;
             return (
               <li key={subject.id} class="px-5 py-3">
                 <div class="flex items-center gap-3">
@@ -61,6 +72,20 @@ export function GeneratedCyclePanel({ items, totals, minutes, config }: Props) {
                     Fora da faixa de {config.ideal_min_minutes}–{config.ideal_max_minutes} min
                   </p>
                 )}
+                <a class="mt-1.5 flex items-center gap-2 text-[11px] text-fg-2 hover:text-fg" href={`#questoes/${subject.id}`}>
+                  {done.topics === 0 ? (
+                    'Registrar questões →'
+                  ) : (
+                    <>
+                      <span class="num">
+                        {done.topics} {done.topics === 1 ? 'assunto' : 'assuntos'} · {formatDecimal(done.total)} questões
+                      </span>
+                      {done.accuracy !== null && <span class={`num ${accuracyTone(done.accuracy)}`}>{formatAccuracy(done.accuracy)}</span>}
+                      {done.late > 0 && <span class="text-danger">{done.late} com atraso</span>}
+                      <span aria-hidden="true">→</span>
+                    </>
+                  )}
+                </a>
               </li>
             );
           })}

@@ -1,21 +1,30 @@
 import { useEffect, useState } from 'preact/hooks';
 
-export const EXECUTION_VIEWS = ['execucao', 'registro', 'questoes', 'estatisticas', 'perfil'] as const;
+export const EXECUTION_VIEWS = ['execucao', 'registro', 'estatisticas', 'perfil'] as const;
 
-export type View = 'ciclo' | (typeof EXECUTION_VIEWS)[number];
+export type View = 'ciclo' | 'questoes' | (typeof EXECUTION_VIEWS)[number];
 
-const fromHash = (): View => EXECUTION_VIEWS.find((view) => location.hash === `#${view}`) ?? 'ciclo';
+/** `#questoes/3` opens the questions of subject 3; the other pages take no argument. */
+function fromHash() {
+  const [name, argument] = location.hash.slice(1).split('/');
+  const view: View = name === 'questoes' ? name : (EXECUTION_VIEWS.find((v) => v === name) ?? 'ciclo');
+  return { view, subjectId: view === 'questoes' && argument ? Number(argument) : null };
+}
 
 /** The open page lives in the URL hash, so reload and back/forward keep it. */
-export function useView(): View {
-  const [view, setView] = useState(fromHash);
+export function useView() {
+  const [route, setRoute] = useState(fromHash);
   useEffect(() => {
+    let current = fromHash().view;
     const onChange = () => {
-      setView(fromHash());
-      window.scrollTo(0, 0);
+      const next = fromHash();
+      // Narrowing the same page to a subject keeps the reader where they are.
+      if (next.view !== current) window.scrollTo(0, 0);
+      current = next.view;
+      setRoute(next);
     };
     window.addEventListener('hashchange', onChange);
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
-  return view;
+  return route;
 }

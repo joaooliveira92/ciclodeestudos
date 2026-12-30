@@ -5,7 +5,6 @@ import { EXECUTION_VIEWS, type View } from '../state/useView';
 const ENTRIES = {
   execucao: { title: 'Retomada e avanço', description: 'Onde continuar e quanto falta em cada matéria.', Icon: ListChecks },
   registro: { title: 'Controle de onde parei', description: 'Aula, páginas, questões e data por matéria.', Icon: BookmarkCheck },
-  questoes: { title: 'Controle de Questões', description: 'Questões, acertos e aproveitamento por assunto.', Icon: Table2 },
   estatisticas: { title: 'Estatísticas', description: 'Questões por dia, próximas revisões e áreas.', Icon: ChartColumn },
   perfil: { title: 'Perfil do aluno', description: 'Seus dados, a próxima prova e a CH semanal.', Icon: UserRound },
 };
@@ -16,15 +15,29 @@ const CURRENT = 'border-line-strong bg-surface text-fg';
 
 /** Composed like shadcn/ui's Navigation Menu, on the same Base UI primitive. */
 export function MainNav({ current, className = '' }: { current: View; className?: string }) {
-  const inExecution = current !== 'ciclo';
+  const inExecution = (EXECUTION_VIEWS as readonly View[]).includes(current);
 
   return (
     <NavigationMenu.Root aria-label="Navegação principal" className={className}>
       <NavigationMenu.List className="flex list-none items-center gap-1">
         <NavigationMenu.Item>
-          <NavigationMenu.Link href="#ciclo" active={!inExecution} closeOnClick className={`${ITEM} ${inExecution ? '' : CURRENT}`}>
+          <NavigationMenu.Link href="#ciclo" active={current === 'ciclo'} closeOnClick className={`${ITEM} ${current === 'ciclo' ? CURRENT : ''}`}>
             <CalendarClock size={14} aria-hidden="true" />
             Ciclo Pré
+          </NavigationMenu.Link>
+        </NavigationMenu.Item>
+        <NavigationMenu.Item>
+          <NavigationMenu.Link
+            href="#questoes"
+            aria-label="Controle de Questões"
+            active={current === 'questoes'}
+            closeOnClick
+            className={`${ITEM} ${current === 'questoes' ? CURRENT : ''}`}
+          >
+            <Table2 size={14} aria-hidden="true" />
+            <span>
+              <span class="max-sm:hidden">Controle de </span>Questões
+            </span>
           </NavigationMenu.Link>
         </NavigationMenu.Item>
         <NavigationMenu.Item value="execucao">

@@ -1,4 +1,5 @@
-import type { QuestionTopic } from '../db/types';
+import type { QuestionTopic, Subject } from '../db/types';
+import { isActive } from './calc';
 import { accuracy, addDays, dueDates, topicStatus, topicTotals } from './questions';
 
 export interface Bucket {
@@ -72,23 +73,28 @@ export function upcomingReviews(topics: QuestionTopic[], today: string, days: nu
   return list;
 }
 
-export function byArea(topics: QuestionTopic[], today: string) {
-  const groups = new Map<string, QuestionTopic[]>();
-  topics.forEach((topic) => groups.set(topic.area, [...(groups.get(topic.area) ?? []), topic]));
-  return [...groups]
-    .sort(([a], [b]) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b, 'pt-BR')))
-    .map(([area, members]) => {
-      const totals = members.map(topicTotals);
-      const total = totals.reduce((sum, t) => sum + t.total, 0);
-      const correct = totals.reduce((sum, t) => sum + t.correct, 0);
-      return {
-        area,
-        topics: members.length,
-        studied: members.filter((m) => m.rounds.some((r) => r.total !== null)).length,
-        late: members.filter((m) => topicStatus(m, today) === 'late').length,
-        total,
-        correct,
-        accuracy: accuracy(correct, total),
-      };
-    });
+/** One entry per subject of the cycle, in its order, then the topics without one. */
+export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string) {
+  const named = subjects.filter(isActive);
+  const known = new Set(named.map((s) => s.id));
+  const orphans = topics.filter((t) => t.subject_id === null || !known.has(t.subject_id));
+  const groups = [
+    ...named.map((s) => ({ id: s.id as number | null, name: s.name, members: topics.filter((t) => t.subject_id === s.id) })),
+    ...(orphans.length ? [{ id: null, name: 'Sem disciplina', members: orphans }] : []),
+  ];
+  return groups.map(({ id, name, members }) => {
+    const totals = members.map(topicTotals);
+    const total = totals.reduce((sum, t) => sum + t.total, 0);
+    const correct = totals.reduce((sum, t) => sum + t.correct, 0);
+    return {
+      id,
+      name,
+      topics: members.length,
+      studied: members.filter((m) => m.rounds.some((r) => r.total !== null)).length,
+      late: members.filter((m) => topicStatus(m, today) === 'late').length,
+      total,
+      correct,
+      accuracy: accuracy(correct, total),
+    };
+  });
 }
