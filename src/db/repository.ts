@@ -5,10 +5,12 @@ import type {
   Config,
   CursorPatch,
   Day,
+  EmphasisChange,
   MoveDirection,
   ProfilePatch,
   ProgressPatch,
   StudentProfile,
+  StudyModule,
   StudyCursor,
   Subject,
   SubjectPatch,
@@ -34,6 +36,12 @@ CREATE TABLE IF NOT EXISTS subjects (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   name TEXT NOT NULL DEFAULT '',
   emphasis REAL NOT NULL DEFAULT 1.0 CHECK (emphasis >= 0.5 AND emphasis <= 2.0),
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS modules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL DEFAULT '',
   sort_order INTEGER NOT NULL DEFAULT 0
 );
 
@@ -67,6 +75,20 @@ CREATE TABLE IF NOT EXISTS study_cursor (
 );
 `;
 
+/** Columns added after the first release; `subjects` may already exist without them. */
+const SUBJECT_COLUMNS: Record<string, string> = {
+  module_id: 'INTEGER REFERENCES modules(id) ON DELETE SET NULL',
+  points: 'REAL CHECK (points IS NULL OR points >= 0)',
+  weight: 'REAL CHECK (weight IS NULL OR weight > 0)',
+};
+
+function addMissingColumns(db: Database) {
+  const present = new Set(rows<{ name: string }>(db, 'PRAGMA table_info(subjects)').map((c) => c.name));
+  for (const [name, definition] of Object.entries(SUBJECT_COLUMNS)) {
+    if (!present.has(name)) db.exec(`ALTER TABLE subjects ADD COLUMN ${name} ${definition}`);
+  }
+}
+
 const DEFAULT_DAYS: [label: string, hours: number][] = [
   ['Segunda', 8],
   ['Terça', 2],
@@ -94,6 +116,7 @@ export function migrate(db: Database) {
   db.exec('PRAGMA foreign_keys = ON');
   db.transaction(() => {
     db.exec(SCHEMA);
+    addMissingColumns(db);
     seedDefaults(db);
   });
 }
@@ -103,7 +126,11 @@ function rows<T>(db: Database, sql: string): T[] {
 }
 
 const orderedSubjects = (db: Database) =>
-  rows<Subject>(db, 'SELECT id, name, emphasis, sort_order FROM subjects ORDER BY sort_order ASC, id ASC');
+  rows<Subject>(
+    db,
+    `SELECT id, name, emphasis, sort_order, module_id, points, weight
+     FROM subjects ORDER BY sort_order ASC, id ASC`,
+  );
 
 export function getState(db: Database): AppState {
   return {
@@ -114,6 +141,7 @@ export function getState(db: Database): AppState {
        FROM cycle_config WHERE id = 1`,
     )[0],
     subjects: orderedSubjects(db),
+    modules: rows<StudyModule>(db, 'SELECT id, name, sort_order FROM modules ORDER BY sort_order ASC, id ASC'),
     profile: rows<StudentProfile>(
       db,
       'SELECT full_name, education, birth_date, next_exam, approvals FROM student_profile WHERE id = 1',
@@ -134,22 +162,46 @@ export function updateConfig(db: Database, patch: Pick<Config, 'target_subject_c
   db.exec({ sql: 'UPDATE cycle_config SET target_subject_count = ? WHERE id = 1', bind: [patch.target_subject_count] });
 }
 
-export function addSubject(db: Database, name = '') {
+export function addSubject(db: Database, name = '', moduleId: number | null = null) {
   db.exec({
-    sql: 'INSERT INTO subjects (name, sort_order) SELECT ?, COALESCE(MAX(sort_order) + 1, 0) FROM subjects',
+    sql: `INSERT INTO subjects (name, module_id, sort_order)
+          SELECT ?, ?, COALESCE(MAX(sort_order) + 1, 0) FROM subjects`,
+    bind: [name, moduleId],
+  });
+}
+
+const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
+  name: 'name',
+  emphasis: 'emphasis',
+  module_id: 'module_id',
+  points: 'points',
+  weight: 'weight',
+};
+
+export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
+  updateFields(db, 'subjects', 'id', id, EDITABLE_SUBJECT_FIELDS, patch);
+}
+
+export function setEmphases(db: Database, changes: EmphasisChange[]) {
+  db.transaction(() => {
+    changes.forEach(({ id, emphasis }) => updateSubject(db, id, { emphasis }));
+  });
+}
+
+export function addModule(db: Database, name: string) {
+  db.exec({
+    sql: 'INSERT INTO modules (name, sort_order) SELECT ?, COALESCE(MAX(sort_order) + 1, 0) FROM modules',
     bind: [name],
   });
 }
 
-export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
-  db.transaction(() => {
-    if (patch.name !== undefined) {
-      db.exec({ sql: 'UPDATE subjects SET name = ? WHERE id = ?', bind: [patch.name, id] });
-    }
-    if (patch.emphasis !== undefined) {
-      db.exec({ sql: 'UPDATE subjects SET emphasis = ? WHERE id = ?', bind: [patch.emphasis, id] });
-    }
-  });
+export function renameModule(db: Database, id: number, name: string) {
+  db.exec({ sql: 'UPDATE modules SET name = ? WHERE id = ?', bind: [name, id] });
+}
+
+/** Its subjects stay in the cycle, just without a module. */
+export function deleteModule(db: Database, id: number) {
+  db.exec({ sql: 'DELETE FROM modules WHERE id = ?', bind: [id] });
 }
 
 function writeOrder(db: Database, ids: number[]) {
@@ -185,6 +237,7 @@ export function resetDefaults(db: Database) {
       DELETE FROM daily_availability;
       DELETE FROM cycle_config;
       DELETE FROM subjects;
+      DELETE FROM modules;
     `);
     seedDefaults(db);
   });

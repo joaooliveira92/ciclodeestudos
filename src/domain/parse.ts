@@ -46,3 +46,17 @@ export const commitOptionalInteger = (raw: string, min: number) =>
 
 /** For counters: empty means zero. */
 export const commitCounter = (raw: string) => (raw.trim() === '' ? 0 : parseInteger(raw, 0));
+
+/** Optional points from the exam notice. */
+export function commitPoints(raw: string): number | null | undefined {
+  if (raw.trim() === '') return null;
+  const value = parseDecimal(raw);
+  return value === null || value < 0 ? undefined : value + 0;
+}
+
+/** Optional personal weight; zero would erase a subject, so it must be positive. */
+export function commitWeight(raw: string): number | null | undefined {
+  if (raw.trim() === '') return null;
+  const value = parseDecimal(raw);
+  return value === null || value <= 0 ? undefined : value;
+}

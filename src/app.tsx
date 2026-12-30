@@ -58,10 +58,18 @@ export function App() {
             />
             <SubjectEditorList
               subjects={state.subjects}
+              modules={state.modules}
+              target={state.config.target_subject_count}
+              withProgress={new Set(state.progress.map((p) => p.subject_id))}
               onAdd={actions.addSubject}
               onUpdate={actions.updateSubject}
               onMove={actions.moveSubject}
               onDelete={actions.deleteSubject}
+              onAddModule={actions.addModule}
+              onRenameModule={actions.renameModule}
+              onDeleteModule={actions.deleteModule}
+              onSetEmphases={actions.setEmphases}
+              onTargetChange={actions.setTargetCount}
             />
           </div>
           <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">

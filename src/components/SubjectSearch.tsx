@@ -1,16 +1,18 @@
 import { Check, Plus, Search } from 'lucide-preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { CATALOG, normalize, searchCatalog } from '../domain/catalog';
 
 interface Props {
   /** Names already in the cycle, which are shown but cannot be picked again. */
   taken: string[];
   onPick: (name: string) => void;
+  /** Accessible name; there is one field per module. */
+  label: string;
+  placeholder: string;
 }
 
-const LIST_ID = 'subject-options';
-
-export function SubjectSearch({ taken, onPick }: Props) {
+export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
+  const listId = useId();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -19,7 +21,8 @@ export function SubjectSearch({ taken, onPick }: Props) {
 
   // The field often sits low on the page; bring it up so the suggestions are on screen.
   useEffect(() => {
-    if (open && list.current!.getBoundingClientRect().bottom > window.innerHeight) {
+    const limit = root.current!.closest('[data-scroll]')?.getBoundingClientRect().bottom ?? window.innerHeight;
+    if (open && list.current!.getBoundingClientRect().bottom > limit) {
       root.current!.scrollIntoView({ block: 'start' });
     }
   }, [open]);
@@ -34,7 +37,7 @@ export function SubjectSearch({ taken, onPick }: Props) {
   const choices = groups.flatMap((g) => g.names).filter((n) => !used.has(normalize(n)));
   if (custom) choices.push(custom);
   const current = open ? choices[Math.min(active, choices.length - 1)] : undefined;
-  const optionId = (name: string) => `subject-option-${normalize(name).replace(/\W+/g, '-')}`;
+  const optionId = (name: string) => `${listId}-${normalize(name).replace(/\W+/g, '-')}`;
 
   useEffect(() => {
     if (current) document.getElementById(optionId(current))?.scrollIntoView({ block: 'nearest' });
@@ -46,7 +49,7 @@ export function SubjectSearch({ taken, onPick }: Props) {
     setActive(0);
   };
 
-  const option = (name: string, label = name) => {
+  const option = (name: string, text = name) => {
     const isUsed = used.has(normalize(name));
     return (
       <li
@@ -62,7 +65,7 @@ export function SubjectSearch({ taken, onPick }: Props) {
         onMouseDown={(e) => e.preventDefault()}
         onClick={() => !isUsed && pick(name)}
       >
-        <span class="min-w-0 truncate">{label}</span>
+        <span class="min-w-0 truncate">{text}</span>
         {isUsed ? (
           <span class="flex shrink-0 items-center gap-1 text-[11px]">
             <Check size={12} aria-hidden="true" /> adicionada
@@ -75,17 +78,17 @@ export function SubjectSearch({ taken, onPick }: Props) {
   };
 
   return (
-    <div ref={root} class="relative scroll-mt-28 border-b border-line px-5 py-3">
+    <div ref={root} class="relative scroll-mt-4">
       <div class="relative">
         <Search size={14} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" aria-hidden="true" />
         <input
           type="text"
           role="combobox"
           class="field w-full pl-9!"
-          placeholder="Buscar matéria, ex.: constitucional"
-          aria-label="Buscar matéria"
+          placeholder={placeholder}
+          aria-label={label}
           aria-expanded={open}
-          aria-controls={LIST_ID}
+          aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={current ? optionId(current) : undefined}
           autocomplete="off"
@@ -108,7 +111,9 @@ export function SubjectSearch({ taken, onPick }: Props) {
             } else if (e.key === 'Enter' && current) {
               e.preventDefault();
               pick(current);
-            } else if (e.key === 'Escape') {
+            } else if (e.key === 'Escape' && open) {
+              // Closes the suggestions only; keeps the surrounding dialog open.
+              e.preventDefault();
               setOpen(false);
               setQuery('');
             }
@@ -117,11 +122,11 @@ export function SubjectSearch({ taken, onPick }: Props) {
       </div>
       <ul
         ref={list}
-        id={LIST_ID}
+        id={listId}
         role="listbox"
         aria-label="Sugestões de matérias"
         hidden={!open}
-        class="absolute inset-x-5 top-full z-20 -mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-line-strong bg-panel p-1"
+        class="absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-line-strong bg-panel p-1"
       >
         {groups.map((group) => (
           <li key={group.area} role="presentation">
