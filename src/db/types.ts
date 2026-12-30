@@ -57,6 +57,40 @@ export interface StudyCursor {
   updated_on: string | null;
 }
 
+export const PRIORITIES = ['alta', 'media', 'baixa'] as const;
+
+export type Priority = (typeof PRIORITIES)[number];
+
+/** One pass over a topic: the first study (index 0) or a review (R1 to R4). */
+export interface Round {
+  /** Study date for the first pass; for a review, a due date set by hand (null follows the schedule). */
+  date: string | null;
+  /** Both null until the pass is done. */
+  total: number | null;
+  correct: number | null;
+}
+
+/** One row of the question-practice ledger. */
+export interface QuestionTopic {
+  id: number;
+  topic: string;
+  priority: Priority | null;
+  area: string;
+  /** Always `ROUND_COUNT` entries, the first study first. */
+  rounds: Round[];
+}
+
+export const ROUND_COUNT = 5;
+
+export interface QuestionTopicInput {
+  topic: string;
+  priority: Priority | null;
+  area: string;
+  studyDate: string | null;
+}
+
+export type ImportedTopic = Omit<QuestionTopic, 'id'>;
+
 export interface AppState {
   days: Day[];
   config: Config;
@@ -66,6 +100,7 @@ export interface AppState {
   /** Only subjects that already have something recorded. */
   progress: SubjectProgress[];
   cursor: StudyCursor;
+  questions: QuestionTopic[];
 }
 
 export interface ProfilePatch {
@@ -128,6 +163,11 @@ export interface Requests {
   updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch]; result: AppState };
   updateCursor: { args: [patch: CursorPatch]; result: AppState };
   advanceCursorBlock: { args: [todayIso: string]; result: AppState };
+  addQuestionTopic: { args: [input: QuestionTopicInput]; result: AppState };
+  updateQuestionTopic: { args: [id: number, patch: Partial<QuestionTopicInput>]; result: AppState };
+  setQuestionRound: { args: [id: number, index: number, round: Round]; result: AppState };
+  importQuestionTopics: { args: [topics: ImportedTopic[]]; result: AppState };
+  deleteQuestionTopic: { args: [id: number]; result: AppState };
 }
 
 export type WorkerAction = keyof Requests;

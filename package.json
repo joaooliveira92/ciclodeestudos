@@ -14,10 +14,12 @@
     "@fontsource-variable/geist": "^6.0.1",
     "@fontsource-variable/geist-mono": "^6.0.1",
     "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
+    "@tanstack/react-table": "^9.3.8",
     "lucide-preact": "^1.97.0",
     "preact": "^11.3.0",
     "react": "npm:@preact/compat@^18.3.2",
-    "react-dom": "npm:@preact/compat@^18.3.2"
+    "react-dom": "npm:@preact/compat@^18.3.2",
+    "read-excel-file": "^9.3.34"
   },
   "devDependencies": {
     "@preact/preset-vite": "^2.10.6",

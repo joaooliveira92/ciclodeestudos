@@ -1,10 +1,12 @@
 import { NavigationMenu } from '@base-ui/react/navigation-menu';
-import { BookmarkCheck, CalendarClock, ChevronDown, ListChecks, UserRound } from 'lucide-preact';
+import { BookmarkCheck, CalendarClock, ChartColumn, ChevronDown, ListChecks, Table2, UserRound } from 'lucide-preact';
 import { EXECUTION_VIEWS, type View } from '../state/useView';
 
 const ENTRIES = {
   execucao: { title: 'Retomada e avanço', description: 'Onde continuar e quanto falta em cada matéria.', Icon: ListChecks },
   registro: { title: 'Controle de onde parei', description: 'Aula, páginas, questões e data por matéria.', Icon: BookmarkCheck },
+  questoes: { title: 'Controle de Questões', description: 'Questões, acertos e aproveitamento por assunto.', Icon: Table2 },
+  estatisticas: { title: 'Estatísticas', description: 'Questões por dia, próximas revisões e áreas.', Icon: ChartColumn },
   perfil: { title: 'Perfil do aluno', description: 'Seus dados, a próxima prova e a CH semanal.', Icon: UserRound },
 };
 
