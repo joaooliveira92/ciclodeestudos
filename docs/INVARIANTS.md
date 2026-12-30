@@ -44,7 +44,8 @@ A write changes the tables it names, plus those its foreign keys act on. From th
 | `question_topics` | `question_rounds` (cascade) | the removed id |
 
 No other write deletes, and there are no triggers. `resetDefaults` answers with everything. `restore` puts a
-delete back under the same ids, and answers with the slices that delete could change.
+delete back under the same ids, and answers with the slices that delete could change. `importData` replaces
+every table and answers with everything.
 
 ### H1: the screen converges
 

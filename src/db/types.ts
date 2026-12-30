@@ -131,6 +131,14 @@ export interface AppState {
  */
 export type StatePatch = Partial<AppState> & { topic?: QuestionTopic; removedTopicId?: number; deleted?: Deleted };
 
+/** Every stored row, as written to a backup file. */
+export interface Backup {
+  app: 'ciclo-pre';
+  version: 1;
+  exportedAt: string;
+  tables: Record<string, Record<string, string | number | null>[]>;
+}
+
 /** Everything one delete removed or unlinked, kept by the screen so that it can be undone. */
 export type Deleted =
   | {
@@ -214,6 +222,9 @@ export interface Requests {
   setQuestionRound: { args: [id: number, index: number, round: Round]; result: StatePatch };
   deleteQuestionTopic: { args: [id: number]; result: StatePatch };
   restore: { args: [deleted: Deleted]; result: StatePatch };
+  exportData: { args: []; result: Backup };
+  /** Takes what a file held, so it is checked before anything is replaced. */
+  importData: { args: [data: unknown]; result: StatePatch };
 }
 
 export type WorkerAction = keyof Requests;

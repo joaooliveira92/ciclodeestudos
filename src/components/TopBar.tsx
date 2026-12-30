@@ -2,6 +2,9 @@ import { Moon, Sun } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { lazy, loadFailed } from '../lazy';
 import { confirm } from '../state/confirm';
+import { useTheme } from '../state/theme';
+import { downloadBackup, restoreBackup } from '../backup';
+import type { Backup } from '../db/types';
 import type { QuestionTopic, Subject } from '../db/types';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
@@ -21,21 +24,6 @@ const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   error: { label: 'Erro ao salvar', dot: 'bg-danger' },
 };
 
-function useTheme() {
-  const [light, setLight] = useState(() => document.documentElement.classList.contains('light'));
-  const toggle = () => {
-    const next = !light;
-    document.documentElement.classList.toggle('light', next);
-    try {
-      localStorage.setItem('ciclo-pre-theme', next ? 'light' : 'dark');
-    } catch {
-      // The choice simply isn't remembered when storage is blocked.
-    }
-    setLight(next);
-  };
-  return { light, toggle };
-}
-
 interface Props extends SettingsActions {
   view: View;
   status: SaveStatus;
@@ -44,11 +32,13 @@ interface Props extends SettingsActions {
   reviewGaps: number[];
   onSetReviewGaps: (gaps: number[]) => void;
   onReset: () => void;
+  onExport: () => Promise<Backup>;
+  onImport: (data: unknown) => Promise<void>;
   accuracyTarget: number;
   onSetAccuracyTarget: (percent: number) => void;
 }
 
-export function TopBar({ view, status, subjects, questions, reviewGaps, onSetReviewGaps, onReset, accuracyTarget, onSetAccuracyTarget, ...settingsActions }: Props) {
+export function TopBar({ view, status, subjects, questions, reviewGaps, onSetReviewGaps, onReset, onExport, onImport, accuracyTarget, onSetAccuracyTarget, ...settingsActions }: Props) {
   const [settings, setSettings] = useState<'closed' | 'open' | 'closing'>('closed');
   const settingsButton = useRef<HTMLButtonElement>(null);
   // Loaded before the dialog mounts, which measures its content to animate.
@@ -64,6 +54,7 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
   const [armed, setArmed] = useState(false);
   const arm = () => setArmed(true);
   const theme = useTheme();
+  const backupFile = useRef<HTMLInputElement>(null);
   const { label, dot } = STATUS[status];
 
   return (
@@ -112,6 +103,8 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
                 loadFailed,
               )
             }
+            onExport={() => void downloadBackup(onExport)}
+            onImport={() => backupFile.current!.click()}
             onReset={() =>
               void confirm({
                 title: 'Restaurar padrões?',
@@ -120,6 +113,20 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
                 confirmLabel: 'Apagar tudo',
               }).then((yes) => yes && onReset())
             }
+          />
+          <input
+            ref={backupFile}
+            type="file"
+            class="hidden"
+            accept="application/json,.json"
+            aria-label="Arquivo de backup"
+            onChange={(e) => {
+              const input = e.currentTarget;
+              const file = input.files?.[0];
+              // Emptied, so that picking the same file again is noticed.
+              input.value = '';
+              if (file) void restoreBackup(file, onImport);
+            }}
           />
           {armed && (
             <Modal

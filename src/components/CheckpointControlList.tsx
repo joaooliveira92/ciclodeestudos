@@ -1,3 +1,5 @@
+import { BookmarkCheck } from 'lucide-preact';
+import { EmptyState } from './EmptyState';
 import { ChevronDown, TriangleAlert } from 'lucide-preact';
 import type { ProgressPatch } from '../db/types';
 import { commitDate, formatDate } from '../domain/date';
@@ -47,7 +49,11 @@ export function CheckpointControlList({ items, progressOf, onChange }: ProgressL
     <section class="panel" aria-labelledby="checkpoint-title">
       <PanelHeader id="checkpoint-title" eyebrow="Registro" title="Controle de onde parei" />
       {items.length === 0 ? (
-        <p class="px-5 py-10 text-center text-fg-3">As matérias com nome aparecem aqui.</p>
+        <EmptyState icon={BookmarkCheck} title="Nada para registrar ainda" action={<a class="btn-primary" href="#ciclo">
+            Ir para o Ciclo Pré
+          </a>}>
+          Cadastre as matérias para anotar onde parou em cada uma.
+        </EmptyState>
       ) : (
         <ul class="divide-y divide-line">
           {items.map(({ subject }) => {

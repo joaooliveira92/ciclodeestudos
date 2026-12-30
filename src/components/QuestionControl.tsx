@@ -1,3 +1,5 @@
+import { Table2 } from 'lucide-preact';
+import { EmptyState } from './EmptyState';
 import {
   columnFilteringFeature,
   createColumnHelper,
@@ -142,7 +144,7 @@ function RoundCell({ topic, index, today, gaps, onClick }: {
   return (
     <button
       type="button"
-      class="-mx-1 flex flex-col items-start rounded-md px-1 py-0.5 whitespace-nowrap hover:bg-panel"
+      class="-mx-1 flex flex-col items-start justify-center rounded-md px-1 py-0.5 whitespace-nowrap hover:bg-panel pointer-coarse:min-h-11 pointer-coarse:min-w-11"
       aria-label={`${ROUND_LABELS[index]} de ${topic.topic}: registrar`}
       onClick={onClick}
     >
@@ -330,7 +332,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
         </div>
       </PanelHeader>
 
-      {named.length === 0 && (
+      {named.length === 0 && questions.length > 0 && (
         <p class="border-b border-line px-5 py-4 text-center text-fg-2">
           As disciplinas vêm do Ciclo Pré.{' '}
           <a class="text-fg underline" href="#ciclo">
@@ -360,7 +362,23 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
       )}
 
       {questions.length === 0 ? (
-        named.length > 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto ainda. Adicione o primeiro de uma disciplina.</p>
+        named.length === 0 ? (
+          <EmptyState
+            icon={Table2}
+            title="Nenhuma disciplina ainda"
+            action={
+              <a class="btn-primary" href="#ciclo">
+                Ir para o Ciclo Pré
+              </a>
+            }
+          >
+            As disciplinas vêm do Ciclo Pré. Cadastre a primeira para registrar assuntos.
+          </EmptyState>
+        ) : (
+          <EmptyState icon={Table2} title="Nenhum assunto ainda">
+            Use “Novo assunto” para adicionar o primeiro e acompanhar as revisões.
+          </EmptyState>
+        )
       ) : (
         <>
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">

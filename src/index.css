@@ -135,6 +135,18 @@
   .btn-primary {
     @apply inline-flex h-8 items-center justify-center whitespace-nowrap rounded-md border border-fg bg-fg px-3 text-[13px] font-medium text-canvas hover:opacity-85;
   }
+  /* A finger needs 44px; a mouse keeps the denser sizes. */
+  @media (pointer: coarse) {
+    .btn,
+    .btn-primary {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+    .field,
+    .range {
+      min-height: 2.75rem;
+    }
+  }
 }
 
 .range {

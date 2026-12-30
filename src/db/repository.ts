@@ -4,6 +4,7 @@ import { isNameTaken, normalize } from '../domain/catalog';
 import { HOURS_MAX } from '../domain/parse';
 import type {
   AppState,
+  Backup,
   Config,
   CursorPatch,
   Day,
@@ -653,7 +654,83 @@ export function restore(db: Database, deleted: Deleted) {
   });
 }
 
-type Writes = Exclude<keyof Requests, 'init' | 'getState'>;
+/** Parents before the rows that refer to them. */
+const TABLES = [
+  'modules',
+  'subjects',
+  'daily_availability',
+  'cycle_config',
+  'student_profile',
+  'subject_progress',
+  'study_cursor',
+  'question_topics',
+  'question_rounds',
+  'study_log',
+];
+
+export function exportData(db: Database): Backup {
+  const tables = Object.fromEntries(TABLES.map((t) => [t, rows<Backup['tables'][string][number]>(db, `SELECT * FROM ${t}`)]));
+  return { app: 'ciclo-pre', version: 1, exportedAt: new Date().toISOString(), tables };
+}
+
+const NOT_A_BACKUP = 'O arquivo não é um backup do Ciclo Pré.';
+const BAD_BACKUP = 'O backup tem dados inválidos. Nada foi alterado.';
+const NEWER_BACKUP = 'O backup foi feito por uma versão mais nova do app. Recarregue a página e tente de novo.';
+const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on']);
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+const isDay = (value: string) => {
+  const time = Date.parse(value);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+};
+
+/** SQLite would keep text in a number column, so types are checked here; the schema checks the rest. */
+function fits(value: unknown, column: string, type: string) {
+  if (value === null) return true;
+  if (type === 'TEXT') return typeof value === 'string' && (!DATE_COLUMNS.has(column) || isDay(value));
+  return type === 'INTEGER' ? Number.isSafeInteger(value) : Number.isFinite(value);
+}
+
+/** Replaces everything with the content of a backup, or changes nothing. */
+export function importData(db: Database, data: unknown) {
+  if (!isObject(data) || data.app !== 'ciclo-pre' || !isObject(data.tables)) throw new Error(NOT_A_BACKUP);
+  const tables = data.tables;
+  if (data.version !== 1 || Object.keys(tables).some((t) => !TABLES.includes(t))) throw new Error(NEWER_BACKUP);
+  const checked = TABLES.map((table) => {
+    const list = tables[table];
+    if (!Array.isArray(list)) throw new Error(BAD_BACKUP);
+    const types = new Map(
+      rows<{ name: string; type: string }>(db, `PRAGMA table_info(${table})`).map((c) => [c.name, c.type]),
+    );
+    for (const row of list) {
+      if (!isObject(row)) throw new Error(BAD_BACKUP);
+      // Column names go into the SQL, so only the known ones may pass.
+      for (const [column, value] of Object.entries(row)) {
+        const type = types.get(column);
+        if (type === undefined) throw new Error(NEWER_BACKUP);
+        if (!fits(value, column, type)) throw new Error(BAD_BACKUP);
+      }
+    }
+    return [table, list as object[]] as const;
+  });
+  try {
+    db.transaction(() => {
+      for (const table of [...TABLES].reverse()) db.exec(`DELETE FROM ${table}`);
+      for (const [table, list] of checked) for (const row of list) insert(db, table, row);
+      seedDefaults(db);
+      limitStoredNumbers(db);
+      const { review_gaps } = SLICES.config(db);
+      setReviewGaps(db, review_gaps);
+    });
+  } catch (error) {
+    console.warn('The backup was refused.', error);
+    throw new Error(BAD_BACKUP);
+  }
+}
+
+type Writes = Exclude<keyof Requests, 'init' | 'getState' | 'exportData'>;
 
 /**
  * Every write with what it has to send back. A slice belongs in the list if the write, or a foreign
@@ -690,6 +767,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     const deleted = deleteQuestionTopic(db, id);
     return { removedTopicId: id, deleted };
   },
+  importData: (db, data) => (importData(db, data), getState(db)),
   restore: (db, deleted) => {
     restore(db, deleted);
     if (deleted.kind === 'topic') return topicPatch(db, deleted.topic.id);

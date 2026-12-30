@@ -1,4 +1,4 @@
-import { BookOpen, CalendarClock, RotateCcw, Settings, Target } from 'lucide-preact';
+import { BookOpen, CalendarClock, Download, RotateCcw, Settings, Target, Upload } from 'lucide-preact';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 
@@ -9,13 +9,15 @@ interface Props {
   onSubjects: () => void;
   onReviewGaps: () => void;
   onAccuracyTarget: () => void;
+  onExport: () => void;
+  onImport: () => void;
   onReset: () => void;
 }
 
-const ITEM = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-surface';
+const ITEM = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-surface pointer-coarse:min-h-11';
 
 /** A disclosure, like the "Execução" menu, so the first script needs no menu library. */
-export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, onAccuracyTarget, onReset }: Props) {
+export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, onAccuracyTarget, onExport, onImport, onReset }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
 
@@ -84,6 +86,18 @@ export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, o
             <button type="button" class={ITEM} onClick={choose(onAccuracyTarget)}>
               <Target size={14} aria-hidden="true" />
               Meta de acerto
+            </button>
+          </li>
+          <li class="mt-1 border-t border-line pt-1">
+            <button type="button" class={ITEM} onClick={choose(onExport)}>
+              <Download size={14} aria-hidden="true" />
+              Exportar backup
+            </button>
+          </li>
+          <li>
+            <button type="button" class={ITEM} onClick={choose(onImport)}>
+              <Upload size={14} aria-hidden="true" />
+              Restaurar backup
             </button>
           </li>
           <li class="mt-1 border-t border-line pt-1">

@@ -11,7 +11,7 @@ const ENTRIES = {
 };
 
 const ITEM =
-  'inline-flex h-8 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap text-fg-2 hover:border-line-strong hover:text-fg';
+  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap text-fg-2 hover:border-line-strong hover:text-fg';
 const CURRENT = 'border-line-strong bg-surface text-fg';
 
 const HOVER_CLOSE_MS = 150;
