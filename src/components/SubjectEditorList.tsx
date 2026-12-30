@@ -1,12 +1,13 @@
-import { ArrowDown, ArrowUp, Settings2 } from 'lucide-preact';
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { MoveDirection, StudyModule, Subject } from '../db/types';
+import { GripVertical, Settings2 } from 'lucide-preact';
+import { useRef, useState } from 'preact/hooks';
+import type { StudyModule, Subject } from '../db/types';
 import { formatDecimal, formatEmphasis } from '../domain/format';
 import { lazy, LOAD_ERROR } from '../lazy';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { ExpandingDialog } from './ExpandingDialog';
 import { PanelHeader } from './PanelHeader';
+import { Sortable, SortableItem, SortableItemHandle } from './reui/sortable';
 import type { ManagerActions } from './SubjectManager';
 
 const SubjectManager = lazy(() => import('./SubjectManager').then((m) => m.SubjectManager));
@@ -16,40 +17,65 @@ interface Props extends ManagerActions {
   modules: StudyModule[];
   target: number | null;
   withProgress: Set<number>;
-  onMove: (id: number, direction: MoveDirection) => void;
+  onMove: (id: number, to: number) => void;
 }
 
-type ItemProps = Pick<Props, 'onUpdate' | 'onMove'> & {
+type ItemProps = Pick<Props, 'onUpdate'> & {
+  /** Sortable finds the dragged row by this prop, to draw the copy that follows the pointer. */
+  value: string;
   subject: Subject;
   module?: StudyModule;
   index: number;
-  count: number;
 };
 
-function SubjectItem({ subject, module, index, count, onUpdate, onMove }: ItemProps) {
+const nameOf = (subject: Subject, index: number) => subject.name.trim() || `matéria ${index + 1}`;
+
+/** What a screen reader hears while reordering. */
+function accessibility(subjects: Subject[]) {
+  const find = (id: string | number) => subjects.findIndex((s) => String(s.id) === id);
+  const name = (id: string | number) => nameOf(subjects[find(id)], find(id));
+  const place = (id: string | number) => `posição ${find(id) + 1} de ${subjects.length}`;
+  return {
+    screenReaderInstructions: {
+      draggable: 'Para reordenar, aperte espaço, mova com as setas e aperte espaço para soltar. Esc cancela.',
+    },
+    announcements: {
+      onDragStart: ({ active }: { active: { id: string | number } }) => `${name(active.id)} selecionada, ${place(active.id)}.`,
+      onDragOver: ({ active, over }: DragIds) => (over ? `${name(active.id)} na ${place(over.id)}.` : undefined),
+      onDragEnd: ({ active, over }: DragIds) => (over ? `${name(active.id)} solta na ${place(over.id)}.` : undefined),
+      onDragCancel: ({ active }: { active: { id: string | number } }) => `Reordenação de ${name(active.id)} cancelada.`,
+    },
+  };
+}
+
+type DragIds = { active: { id: string | number }; over: { id: string | number } | null };
+
+function SubjectItem({ value, subject, module, index, onUpdate }: ItemProps) {
   const [dragged, setDragged] = useState<number | null>(null);
   const emphasis = dragged ?? subject.emphasis;
-  const moved = useRef<MoveDirection | null>(null);
-  const up = useRef<HTMLButtonElement>(null);
-  const down = useRef<HTMLButtonElement>(null);
-  const label = subject.name.trim() || `matéria ${index + 1}`;
-
-  // Reordering moves the DOM node and drops focus; give it back to the keyboard user.
-  useLayoutEffect(() => {
-    if (moved.current === null) return;
-    const [same, other] = moved.current === -1 ? [up, down] : [down, up];
-    (same.current?.disabled ? other : same).current?.focus();
-    moved.current = null;
-  }, [index]);
-
-  const move = (direction: MoveDirection) => {
-    moved.current = direction;
-    onMove(subject.id, direction);
-  };
+  const label = nameOf(subject, index);
 
   return (
-    <li class="space-y-3 px-5 py-4">
+    // Only the handle starts a drag and takes focus: the row holds its own controls.
+    <SortableItem
+      value={value}
+      render={<li />}
+      role="listitem"
+      tabIndex={-1}
+      aria-roledescription={undefined}
+      aria-describedby={undefined}
+      aria-pressed={undefined}
+      aria-disabled={undefined}
+      className="relative list-none space-y-3 bg-panel px-5 py-4"
+    >
       <div class="flex flex-wrap items-center gap-2">
+        <SortableItemHandle
+          render={<button type="button" />}
+          className="btn w-8 touch-none px-0"
+          aria-label={`Reordenar ${label}`}
+        >
+          <GripVertical size={14} aria-hidden="true" />
+        </SortableItemHandle>
         <span class="num w-6 text-xs text-fg-3">{index + 1}</span>
         <div class="min-w-0 flex-1 basis-40">
           <p class={`font-medium break-words ${subject.name.trim() ? '' : 'text-fg-3'}`} data-subject-name>
@@ -61,23 +87,8 @@ function SubjectItem({ subject, module, index, count, onUpdate, onMove }: ItemPr
             </p>
           )}
         </div>
-        <div class="ml-auto flex gap-1">
-          <button ref={up} type="button" class="btn max-sm:w-8 max-sm:px-0" disabled={index === 0} onClick={() => move(-1)} aria-label={`Subir ${label}`}>
-            <ArrowUp size={14} aria-hidden="true" /> <span class="max-sm:hidden">Subir</span>
-          </button>
-          <button
-            ref={down}
-            type="button"
-            class="btn max-sm:w-8 max-sm:px-0"
-            disabled={index === count - 1}
-            onClick={() => move(1)}
-            aria-label={`Descer ${label}`}
-          >
-            <ArrowDown size={14} aria-hidden="true" /> <span class="max-sm:hidden">Descer</span>
-          </button>
-        </div>
       </div>
-      <div class="flex items-center gap-3 sm:pl-8">
+      <div class="flex items-center gap-3 sm:pl-18">
         <span class="text-[11px] font-medium tracking-wider text-fg-3">ÊNFASE</span>
         <input
           type="range"
@@ -104,7 +115,7 @@ function SubjectItem({ subject, module, index, count, onUpdate, onMove }: ItemPr
           }}
         />
       </div>
-    </li>
+    </SortableItem>
   );
 }
 
@@ -136,19 +147,26 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
       {subjects.length === 0 ? (
         <p class="px-5 py-10 text-center text-fg-3">Nenhuma matéria ainda. Use “Gerenciar disciplinas” para montar o ciclo.</p>
       ) : (
-        <ul class="divide-y divide-line">
+        <Sortable
+          value={subjects}
+          getItemValue={(subject) => String(subject.id)}
+          onValueChange={() => {}}
+          onMove={({ activeIndex, overIndex }) => onMove(subjects[activeIndex].id, overIndex)}
+          accessibility={accessibility(subjects)}
+          render={<ul />}
+          className="divide-y divide-line"
+        >
           {subjects.map((subject, index) => (
             <SubjectItem
               key={subject.id}
+              value={String(subject.id)}
               subject={subject}
               module={modules.find((m) => m.id === subject.module_id)}
               index={index}
-              count={subjects.length}
-              onMove={onMove}
               onUpdate={actions.onUpdate}
             />
           ))}
-        </ul>
+        </Sortable>
       )}
 
       {mode !== 'closed' && (

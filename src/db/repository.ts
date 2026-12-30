@@ -8,7 +8,6 @@ import type {
   CursorPatch,
   Day,
   EmphasisChange,
-  MoveDirection,
   ProfilePatch,
   ProgressPatch,
   QuestionTopic,
@@ -294,13 +293,13 @@ function writeOrder(db: Database, ids: number[]) {
   });
 }
 
-export function moveSubject(db: Database, id: number, direction: MoveDirection) {
+/** Puts the subject at position `to` (0-based), shifting the ones in between. */
+export function moveSubject(db: Database, id: number, to: number) {
   db.transaction(() => {
     const ids = orderedSubjects(db).map((s) => s.id);
     const from = ids.indexOf(id);
-    const to = from + direction;
-    if (from < 0 || to < 0 || to >= ids.length) return;
-    [ids[from], ids[to]] = [ids[to], ids[from]];
+    if (from < 0 || to < 0 || to >= ids.length || from === to) return;
+    ids.splice(to, 0, ...ids.splice(from, 1));
     writeOrder(db, ids);
   });
 }
