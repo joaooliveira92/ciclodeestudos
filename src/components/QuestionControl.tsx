@@ -12,7 +12,7 @@ import {
 } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
-import { PRIORITIES, type QuestionTopic, type Subject } from '../db/types';
+import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
 import { formatDate, todayInSaoPaulo } from '../domain/date';
@@ -145,6 +145,68 @@ function RoundCell({ topic, index, today, onClick }: { topic: QuestionTopic; ind
   );
 }
 
+/** A row of the table, stacked for screens too narrow to hold its columns. */
+function TopicCard({ topic, subject, position, today, menu, onRound }: {
+  topic: QuestionTopic;
+  subject?: string;
+  position: number;
+  today: string;
+  menu: RowMenuActions;
+  onRound: (index: number) => void;
+}) {
+  const totals = topicTotals(topic);
+  return (
+    <RowContextMenu topic={topic} {...menu} row={<li class="space-y-3 px-4 py-4 data-[popup-open]:bg-surface" />}>
+      <div class="flex items-start gap-3">
+        <div class="min-w-0 flex-1">
+          <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
+            {topic.topic}
+          </button>
+          <p class="mt-0.5 text-xs break-words text-fg-2">
+            <span class="num text-fg-3">#{position}</span> · {subject ?? 'Sem disciplina'}
+          </p>
+        </div>
+        <RowActionsButton topic={topic} {...menu} />
+      </div>
+      <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-2">
+        {topic.priority && <PriorityBadge priority={topic.priority} />}
+        <span class="num">
+          {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos
+        </span>
+        <span class={`num ${accuracyTone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy)}</span>
+        <span class="num">Meta {targetFor(topic.priority)}</span>
+      </p>
+      <ul class="grid grid-cols-3 gap-2">
+        {ROUND_LABELS.map((label, i) => (
+          <li key={label} class="min-w-0 rounded-md border border-line px-2 py-1.5 [&_button]:text-left [&_button]:whitespace-normal">
+            <span class="block text-[11px] text-fg-3" aria-hidden="true">
+              {label}
+            </span>
+            <RoundCell topic={topic} index={i} today={today} onClick={() => onRound(i)} />
+          </li>
+        ))}
+      </ul>
+    </RowContextMenu>
+  );
+}
+
+const PriorityBadge = ({ priority }: { priority: Priority }) => (
+  <span class={`rounded-full border px-2 py-0.5 text-[11px] ${priority === 'alta' ? 'border-warn text-warn' : 'border-line-strong text-fg-2'}`}>
+    {PRIORITY_LABELS[priority]}
+  </span>
+);
+
+/** Stands in for the column headings, which the cards don't have. */
+const SORTS = [
+  ['index', 'Ordem de cadastro'],
+  ['topic', 'Assunto'],
+  ['priority', 'Prioridade'],
+  ['subject', 'Disciplina'],
+  ['total', 'Questões'],
+  ['accuracy', '% acerto'],
+  ...ROUND_LABELS.map((label, i) => [`round${i}`, `Data: ${label}`]),
+];
+
 function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) {
   return (
     <td class="num px-2 py-2 text-[11px] whitespace-nowrap">
@@ -197,6 +259,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
   );
   const { pageIndex, pageSize } = table.state.pagination;
   const pages = Math.max(1, table.getPageCount());
+  const sort = table.state.sorting[0];
 
   // Deleting or filtering can leave the current page past the end.
   useEffect(() => {
@@ -296,7 +359,59 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
             </select>
           </div>
 
-          <div class="relative overflow-x-auto">
+          <div class="md:hidden">
+            <div class="flex gap-2 border-b border-line px-4 py-3">
+              <select
+                class="field min-w-0 flex-1"
+                aria-label="Ordenar por"
+                value={sort?.id ?? 'index'}
+                onChange={(e) => table.setSorting([{ id: e.currentTarget.value, desc: sort?.desc ?? false }])}
+              >
+                {SORTS.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                class="btn h-9! w-9 px-0!"
+                aria-label={sort?.desc ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}
+                onClick={() => table.setSorting([{ id: sort?.id ?? 'index', desc: !sort?.desc }])}
+              >
+                {sort?.desc ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
+              </button>
+            </div>
+            <div class="border-b border-line-strong bg-surface px-4 py-3 text-xs">
+              <p class="font-medium">
+                Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
+              </p>
+              <p class="num mt-1">
+                {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos{' '}
+                <span class={accuracyTone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
+              </p>
+              <p class="mt-1">
+                <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
+                <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
+              </p>
+            </div>
+            <ul class="divide-y divide-line">
+              {table.getRowModel().rows.map((row) => (
+                <TopicCard
+                  key={row.id}
+                  topic={row.original}
+                  subject={row.getValue<string>('subject')}
+                  position={row.getValue<number>('index')}
+                  today={today}
+                  menu={menuFor(row.original)}
+                  onRound={(round) => setDialog({ kind: 'results', topic: row.original, round })}
+                />
+              ))}
+            </ul>
+            {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto aqui. Ajuste os filtros ou adicione um.</p>}
+          </div>
+
+          <div class="relative overflow-x-auto max-md:hidden">
             <table class="w-full min-w-[76rem] border-collapse text-[13px]">
               <thead>
                 {table.getHeaderGroups().map((group) => (
@@ -368,13 +483,7 @@ export function QuestionControl({ questions, subjects, subjectId, ...actions }: 
                         </button>
                       </td>
                       <td class={cell('priority')}>
-                        {t.priority ? (
-                          <span class={`rounded-full border px-2 py-0.5 text-[11px] ${t.priority === 'alta' ? 'border-warn text-warn' : 'border-line-strong text-fg-2'}`}>
-                            {PRIORITY_LABELS[t.priority]}
-                          </span>
-                        ) : (
-                          '—'
-                        )}
+                        {t.priority ? <PriorityBadge priority={t.priority} /> : '—'}
                       </td>
                       <td class={`num ${cell('target')}`}>{targetFor(t.priority)}</td>
                       <td class={cell('subject')}>{row.getValue<string>('subject') ?? <span class="text-fg-3">Sem disciplina</span>}</td>
