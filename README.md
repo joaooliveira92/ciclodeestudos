@@ -15,6 +15,9 @@ npm run preview  # serve the build
 `Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and four reviews, due
 1, 7, 30 and 40 days after the pass before. `Estatísticas` counts each pass's questions on that pass's date.
 
+Subjects and their topics can also be registered under `Configurações` in the top bar, which holds
+`Restaurar padrões` too. A topic added there is a row of `Controle de Questões`, not yet studied.
+
 The browser tests need Chromium (`npx playwright install chromium`) and fail on any script error or failed request.
 GitHub Actions runs both suites on pull requests and on pushes to `main`.
 

@@ -1,5 +1,5 @@
 import { Calculator, Plus, Trash2, X } from 'lucide-preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { EmphasisChange, StudyModule, Subject, SubjectPatch } from '../db/types';
 import { isActive } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
@@ -7,6 +7,7 @@ import { formatDecimal, formatForInput } from '../domain/format';
 import { commitPoints, commitWeight } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { CommitInput } from './CommitInput';
+import { ConfirmButton } from './ConfirmButton';
 import { SubjectSearch } from './SubjectSearch';
 
 export interface ManagerActions {
@@ -28,39 +29,6 @@ interface Props extends ManagerActions {
   /** Subjects with recorded progress, which deleting would erase. */
   withProgress: Set<number>;
   onClose: () => void;
-}
-
-/** A button that asks once more before acting, and forgets the question after a few seconds. */
-function ConfirmButton(props: {
-  ask: boolean;
-  confirmText: string;
-  onConfirm: () => void;
-  label: string;
-  class: string;
-  children: preact.ComponentChildren;
-}) {
-  const [confirming, setConfirming] = useState(false);
-  useEffect(() => {
-    if (!confirming) return;
-    const timer = setTimeout(() => setConfirming(false), 5000);
-    return () => clearTimeout(timer);
-  }, [confirming]);
-
-  return (
-    <button
-      type="button"
-      class={confirming ? 'btn border-danger! text-danger!' : props.class}
-      aria-label={confirming ? undefined : props.label}
-      title={props.label}
-      onClick={() => {
-        if (props.ask && !confirming) return setConfirming(true);
-        setConfirming(false);
-        props.onConfirm();
-      }}
-    >
-      {confirming ? props.confirmText : props.children}
-    </button>
-  );
 }
 
 const ROW = 'grid grid-cols-[1fr_1fr_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_15rem_auto]';
