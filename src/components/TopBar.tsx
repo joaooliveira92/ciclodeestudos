@@ -17,8 +17,6 @@ const STATUS: Record<SaveStatus, { label: string; dot: string }> = {
   saved: { label: 'Salvo no OPFS', dot: 'bg-ok' },
   syncing: { label: 'Sincronizando...', dot: 'bg-warn' },
   error: { label: 'Erro ao salvar', dot: 'bg-danger' },
-  unsupported: { label: 'Modo em memória (OPFS indisponível)', dot: 'bg-danger' },
-  locked_other_tab: { label: 'Modo em memória (outra aba aberta)', dot: 'bg-danger' },
 };
 
 function useTheme() {
@@ -63,7 +61,6 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
   const arm = () => setArmed(true);
   const theme = useTheme();
   const { label, dot } = STATUS[status];
-  const isFallback = status === 'unsupported' || status === 'locked_other_tab';
 
   return (
     <header class="sticky top-0 z-10 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
@@ -170,11 +167,6 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
         </div>
       </div>
       <MainNav current={view} className="flex justify-center border-t border-line py-1.5 lg:hidden" />
-      {isFallback && (
-        <p class="absolute inset-x-0 top-full border-b border-line bg-panel px-4 py-1.5 text-center text-xs text-warn md:hidden">
-          {label}
-        </p>
-      )}
     </header>
   );
 }

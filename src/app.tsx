@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
+import { BlockedNotice } from './components/BlockedNotice';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { SubjectEditorList } from './components/SubjectEditorList';
@@ -22,7 +23,7 @@ const PAGE_TITLES: Record<View, string> = {
 };
 
 export function App() {
-  const { state, status, error, actions } = useStudyCycle();
+  const { state, blocked, status, error, actions } = useStudyCycle();
   const { view, subjectId } = useView();
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
@@ -55,6 +56,8 @@ export function App() {
     () => (state ? bySubject(state.subjects, state.questions, today, state.config.review_gaps) : []),
     [state?.subjects, state?.questions, state?.config.review_gaps, today],
   );
+
+  if (blocked) return <BlockedNotice reason={blocked} />;
 
   if (!state) {
     return (

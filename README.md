@@ -25,7 +25,7 @@ GitHub Actions runs both suites on pull requests and on pushes to `main`.
 The parts not needed for the first page are fetched while the browser is idle, unless data saver is on.
 
 OPFS needs a secure context (`https:` or `localhost`). If it is unavailable, or another tab holds the database,
-the app runs on an in-memory database and says so in the top bar.
+the app shows why and offers to try again instead of opening, so nothing is typed that would not be saved.
 
 ## Layout
 
