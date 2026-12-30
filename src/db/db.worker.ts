@@ -105,6 +105,18 @@ async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['m
     case 'advanceCursorBlock':
       repo.advanceCursorBlock(db, ...request.args);
       break;
+    case 'addQuestionTopic':
+      repo.addQuestionTopic(db, ...request.args);
+      break;
+    case 'updateQuestionTopic':
+      repo.updateQuestionTopic(db, ...request.args);
+      break;
+    case 'addQuestionResults':
+      repo.addQuestionResults(db, ...request.args);
+      break;
+    case 'deleteQuestionTopic':
+      repo.deleteQuestionTopic(db, ...request.args);
+      break;
   }
   return repo.getState(db);
 }

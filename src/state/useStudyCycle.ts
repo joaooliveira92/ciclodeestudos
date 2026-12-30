@@ -8,6 +8,7 @@ import type {
   MoveDirection,
   ProfilePatch,
   ProgressPatch,
+  QuestionTopicInput,
   Requests,
   SubjectPatch,
 } from '../db/types';
@@ -95,6 +96,12 @@ export function useStudyCycle() {
         mutate(null, 'updateSubjectProgress', subjectId, patch),
       updateCursor: (patch: CursorPatch) => mutate(null, 'updateCursor', patch),
       advanceCursorBlock: () => mutate(null, 'advanceCursorBlock', todayInSaoPaulo()),
+      addQuestionTopic: (input: QuestionTopicInput) => mutate(null, 'addQuestionTopic', input),
+      updateQuestionTopic: (id: number, patch: Partial<QuestionTopicInput>) =>
+        mutate(null, 'updateQuestionTopic', id, patch),
+      addQuestionResults: (id: number, total: number, correct: number) =>
+        mutate(null, 'addQuestionResults', id, total, correct),
+      deleteQuestionTopic: (id: number) => mutate(null, 'deleteQuestionTopic', id),
     }),
     [mutate],
   );

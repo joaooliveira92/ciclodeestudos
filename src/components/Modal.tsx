@@ -1,0 +1,34 @@
+import { Dialog } from '@base-ui/react/dialog';
+import { X } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
+
+interface Props {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  description?: string;
+  children: ComponentChildren;
+}
+
+/** Composed like shadcn/ui's Dialog, on the same Base UI primitive. */
+export function Modal({ open, onClose, title, description, children }: Props) {
+  return (
+    <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Backdrop className="modal-backdrop" />
+        <Dialog.Popup className="modal-popup rounded-lg border border-line-strong bg-panel p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
+              {description && <Dialog.Description className="mt-1 text-xs break-words text-fg-2">{description}</Dialog.Description>}
+            </div>
+            <Dialog.Close className="btn w-8 shrink-0 px-0!" aria-label="Fechar" title="Fechar">
+              <X size={14} aria-hidden="true" />
+            </Dialog.Close>
+          </div>
+          {children}
+        </Dialog.Popup>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}

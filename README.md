@@ -1,7 +1,7 @@
 # Ciclo Pré
 
 Client-side study cycle planner with `Ciclo Pré` (planning) and `Execução` (profile, progress per
-subject and where to resume): Vite, TypeScript, Preact, Tailwind CSS and SQLite Wasm persisted to OPFS.
+subject, where to resume and a question-practice ledger): Vite, TypeScript, Preact, Tailwind CSS and SQLite Wasm persisted to OPFS.
 
 ```bash
 npm install

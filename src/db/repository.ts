@@ -9,6 +9,8 @@ import type {
   MoveDirection,
   ProfilePatch,
   ProgressPatch,
+  QuestionTopic,
+  QuestionTopicInput,
   StudentProfile,
   StudyModule,
   StudyCursor,
@@ -72,6 +74,16 @@ CREATE TABLE IF NOT EXISTS study_cursor (
   next_subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
   elapsed_minutes INTEGER NOT NULL DEFAULT 0 CHECK (elapsed_minutes >= 0),
   updated_on TEXT CHECK (updated_on IS NULL OR updated_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
+);
+
+CREATE TABLE IF NOT EXISTS question_topics (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  topic TEXT NOT NULL CHECK (trim(topic) <> ''),
+  priority TEXT CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
+  target INTEGER CHECK (target IS NULL OR target >= 0),
+  area TEXT NOT NULL DEFAULT '',
+  questions_total INTEGER NOT NULL DEFAULT 0 CHECK (questions_total >= 0),
+  questions_correct INTEGER NOT NULL DEFAULT 0 CHECK (questions_correct BETWEEN 0 AND questions_total)
 );
 `;
 
@@ -151,6 +163,7 @@ export function getState(db: Database): AppState {
       db,
       'SELECT stopped_subject_id, next_subject_id, elapsed_minutes, updated_on FROM study_cursor WHERE id = 1',
     )[0],
+    questions: rows<QuestionTopic>(db, 'SELECT * FROM question_topics ORDER BY id'),
   };
 }
 
@@ -238,6 +251,7 @@ export function resetDefaults(db: Database) {
       DELETE FROM cycle_config;
       DELETE FROM subjects;
       DELETE FROM modules;
+      DELETE FROM question_topics;
     `);
     seedDefaults(db);
   });
@@ -319,4 +333,41 @@ export function advanceCursorBlock(db: Database, todayIso: string) {
       updatedOn: todayIso,
     });
   });
+}
+
+const QUESTION_COLUMNS: Record<keyof QuestionTopicInput, string> = {
+  topic: 'topic',
+  priority: 'priority',
+  target: 'target',
+  area: 'area',
+  questions_total: 'questions_total',
+  questions_correct: 'questions_correct',
+};
+
+export function addQuestionTopic(db: Database, input: QuestionTopicInput) {
+  const fields = Object.keys(QUESTION_COLUMNS) as (keyof QuestionTopicInput)[];
+  db.exec({
+    sql: `INSERT INTO question_topics (${fields.map((f) => QUESTION_COLUMNS[f]).join(', ')})
+          VALUES (${fields.map(() => '?').join(', ')})`,
+    bind: fields.map((f) => input[f]),
+  });
+}
+
+export function updateQuestionTopic(db: Database, id: number, patch: Partial<QuestionTopicInput>) {
+  updateFields(db, 'question_topics', 'id', id, QUESTION_COLUMNS, patch);
+}
+
+/** Adds a practice session on top of what the topic already has. */
+export function addQuestionResults(db: Database, id: number, total: number, correct: number) {
+  if (correct > total) throw new Error('Há mais acertos do que questões.');
+  db.exec({
+    sql: `UPDATE question_topics
+          SET questions_total = questions_total + ?, questions_correct = questions_correct + ?
+          WHERE id = ?`,
+    bind: [total, correct, id],
+  });
+}
+
+export function deleteQuestionTopic(db: Database, id: number) {
+  db.exec({ sql: 'DELETE FROM question_topics WHERE id = ?', bind: [id] });
 }

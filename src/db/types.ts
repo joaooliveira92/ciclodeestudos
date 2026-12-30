@@ -57,6 +57,23 @@ export interface StudyCursor {
   updated_on: string | null;
 }
 
+export const PRIORITIES = ['alta', 'media', 'baixa'] as const;
+
+export type Priority = (typeof PRIORITIES)[number];
+
+/** One row of the question-practice ledger. */
+export interface QuestionTopic {
+  id: number;
+  topic: string;
+  priority: Priority | null;
+  target: number | null;
+  area: string;
+  questions_total: number;
+  questions_correct: number;
+}
+
+export type QuestionTopicInput = Omit<QuestionTopic, 'id'>;
+
 export interface AppState {
   days: Day[];
   config: Config;
@@ -66,6 +83,7 @@ export interface AppState {
   /** Only subjects that already have something recorded. */
   progress: SubjectProgress[];
   cursor: StudyCursor;
+  questions: QuestionTopic[];
 }
 
 export interface ProfilePatch {
@@ -128,6 +146,10 @@ export interface Requests {
   updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch]; result: AppState };
   updateCursor: { args: [patch: CursorPatch]; result: AppState };
   advanceCursorBlock: { args: [todayIso: string]; result: AppState };
+  addQuestionTopic: { args: [input: QuestionTopicInput]; result: AppState };
+  updateQuestionTopic: { args: [id: number, patch: Partial<QuestionTopicInput>]; result: AppState };
+  addQuestionResults: { args: [id: number, total: number, correct: number]; result: AppState };
+  deleteQuestionTopic: { args: [id: number]; result: AppState };
 }
 
 export type WorkerAction = keyof Requests;

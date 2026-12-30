@@ -2,6 +2,7 @@ import { AvailabilityPanel } from './components/AvailabilityPanel';
 import { CheckpointControlList } from './components/CheckpointControlList';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
+import { QuestionControl } from './components/QuestionControl';
 import { ResumeCursorBar } from './components/ResumeCursorBar';
 import { StudentProfileCard } from './components/StudentProfileCard';
 import { SubjectEditorList } from './components/SubjectEditorList';
@@ -33,11 +34,20 @@ export function App() {
     <>
       <TopBar view={view} status={status} onReset={actions.resetDefaults} />
       {view !== 'ciclo' ? (
-        <main class="mx-auto max-w-4xl space-y-6 px-4 py-10 sm:px-6">
+        <main class={`mx-auto space-y-6 px-4 py-10 sm:px-6 ${view === 'questoes' ? 'max-w-6xl' : 'max-w-4xl'}`}>
           {view === 'perfil' && (
             <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />
           )}
           {view === 'registro' && <CheckpointControlList {...progressList} />}
+          {view === 'questoes' && (
+            <QuestionControl
+              questions={state.questions}
+              onAdd={actions.addQuestionTopic}
+              onUpdate={actions.updateQuestionTopic}
+              onAddResults={actions.addQuestionResults}
+              onDelete={actions.deleteQuestionTopic}
+            />
+          )}
           {view === 'execucao' && (
             <>
               <ResumeCursorBar
