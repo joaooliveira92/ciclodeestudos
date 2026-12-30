@@ -67,7 +67,7 @@ async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['m
       repo.updateConfig(db, ...request.args);
       break;
     case 'addSubject':
-      repo.addSubject(db);
+      repo.addSubject(db, ...request.args);
       break;
     case 'updateSubject':
       repo.updateSubject(db, ...request.args);

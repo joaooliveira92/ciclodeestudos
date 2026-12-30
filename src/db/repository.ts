@@ -134,8 +134,11 @@ export function updateConfig(db: Database, patch: Pick<Config, 'target_subject_c
   db.exec({ sql: 'UPDATE cycle_config SET target_subject_count = ? WHERE id = 1', bind: [patch.target_subject_count] });
 }
 
-export function addSubject(db: Database) {
-  db.exec('INSERT INTO subjects (sort_order) SELECT COALESCE(MAX(sort_order) + 1, 0) FROM subjects');
+export function addSubject(db: Database, name = '') {
+  db.exec({
+    sql: 'INSERT INTO subjects (name, sort_order) SELECT ?, COALESCE(MAX(sort_order) + 1, 0) FROM subjects',
+    bind: [name],
+  });
 }
 
 export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
