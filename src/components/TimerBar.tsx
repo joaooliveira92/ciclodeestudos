@@ -62,7 +62,7 @@ export function TimerBar() {
             />
             <button type="button" class="btn-primary ml-auto gap-1.5" disabled={!startable} onClick={() => startSession(subjectId!, topicId)}>
               <Play size={14} aria-hidden="true" />
-              Iniciar
+              <span class="max-sm:sr-only">Iniciar</span>
             </button>
           </>
         ) : (
