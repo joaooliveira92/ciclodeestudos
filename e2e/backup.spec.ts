@@ -23,7 +23,7 @@ test('a backup is exported and restored, and the restore can be undone', async (
 
   await menu('Restaurar padrões');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar tudo' }).click();
-  const listed = page.getByText('Nenhuma matéria ainda');
+  const listed = page.getByText('Nenhuma disciplina ainda');
   await close();
   await expect(listed).toBeVisible();
 

@@ -95,7 +95,7 @@ function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: T
         {topics.length === 0 ? (
           <div class="rounded-lg border border-dashed border-line-strong">
             <EmptyState icon={ListChecks} title="Nenhum assunto ainda">
-              Cadastre os tópicos do edital desta matéria para acompanhar as questões de cada um.
+              Cadastre os tópicos do edital desta disciplina para acompanhar as questões de cada um.
             </EmptyState>
           </div>
         ) : (
@@ -212,8 +212,8 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
           <div class="space-y-3 p-4 lg:p-3">
             <SubjectSearch
               taken={subjects.map((s) => s.name)}
-              label="Adicionar matéria"
-              placeholder="Adicionar matéria"
+              label="Adicionar disciplina"
+              placeholder="Adicionar disciplina"
               onPick={(name) => {
                 onAddSubject(name);
                 // Stays put until the new one arrives.
@@ -222,7 +222,7 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
               }}
             />
             {selected && (
-              <Field label="Matéria" class="lg:hidden">
+              <Field label="Disciplina" class="lg:hidden">
                 <SelectMenu
                   value={String(selected.id)}
                   options={named.map((s) => ({ value: String(s.id), label: `${s.name} (${countOf(topicsOf(s.id).length)})` }))}
@@ -232,7 +232,7 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
             )}
           </div>
           {selected && (
-            <nav class="hidden min-h-0 flex-1 overflow-y-auto px-3 pb-3 lg:block" aria-label="Matérias">
+            <nav class="hidden min-h-0 flex-1 overflow-y-auto px-3 pb-3 lg:block" aria-label="Disciplinas">
               <ul class="space-y-0.5">
                 {named.map((s) => {
                   const active = s.id === selected.id;
@@ -269,8 +269,8 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
             <Topics key={selected.id} subject={selected} topics={topicsOf(selected.id)} {...actions} />
           ) : (
             <div class="m-auto">
-              <EmptyState icon={BookOpen} title="Nenhuma matéria ainda">
-                Adicione uma matéria para cadastrar os assuntos dela.
+              <EmptyState icon={BookOpen} title="Nenhuma disciplina ainda">
+                Adicione uma disciplina para cadastrar os assuntos dela.
               </EmptyState>
             </div>
           )}

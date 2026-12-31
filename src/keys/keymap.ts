@@ -17,7 +17,7 @@ export interface Command {
 }
 
 /** `gt` and `gT` walk the pages in this order. */
-export const PAGE_ORDER: View[] = ['ciclo', 'questoes', 'atividades', 'historico', 'execucao', 'acompanhamento', 'registro', 'estatisticas'];
+export const PAGE_ORDER: View[] = ['ciclo', 'questoes', 'atividades', 'historico', 'execucao', 'acompanhamento', 'registro', 'estatisticas', 'simulados'];
 
 const command = (id: string, keys: string, label: string, group: Command['group'], views?: readonly View[]): Command => ({
   id,
@@ -58,6 +58,7 @@ export const COMMANDS: Command[] = [
   command('go-acompanhamento', 'g l', 'Acompanhamento (linha do tempo)', 'Ir para'),
   command('go-registro', 'g o', 'Controle de onde parei', 'Ir para'),
   command('go-estatisticas', 'g s', 'Estatísticas', 'Ir para'),
+  command('go-simulados', 'g m', 'Simulados', 'Ir para'),
   command('profile', 'g p', 'Perfil do aluno', 'Ir para'),
   command('next-page', 'g t', 'Próxima página', 'Ir para'),
   command('prev-page', 'g T', 'Página anterior', 'Ir para'),
@@ -67,8 +68,8 @@ export const COMMANDS: Command[] = [
   command('row-priority', 'p', 'Trocar a prioridade', 'Linha selecionada', QUESTOES),
   command('row-record', 'r', 'Lançar o próximo resultado', 'Linha selecionada', QUESTOES),
   command('row-menu', 'm', 'Abrir o menu de ações', 'Linha selecionada', QUESTOES),
-  command('row-move-down', 'J', 'Mover a matéria para baixo', 'Linha selecionada', CICLO),
-  command('row-move-up', 'K', 'Mover a matéria para cima', 'Linha selecionada', CICLO),
+  command('row-move-down', 'J', 'Mover a disciplina para baixo', 'Linha selecionada', CICLO),
+  command('row-move-up', 'K', 'Mover a disciplina para cima', 'Linha selecionada', CICLO),
   command('row-more', '+', 'Aumentar a ênfase em 0,1', 'Linha selecionada', CICLO),
   command('row-less', '-', 'Diminuir a ênfase em 0,1', 'Linha selecionada', CICLO),
 
@@ -94,7 +95,7 @@ export const COMMANDS: Command[] = [
   command('timer-discard', 'x', 'Descartar a sessão pausada', 'Cronômetro'),
 
   command('theme', ', t', 'Alternar tema claro e escuro', 'Configurações'),
-  command('settings-subjects', ', s', 'Matérias e assuntos', 'Configurações'),
+  command('settings-subjects', ', s', 'Disciplinas e assuntos', 'Configurações'),
   command('settings-gaps', ', r', 'Intervalos de revisão', 'Configurações'),
   command('settings-target', ', m', 'Meta de acerto', 'Configurações'),
   command('settings-export', ', e', 'Exportar backup', 'Configurações'),

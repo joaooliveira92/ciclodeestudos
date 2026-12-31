@@ -47,7 +47,7 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   await expect(page.locator('[data-steps] li')).toHaveCount(2);
   await expect(card('Ênfase em jogo')).toContainText('95% de acerto');
 
-  await page.getByRole('button', { name: 'Alemão', exact: true }).click();
+  await page.getByRole('group', { name: 'Disciplina em foco' }).getByRole('button', { name: 'Alemão' }).click();
   await expect(page).toHaveURL(/#estatisticas\/\d+$/);
   await expect(page.locator('[data-projection]')).toContainText('90,0%');
   await expect(page.locator('[data-tiles]')).toContainText('40');
@@ -66,6 +66,30 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   // Everything survives a reload.
   await open(page, '#estatisticas');
   await expect(card('Ênfase em jogo')).toContainText('95% de acerto');
+});
+
+test('the subjects are ranked by accuracy and open onto their topics', async ({ page }) => {
+  await open(page);
+  for (const name of ['Redes', 'Alemão', 'Bancos']) await addSubject(page, name);
+  await open(page, '#questoes');
+  await study(page, 'Alemão', 'Crase', 40, 36);
+  await study(page, 'Redes', 'Camadas', 10, 9);
+  await study(page, 'Redes', 'Roteamento', 40, 10);
+
+  await open(page, '#estatisticas');
+  const areas = page.locator('[data-areas]');
+  const names = areas.locator('tbody th button');
+  await expect(names).toHaveText(['Redes', 'Alemão', 'Bancos']);
+  await expect(areas.getByRole('row', { name: /Bancos/ })).toContainText('Sem questões');
+
+  await areas.getByRole('button', { name: '% de acerto' }).click();
+  await expect(names).toHaveText(['Alemão', 'Redes', 'Bancos']);
+
+  await areas.getByRole('button', { name: 'Redes', exact: true }).click();
+  const topics = areas.locator('[data-topic]');
+  await expect(topics).toHaveText([/Roteamento.*40.*10.*25,0%/, /Camadas.*10.*9.*90,0%/]);
+  await areas.getByRole('link', { name: 'Abrir questões de Redes' }).click();
+  await expect(page).toHaveURL(/#questoes\/\d+$/);
 });
 
 test('the countdown and the study hours start from what is recorded', async ({ page }) => {

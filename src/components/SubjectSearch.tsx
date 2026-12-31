@@ -124,7 +124,7 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
         ref={list}
         id={listId}
         role="listbox"
-        aria-label="Sugestões de matérias"
+        aria-label="Sugestões de disciplinas"
         data-open={open || undefined}
         class="popup popup-list absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-line-strong bg-panel p-1"
       >
@@ -137,7 +137,7 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
           </li>
         ))}
         {custom && option(custom, `Adicionar “${custom}”`)}
-        {groups.length === 0 && !custom && <li class="px-2.5 py-2 text-fg-3">Essa matéria já está no ciclo.</li>}
+        {groups.length === 0 && !custom && <li class="px-2.5 py-2 text-fg-3">Essa disciplina já está no ciclo.</li>}
       </ul>
     </div>
   );

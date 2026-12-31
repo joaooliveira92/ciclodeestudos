@@ -24,7 +24,7 @@ const tabsOf = (views: readonly (keyof typeof TAB_LABELS)[]) => views.map((view)
 
 const SECTIONS: readonly Section[] = [
   { label: 'Ciclo Pré', tabs: [['ciclo', 'Ciclo Pré']] },
-  { label: 'Questões', name: 'Controle de Questões', tabs: [['questoes', 'Assuntos'], ['estatisticas', 'Estatísticas']] },
+  { label: 'Questões', name: 'Controle de Questões', tabs: [['questoes', 'Assuntos'], ['estatisticas', 'Estatísticas'], ['simulados', 'Simulados']] },
   { label: 'Atividades', tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
   { label: 'Progresso', tabs: tabsOf(PROGRESS_VIEWS) },
 ];

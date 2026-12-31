@@ -271,7 +271,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
             {nothing ? (
               <p class="py-6 text-center text-fg-3">{nothing}</p>
             ) : (
-              <ul class="space-y-3" aria-label="Tempo por matéria">
+              <ul class="space-y-3" aria-label="Tempo por disciplina">
                 {totals.map((s) => (
                   <li key={s.id}>
                     <div class="flex items-baseline justify-between gap-3">
@@ -299,7 +299,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
       ) : (
         <ChartCard
           title="Linha do tempo"
-          question={`Quanto se estudou de cada matéria por ${per}?`}
+          question={`Quanto se estudou de cada disciplina por ${per}?`}
           empty={nothing}
           table={{
             head: [unit === 'day' ? 'Dia' : unit === 'week' ? 'Semana' : 'Mês', 'Total', ...series.map((s) => s.name)],

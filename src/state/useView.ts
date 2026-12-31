@@ -5,7 +5,7 @@ export const ACTIVITY_VIEWS = ['atividades', 'historico', 'acompanhamento'] as c
 /** Reached from the activity pages, without tabs of their own. */
 export const ACTIVITY_FORMS = ['nova-atividade', 'atividade'] as const;
 
-const PAGES = [...PROGRESS_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS, 'estatisticas'] as const;
+const PAGES = [...PROGRESS_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS, 'estatisticas', 'simulados'] as const;
 
 export type View = 'ciclo' | 'questoes' | (typeof PAGES)[number];
 
