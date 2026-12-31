@@ -4,6 +4,7 @@ import { formatDecimal } from '../../domain/format';
 import { formatAccuracy } from '../../domain/questions';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Tip, tipOf } from './kit';
+import { AccuracyTicker } from '../shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from '../SlidingNumber';
 
 export interface VerdictProps {
@@ -49,7 +50,7 @@ function Gauge({ rows, byPoints, focus }: VerdictProps) {
               {arc([p.low, p.high - p.low, 1 - p.high], ['transparent', 'var(--tier-1)', 'transparent'], '134%', '140%')}
             </PieChart>
           </ChartContainer>
-          <p class="num -mt-9 text-center text-3xl font-semibold"><SlidingNumber value={formatAccuracy(p.score)} /></p>
+          <p class="-mt-9 text-center text-3xl font-semibold"><AccuracyTicker ratio={p.score} /></p>
           <p class="num mt-2 text-center text-xs text-fg-2">
             faixa de <SlidingNumber value={formatAccuracy(p.low)} /> a <SlidingNumber value={formatAccuracy(p.high)} />
           </p>
