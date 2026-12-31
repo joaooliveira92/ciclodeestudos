@@ -15,8 +15,10 @@ import type {
   StatePatch,
   SubjectPatch,
 } from '../db/types';
+import { normalize } from '../domain/catalog';
 import { todayInSaoPaulo } from '../domain/date';
 import { createSync } from './sync';
+import { discardSession } from './timer';
 import { dismissActions, toast } from './toast';
 
 type Mutation = Exclude<keyof Requests, 'init' | 'getState' | 'exportData'>;
@@ -109,6 +111,18 @@ export function useStudyCycle() {
         data,
       );
     };
+    /** Whether the write was stored: the screen leaves a form only once it was. */
+    const stored = async <M extends Mutation>(method: M, ...args: Requests[M]['args']) => {
+      let ok = false;
+      await mutateThen(() => (ok = true), method, ...args);
+      return ok;
+    };
+    /** The id of the row a write created, or null if it was refused. */
+    const created = async <M extends Mutation>(idIn: (patch: StatePatch) => number | undefined, method: M, ...args: Requests[M]['args']) => {
+      let id: number | null = null;
+      await mutateThen((patch) => (id = idIn(patch) ?? null), method, ...args);
+      return id as number | null;
+    };
     return {
       exportData: () => getClient().request('exportData'),
       importData: (data: unknown) => replaceData(data, 'Backup restaurado'),
@@ -153,11 +167,17 @@ export function useStudyCycle() {
       deleteSubject: (id: number) => mutateThen(offerUndo, 'deleteSubject', id),
       resetDefaults: () =>
         mutateThen(() => {
+          discardSession();
           // Nothing deleted before the reset may be brought back into the fresh state.
           dismissActions();
           toast({ title: 'Padrões restaurados' });
         }, 'resetDefaults'),
-      addActivity: (input: ActivityInput) => mutate(null, 'addActivity', input),
+      addActivity: (input: ActivityInput) => stored('addActivity', input),
+      updateActivity: (id: number, input: Omit<ActivityInput, 'mode'>) => stored('updateActivity', id, input),
+      createSubject: (name: string) =>
+        created((p) => p.subjects?.find((s) => normalize(s.name) === normalize(name))?.id, 'addSubject', name),
+      createTopic: (subjectId: number, topic: string) =>
+        created((p) => p.topic?.id, 'addQuestionTopic', { topic, priority: null, subjectId, studyDate: null }),
       deleteActivity: (id: number) => mutateThen(offerUndo, 'deleteActivity', id),
       // These three adopt the stored state directly; no field depends on an instant echo.
       updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),

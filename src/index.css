@@ -109,6 +109,8 @@
 
   body {
     @apply bg-canvas font-sans text-sm text-fg antialiased;
+    /* Room for the timer bar, which sets its own height here. */
+    padding-bottom: var(--timer-h, 0px);
   }
 
   :focus-visible {
@@ -447,7 +449,7 @@
 .toaster {
   position: fixed;
   right: 1rem;
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  bottom: calc(var(--timer-h, 0px) + max(1rem, env(safe-area-inset-bottom)));
   z-index: 50;
   display: flex;
   width: min(24rem, calc(100% - 2rem));
@@ -524,4 +526,11 @@
 
 .digit-reel i::before {
   content: attr(data-face);
+}
+
+.timer-bar {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 20;
+  padding-bottom: env(safe-area-inset-bottom);
 }

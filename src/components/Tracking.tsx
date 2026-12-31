@@ -55,7 +55,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   if (studyLog.length === 0) {
     return (
       <div class="panel">
-        <EmptyState icon={ChartColumnStacked} title="Sem tempo registrado" action={<a class="btn-primary" href="#atividades">Registrar atividade</a>}>
+        <EmptyState icon={ChartColumnStacked} title="Sem tempo registrado" action={<a class="btn-primary" href="#nova-atividade">Registrar atividade</a>}>
           Os gráficos saem do tempo que você registra.
         </EmptyState>
       </div>

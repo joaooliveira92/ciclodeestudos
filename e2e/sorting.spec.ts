@@ -1,8 +1,9 @@
 import { addSubject, expect, open, test } from './helpers';
 
 test('subjects are reordered by keyboard and by dragging, and stay so', async ({ page }) => {
-  // Tall enough for the whole list: a pointer cannot drag below the window.
-  await page.setViewportSize({ width: 1280, height: 1100 });
+  // Tall enough for the whole list above the timer bar: a pointer cannot drag below the window,
+  // and a page that scrolls itself during the drag loses the drop.
+  await page.setViewportSize({ width: 1280, height: 1300 });
   await open(page);
   for (const name of ['Redes', 'Bancos', 'Zootecnia']) await addSubject(page, name);
   const names = page.locator('[data-subject-name]');

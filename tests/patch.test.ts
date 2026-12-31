@@ -23,6 +23,8 @@ type Method = keyof typeof repo.WRITES;
 const write = (db: Database, method: Method, args: unknown[]) =>
   (repo.WRITES[method] as (db: Database, ...a: unknown[]) => StatePatch)(db, ...args);
 
+const timing = () => ({ startTime: '08:00', seconds: 60 * (1 + Math.floor(Math.random() * 90)), mode: 'manual' as const, notes: '' });
+
 /** Arguments for every write, aimed mostly at rows that exist. */
 function argumentsFor(method: Method, s: AppState, next: (n: number) => number, removed: Deleted[], backup: Backup): unknown[] {
   const pick = <T>(list: T[], otherwise: T) => (list.length && next(8) ? list[next(list.length)] : otherwise);
@@ -55,8 +57,12 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
     deleteQuestionTopic: () => [topic()],
     addActivity: () => {
       const content = pick(s.questions.filter((t) => t.subject_id !== null), undefined);
-      return [{ date: `2026-01-0${1 + next(9)}`, subjectId: content && next(2) ? content.subject_id : subject(), topicId: content && next(2) ? content.id : null, minutes: 1 + next(90) }];
+      return [{ date: `2026-01-0${1 + next(9)}`, subjectId: content && next(2) ? content.subject_id : subject(), topicId: content && next(2) ? content.id : null, ...timing() }];
     },
+    updateActivity: () => [
+      pick(s.activities.map((a) => a.id), 999),
+      { date: `2026-01-0${1 + next(9)}`, subjectId: subject(), topicId: null, ...timing() },
+    ],
     deleteActivity: () => [pick(s.activities.map((a) => a.id), 999)],
     importData: () => [backup],
     // Any earlier delete, as the screen may undo them in any order; with none there is nothing to do.

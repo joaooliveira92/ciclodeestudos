@@ -43,7 +43,7 @@ A write changes the tables it names, plus those its foreign keys act on. From th
 | `subjects` | `subject_progress`, `study_log` and `activities` (cascade), `study_cursor` and `question_topics` (set null) | `subjects`, `progress`, `cursor`, `questions`, `studyLog`, `activities` |
 | `modules` | `subjects.module_id` (set null) | `modules`, `subjects` |
 | `question_topics` | `question_rounds` (cascade), `activities.topic_id` (set null) | the removed id, `activities` |
-| `activities` | nothing; its write also takes the time off `subject_progress` and `study_log` | `progress`, `studyLog`, `activities` |
+| `activities` | nothing; deleting or editing one also moves its time in `subject_progress` and `study_log` | `progress`, `studyLog`, `activities` |
 
 No other write deletes, and there are no triggers. `resetDefaults` answers with everything. `restore` puts a
 delete back under the same ids, and answers with the slices that delete could change. `importData` replaces

@@ -3,7 +3,9 @@ import type { buildCycle } from '../domain/calc';
 import { emptyProgress } from '../domain/progress';
 import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
-import { Activities } from './Activities';
+import { ActivityCalendar } from './ActivityCalendar';
+import { ActivityEdit, ActivityNew } from './ActivityForms';
+import { ActivityHistory } from './ActivityHistory';
 import { CheckpointControlList } from './CheckpointControlList';
 import { lazy } from '../lazy';
 import { PageSkeleton } from './PageSkeleton';
@@ -21,26 +23,29 @@ const Tracking = lazy(() => import('./Tracking').then((m) => m.Tracking), <PageS
 
 interface Props {
   subjectId: number | null;
+  activityId: number | null;
   view: Exclude<View, 'ciclo' | 'questoes'>;
   state: AppState;
   cycle: ReturnType<typeof buildCycle>;
   actions: StudyCycleActions;
 }
 
-export function ExecutionViews({ view, subjectId, state, cycle, actions }: Props) {
+export function ExecutionViews({ view, subjectId, activityId, state, cycle, actions }: Props) {
   const progressOf = (id: number) => state.progress.find((p) => p.subject_id === id) ?? emptyProgress(id);
   const progressList = { items: cycle.items, progressOf, onChange: actions.updateSubjectProgress };
 
   if (view === 'perfil') {
     return <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />;
   }
-  if (view === 'atividades') {
+  if (view === 'atividades') return <ActivityCalendar activities={state.activities} />;
+  if (view === 'historico') return <ActivityHistory activities={state.activities} />;
+  if (view === 'nova-atividade') return <ActivityNew onAdd={actions.addActivity} />;
+  if (view === 'atividade') {
     return (
-      <Activities
-        subjects={state.subjects}
-        questions={state.questions}
-        activities={state.activities}
-        onAdd={actions.addActivity}
+      <ActivityEdit
+        key={activityId}
+        activity={state.activities.find((a) => a.id === activityId)}
+        onSave={actions.updateActivity}
         onDelete={actions.deleteActivity}
       />
     );

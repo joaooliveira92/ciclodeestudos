@@ -5,6 +5,8 @@ const PAGES = [
   ['#questoes', 'Controle de Questões'],
   ['#execucao', 'Retomada e avanço'],
   ['#atividades', 'Atividades'],
+  ['#historico', 'Histórico de atividades'],
+  ['#nova-atividade', 'Registrar atividade'],
   ['#acompanhamento', 'Acompanhamento'],
   ['#registro', 'Controle de onde parei'],
   ['#estatisticas', 'Estatísticas'],

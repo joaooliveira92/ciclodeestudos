@@ -12,6 +12,12 @@ test('the result panel keeps its title and totals while only its rows scroll', a
   await expect(panel.getByRole('heading', { name: 'Seu ciclo' })).toBeInViewport();
   await expect(panel.getByText('Total alocado')).toBeInViewport();
 
+  // Pinned once the page is scrolled, the panel ends above the timer bar.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const bar = (await page.getByRole('contentinfo', { name: 'Cronômetro' }).boundingBox())!;
+  const held = (await panel.boundingBox())!;
+  expect(held.y + held.height).toBeLessThanOrEqual(bar.y);
+
   // Too short to pin: the page is the only thing that scrolls.
   await page.setViewportSize({ width: 1280, height: 500 });
   expect(await rows.evaluate((list) => list.scrollHeight - list.clientHeight)).toBe(0);

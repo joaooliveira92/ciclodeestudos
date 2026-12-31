@@ -1,15 +1,25 @@
 import { useEffect, useState } from 'preact/hooks';
 
-export const EXECUTION_VIEWS = ['execucao', 'atividades', 'acompanhamento', 'registro', 'estatisticas', 'perfil'] as const;
+export const EXECUTION_VIEWS = ['execucao', 'acompanhamento', 'registro', 'estatisticas', 'perfil'] as const;
 
-export type View = 'ciclo' | 'questoes' | (typeof EXECUTION_VIEWS)[number];
+export const ACTIVITY_VIEWS = ['atividades', 'historico'] as const;
+/** Reached from the two above, not listed in the menu. */
+export const ACTIVITY_FORMS = ['nova-atividade', 'atividade'] as const;
 
-/** `#questoes/3` opens the questions of subject 3, `#estatisticas/3` its statistics. */
+const PAGES = [...EXECUTION_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS] as const;
+
+export type View = 'ciclo' | 'questoes' | (typeof PAGES)[number];
+
+/** `#questoes/3` opens the questions of subject 3, `#estatisticas/3` its statistics, `#atividade/3` activity 3. */
 function fromHash() {
   const [name, argument] = location.hash.slice(1).split('/');
-  const view: View = name === 'questoes' ? name : (EXECUTION_VIEWS.find((v) => v === name) ?? 'ciclo');
+  const view: View = name === 'questoes' ? name : (PAGES.find((v) => v === name) ?? 'ciclo');
   const narrows = view === 'questoes' || view === 'estatisticas';
-  return { view, subjectId: narrows && argument ? Number(argument) : null };
+  return {
+    view,
+    subjectId: narrows && argument ? Number(argument) : null,
+    activityId: view === 'atividade' ? Number(argument) : null,
+  };
 }
 
 /** The open page lives in the URL hash, so reload and back/forward keep it. */

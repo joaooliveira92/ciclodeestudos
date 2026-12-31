@@ -63,6 +63,8 @@ export interface StudyLogEntry {
   minutes: number;
 }
 
+export type ActivityMode = 'manual' | 'timer';
+
 /** A period of time dedicated to a subject, and optionally to one of its contents (a ledger topic). */
 export interface Activity {
   id: number;
@@ -70,18 +72,30 @@ export interface Activity {
   subject_id: number;
   /** Null when none was chosen, or once the topic is deleted. */
   topic_id: number | null;
+  /** What the activity counts for in the totals: its duration, rounded, at least 1. */
   minutes: number;
+  /** Net study time, pauses left out. */
+  duration_seconds: number;
+  /** `HH:MM`; null for one recorded before start times were kept. */
+  start_time: string | null;
+  mode: ActivityMode;
+  notes: string;
 }
 
 export interface ActivityInput {
   date: string;
+  startTime: string | null;
   subjectId: number;
   topicId: number | null;
-  minutes: number;
+  seconds: number;
+  mode: ActivityMode;
+  notes: string;
 }
 
-/** A day has no more minutes than this. */
+/** A day has no more seconds than this. */
+export const MAX_ACTIVITY_SECONDS = 24 * 60 * 60;
 export const MAX_ACTIVITY_MINUTES = 24 * 60;
+export const MAX_NOTES_LENGTH = 4000;
 
 export interface StudyCursor {
   stopped_subject_id: number | null;
@@ -248,6 +262,7 @@ export interface Requests {
   setQuestionRound: { args: [id: number, index: number, round: Round]; result: StatePatch };
   deleteQuestionTopic: { args: [id: number]; result: StatePatch };
   addActivity: { args: [input: ActivityInput]; result: StatePatch };
+  updateActivity: { args: [id: number, input: Omit<ActivityInput, 'mode'>]; result: StatePatch };
   deleteActivity: { args: [id: number]; result: StatePatch };
   restore: { args: [deleted: Deleted]; result: StatePatch };
   exportData: { args: []; result: Backup };
