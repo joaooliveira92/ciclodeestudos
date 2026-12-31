@@ -1,0 +1,195 @@
+# Performance refactor plan
+
+Applies the `vercel-react-best-practices` skill in small batches. Each batch runs in its own session, to stay under 180K tokens of context.
+
+## Rules for every batch
+
+1. Start a fresh session (or `/clear`). Read this file and only the files of one batch.
+2. Open only the rule files the batch needs. Do not read `REFERENCE.md`.
+3. Change code only where a rule fixes a real cost. No change is a valid result for a file.
+4. Keep behavior the same. Run `npm test`, `npm run build` and `npm run test:e2e`.
+5. Commit the batch, then record its result in the table below.
+
+## Preact limits
+
+- `server-*` rules and Next.js APIs do not apply: the app is client-side only.
+- `preact/compat` stubs `startTransition`, `useTransition` and `useDeferredValue`, so those rules gain nothing.
+- `<Activity>` is not available (`rendering-activity`).
+- There is no SWR or remote API; data comes from SQLite in a worker.
+
+## Baseline
+
+- `npm test`: 183 passed, 4 expected failures.
+- Main chunk: 263.69 kB (91.12 kB gzip). Chart chunk: 333.93 kB (99.56 kB gzip).
+- `npm run test:e2e`: not run before batch 1; all 77 tests pass after it.
+
+## Batches
+
+| # | Batch | Rules | Source | Result |
+|---|---|---|---|---|
+| 1 | App shell, loading and global events | `bundle-*, async-*, client-*, advanced-*` | 126 kB | done, see below |
+| 2 | Domain logic and database | `js-*, async-parallel, async-defer-await` | 166 kB | pending |
+| 3 | Cycle planning screen | `rerender-*, rendering-*` | 147 kB | pending |
+| 4 | Questions, activities and settings | `rerender-*, rendering-*, bundle-conditional` | 137 kB | pending |
+| 5 | Statistics and progress | `rerender-*, rendering-*, js-*, bundle-* (chart chunk)` | 136 kB | pending |
+| 6 | Shared UI pieces | `rendering-hoist-jsx, rerender-no-inline-components, rerender-memo-*` | 54 kB | pending |
+
+### 1. App shell, loading and global events
+
+Result:
+
+- Fixed: the Statistics, Mock exams, Year view and Tracking code was only requested after `ExecutionViews` had loaded and rendered, and link hover and the idle warm-up missed it. These parts now live in `views.tsx` and load alongside it (`async-*`, `bundle-preload`). The idle warm-up now includes the chart chunk.
+- Main chunk: 264.56 kB (91.47 kB gzip), 0.87 kB more.
+- Left as is: lazy loading for the finish-session dialog, shortcuts panel and hints (a few kB); versioned `localStorage` keys (renaming them would lose stored choices).
+- Seen, outside these rules: `TimerBar` renders four times a second while a session runs. It fits the `rerender-*` rules, and no later batch lists it.
+
+- `src/app.tsx`
+- `src/chunkReload.ts`
+- `src/components/ExecutionViews.tsx`
+- `src/components/Keyboard.tsx`
+- `src/components/Keys.tsx`
+- `src/components/MainNav.tsx`
+- `src/components/ShortcutsHelp.tsx`
+- `src/components/TimerBar.tsx`
+- `src/components/Toaster.tsx`
+- `src/components/TopBar.tsx`
+- `src/i18n/common.ts`
+- `src/i18n/locale.ts`
+- `src/keys/dom.ts`
+- `src/keys/hints.ts`
+- `src/keys/keymap.ts`
+- `src/keys/row.ts`
+- `src/lazy.tsx`
+- `src/main.tsx`
+- `src/offline.ts`
+- `src/state/alarm.ts`
+- `src/state/alarm.worker.ts`
+- `src/state/catalog.ts`
+- `src/state/confirm.ts`
+- `src/state/settings.ts`
+- `src/state/sync.ts`
+- `src/state/target.ts`
+- `src/state/theme.ts`
+- `src/state/timer.ts`
+- `src/state/toast.ts`
+- `src/state/useFlip.ts`
+- `src/state/useMediaQuery.ts`
+- `src/state/useStudyCycle.ts`
+- `src/state/useThumb.ts`
+- `src/state/useToday.ts`
+- `src/state/useView.ts`
+- `src/sw.js`
+- `src/views.tsx`
+
+### 2. Domain logic and database
+
+- `src/backup.ts`
+- `src/db/client.ts`
+- `src/db/db.worker.ts`
+- `src/db/patch.ts`
+- `src/db/repository.ts`
+- `src/db/types.ts`
+- `src/domain/activity.ts`
+- `src/domain/analytics.ts`
+- `src/domain/annual.ts`
+- `src/domain/calc.ts`
+- `src/domain/calendar.ts`
+- `src/domain/catalog.ts`
+- `src/domain/circle.ts`
+- `src/domain/date.ts`
+- `src/domain/format.ts`
+- `src/domain/mock.ts`
+- `src/domain/parse.ts`
+- `src/domain/practice.ts`
+- `src/domain/progress.ts`
+- `src/domain/questions.ts`
+- `src/domain/relevance.ts`
+- `src/domain/stats.ts`
+- `src/domain/subjectColor.ts`
+- `src/domain/topics.ts`
+- `src/domain/tracking.ts`
+
+### 3. Cycle planning screen
+
+- `src/components/ActivityCalendar.tsx`
+- `src/components/AvailabilityCalendar.tsx`
+- `src/components/AvailabilityMonth.tsx`
+- `src/components/AvailabilityPanel.tsx`
+- `src/components/CycleSummaryCard.tsx`
+- `src/components/CycleTree.tsx`
+- `src/components/GeneratedCyclePanel.tsx`
+- `src/components/HourControls.tsx`
+- `src/components/ResumeCursorBar.tsx`
+- `src/components/RoundCell.tsx`
+- `src/components/RoundScorecard.tsx`
+- `src/components/StudentProfileCard.tsx`
+- `src/components/SubjectCycleRow.tsx`
+- `src/components/SubjectEditorList.tsx`
+- `src/components/SubjectManager.tsx`
+
+### 4. Questions, activities and settings
+
+- `src/components/AccuracyTargetForm.tsx`
+- `src/components/ActivityForms.tsx`
+- `src/components/ActivityHistory.tsx`
+- `src/components/ActivityRow.tsx`
+- `src/components/CheckpointControlList.tsx`
+- `src/components/CommitInput.tsx`
+- `src/components/DatePicker.tsx`
+- `src/components/DatePopup.tsx`
+- `src/components/PagesField.tsx`
+- `src/components/QuestionControl.tsx`
+- `src/components/QuestionDialogs.tsx`
+- `src/components/QuestionFields.tsx`
+- `src/components/QuestionRowMenu.tsx`
+- `src/components/ReviewGapsForm.tsx`
+- `src/components/SettingsDialog.tsx`
+- `src/components/SubjectSearch.tsx`
+- `src/components/SubjectSettings.tsx`
+- `src/components/SubjectTopicFields.tsx`
+- `src/components/TargetInput.tsx`
+- `src/components/TopicPreview.tsx`
+
+### 5. Statistics and progress
+
+- `src/components/AnnualOverview.tsx`
+- `src/components/BarChart.tsx`
+- `src/components/MockExams.tsx`
+- `src/components/QuestionStats.tsx`
+- `src/components/SubjectProgressTable.tsx`
+- `src/components/SubjectRanking.tsx`
+- `src/components/Tracking.tsx`
+- `src/components/stats/Diagnosis.tsx`
+- `src/components/stats/Pressure.tsx`
+- `src/components/stats/Verdict.tsx`
+- `src/components/stats/kit.tsx`
+- `src/components/ui/chart.tsx`
+
+### 6. Shared UI pieces
+
+- `src/components/BlockedNotice.tsx`
+- `src/components/ConfirmDialog.tsx`
+- `src/components/EmptyState.tsx`
+- `src/components/ErrorBoundary.tsx`
+- `src/components/ErrorScreen.tsx`
+- `src/components/ExpandingDialog.tsx`
+- `src/components/Field.tsx`
+- `src/components/Modal.tsx`
+- `src/components/PageSkeleton.tsx`
+- `src/components/PanelHeader.tsx`
+- `src/components/SelectMenu.tsx`
+- `src/components/SlidingNumber.tsx`
+- `src/components/SubjectMark.tsx`
+- `src/components/Tip.tsx`
+- `src/components/shadcn-space/number-ticker/number-ticker-04.tsx`
+- `src/components/ui/context-menu.tsx`
+- `src/components/ui/dropdown-menu.tsx`
+- `src/components/ui/hover-card.tsx`
+- `src/components/ui/popover.tsx`
+- `src/components/ui/scroll-area.tsx`
+- `src/components/ui/select.tsx`
+- `src/components/ui/tooltip.tsx`
+
+## Left out
+
+`src/components/reui/` (234 kB) is a vendored calendar used only by `AvailabilityMonth.tsx`. Editing it makes later updates harder. If wanted, it takes two more batches.
