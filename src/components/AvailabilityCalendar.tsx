@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Minimize2 } from 'lucide-preact';
 import { useState } from 'preact/hooks';
+import { useThumb } from '../state/useThumb';
 import type { Day } from '../db/types';
 import {
   blockScale,
@@ -119,6 +120,7 @@ interface Props {
 export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props) {
   const today = useToday();
   const [view, setView] = useState<CalendarView>('week');
+  const views = useThumb<HTMLDivElement>();
   const [date, setDate] = useState(today);
 
   const openDay = (next: string) => {
@@ -146,13 +148,14 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
             <span key={periodTitle(view, date)} class="value-swap">{periodTitle(view, date)}</span>
           </p>
           <div class="flex flex-wrap items-center gap-3">
-            <div class="flex rounded-md border border-line p-0.5" role="group" aria-label="Visualização">
+            <div ref={views.ref} class="thumbed thumb-solid flex rounded-md border border-line p-0.5" role="group" aria-label="Visualização">
               {VIEWS.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
-                  class={`h-7 rounded px-2.5 text-[13px] pointer-coarse:h-10 sm:px-3 ${view === value ? 'bg-fg font-medium text-canvas' : 'text-fg-2 hover:text-fg'}`}
+                  class={`h-7 rounded px-2.5 text-[13px] pointer-coarse:h-10 sm:px-3 ${view === value ? 'font-medium text-canvas' : 'text-fg-2 hover:text-fg'}`}
                   aria-pressed={view === value}
+                  data-thumb={view === value || undefined}
                   onClick={() => setView(value)}
                 >
                   {label}

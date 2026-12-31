@@ -2,6 +2,7 @@ import { SubjectMark } from './SubjectMark';
 import { CalendarClock } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import { useMemo } from 'preact/hooks';
+import { useFlip } from '../state/useFlip';
 import { useTone } from '../state/target';
 import type { Config } from '../db/types';
 import { isOutOfBand, type buildCycle } from '../domain/calc';
@@ -19,6 +20,7 @@ type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'>
 
 export function GeneratedCyclePanel({ items, totals, minutes, config, practice }: Props) {
   const tone = useTone();
+  const rows = useFlip<HTMLOListElement>();
   const target = config.target_subject_count;
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
 
@@ -39,14 +41,14 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
           Cadastre as matérias e elas aparecem aqui, com o tempo de cada uma.
         </EmptyState>
       ) : (
-        <ol class="divide-y divide-line pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
+        <ol ref={rows} class="scroll-fade divide-y divide-line pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
           {items.map(({ subject, allocated }, index) => {
             const rounded = allocated === null ? null : Math.round(allocated);
             const outOfBand = allocated !== null && isOutOfBand(allocated, config);
             const extra = rounded === null ? null : formatHoursMinutes(rounded);
             const done = practiceOf.get(subject.id)!;
             return (
-              <li key={subject.id} class="rise-in px-5 py-3" style={{ '--i': Math.min(index, 12) }}>
+              <li key={subject.id} data-flip={subject.id} class="rise-in px-5 py-3" style={{ '--i': Math.min(index, 12) }}>
                 <div class="flex items-center gap-3">
                   {allocated !== null && (
                     <span class={`size-1.5 shrink-0 rounded-full transition-colors duration-500 ${outOfBand ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />

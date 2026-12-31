@@ -11,7 +11,7 @@ export interface RowMenuActions {
   onPriority: (priority: Priority | null) => void;
 }
 
-const POPUP = 'min-w-48 rounded-lg border border-line-strong bg-panel p-1 text-[13px] outline-none';
+const POPUP = 'floating min-w-48 rounded-lg border border-line-strong bg-panel p-1 text-[13px] outline-none';
 const ITEM = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-surface';
 
 /** Context menus reuse the parts of `Menu`, so one list of items serves both. */

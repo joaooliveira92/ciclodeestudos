@@ -61,7 +61,7 @@ export function DatePopup({ anchor, open, label, value, onSelect, onClose, clear
           <Popover.Popup
             aria-label={label}
             finalFocus={anchor}
-            class="date-popup max-h-(--available-height) overflow-auto rounded-lg border border-line-strong bg-panel p-3 shadow-lg"
+            class="floating max-h-(--available-height) overflow-auto rounded-lg border border-line-strong bg-panel p-3 shadow-lg"
           >
             <DayPicker
               mode="single"

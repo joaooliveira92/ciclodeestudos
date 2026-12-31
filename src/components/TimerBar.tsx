@@ -67,16 +67,17 @@ export function TimerBar() {
           </>
         ) : (
           <>
-            <p class="num text-lg font-semibold" role="timer" aria-label="Tempo de estudo">
+            <span class={`size-2 rounded-full ${running ? 'live-dot bg-ok' : 'bg-warn'}`} aria-hidden="true" />
+            <p class="num rise-in text-lg font-semibold" role="timer" aria-label="Tempo de estudo">
               {formatClock(elapsedSeconds(session))}
             </p>
-            <p class="min-w-0 flex-1 truncate">
+            <p class="rise-in min-w-0 flex-1 truncate" style={{ '--i': 1 }}>
               <SubjectMark id={session.subjectId} class="mr-2" />
               <span class="font-medium">{subject?.name || 'Sem disciplina'}</span>
               {topic && <span class="ml-2 text-xs text-fg-2">{topic.topic}</span>}
               {!running && <span class="ml-2 text-xs text-warn">Pausado</span>}
             </p>
-            <div class="ml-auto flex gap-2">
+            <div key={String(running)} class="rise-in ml-auto flex gap-2">
               {running ? (
                 <button type="button" class="btn" onClick={pauseSession}>
                   <Pause size={14} aria-hidden="true" />
