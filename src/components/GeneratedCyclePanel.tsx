@@ -25,7 +25,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
 
   return (
-    <section class="panel flex min-h-0 flex-col" aria-labelledby="generated-title">
+    <section class="panel flex min-h-0 flex-col lg:grow lg:rounded-none lg:border-y-0 lg:border-r-0" aria-labelledby="generated-title">
       <PanelHeader id="generated-title" eyebrow="Resultado" title="Seu ciclo">
         {target !== null && target !== items.length && (
           <span class="num inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-[11px] text-fg-2">
@@ -93,7 +93,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
       )}
 
       {totals !== null && (
-        <footer class="border-t border-line px-5 py-4">
+        <footer class="mt-auto border-t border-line px-5 py-4">
           <dl class="space-y-1.5">
             <div class="flex justify-between">
               <dt class="text-fg-2">Total alocado</dt>
