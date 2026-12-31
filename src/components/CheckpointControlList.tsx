@@ -54,7 +54,7 @@ export function CheckpointControlList({ items, progressOf, onChange }: ProgressL
         <EmptyState icon={BookmarkCheck} title="Nada para registrar ainda" action={<a class="btn-primary" href="#ciclo">
             Ir para o Ciclo Pré
           </a>}>
-          Cadastre as matérias para anotar onde parou em cada uma.
+          Cadastre as disciplinas para anotar onde parou em cada uma.
         </EmptyState>
       ) : (
         <ul class="divide-y divide-line">

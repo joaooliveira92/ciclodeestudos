@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createDbClient } from '../db/client';
 import type {
   ActivityInput,
+  MockExamInput,
   AppState,
   CursorPatch,
   Deleted,
@@ -28,6 +29,7 @@ export type SaveStatus = 'saved' | 'syncing' | 'error';
 function removed(deleted: Deleted) {
   if (deleted.kind === 'topic') return `Assunto “${deleted.topic.topic}” excluído`;
   if (deleted.kind === 'activity') return 'Atividade excluída';
+  if (deleted.kind === 'mock') return `Simulado “${deleted.exam.title}” excluído`;
   if (deleted.kind === 'module') return `Módulo “${deleted.module.name || 'sem nome'}” removido`;
   return `Disciplina “${deleted.subject.name.trim() || 'sem nome'}” removida`;
 }
@@ -173,6 +175,9 @@ export function useStudyCycle() {
           toast({ title: 'Padrões restaurados' });
         }, 'resetDefaults'),
       addActivity: (input: ActivityInput) => stored('addActivity', input),
+      addMockExam: (input: MockExamInput) => stored('addMockExam', input),
+      updateMockExam: (id: number, input: MockExamInput) => stored('updateMockExam', id, input),
+      deleteMockExam: (id: number) => mutateThen(offerUndo, 'deleteMockExam', id),
       updateActivity: (id: number, input: Omit<ActivityInput, 'mode'>) => stored('updateActivity', id, input),
       createSubject: (name: string) =>
         created((p) => p.subjects?.find((s) => normalize(s.name) === normalize(name))?.id, 'addSubject', name),

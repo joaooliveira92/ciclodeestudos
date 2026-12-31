@@ -40,7 +40,7 @@ function Gauge({ rows, byPoints, focus }: VerdictProps) {
       class="max-lg:-order-2 lg:col-span-2"
       title="Nota projetada"
       question="Se a prova fosse hoje, quanto eu acertaria do que vale?"
-      empty={!p && `Medir primeiro: faltam matérias com ${MIN_SAMPLE} questões${byPoints ? ' e pontos' : ''}.`}
+      empty={!p && `Medir primeiro: faltam disciplinas com ${MIN_SAMPLE} questões${byPoints ? ' e pontos' : ''}.`}
     >
       {p && (
         <div data-projection>
@@ -75,10 +75,10 @@ function Stake({ rows, byPoints, target, focus, onFocus }: VerdictProps) {
     <ChartCard
       class="lg:col-span-4"
       title={byPoints ? 'Pontos em jogo' : 'Ênfase em jogo'}
-      question={`Onde há mais a ganhar? Valor × distância até ${rows.some((r) => r.target !== null) ? 'a meta de cada matéria' : `${target}% de acerto`}.`}
-      empty={rows.length === 0 && 'Cadastre as matérias do ciclo.'}
+      question={`Onde há mais a ganhar? Valor × distância até ${rows.some((r) => r.target !== null) ? 'a meta de cada disciplina' : `${target}% de acerto`}.`}
+      empty={rows.length === 0 && 'Cadastre as disciplinas do ciclo.'}
       table={{
-        head: ['Matéria', 'Questões', '% acerto', 'Em jogo'],
+        head: ['Disciplina', 'Questões', '% acerto', 'Em jogo'],
         rows: data.map((d) => [d.name, d.row.total, formatAccuracy(d.row.accuracy), d.label]),
       }}
     >
@@ -129,7 +129,7 @@ function Steps({ rows, byPoints, target, focus }: VerdictProps) {
       class="max-lg:-order-1 lg:col-span-6"
       title="Próximos passos"
       question="A fila acima, transformada em trabalho."
-      empty={steps.length === 0 && (rows.length ? 'Na meta e sem atrasos. Mantenha as revisões.' : 'Cadastre as matérias do ciclo.')}
+      empty={steps.length === 0 && (rows.length ? 'Na meta e sem atrasos. Mantenha as revisões.' : 'Cadastre as disciplinas do ciclo.')}
     >
       <ol class="divide-y divide-line" data-steps>
         {steps.map(({ row, stake, kind }, i) => (

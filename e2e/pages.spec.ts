@@ -10,6 +10,7 @@ const PAGES = [
   ['#acompanhamento', 'Acompanhamento'],
   ['#registro', 'Controle de onde parei'],
   ['#estatisticas', 'Estatísticas'],
+  ['#simulados', 'Simulados'],
 ];
 
 for (const [hash, title] of PAGES) {
@@ -21,7 +22,7 @@ for (const [hash, title] of PAGES) {
 
 test('a subject and a topic are still there after a reload', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Matéria de teste');
+  await addSubject(page, 'Disciplina de teste');
 
   await open(page, '#questoes');
   await page.getByRole('button', { name: 'Novo assunto' }).first().click();
@@ -68,7 +69,7 @@ test('the cycle has times before a number of subjects is typed, and a way down t
   await open(page);
   const cycle = page.getByRole('region', { name: 'Seu ciclo' });
   await expect(cycle.getByRole('listitem')).toContainText(/\d+ min/);
-  await expect(page.getByText('Acompanhando as matérias cadastradas')).toBeVisible();
+  await expect(page.getByText('Acompanhando as disciplinas cadastradas')).toBeVisible();
   await page.getByRole('button', { name: 'Ver seu ciclo' }).click();
   await expect(page.getByRole('heading', { name: 'Seu ciclo' })).toBeInViewport();
 });

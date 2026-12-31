@@ -1,6 +1,6 @@
 import { useContext, useState } from 'preact/hooks';
 import type { Activity } from '../db/types';
-import { byDay, countLabel, formatMinutes } from '../domain/activity';
+import { byDay, countLabel, dayTotals, formatMinutes } from '../domain/activity';
 import { isActive } from '../domain/calc';
 import { addDays } from '../domain/calendar';
 import { formatDate } from '../domain/date';
@@ -49,7 +49,7 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
             }}
           />
         </Field>
-        <Field label="Conteúdo">
+        <Field label="Assunto">
           <SelectMenu
             value={String(topicId ?? '')}
             options={[{ value: '', label: 'Todos' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
@@ -78,9 +78,7 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
           <div key={day.date} class="border-t border-line">
             <h3 class="flex flex-wrap items-baseline justify-between gap-2 bg-surface px-5 py-2 text-[13px] font-semibold">
               <span class="num">{formatDate(day.date)}</span>
-              <span class="text-xs font-normal text-fg-2">
-                {countLabel(day.activities.length)} · {formatMinutes(day.minutes)}
-              </span>
+              <span class="text-xs font-normal text-fg-2">{dayTotals(day)}</span>
             </h3>
             <ul class="divide-y divide-line" aria-label={`Atividades de ${formatDate(day.date)}`}>
               {day.activities.map((a) => (

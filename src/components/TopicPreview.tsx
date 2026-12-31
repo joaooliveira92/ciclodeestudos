@@ -39,6 +39,15 @@ export function TopicPreview({ topic, subject, gaps, children }: { topic: Questi
                   </li>
                 );
               })}
+              {topic.sessions && (
+                <li class="grid grid-cols-[3.5rem_1fr_auto] gap-2">
+                  <span>Sessões</span>
+                  <span />
+                  <span class={tone(accuracy(topic.sessions.correct, topic.sessions.total))}>
+                    {topic.sessions.correct}/{topic.sessions.total} · {formatAccuracy(accuracy(topic.sessions.correct, topic.sessions.total))}
+                  </span>
+                </li>
+              )}
             </ul>
           </PreviewCard.Popup>
         </PreviewCard.Positioner>

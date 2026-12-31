@@ -41,9 +41,19 @@ four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Inter
 how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
 It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
 target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. A subject or a
-topic can have its own target, typed under `Matérias e assuntos` (a topic's also in its edit dialog); the topic's wins
+topic can have its own target, typed under `Disciplinas e assuntos` (a topic's also in its edit dialog); the topic's wins
 over its subject's, which wins over the general one. Figures about a whole subject use the subject's. Choosing a
-subject narrows the page to it (`#estatisticas/3`). Hours per week come from changes to `CH estudada`, dated the
+subject narrows the page to it (`#estatisticas/3`). `Por disciplina` ranks the subjects by share of correct
+answers, worst or best first, and each opens onto its topics, the weakest first.
+
+A session can also record the questions answered in it, when saved by the timer, typed by hand or edited. They
+count in the subject's totals, the charts and the topic's goal on its date, but not in the passes, the review
+schedule or the retention curve. Those of a session with no topic show as `Sem assunto`, and are not in
+`Controle de Questões`. A set typed in both places counts twice.
+
+`Simulados` records mock exams: date, title, questions, right answers, an optional score and notes, and if wanted each
+subject's share. It lists them with the change from the one before and charts the share of correct answers. The
+subjects' shares count in their accuracy like a session's results; what a breakdown leaves over belongs to no subject. Hours per week come from changes to `CH estudada`, dated the
 day they are typed; time recorded before this log existed has no date and isn't shown there.
 
 `Atividades` records net study time for a subject and, if wanted, one of its contents (a topic of `Controle de
@@ -53,7 +63,9 @@ two weeks by default, filtered by subject, content and dates. The subject and co
 and the edit screen can rename them.
 
 The timer bar at the foot of every page starts, pauses and resumes a session, and asks for notes when it is saved.
-The session is kept in the browser, so a reload doesn't lose it. A running one keeps counting while the app is
+The session is kept in the browser, so a reload doesn't lose it. It also counts the
+pauses you resume from and their time, and shows the efficiency: focus time over focus plus pause time. The pause
+that ends a session isn't counted, and manual entries have no pause data, so they show a dash. A running one keeps counting while the app is
 closed: pause before leaving, or correct the time afterwards. The date and start time are São Paulo's.
 
 An activity's time is added to `CH estudada` and to the daily log, rounded to whole minutes (at least one); editing

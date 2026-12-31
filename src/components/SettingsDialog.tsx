@@ -37,9 +37,9 @@ interface Props extends PreferenceProps {
 
 /** `terms` are the other words a search may use for a section. */
 const SECTIONS = [
-  { id: 'materias', title: 'Matérias e assuntos', Icon: BookOpen, description: 'As matérias entram no ciclo de estudos, e os assuntos no Controle de Questões.', terms: 'disciplinas tópicos edital adicionar' },
+  { id: 'materias', title: 'Disciplinas e assuntos', Icon: BookOpen, description: 'As disciplinas entram no ciclo de estudos, e os assuntos no Controle de Questões.', terms: 'matérias tópicos edital adicionar' },
   { id: 'revisoes', title: 'Intervalos de revisão', Icon: CalendarClock, description: 'Quantos dias depois da passagem anterior vence cada revisão.', terms: 'dias prazo repetição espaçada' },
-  { id: 'meta', title: 'Meta de acerto', Icon: Target, description: 'O percentual de acerto que você quer alcançar. As cores, os pontos em jogo e os gráficos usam esta meta. Cada matéria ou assunto pode ter a própria, em Matérias e assuntos.', terms: 'porcentagem questões objetivo' },
+  { id: 'meta', title: 'Meta de acerto', Icon: Target, description: 'O percentual de acerto que você quer alcançar. As cores, os pontos em jogo e os gráficos usam esta meta. Cada disciplina ou assunto pode ter a própria, em Disciplinas e assuntos.', terms: 'porcentagem questões objetivo' },
   { id: 'perfil', title: 'Perfil do aluno', Icon: UserRound, description: 'Seus dados e a próxima prova.', terms: 'nome formação nascimento data aprovações carga horária ch semanal' },
   { id: 'aparencia', title: 'Aparência', Icon: SunMoon, description: 'Como o app aparece neste aparelho.', terms: 'tema claro escuro cores' },
   { id: 'dados', title: 'Dados e backup', Icon: Database, description: 'Tudo fica salvo neste navegador. Exporte um backup para não perder nada ou para levar a outro aparelho.', terms: 'exportar importar restaurar padrões apagar json' },

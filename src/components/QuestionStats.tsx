@@ -10,6 +10,7 @@ import { isActive, weeklyHours } from '../domain/calc';
 import { formatDate } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
+import type { PracticeResult } from '../domain/practice';
 import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
@@ -19,6 +20,7 @@ import { SelectMenu } from './SelectMenu';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
+import { SubjectRanking } from './SubjectRanking';
 import { useToday } from '../state/useToday';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
@@ -60,6 +62,8 @@ type Props = {
   days: Day[];
   profile: StudentProfile;
   studyLog: StudyLogEntry[];
+  /** Questions answered outside the ledger's passes. */
+  extra: PracticeResult[];
   /** The subject in focus, from the address. */
   subjectId: number | null;
 };
@@ -68,7 +72,7 @@ const focusOn = (id: number | null) => {
   location.hash = id === null ? 'estatisticas' : `estatisticas/${id}`;
 };
 
-export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, subjectId }: Props) {
+export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, extra, subjectId }: Props) {
   const tone = useTone();
   const today = useToday();
   const [period, setPeriod] = useState<Period>('30');
@@ -76,7 +80,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   const [chosenUnit, setUnit] = useState<Unit>('day');
   const [cumulative, setCumulative] = useState(false);
 
-  if (questions.length === 0 && studyLog.length === 0) {
+  if (questions.length === 0 && studyLog.length === 0 && extra.length === 0) {
     return (
       <div class="panel">
         <EmptyState
@@ -99,13 +103,14 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   const focus = named.some((s) => s.id === subjectId) ? subjectId : null;
   const topics = focus === null ? questions : questions.filter((t) => t.subject_id === focus);
   const log = focus === null ? studyLog : studyLog.filter((e) => e.subject_id === focus);
-  const rows = subjectRows(subjects, questions, today, gaps);
+  const rows = subjectRows(subjects, questions, today, gaps, extra);
   const ownTarget = new Map(named.map((s) => [s.id, s.accuracy_target]));
   // The subject in focus brings its own target to what is about it alone.
   const inFocus = ownTarget.get(focus!) ?? target;
   const byPoints = scoresByPoints(subjects);
 
-  const { dated, undated } = datedPasses(topics, gaps);
+  const answered = focus === null ? extra : extra.filter((r) => r.subjectId === focus);
+  const { dated, undated } = datedPasses(topics, gaps, answered);
   const days = dated.map((p) => p.date).sort();
   const [from, to] =
     period === 'custom'
@@ -128,7 +133,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   return (
     <AccuracyTarget.Provider value={inFocus}>
       {named.length > 0 && (
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Matéria em foco">
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Disciplina em foco">
           {[{ id: null, name: 'Todas' }, ...named].map((s) => (
             <button
               key={s.id ?? 'all'}
@@ -151,6 +156,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         gaps={gaps}
         examDate={profile.exam_date}
         log={log}
+        extra={answered}
         planned={focus === null ? weeklyHours(week) : null}
       />
 
@@ -286,36 +292,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         </dl>
       </section>
 
-      <section class="panel" aria-labelledby="areas-title">
-        <PanelHeader id="areas-title" eyebrow="Ciclo Pré" title="Por disciplina" />
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[36rem] text-[13px]" data-areas>
-            <Head columns={['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Questões', 'Acertos', '% acerto']} />
-            <tbody class="divide-y divide-line">
-              {bySubject(subjects, questions, today, gaps).map((row) => (
-                <tr key={row.id ?? 'none'} class={focus !== null && row.id === focus ? 'bg-surface' : ''}>
-                  <th scope="row" class="px-3 py-2 text-left font-medium">
-                    {row.id === null ? (
-                      row.name
-                    ) : (
-                      <a class="hover:underline" href={`#questoes/${row.id}`}>
-                        <SubjectMark id={row.id} class="mr-2" />
-                        {row.name}
-                      </a>
-                    )}
-                  </th>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={row.topics} /></td>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={row.studied} /></td>
-                  <td class={`num px-3 py-2 text-right ${row.late ? 'text-danger' : ''}`}><SlidingNumber value={row.late} /></td>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.total)} /></td>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.correct)} /></td>
-                  <td class={`num px-3 py-2 text-right ${tone(row.accuracy, ownTarget.get(row.id!) ?? target)}`}><SlidingNumber value={formatAccuracy(row.accuracy)} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <SubjectRanking rows={bySubject(subjects, questions, today, gaps, extra)} focus={focus} targetOf={(id) => ownTarget.get(id!) ?? target} />
     </AccuracyTarget.Provider>
   );
 }

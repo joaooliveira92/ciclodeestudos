@@ -141,14 +141,20 @@ function addUp(rounds: Round[]) {
   return { total, correct, accuracy: accuracy(correct, total) };
 }
 
-/** All passes over one topic. */
-export const topicTotals = (topic: QuestionTopic) => addUp(topic.rounds);
+/** All passes over one topic, and what sessions added to it. */
+export function topicTotals(topic: QuestionTopic) {
+  const own = addUp(topic.rounds);
+  if (!topic.sessions) return own;
+  const total = own.total + topic.sessions.total;
+  const correct = own.correct + topic.sessions.correct;
+  return { total, correct, accuracy: accuracy(correct, total) };
+}
 
 /** Totals over the given rows. Ratios weigh every question equally, not every topic. */
 export function summarize(rows: QuestionTopic[], today: string, gaps: number[]) {
   const statuses = rows.flatMap((row) => reviewStatuses(row, today, gaps));
   return {
-    ...addUp(rows.flatMap((row) => row.rounds)),
+    ...addUp(rows.flatMap((row) => [...row.rounds, { date: null, total: null, correct: null, ...row.sessions }])),
     topics: rows.length,
     studied: rows.filter((row) => row.rounds.some((r) => r.total !== null)).length,
     late: statuses.filter((s) => s === 'late').length,
