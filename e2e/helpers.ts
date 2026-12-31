@@ -39,6 +39,12 @@ export async function addSubject(page: Page, name: string) {
   await expect(dialog).toBeHidden();
 }
 
+/** Removes a subject through its menu in the subject manager. */
+export async function removeSubject(dialog: Locator, name: string) {
+  await dialog.getByRole('button', { name: `Ações de ${name}` }).click();
+  await dialog.getByRole('menuitem', { name: 'Remover' }).click();
+}
+
 /** Opens a select and takes the option named `name`. */
 export async function choose(select: Locator, name: string | RegExp) {
   await select.click();
