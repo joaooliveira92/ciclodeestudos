@@ -329,3 +329,42 @@ describe('questions of an activity', () => {
     }
   });
 });
+
+describe('pages of an activity', () => {
+  const input = () => {
+    repo.addSubject(db, 'Redes');
+    const subjectId = repo.getState(db).subjects[0].id;
+    return { date: '2026-03-01', startTime: '09:00', subjectId, topicId: null, seconds: 600, notes: '', mode: 'manual' as const };
+  };
+  const stored = () => repo.getState(db).activities.map((a) => a.pages_read);
+
+  it('are stored, corrected, erased and brought back', () => {
+    const base = input();
+    repo.addActivity(db, { ...base, pages: 10 });
+    const [{ id }] = repo.getState(db).activities;
+    repo.updateActivity(db, id, { ...base, pages: 12 });
+    repo.restore(db, repo.deleteActivity(db, id)!);
+    repo.importData(db, JSON.parse(JSON.stringify(repo.exportData(db))));
+    expect(stored()).toEqual([12]);
+    repo.updateActivity(db, id, base);
+    expect(stored()).toEqual([null]);
+  });
+
+  it('are added to a database, and a backup, made before them', () => {
+    repo.addActivity(db, { ...input(), pages: 10 });
+    const old = JSON.parse(JSON.stringify(repo.exportData(db)));
+    delete old.tables.activities[0].pages_read;
+    repo.importData(db, old);
+    expect(stored()).toEqual([null]);
+    db.exec('ALTER TABLE activities DROP COLUMN pages_read');
+    repo.migrate(db);
+    expect(stored()).toEqual([null]);
+  });
+
+  it('are refused negative, in halves or past the limit', () => {
+    const base = input();
+    for (const pages of [-1, 1.5, 10001]) expect(() => repo.addActivity(db, { ...base, pages })).toThrow('As páginas lidas');
+    repo.addActivity(db, base);
+    expect(() => db.exec('UPDATE activities SET pages_read = -1')).toThrow();
+  });
+});

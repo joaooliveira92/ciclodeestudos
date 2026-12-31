@@ -8,6 +8,7 @@ const msg = messages(
     calendar: 'Calendário',
     history: 'Histórico',
     tracking: 'Acompanhamento',
+    annual: 'Visão anual',
     resume: 'Retomada e avanço',
     where: 'Onde parei',
     cycle: 'Ciclo Pré',
@@ -25,6 +26,7 @@ const msg = messages(
     calendar: 'Calendar',
     history: 'History',
     tracking: 'Tracking',
+    annual: 'Year view',
     resume: 'Resume and progress',
     where: 'Where I stopped',
     cycle: 'Study Cycle',
@@ -54,6 +56,7 @@ const TAB_LABELS: Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number]
   atividades: msg.calendar,
   historico: msg.history,
   acompanhamento: msg.tracking,
+  anual: msg.annual,
   execucao: msg.resume,
   registro: msg.where,
 };

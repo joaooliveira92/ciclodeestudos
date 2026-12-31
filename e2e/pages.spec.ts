@@ -8,6 +8,7 @@ const PAGES = [
   ['#historico', 'Histórico de atividades'],
   ['#nova-atividade', 'Registrar atividade'],
   ['#acompanhamento', 'Acompanhamento'],
+  ['#anual', 'Visão anual'],
   ['#registro', 'Controle de onde parei'],
   ['#estatisticas', 'Estatísticas'],
   ['#simulados', 'Simulados'],

@@ -35,6 +35,7 @@ import {
   DEFAULT_ACCURACY_TARGET,
   MAX_ACCURACY_TARGET,
   MAX_ACTIVITY_MINUTES,
+  MAX_ACTIVITY_PAGES,
   MAX_ACTIVITY_SECONDS,
   MAX_NOTES_LENGTH,
   MAX_REVIEW_GAP,
@@ -59,6 +60,7 @@ const msg = messages(
     notesLength: (max: number) => `As anotações vão até ${max} caracteres.`,
     foreignTopic: 'O assunto não é desta disciplina.',
     badPauses: 'Pausas inválidas.',
+    pages: (max: number) => `As páginas lidas vão de 0 a ${max}.`,
     goneActivity: 'Esta atividade não existe mais.',
     mockDate: 'Informe a data do simulado.',
     goneMock: 'Este simulado não existe mais.',
@@ -80,6 +82,7 @@ const msg = messages(
     notesLength: (max: number) => `Notes can have up to ${max} characters.`,
     foreignTopic: 'The topic doesn’t belong to this subject.',
     badPauses: 'Invalid pauses.',
+    pages: (max: number) => `Pages read must be from 0 to ${max}.`,
     goneActivity: 'This activity no longer exists.',
     mockDate: 'Enter the date of the mock exam.',
     goneMock: 'This mock exam no longer exists.',
@@ -238,6 +241,7 @@ const ACTIVITY_COLUMNS: Record<string, string> = {
   questions_total: "INTEGER CHECK (questions_total IS NULL OR (typeof(questions_total) = 'integer' AND questions_total >= 0))",
   questions_correct: `INTEGER CHECK ((questions_correct IS NULL) = (questions_total IS NULL) AND
     (questions_correct IS NULL OR (typeof(questions_correct) = 'integer' AND questions_correct BETWEEN 0 AND questions_total)))`,
+  pages_read: `INTEGER CHECK (pages_read IS NULL OR (typeof(pages_read) = 'integer' AND pages_read BETWEEN 0 AND ${MAX_ACTIVITY_PAGES}))`,
 };
 
 /** For activities recorded before durations were kept in seconds, in the file or in a backup. */
@@ -376,7 +380,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     rows<Activity>(
       db,
       `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count,
-              questions_total, questions_correct
+              questions_total, questions_correct, pages_read
        FROM activities ORDER BY date, start_time, id`,
     ),
   mockExams: (db) => {
@@ -795,7 +799,7 @@ function discountActivity(db: Database, { subject_id, date, minutes }: Counted) 
 const isStartTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** The stored fields of what a screen sent, or the reason it can't be stored. */
-function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions }: Omit<ActivityInput, 'mode' | 'pause'>) {
+function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions, pages = null }: Omit<ActivityInput, 'mode' | 'pause'>) {
   if (!isDay(date)) throw new Error(msg.activityDate);
   if (startTime !== null && !isStartTime(startTime)) throw new Error(msg.startTime);
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_ACTIVITY_SECONDS) {
@@ -805,6 +809,9 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
   if (!orderedSubjects(db).some((s) => s.id === subjectId)) throw new Error(common.chooseSubjectError);
   if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
     throw new Error(msg.foreignTopic);
+  }
+  if (pages !== null && !(Number.isInteger(pages) && pages >= 0 && pages <= MAX_ACTIVITY_PAGES)) {
+    throw new Error(msg.pages(MAX_ACTIVITY_PAGES));
   }
   const results = questions ?? { total: null, correct: null };
   checkResult(results);
@@ -818,6 +825,7 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
     notes,
     questions_total: results.total,
     questions_correct: results.correct,
+    pages_read: pages,
   };
 }
 

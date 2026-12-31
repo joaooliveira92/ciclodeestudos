@@ -34,6 +34,7 @@ const msg = messages(
       'go-nova-atividade': 'Registrar atividade',
       'go-execucao': 'Retomada e avanço',
       'go-acompanhamento': 'Acompanhamento (linha do tempo)',
+      'go-anual': 'Visão anual',
       'go-registro': 'Controle de onde parei',
       'go-estatisticas': 'Estatísticas',
       'go-simulados': 'Simulados',
@@ -100,6 +101,7 @@ const msg = messages(
       'go-nova-atividade': 'Log activity',
       'go-execucao': 'Resume and progress',
       'go-acompanhamento': 'Tracking (timeline)',
+      'go-anual': 'Year view',
       'go-registro': 'Where I stopped',
       'go-estatisticas': 'Statistics',
       'go-simulados': 'Mock exams',
@@ -158,7 +160,7 @@ export interface Command {
 }
 
 /** `gt` and `gT` walk the pages in this order. */
-export const PAGE_ORDER: View[] = ['ciclo', 'questoes', 'atividades', 'historico', 'execucao', 'acompanhamento', 'registro', 'estatisticas', 'simulados'];
+export const PAGE_ORDER: View[] = ['ciclo', 'questoes', 'atividades', 'historico', 'execucao', 'acompanhamento', 'anual', 'registro', 'estatisticas', 'simulados'];
 
 const command = (id: CommandId, keys: string, group: Group, views?: readonly View[]): Command => ({
   id,
@@ -197,6 +199,7 @@ export const COMMANDS: Command[] = [
   command('go-nova-atividade', 'g n', 'goTo'),
   command('go-execucao', 'g e', 'goTo'),
   command('go-acompanhamento', 'g l', 'goTo'),
+  command('go-anual', 'g v', 'goTo'),
   command('go-registro', 'g o', 'goTo'),
   command('go-estatisticas', 'g s', 'goTo'),
   command('go-simulados', 'g m', 'goTo'),

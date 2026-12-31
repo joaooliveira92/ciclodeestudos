@@ -3,7 +3,7 @@ import { useContext, useState } from 'preact/hooks';
 import { useThumb } from '../state/useThumb';
 import { MAX_ACTIVITY_MINUTES, MAX_NOTES_LENGTH, type Activity, type ActivityInput } from '../db/types';
 import { isActive } from '../domain/calc';
-import { commitCounter, commitQuestions } from '../domain/parse';
+import { commitCounter, commitPages, commitQuestions } from '../domain/parse';
 import { Catalog } from '../state/catalog';
 import { startSession, useSession } from '../state/timer';
 import { toast } from '../state/toast';
@@ -11,6 +11,7 @@ import { useToday } from '../state/useToday';
 import { DatePicker } from './DatePicker';
 import { EmptyState } from './EmptyState';
 import { Field } from './Field';
+import { PagesField } from './PagesField';
 import { PanelHeader } from './PanelHeader';
 import { QuestionFields } from './QuestionFields';
 import { SubjectTopicFields } from './SubjectTopicFields';
@@ -76,6 +77,7 @@ interface Draft {
   notes: string;
   total: string;
   correct: string;
+  pages: string;
 }
 
 /** What a manual entry and an edit share: the draft, checked and turned into what is stored. */
@@ -91,6 +93,7 @@ function useDraft(initial: Draft) {
     const [subjectId, topicId] = draft.choice;
     const spent = commitCounter(draft.minutes);
     const results = commitQuestions(draft.total, draft.correct);
+    const read = commitPages(draft.pages);
     const why = !subjects.some((s) => s.id === subjectId && isActive(s))
       ? common.chooseSubjectError
       : !draft.time && !timeless
@@ -101,9 +104,11 @@ function useDraft(initial: Draft) {
             ? msg.future
             : 'error' in results
               ? results.error
-              : '';
+              : 'error' in read
+                ? read.error
+                : '';
     setError(why);
-    if (why || 'error' in results) return null;
+    if (why || 'error' in results || 'error' in read) return null;
     return {
       date: draft.date ?? today,
       startTime: draft.time || null,
@@ -112,6 +117,7 @@ function useDraft(initial: Draft) {
       seconds: seconds ?? spent! * 60,
       notes: draft.notes.trim(),
       questions: results.questions,
+      pages: read.pages,
     };
   };
 
@@ -134,6 +140,7 @@ function Fields({ draft, set, today }: ReturnType<typeof useDraft>) {
       </div>
       <p class="text-xs text-fg-2">{msg.focusNote}</p>
       <QuestionFields total={draft.total} correct={draft.correct} onChange={set} />
+      <PagesField value={draft.pages} onChange={(pages) => set({ pages })} />
       <label class="block">
         <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
         <textarea class="field h-24 w-full py-2" maxLength={MAX_NOTES_LENGTH} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
@@ -150,7 +157,7 @@ const Problem = ({ error }: { error: string }) =>
   ) : null;
 
 export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promise<boolean> }) {
-  const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '', total: '', correct: '' });
+  const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '', total: '', correct: '', pages: '' });
   const [mode, setMode] = useState<'manual' | 'timer'>('manual');
   const modes = useThumb<HTMLDivElement>();
   const [busy, setBusy] = useState(false);
@@ -265,6 +272,7 @@ function EditForm({ activity, onSave, onDelete }: EditProps & { activity: Activi
     notes: activity.notes,
     total: String(activity.questions_total ?? ''),
     correct: String(activity.questions_correct ?? ''),
+    pages: String(activity.pages_read ?? ''),
   });
   const [busy, setBusy] = useState(false);
 

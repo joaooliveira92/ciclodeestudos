@@ -15,6 +15,7 @@ const msg = messages(
     done: 'Exercícios feitos',
     correct: 'Acertos',
     focus: 'de foco',
+    pages: 'Páginas lidas',
   },
   {
     pauses: 'Pauses',
@@ -22,6 +23,7 @@ const msg = messages(
     done: 'Questions done',
     correct: 'Correct',
     focus: 'focus',
+    pages: 'Pages read',
   },
 );
 
@@ -51,6 +53,7 @@ export function ActivityRow({ activity, date = false }: { activity: Activity; da
               {activity.questions_total > 0 && ` (${formatAccuracy(accuracy(activity.questions_correct!, activity.questions_total))})`}
             </span>
           )}
+          {activity.pages_read !== null && <span class="num block text-xs text-fg-3">{msg.pages}: {activity.pages_read}</span>}
           {activity.notes && <span class="block truncate text-xs text-fg-3">{activity.notes}</span>}
         </span>
         <span class="shrink-0 text-right">

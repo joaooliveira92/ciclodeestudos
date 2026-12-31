@@ -1,16 +1,18 @@
-import { MAX_REVIEW_GAP } from '../db/types';
+import { MAX_ACTIVITY_PAGES, MAX_REVIEW_GAP } from '../db/types';
 import { locale } from '../i18n/locale';
 import { messages } from '../i18n/locale';
 
 const msg = messages(
   {
     integers: 'Use apenas números inteiros, a partir de zero.',
+    pages: (max: number) => `As páginas lidas vão de 0 a ${max}.`,
     missingTotal: 'Falta o total de exercícios feitos.',
     missingCorrect: 'Falta o número de acertos.',
     tooManyCorrect: 'Os acertos não podem passar dos exercícios feitos.',
   },
   {
     integers: 'Use whole numbers only, zero or more.',
+    pages: (max: number) => `Pages read must be from 0 to ${max}.`,
     missingTotal: 'The number of questions done is missing.',
     missingCorrect: 'The number of correct answers is missing.',
     tooManyCorrect: 'Correct answers can’t exceed the questions done.',
@@ -105,4 +107,12 @@ export function commitQuestions(total: string, correct: string): { questions: { 
   if (right === null) return { error: msg.missingCorrect };
   if (right > done) return { error: msg.tooManyCorrect };
   return { questions: { total: done, correct: right } };
+}
+
+/** Pages read in a session: empty means not recorded. */
+export function commitPages(raw: string): { pages: number | null } | { error: string } {
+  const pages = commitOptionalInteger(raw, 0);
+  return pages === undefined || (pages ?? 0) > MAX_ACTIVITY_PAGES
+    ? { error: msg.pages(MAX_ACTIVITY_PAGES) }
+    : { pages };
 }

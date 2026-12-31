@@ -75,6 +75,13 @@ pauses you resume from and their time, and shows the efficiency: focus time over
 that ends a session isn't counted, and manual entries have no pause data, so they show a dash. A running one keeps counting while the app is
 closed: pause before leaving, or correct the time afterwards. The date and start time are São Paulo's.
 
+A session can also record the pages read in it. `Visão anual`, under `Atividades`, shows one year at a time: its time,
+exercises, pages and efficiency (focus over focus plus pause time, across the sessions that have pause data), the
+change in time from the year before, the longest and current streaks of studied days, and a square for every day,
+shaded by the time studied; choosing one shows what was recorded on it. The year under way is compared with the
+previous one up to the same day; a finished year, whole with whole. A studied day is one with time in the daily log,
+so hours typed into `CH estudada` count, and questions alone don't.
+
 An activity's time is added to `CH estudada` and to the daily log, rounded to whole minutes (at least one); editing
 moves it and deleting takes it back, and `CH estudada` can't be typed below what a subject's activities add up to.
 `Acompanhamento` charts that log in two views. `Tempo de estudo` totals each subject over a day, week, month, year
@@ -88,7 +95,7 @@ Each subject has a colour, shown as a small mark beside its name and in the char
 of registration, and repeats past eight subjects.
 
 The top bar has four sections: `Ciclo Pré`, `Questões` (subjects and `Estatísticas`), `Atividades` (calendar,
-history and `Acompanhamento`) and `Progresso` (where to resume and where you stopped). The gear opens
+history, `Acompanhamento` and `Visão anual`) and `Progresso` (where to resume and where you stopped). The gear opens
 `Configurações`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
 and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied. For a discipline of the catalog, common
 exam-notice topics are suggested there, to add one by one or all at once.
