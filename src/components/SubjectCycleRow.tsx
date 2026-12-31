@@ -1,6 +1,20 @@
-import { BarChart3, CircleAlert, ListChecks, MoreHorizontal, Play } from 'lucide-preact';
+import { ArrowDown, ArrowUp, BarChart3, CircleAlert, ListChecks, MoreHorizontal, Play, Scale } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import {
+  ContextMenu,
+  ContextMenuContent,
+  ContextMenuGroup,
+  ContextMenuItem,
+  ContextMenuLabel,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
+  ContextMenuSeparator,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
+  ContextMenuTrigger,
+} from '@/components/ui/context-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -14,11 +28,12 @@ import { AccuracyTarget, useTone } from '../state/target';
 import { startSession, useSession } from '../state/timer';
 import { CommitInput } from './CommitInput';
 import { SlidingNumber } from './SlidingNumber';
-import { SubjectMark } from './SubjectMark';
+import { SubjectColors, SubjectMark } from './SubjectMark';
 import { Tip } from './Tip';
 
 const FLOATING = 'floating border border-line-strong bg-panel shadow-lg';
 const ITEM = 'cursor-pointer gap-2 px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11';
+const EMPHASES = [0.5, 0.8, 1, 1.2, 1.5, 2];
 
 interface Props {
   subject: Subject;
@@ -28,6 +43,9 @@ interface Props {
   /** The subject's line of `bySubject`. */
   done: ReturnType<typeof bySubject>[number];
   onEmphasis: (emphasis: number) => void;
+  /** Absent at the top and at the bottom of the cycle. */
+  onMoveUp?: () => void;
+  onMoveDown?: () => void;
 }
 
 /** "média × ênfase = tempo", which is how a subject's minutes come about. */
@@ -96,43 +114,119 @@ function Emphasis({ subject, allocated, onEmphasis }: Pick<Props, 'subject' | 'a
   );
 }
 
-function Actions({ subject }: { subject: Subject }) {
+type MenuProps = Pick<Props, 'subject' | 'allocated' | 'config' | 'onEmphasis' | 'onMoveUp' | 'onMoveDown'>;
+
+/**
+ * What can be done with a subject, listed once for the button and the right click: both menus are
+ * Base UI's `Menu` underneath, so the same items serve them.
+ */
+function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDown }: MenuProps) {
   const session = useSession();
   const go = (hash: string) => () => {
     location.hash = hash;
   };
-  const label = `Ações de ${subject.name}`;
+  const base = allocated === null ? null : allocated / subject.emphasis;
 
+  return (
+    <>
+      <ContextMenuGroup>
+        <ContextMenuLabel className="flex items-center gap-2 px-2.5 py-1.5">
+          <SubjectMark id={subject.id} />
+          <span class="min-w-0 flex-1 truncate text-fg">{subject.name}</span>
+          {allocated !== null && <span class="num font-normal">{formatDecimal(Math.round(allocated))} min</span>}
+        </ContextMenuLabel>
+      </ContextMenuGroup>
+      <ContextMenuSeparator />
+      {/* One session at a time: the timer bar holds the one that is running. */}
+      <ContextMenuItem className={ITEM} disabled={session !== null} onClick={() => startSession(subject.id, null)}>
+        <Play aria-hidden="true" />
+        {session ? 'Cronômetro em uso' : 'Iniciar cronômetro'}
+      </ContextMenuItem>
+      <ContextMenuItem className={ITEM} onClick={go(`questoes/${subject.id}`)}>
+        <ListChecks aria-hidden="true" />
+        Ver questões
+      </ContextMenuItem>
+      <ContextMenuItem className={ITEM} onClick={go(`estatisticas/${subject.id}`)}>
+        <BarChart3 aria-hidden="true" />
+        Ver estatísticas
+      </ContextMenuItem>
+      <ContextMenuSeparator />
+      <ContextMenuSub>
+        <ContextMenuSubTrigger className={ITEM}>
+          <Scale aria-hidden="true" />
+          Ênfase
+          <span class="num ml-auto text-fg-3">{formatEmphasis(subject.emphasis)}x</span>
+        </ContextMenuSubTrigger>
+        <ContextMenuSubContent className={`${FLOATING} w-48`}>
+          <ContextMenuRadioGroup value={subject.emphasis} onValueChange={(value: number) => onEmphasis(value)}>
+            {EMPHASES.map((value) => {
+              // What the choice would give, before it is made.
+              const minutes = base === null ? null : base * value;
+              return (
+                <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} closeOnClick>
+                  <span class="num">{formatEmphasis(value)}x</span>
+                  {minutes !== null && (
+                    <span class={`num ml-auto text-xs ${isOutOfBand(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
+                      {formatDecimal(Math.round(minutes))} min
+                    </span>
+                  )}
+                </ContextMenuRadioItem>
+              );
+            })}
+          </ContextMenuRadioGroup>
+        </ContextMenuSubContent>
+      </ContextMenuSub>
+      <ContextMenuItem className={ITEM} disabled={!onMoveUp} onClick={onMoveUp}>
+        <ArrowUp aria-hidden="true" />
+        Mover para cima
+      </ContextMenuItem>
+      <ContextMenuItem className={ITEM} disabled={!onMoveDown} onClick={onMoveDown}>
+        <ArrowDown aria-hidden="true" />
+        Mover para baixo
+      </ContextMenuItem>
+    </>
+  );
+}
+
+/** The same actions behind a visible button, for those who don't think to right click. */
+function Actions(props: MenuProps) {
   return (
     <DropdownMenu>
       <Tooltip>
         <DropdownMenuTrigger
           render={<TooltipTrigger delay={300} />}
           className="btn relative z-10 -my-1.5 -mr-2 ml-auto w-8 border-transparent! px-0! data-[popup-open]:border-line-strong!"
-          aria-label={label}
+          aria-label={`Ações de ${props.subject.name}`}
         >
           <MoreHorizontal size={14} aria-hidden="true" />
         </DropdownMenuTrigger>
         <TooltipContent>Ações</TooltipContent>
       </Tooltip>
-      <DropdownMenuContent align="end" className={`${FLOATING} w-52`}>
-        <DropdownMenuItem className={ITEM} onClick={go(`questoes/${subject.id}`)}>
-          <ListChecks aria-hidden="true" />
-          Ver questões
-        </DropdownMenuItem>
-        <DropdownMenuItem className={ITEM} onClick={go(`estatisticas/${subject.id}`)}>
-          <BarChart3 aria-hidden="true" />
-          Ver estatísticas
-        </DropdownMenuItem>
-        <DropdownMenuSeparator />
-        {/* One session at a time: the timer bar holds the one that is running. */}
-        <DropdownMenuItem className={ITEM} disabled={session !== null} onClick={() => startSession(subject.id, null)}>
-          <Play aria-hidden="true" />
-          {session ? 'Cronômetro em uso' : 'Iniciar cronômetro'}
-        </DropdownMenuItem>
+      <DropdownMenuContent align="end" className={`${FLOATING} w-56`}>
+        <MenuItems {...props} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+/** The subject's minutes against the ideal range, drawn while the row is pointed at. */
+function Ruler({ minutes, config }: { minutes: number; config: Config }) {
+  const scale = Math.max(config.ideal_max_minutes * 1.25, minutes);
+  const at = (value: number) => `${(value / scale) * 100}%`;
+  return (
+    <span class="cycle-ruler" aria-hidden="true">
+      <span class="cycle-ruler-band" style={{ left: at(config.ideal_min_minutes), right: `calc(100% - ${at(config.ideal_max_minutes)})` }} />
+      <span class="cycle-ruler-fill" style={{ width: at(minutes) }} />
+    </span>
+  );
+}
+
+/** Where the pointer is on the row, for the light that follows it. Written straight to the element. */
+function follow(e: PointerEvent) {
+  const row = e.currentTarget as HTMLElement;
+  const box = row.getBoundingClientRect();
+  row.style.setProperty('--mx', `${e.clientX - box.left}px`);
+  row.style.setProperty('--my', `${e.clientY - box.top}px`);
 }
 
 /** What the row leaves out, to read and nothing else. */
@@ -168,65 +262,90 @@ function Preview({ subject, allocated, done }: Pick<Props, 'subject' | 'allocate
   );
 }
 
-/** One subject of the cycle. The row opens its questions; the controls on it sit above that link. */
-export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis }: Props) {
+/** One subject of the cycle. The row opens its questions, a right click its actions; the controls on it sit above that link. */
+export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
   const tone = useTone();
+  const slot = useContext(SubjectColors).get(subject.id);
+  const [preview, setPreview] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const actions = { subject, allocated, config, onEmphasis, onMoveUp, onMoveDown };
   const rounded = allocated === null ? null : Math.round(allocated);
   const outOfBand = allocated !== null && isOutOfBand(allocated, config);
   const extra = rounded === null ? null : formatHoursMinutes(rounded);
 
   return (
-    <div data-row="cycle" tabIndex={-1} class="relative rounded-md px-3 py-2 transition-colors hover:bg-surface">
-      <div class="flex min-h-5 items-center gap-2 text-xs text-fg-2">
-        <SubjectMark id={subject.id} />
-        <Emphasis subject={subject} allocated={allocated} onEmphasis={onEmphasis} />
-        {outOfBand && (
-          <span class="num rise-in inline-flex items-center gap-1 font-medium text-warn">
-            <CircleAlert class="size-3.5 shrink-0" aria-hidden="true" />
-            Fora da faixa de {config.ideal_min_minutes}–{config.ideal_max_minutes} min
-          </span>
-        )}
-        <Actions subject={subject} />
-      </div>
-      <div class="mt-1 flex items-baseline gap-3">
-        <span class="min-w-0 flex-1 break-words font-medium">
-          <HoverCard>
-            {/* Stretched over the whole row, which is what is pointed at and clicked. */}
-            <HoverCardTrigger
-              delay={600}
-              data-primary
-              href={`#questoes/${subject.id}`}
-              className="outline-none! after:absolute after:inset-0 after:rounded-md after:ring-focus after:ring-inset focus-visible:after:ring-2"
-            >
-              {subject.name}
-            </HoverCardTrigger>
-            <Preview subject={subject} allocated={allocated} done={done} />
-          </HoverCard>
-        </span>
-        <span class="num shrink-0 text-right">
-          {extra && <span class="mr-2 text-xs text-fg-3"><SlidingNumber value={extra} /></span>}
-          {rounded === null ? <span class="text-fg-3">—</span> : <SlidingNumber value={`${formatDecimal(rounded)} min`} />}
-        </span>
-      </div>
-      <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
-        {done.topics === 0 ? (
-          'Registrar questões →'
-        ) : (
-          <>
-            <span class="num">
-              <SlidingNumber value={done.topics} /> {done.topics === 1 ? 'assunto' : 'assuntos'} · <SlidingNumber value={formatDecimal(done.total)} /> questões
+    <ContextMenu
+      onOpenChange={(next: boolean) => {
+        // The preview would sit under the menu.
+        setPreview(false);
+        setMenu(next);
+      }}
+    >
+      <ContextMenuTrigger
+        render={<div />}
+        data-row="cycle"
+        tabIndex={-1}
+        className="cycle-row relative rounded-md px-3 pt-2 pb-3 select-text pointer-coarse:select-none"
+        style={{ '--subject': slot === undefined ? 'var(--fg-2)' : `var(--cat-${slot})` }}
+        onPointerMove={follow}
+      >
+        <div class="flex min-h-5 items-center gap-2 text-xs text-fg-2">
+          <SubjectMark id={subject.id} />
+          <Emphasis subject={subject} allocated={allocated} onEmphasis={onEmphasis} />
+          {outOfBand && (
+            <span class="num rise-in inline-flex items-center gap-1 font-medium text-warn">
+              <CircleAlert class="size-3.5 shrink-0" aria-hidden="true" />
+              Fora da faixa de {config.ideal_min_minutes}–{config.ideal_max_minutes} min
             </span>
-            {done.late > 0 && <span class="text-danger"><SlidingNumber value={done.late} /> com atraso</span>}
-            {done.accuracy !== null && (
-              <Tip text="Acerto nas questões">
-                <span class={`num relative z-10 ml-auto ${tone(done.accuracy)}`}>
-                  <SlidingNumber value={formatAccuracy(done.accuracy)} />
-                </span>
-              </Tip>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+          )}
+          <Actions {...actions} />
+        </div>
+        <div class="mt-1 flex items-baseline gap-3">
+          <span class="min-w-0 flex-1 break-words font-medium">
+            <HoverCard open={preview && !menu} onOpenChange={setPreview}>
+              {/* Stretched over the whole row, which is what is pointed at and clicked. */}
+              <HoverCardTrigger
+                delay={600}
+                data-primary
+                href={`#questoes/${subject.id}`}
+                className="outline-none! after:absolute after:inset-0 after:rounded-md after:ring-focus after:ring-inset focus-visible:after:ring-2"
+              >
+                {subject.name}
+              </HoverCardTrigger>
+              <Preview subject={subject} allocated={allocated} done={done} />
+            </HoverCard>
+          </span>
+          <span class="num shrink-0 text-right">
+            {extra && <span class="mr-2 text-xs text-fg-3"><SlidingNumber value={extra} /></span>}
+            {rounded === null ? <span class="text-fg-3">—</span> : <SlidingNumber value={`${formatDecimal(rounded)} min`} />}
+          </span>
+        </div>
+        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
+          {done.topics === 0 ? (
+            <span>
+              Registrar questões <span class="cycle-arrow">→</span>
+            </span>
+          ) : (
+            <>
+              <span class="num">
+                <SlidingNumber value={done.topics} /> {done.topics === 1 ? 'assunto' : 'assuntos'} · <SlidingNumber value={formatDecimal(done.total)} /> questões
+              </span>
+              {done.late > 0 && <span class="text-danger"><SlidingNumber value={done.late} /> com atraso</span>}
+              {done.accuracy !== null && (
+                <Tip text="Acerto nas questões">
+                  <span class={`num relative z-10 ml-auto ${tone(done.accuracy)}`}>
+                    <SlidingNumber value={formatAccuracy(done.accuracy)} />
+                  </span>
+                </Tip>
+              )}
+            </>
+          )}
+        </div>
+        {rounded !== null && <Ruler minutes={rounded} config={config} />}
+      </ContextMenuTrigger>
+      <ContextMenuContent className={`${FLOATING} w-56`}>
+        <MenuItems {...actions} />
+      </ContextMenuContent>
+    </ContextMenu>
   );
 }
