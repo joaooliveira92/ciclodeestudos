@@ -23,7 +23,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
 
   return (
-    <section class="panel" aria-labelledby="generated-title">
+    <section class="panel flex min-h-0 flex-col" aria-labelledby="generated-title">
       <PanelHeader id="generated-title" eyebrow="Resultado" title="Seu ciclo">
         {target !== null && target !== items.length && (
           <span class="num inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-[11px] text-fg-2">
@@ -33,12 +33,13 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
         )}
       </PanelHeader>
 
+      {/* Only the rows scroll while the panel is pinned: the title and the totals stay in view. */}
       {items.length === 0 ? (
         <EmptyState icon={CalendarClock} title="Seu ciclo está vazio">
           Cadastre as matérias e elas aparecem aqui, com o tempo de cada uma.
         </EmptyState>
       ) : (
-        <ol class="divide-y divide-line">
+        <ol class="divide-y divide-line pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
           {items.map(({ subject, allocated }, index) => {
             const rounded = allocated === null ? null : Math.round(allocated);
             const outOfBand = allocated !== null && isOutOfBand(allocated, config);
