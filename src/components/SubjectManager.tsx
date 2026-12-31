@@ -8,6 +8,7 @@ import { commitPoints, commitWeight } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
+import { SelectMenu } from './SelectMenu';
 import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
 
@@ -81,19 +82,13 @@ function Row({ subject, modules, withProgress, onUpdate, onRename, onDelete }: R
           }}
         />
       </span>
-      <select
+      <SelectMenu
         class="field col-span-2 w-full min-w-0 sm:col-span-1"
         aria-label={`Módulo de ${name}`}
-        value={subject.module_id ?? ''}
-        onChange={(e) => onUpdate(subject.id, { module_id: e.currentTarget.value === '' ? null : Number(e.currentTarget.value) })}
-      >
-        <option value="">Sem módulo</option>
-        {modules.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name || 'Módulo sem nome'}
-          </option>
-        ))}
-      </select>
+        value={String(subject.module_id ?? '')}
+        options={[{ value: '', label: 'Sem módulo' }, ...modules.map((m) => ({ value: String(m.id), label: m.name || 'Módulo sem nome' }))]}
+        onChange={(value) => onUpdate(subject.id, { module_id: value === '' ? null : Number(value) })}
+      />
       <button
         type="button"
         class="btn w-8 justify-self-end px-0!"

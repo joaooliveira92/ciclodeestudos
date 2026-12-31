@@ -14,6 +14,7 @@ import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
+import { SelectMenu } from './SelectMenu';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
@@ -151,12 +152,18 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
       <section class="panel" aria-labelledby="stats-title">
         <PanelHeader id="stats-title" eyebrow="Estatísticas" title="Questões no período">
           <div class="flex flex-wrap items-end gap-2">
-            <select class="field" aria-label="Período" value={period} onChange={(e) => setPeriod(e.currentTarget.value as Period)}>
-              <option value="30">Últimos 30 dias</option>
-              <option value="90">Últimos 90 dias</option>
-              <option value="all">Desde o início</option>
-              <option value="custom">Escolher datas</option>
-            </select>
+            <SelectMenu
+              class="field"
+              aria-label="Período"
+              value={period}
+              options={[
+                { value: '30', label: 'Últimos 30 dias' },
+                { value: '90', label: 'Últimos 90 dias' },
+                { value: 'all', label: 'Desde o início' },
+                { value: 'custom', label: 'Escolher datas' },
+              ]}
+              onChange={(value) => setPeriod(value as Period)}
+            />
             {period === 'custom' &&
               (['from', 'to'] as const).map((key) => (
                 <Field key={key} label={key === 'from' ? 'De' : 'Até'}>

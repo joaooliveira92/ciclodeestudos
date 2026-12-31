@@ -6,6 +6,7 @@ import { normalize } from '../domain/catalog';
 import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
 import { Field } from './Field';
+import { SelectMenu } from './SelectMenu';
 import { SubjectSearch } from './SubjectSearch';
 
 export interface SettingsActions {
@@ -155,13 +156,11 @@ export function SettingsDialog({ titleId, subjects, questions, onClose, onAddSub
           ) : (
             <>
               <Field label="Matéria">
-                <select class="field w-full" value={selected?.id ?? ''} onChange={(e) => setChoice(Number(e.currentTarget.value))}>
-                  {named.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
-                    </option>
-                  ))}
-                </select>
+                <SelectMenu
+                  value={String(selected?.id ?? '')}
+                  options={named.map((s) => ({ value: String(s.id), label: s.name }))}
+                  onChange={(value) => setChoice(Number(value))}
+                />
               </Field>
               {selected && (
                 <Topics

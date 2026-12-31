@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 
 /** Every test fails on script errors, console errors and failed requests. */
 export const test = base.extend<{ failures: string[] }>({
@@ -39,14 +39,21 @@ export async function addSubject(page: Page, name: string) {
   await expect(dialog).toBeHidden();
 }
 
+/** Opens a select and takes the option named `name`. */
+export async function choose(select: Locator, name: string | RegExp) {
+  await select.click();
+  await select.page().getByRole('option', { name, exact: true }).click();
+}
+
 /** Chooses a `DD/MM/AAAA` date in the calendar of the button named `label`. */
 export async function pickDate(page: Page, label: string, date: string) {
   const [day, month, year] = date.split('/').map(Number);
   await page.getByRole('button', { name: new RegExp(`^${label}:`) }).click();
   const calendar = page.getByRole('dialog', { name: label, exact: true });
   const selects = calendar.getByRole('combobox');
-  await selects.last().selectOption(String(year));
-  await selects.first().selectOption(String(month - 1));
+  await choose(selects.last(), String(year));
+  const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(new Date(year, month - 1));
+  await choose(selects.first(), new RegExp(`^${monthName.replace('.', '')}`, 'i'));
   await calendar.locator(`[data-day="${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}"] button`).click();
   await expect(calendar).toBeHidden();
 }

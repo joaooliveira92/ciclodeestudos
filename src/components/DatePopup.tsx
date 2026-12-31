@@ -4,6 +4,7 @@ import type { RefObject } from 'preact';
 import { DayPicker, getDefaultClassNames } from 'react-day-picker';
 import { ptBR } from 'react-day-picker/locale';
 import { dateOf, isoOf, MIN_DATE, todayInSaoPaulo } from '../domain/date';
+import { SelectMenu } from './SelectMenu';
 
 export interface DatePopupProps {
   anchor: RefObject<HTMLButtonElement | null>;
@@ -26,10 +27,7 @@ const CLASSES = {
   button_previous: NAV,
   button_next: NAV,
   month_caption: `${base.month_caption} flex h-8 items-center justify-center px-9`,
-  dropdowns: `${base.dropdowns} flex items-center gap-1 text-[13px] font-medium`,
-  dropdown_root: `${base.dropdown_root} relative rounded-md border border-line px-2 py-1 hover:border-line-strong has-focus-visible:border-focus`,
-  dropdown: `${base.dropdown} absolute inset-0 cursor-pointer bg-panel opacity-0`,
-  caption_label: `${base.caption_label} flex items-center gap-1 capitalize select-none`,
+  dropdowns: `${base.dropdowns} relative z-10 mx-auto flex w-fit items-center gap-1 text-[13px] font-medium`,
   weekday: `${base.weekday} size-8 text-[11px] font-normal text-fg-3 select-none pointer-coarse:size-10`,
   day: `${base.day} group p-0 text-center`,
   day_button: `${base.day_button} num size-8 rounded-md text-xs hover:bg-surface group-data-selected:bg-fg group-data-selected:text-canvas pointer-coarse:size-10`,
@@ -77,6 +75,17 @@ export function DatePopup({ anchor, open, label, value, onSelect, onClose, clear
               endMonth={new Date(last, 11)}
               classNames={CLASSES}
               components={{
+                // Month and year, in place of the calendar's native selects.
+                Dropdown: ({ options = [], value, onChange, 'aria-label': label }) => (
+                  <SelectMenu
+                    class="field h-8! gap-1! px-2! capitalize"
+                    aria-label={label as string}
+                    value={String(value)}
+                    options={options.map((o) => ({ value: String(o.value), label: o.label }))}
+                    // The calendar only reads the chosen value from the event.
+                    onChange={(next) => onChange?.({ target: { value: next } } as unknown as Parameters<typeof onChange>[0])}
+                  />
+                ),
                 Chevron: ({ orientation = 'down' }) => {
                   const Icon = CHEVRONS[orientation];
                   return <Icon size={14} aria-hidden="true" />;
