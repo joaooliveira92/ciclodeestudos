@@ -12,6 +12,11 @@ async function register(page: Page, subject: string, time: string, minutes: stri
   await expect(page.getByRole('region', { name: 'Calendário' })).toBeVisible();
 }
 
+/** `minutes` with the app open, in jumps short enough not to pass for having closed it. */
+async function study(page: Page, minutes: number) {
+  for (let left = minutes; left > 0; left -= 2) await page.clock.fastForward(Math.min(2, left) * 60_000);
+}
+
 async function nameIn(page: Page, title: string, name: string) {
   const dialog = page.getByRole('dialog', { name: title });
   await dialog.getByRole('textbox', { name: 'Nome' }).fill(name);
@@ -101,7 +106,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await choose(bar.getByRole('combobox', { name: 'Disciplina' }), '+ Nova disciplina…');
   await nameIn(page, 'Nova disciplina', 'Disciplina A');
   await bar.getByRole('button', { name: 'Iniciar' }).click();
-  await page.clock.fastForward('10:00');
+  await study(page, 10);
   await bar.getByRole('button', { name: 'Pausar' }).click();
   await page.clock.fastForward('05:00');
   await expect(time).toHaveText(/^00:10:0/);
@@ -110,7 +115,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await expect(time).toHaveText(/^00:10:0/);
   await bar.getByRole('button', { name: 'Retomar' }).click();
   await expect(bar.getByRole('button', { name: 'Salvar' })).toBeHidden();
-  await page.clock.fastForward('02:00');
+  await study(page, 2);
   await bar.getByRole('button', { name: 'Pausar' }).click();
   await bar.getByRole('button', { name: 'Salvar' }).click();
   const dialog = page.getByRole('dialog', { name: 'Como foi a sessão?' });
@@ -191,4 +196,55 @@ test('the questions of a session are recorded and count in the statistics', asyn
   await areas.getByRole('button', { name: 'Disciplina A' }).click();
   await expect(areas.locator('[data-topic]')).toHaveText([/Sem assunto.*20.*15.*75,0%/]);
   await expect(page.locator('[data-tiles]')).toContainText('75,0%');
+});
+
+test('a countdown pauses and rings at zero, and saving it records where to resume', async ({ page }) => {
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      (window as { beeps?: number }).beeps = ((window as { beeps?: number }).beeps ?? 0) + 1;
+      return create.call(this);
+    };
+  });
+  await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
+  await open(page);
+  await addSubject(page, 'Disciplina A');
+  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
+  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), 'Disciplina A');
+  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('2');
+  await bar.getByRole('button', { name: 'Iniciar' }).click();
+  const left = bar.getByRole('timer', { name: 'Tempo restante' });
+  await page.clock.runFor('01:00');
+  await expect(left).toHaveText(/^00:0(1:00|0:5\d)$/);
+  await page.clock.runFor('02:00');
+  await expect(bar.getByRole('alert')).toContainText('Bloco concluído');
+  await expect(bar.getByRole('timer')).toHaveText('00:02:00');
+  expect(await page.evaluate(() => (window as { beeps?: number }).beeps)).toBeGreaterThan(0);
+  await bar.getByRole('button', { name: 'Silenciar' }).click();
+  await expect(bar.getByRole('alert')).toBeHidden();
+
+  await bar.getByRole('button', { name: 'Salvar' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Como foi a sessão?' });
+  await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
+  await expect(dialog).toBeHidden();
+  await page.goto('/#execucao');
+  const resume = page.getByRole('region', { name: 'Onde continuar' });
+  await expect(resume.getByRole('textbox', { name: 'Tempo decorrido (min)' })).toHaveValue('2');
+  await expect(resume).toContainText('Disciplina A');
+});
+
+test('time with the app closed is counted only if the student says so', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
+  await open(page);
+  await addSubject(page, 'Disciplina A');
+  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
+  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), 'Disciplina A');
+  await bar.getByRole('button', { name: 'Iniciar' }).click();
+  await study(page, 10);
+  await page.clock.fastForward('09:00:00');
+  await page.reload();
+  await expect(bar.getByRole('alert')).toContainText('09:00:0');
+  await bar.getByRole('button', { name: 'Não contar' }).click();
+  await expect(bar.getByRole('timer')).toHaveText(/^00:10:0/);
+  await expect(bar.getByRole('button', { name: 'Pausar' })).toBeVisible();
 });
