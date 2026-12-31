@@ -1,5 +1,7 @@
-/** Disciplines common in Brazilian public exams, offered as suggestions when adding a subject. */
-export const CATALOG: { area: string; names: string[] }[] = [
+import { locale } from '../i18n/locale';
+
+/** Disciplines common in Brazilian public exams, under their Portuguese names, which key the rest. */
+const PT_CATALOG: { area: string; names: string[] }[] = [
   {
     area: 'Conhecimentos gerais',
     names: [
@@ -71,6 +73,74 @@ export const CATALOG: { area: string; names: string[] }[] = [
     names: ['Saúde Pública e SUS', 'Conhecimentos Pedagógicos', 'Legislação Educacional'],
   },
 ];
+
+export const ENGLISH_NAMES: Record<string, string> = {
+  'Conhecimentos gerais': 'General knowledge',
+  'Língua Portuguesa': 'Portuguese Language',
+  'Língua Inglesa': 'English Language',
+  'Língua Espanhola': 'Spanish Language',
+  'Redação': 'Essay Writing',
+  'Raciocínio Lógico': 'Logical Reasoning',
+  'Raciocínio Lógico Matemático': 'Logical and Mathematical Reasoning',
+  'Legislação e Ética': 'Legislation and Ethics',
+  'Matemática': 'Mathematics',
+  'Matemática Financeira': 'Financial Mathematics',
+  'Estatística': 'Statistics',
+  'Informática': 'Computing Basics',
+  'Atualidades': 'Current Affairs',
+  'Ética no Serviço Público': 'Ethics in Public Service',
+  'História do Brasil': 'History of Brazil',
+  'Geografia do Brasil': 'Geography of Brazil',
+  'Direito': 'Law',
+  'Direito Constitucional': 'Constitutional Law',
+  'Direito Administrativo': 'Administrative Law',
+  'Direito Civil': 'Civil Law',
+  'Direito Processual Civil': 'Civil Procedure',
+  'Direito Penal': 'Criminal Law',
+  'Direito Processual Penal': 'Criminal Procedure',
+  'Direito Tributário': 'Tax Law',
+  'Direito do Trabalho': 'Labor Law',
+  'Direito Processual do Trabalho': 'Labor Procedure',
+  'Direito Previdenciário': 'Social Security Law',
+  'Direito Empresarial': 'Business Law',
+  'Direito Eleitoral': 'Electoral Law',
+  'Direito Ambiental': 'Environmental Law',
+  'Direito Financeiro': 'Public Finance Law',
+  'Direito do Consumidor': 'Consumer Law',
+  'Direitos Humanos': 'Human Rights',
+  'Legislação Específica': 'Specific Legislation',
+  'Gestão e controle': 'Management and oversight',
+  'Administração Geral': 'General Management',
+  'Administração Pública': 'Public Administration',
+  'Administração Financeira e Orçamentária': 'Public Financial Management and Budgeting',
+  'Gestão de Pessoas': 'People Management',
+  'Contabilidade Geral': 'General Accounting',
+  'Contabilidade Pública': 'Public Sector Accounting',
+  'Contabilidade de Custos': 'Cost Accounting',
+  'Auditoria': 'Auditing',
+  'Controle Externo': 'External Oversight',
+  'Economia': 'Economics',
+  'Macroeconomia': 'Macroeconomics',
+  'Microeconomia': 'Microeconomics',
+  'Finanças': 'Finance',
+  'Estatística e Econometria': 'Statistics and Econometrics',
+  'Arquivologia': 'Archival Science',
+  'Tecnologia da informação': 'Information technology',
+  'Engenharia de Software': 'Software Engineering',
+  'Banco de Dados': 'Databases',
+  'Infraestrutura de TI': 'IT Infrastructure',
+  'Segurança da Informação': 'Information Security',
+  'Governança de TI': 'IT Governance',
+  'Saúde e educação': 'Health and education',
+  'Saúde Pública e SUS': 'Public Health and the SUS',
+  'Conhecimentos Pedagógicos': 'Pedagogy',
+  'Legislação Educacional': 'Education Legislation',
+};
+
+const named = (name: string) => (locale === 'en-US' ? ENGLISH_NAMES[name] : name);
+
+/** The catalog as shown, offered as suggestions when adding a subject. */
+export const CATALOG = PT_CATALOG.map(({ area, names }) => ({ area: named(area), names: names.map(named) }));
 
 /** Ignores case, accents and extra space. */
 export const normalize = (text: string) =>

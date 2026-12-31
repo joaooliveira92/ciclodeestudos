@@ -1,7 +1,23 @@
 import { DEFAULT_ACCURACY_TARGET, MAX_REVIEWS, ROUND_COUNT, type Priority, type QuestionTopic, type Round } from '../db/types';
 import { formatDate } from './date';
+import { locale, messages } from '../i18n/locale';
 
-export const PRIORITY_LABELS: Record<Priority, string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
+const msg = messages(
+  {
+    priorities: { alta: 'Alta', media: 'Média', baixa: 'Baixa' },
+    study: 'Estudo',
+    futureDate: (pass: string) => `${pass} já foi feito: a data não pode ser futura.`,
+    outOfOrder: (later: string, earlier: string) => `Datas fora de ordem: ${later} ficaria antes de ${earlier}.`,
+  },
+  {
+    priorities: { alta: 'High', media: 'Medium', baixa: 'Low' },
+    study: 'Study',
+    futureDate: (pass: string) => `${pass} is already done: its date can’t be in the future.`,
+    outOfOrder: (later: string, earlier: string) => `Dates out of order: ${later} would come before ${earlier}.`,
+  },
+);
+
+export const PRIORITY_LABELS: Record<Priority, string> = msg.priorities;
 
 /** Sort key: higher means more urgent. */
 export const PRIORITY_RANK: Record<Priority, number> = { alta: 3, media: 2, baixa: 1 };
@@ -9,7 +25,7 @@ export const PRIORITY_RANK: Record<Priority, number> = { alta: 3, media: 2, baix
 /** Questions to aim for, by priority. Without one, a topic counts as low. */
 export const targetFor = (priority: Priority | null) => (priority === 'alta' ? 100 : priority === 'media' ? 50 : 30);
 
-export const ROUND_LABELS = ['Estudo', ...Array.from({ length: MAX_REVIEWS }, (_, i) => `R${i + 1}`)];
+export const ROUND_LABELS = [msg.study, ...Array.from({ length: MAX_REVIEWS }, (_, i) => `R${i + 1}`)];
 
 /** Passes worth showing: those the schedule asks for, and any with results from a longer schedule. */
 export function passCount(topics: QuestionTopic[], gaps: number[]) {
@@ -81,13 +97,13 @@ export function checkRound(
 
   const wasFuture = inFuture(rounds, before, today);
   const future = inFuture(next, after, today).find((i) => !wasFuture.includes(i));
-  if (future !== undefined) return { error: `${ROUND_LABELS[future]} já foi feito: a data não pode ser futura.` };
+  if (future !== undefined) return { error: msg.futureDate(ROUND_LABELS[future]) };
 
   const wasWrong = outOfOrder(before);
   const wrong = outOfOrder(after).find((i) => !wasWrong.includes(i));
   if (wrong !== undefined) {
     const at = (i: number) => `${ROUND_LABELS[i]} (${formatDate(after[i])})`;
-    return { error: `Datas fora de ordem: ${at(wrong)} ficaria antes de ${at(wrong - 1)}.` };
+    return { error: msg.outOfOrder(at(wrong), at(wrong - 1)) };
   }
   return { round: saved };
 }
@@ -127,7 +143,7 @@ export const accuracyTone = (ratio: number | null, target = DEFAULT_ACCURACY_TAR
 };
 
 const percent = (digits: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits });
+  new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits });
 const oneDigit = percent(1);
 const twoDigits = percent(2);
 

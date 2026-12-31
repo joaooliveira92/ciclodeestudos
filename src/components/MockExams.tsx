@@ -3,8 +3,8 @@ import { useContext, useState } from 'preact/hooks';
 import { Line, LineChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH, type MockExam, type MockExamInput } from '../db/types';
 import { isActive } from '../domain/calc';
-import { formatDate } from '../domain/date';
-import { formatDecimal } from '../domain/format';
+import { formatDate, formatDayMonth } from '../domain/date';
+import { formatDecimal, formatForInput } from '../domain/format';
 import { evolution, mockProblem } from '../domain/mock';
 import { commitOptionalInteger, parseDecimal } from '../domain/parse';
 import { accuracy, formatAccuracy } from '../domain/questions';
@@ -21,6 +21,81 @@ import { SelectMenu } from './SelectMenu';
 import { ChartCard, focusable, Tip, tipOf } from './stats/kit';
 import { SubjectMark } from './SubjectMark';
 import { ChartContainer, ChartTooltip } from './ui/chart';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    evolution: 'Evolução',
+    evolutionQuestion: (target: number) => `Acerto em cada simulado, contra a meta de ${target}%.`,
+    hits: (correct: number, total: number) => `${correct} de ${total} acertos`,
+    score: (score: string) => `nota ${score}`,
+    scoreTitle: (score: string) => `Nota ${score}`,
+    edit: (title: string) => `Editar ${title}`,
+    delete: (title: string) => `Excluir ${title}`,
+    change: (points: string) => `${points} que o anterior`,
+    bySubject: 'Por disciplina',
+    removedSubject: 'Disciplina removida',
+    of: 'de',
+    saved: 'Simulado salvo',
+    future: 'O simulado não pode estar no futuro.',
+    missing: 'Informe os exercícios feitos e os acertos.',
+    incomplete: 'Complete cada disciplina ou remova a linha.',
+    title: 'Título',
+    done: 'Exercícios feitos',
+    correct: 'Acertos',
+    scoreField: 'Nota (opcional)',
+    bySubjectOptional: 'Por disciplina (opcional)',
+    choose: 'Escolha',
+    doneShort: 'Feitos',
+    doneRow: (n: number) => `Feitos na linha ${n}`,
+    correctRow: (n: number) => `Acertos na linha ${n}`,
+    removeRow: (n: number) => `Remover linha ${n}`,
+    addSubject: 'Adicionar disciplina',
+    note: 'Contam no acerto de cada disciplina. Não repita essas questões nas sessões nem no Controle de Questões.',
+    register: 'Registrar simulado',
+    emptyTitle: 'Nenhum simulado ainda',
+    emptyText: 'Registre cada simulado para acompanhar a evolução do seu acerto.',
+    questions: 'Questões',
+    mocks: 'Simulados',
+    editExam: 'Editar simulado',
+  },
+  {
+    evolution: 'Progression',
+    evolutionQuestion: (target: number) => `Accuracy on each mock exam, against the ${target}% target.`,
+    hits: (correct: number, total: number) => `${correct} of ${total} correct`,
+    score: (score: string) => `score ${score}`,
+    scoreTitle: (score: string) => `Score ${score}`,
+    edit: (title: string) => `Edit ${title}`,
+    delete: (title: string) => `Delete ${title}`,
+    change: (points: string) => `${points} from the previous one`,
+    bySubject: 'By subject',
+    removedSubject: 'Removed subject',
+    of: 'of',
+    saved: 'Mock exam saved',
+    future: 'The mock exam can’t be in the future.',
+    missing: 'Enter the questions done and the correct answers.',
+    incomplete: 'Complete each subject or remove the row.',
+    title: 'Title',
+    done: 'Questions done',
+    correct: 'Correct answers',
+    scoreField: 'Score (optional)',
+    bySubjectOptional: 'By subject (optional)',
+    choose: 'Choose',
+    doneShort: 'Done',
+    doneRow: (n: number) => `Done in row ${n}`,
+    correctRow: (n: number) => `Correct in row ${n}`,
+    removeRow: (n: number) => `Remove row ${n}`,
+    addSubject: 'Add subject',
+    note: 'They count towards each subject’s accuracy. Don’t repeat these questions in sessions or in the Question Tracker.',
+    register: 'Log mock exam',
+    emptyTitle: 'No mock exams yet',
+    emptyText: 'Log each mock exam to follow how your accuracy evolves.',
+    questions: 'Questions',
+    mocks: 'Mock exams',
+    editExam: 'Edit mock exam',
+  },
+);
 
 interface Props {
   exams: MockExam[];
@@ -39,9 +114,9 @@ type Entry = ReturnType<typeof evolution>[number];
 
 function Evolution({ entries, target }: { entries: Entry[]; target: number }) {
   const data = entries.map(({ exam, ratio }) => ({ ...exam, key: String(exam.id), ratio, percent: ratio * 100 }));
-  const dayOf = new Map(data.map((d) => [d.key, formatDate(d.date).slice(0, 5)]));
+  const dayOf = new Map(data.map((d) => [d.key, formatDayMonth(d.date)]));
   return (
-    <ChartCard title="Evolução" question={`Acerto em cada simulado, contra a meta de ${target}%.`}>
+    <ChartCard title={msg.evolution} question={msg.evolutionQuestion(target)}>
       <ChartContainer config={{}} className="aspect-auto h-60 w-full">
         <LineChart ref={focusable} accessibilityLayer data={data} margin={{ top: 20, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid vertical={false} />
@@ -54,8 +129,8 @@ function Evolution({ entries, target }: { entries: Entry[]; target: number }) {
                 title={d.title}
                 lines={[
                   formatDate(d.date),
-                  `${d.correct} de ${d.total} acertos (${formatAccuracy(d.ratio)})`,
-                  d.score !== null && `nota ${formatDecimal(d.score)}`,
+                  `${msg.hits(d.correct, d.total)} (${formatAccuracy(d.ratio)})`,
+                  d.score !== null && msg.score(formatDecimal(d.score)),
                 ]}
               />
             ))}
@@ -92,23 +167,23 @@ function ExamRow({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => void
         <h3 class="min-w-0 flex-1 basis-40 font-medium break-words">{exam.title}</h3>
         <span class={`num font-semibold ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>
         <div class="flex gap-1">
-          <button type="button" class="btn w-8 px-0!" aria-label={`Editar ${exam.title}`} onClick={onEdit}>
+          <button type="button" class="btn w-8 px-0!" aria-label={msg.edit(exam.title)} onClick={onEdit}>
             <Pencil size={14} aria-hidden="true" />
           </button>
-          <button type="button" class="btn w-8 px-0!" aria-label={`Excluir ${exam.title}`} onClick={onDelete}>
+          <button type="button" class="btn w-8 px-0!" aria-label={msg.delete(exam.title)} onClick={onDelete}>
             <Trash2 size={14} aria-hidden="true" />
           </button>
         </div>
       </div>
       <p class="num text-xs text-fg-2">
-        {exam.correct} de {exam.total} acertos
-        {exam.score !== null && ` · Nota ${formatDecimal(exam.score)}`}
-        {change !== null && ` · ${points(change)} que o anterior`}
+        {msg.hits(exam.correct, exam.total)}
+        {exam.score !== null && ` · ${msg.scoreTitle(formatDecimal(exam.score))}`}
+        {change !== null && ` · ${msg.change(points(change))}`}
       </p>
       {exam.notes && <p class="mt-1 text-xs break-words whitespace-pre-line text-fg-3">{exam.notes}</p>}
       {exam.results.length > 0 && (
         <details class="mt-1 text-xs">
-          <summary class="cursor-pointer text-fg-2">Por disciplina</summary>
+          <summary class="cursor-pointer text-fg-2">{msg.bySubject}</summary>
           <ul class="mt-1 space-y-1">
             {exam.results.map((result) => {
               const share = accuracy(result.correct, result.total);
@@ -116,10 +191,10 @@ function ExamRow({ entry, onEdit, onDelete }: { entry: Entry; onEdit: () => void
                 <li key={result.id} class="num flex items-baseline gap-3">
                   <span class="min-w-0 flex-1 font-sans break-words">
                     {result.subject_id !== null && <SubjectMark id={result.subject_id} class="mr-2" />}
-                    {subjects.find((s) => s.id === result.subject_id)?.name || 'Disciplina removida'}
+                    {subjects.find((s) => s.id === result.subject_id)?.name || msg.removedSubject}
                   </span>
                   <span class="text-fg-2">
-                    {result.correct} de {result.total}
+                    {result.correct} {msg.of} {result.total}
                   </span>
                   <span class={tone(share)}>{formatAccuracy(share)}</span>
                 </li>
@@ -150,7 +225,7 @@ function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (i
     title: exam?.title ?? '',
     total: String(exam?.total ?? ''),
     correct: String(exam?.correct ?? ''),
-    score: exam?.score == null ? '' : String(exam.score).replace('.', ','),
+    score: exam?.score == null ? '' : formatForInput(exam.score),
     notes: exam?.notes ?? '',
   });
   const [rows, setRows] = useState<Row[]>(
@@ -172,10 +247,10 @@ function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (i
     const total = count(draft.total);
     const correct = count(draft.correct);
     const score = draft.score.trim() === '' ? null : (parseDecimal(draft.score) ?? NaN);
-    if (date > today) return setError('O simulado não pode estar no futuro.');
-    if (total === null || correct === null) return setError('Informe os exercícios feitos e os acertos.');
+    if (date > today) return setError(msg.future);
+    if (total === null || correct === null) return setError(msg.missing);
     if (rows.some((r) => !r.subject || !r.total.trim() || !r.correct.trim())) {
-      return setError('Complete cada disciplina ou remova a linha.');
+      return setError(msg.incomplete);
     }
     const input: MockExamInput = {
       date,
@@ -193,7 +268,7 @@ function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (i
     const ok = await onSave(input);
     setBusy(false);
     if (!ok) return;
-    toast({ title: 'Simulado salvo' });
+    toast({ title: msg.saved });
     onClose();
   };
 
@@ -206,50 +281,50 @@ function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (i
   return (
     <form class="mt-4 space-y-3" onSubmit={submit} noValidate>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Field label="Título" class="col-span-2 sm:col-span-2">
+        <Field label={msg.title} class="col-span-2 sm:col-span-2">
           <input class="field w-full" autocomplete="off" maxLength={MAX_TITLE_LENGTH} value={draft.title} onInput={(e) => set({ title: e.currentTarget.value })} />
         </Field>
-        <Field label="Data" class="col-span-2 sm:col-span-1">
-          <DatePicker label="Data" icon={false} value={draft.date ?? today} clearable={false} onChange={(date) => set({ date })} />
+        <Field label={common.date} class="col-span-2 sm:col-span-1">
+          <DatePicker label={common.date} icon={false} value={draft.date ?? today} clearable={false} onChange={(date) => set({ date })} />
         </Field>
-        {number('Exercícios feitos', draft.total, (total) => set({ total }))}
-        {number('Acertos', draft.correct, (correct) => set({ correct }))}
-        <Field label="Nota (opcional)" class="col-span-2 sm:col-span-1">
+        {number(msg.done, draft.total, (total) => set({ total }))}
+        {number(msg.correct, draft.correct, (correct) => set({ correct }))}
+        <Field label={msg.scoreField} class="col-span-2 sm:col-span-1">
           <input class="field num w-full text-right" inputMode="decimal" autocomplete="off" value={draft.score} onInput={(e) => set({ score: e.currentTarget.value })} />
         </Field>
       </div>
 
       <fieldset class="space-y-2">
-        <legend class="mb-1 text-xs text-fg-2">Por disciplina (opcional)</legend>
+        <legend class="mb-1 text-xs text-fg-2">{msg.bySubjectOptional}</legend>
         {rows.map((row, i) => (
           <div key={row.key} class="grid grid-cols-[1fr_1fr_2rem] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_2rem]" data-result>
-            <Field label="Disciplina" class="col-span-full sm:col-span-1">
+            <Field label={common.subject} class="col-span-full sm:col-span-1">
               <SelectMenu
                 value={row.subject}
                 options={[
-                  { value: '', label: 'Escolha' },
-                  ...(row.subject === REMOVED ? [{ value: REMOVED, label: 'Disciplina removida' }] : []),
+                  { value: '', label: msg.choose },
+                  ...(row.subject === REMOVED ? [{ value: REMOVED, label: msg.removedSubject }] : []),
                   ...named.map((s) => ({ value: String(s.id), label: s.name })),
                 ]}
                 onChange={(subject) => setRow(row.key, { subject })}
               />
             </Field>
-            {number('Feitos', row.total, (total) => setRow(row.key, { total }), `Feitos na linha ${i + 1}`)}
-            {number('Acertos', row.correct, (correct) => setRow(row.key, { correct }), `Acertos na linha ${i + 1}`)}
-            <button type="button" class="btn h-9! w-8 px-0!" aria-label={`Remover linha ${i + 1}`} onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>
+            {number(msg.doneShort, row.total, (total) => setRow(row.key, { total }), msg.doneRow(i + 1))}
+            {number(msg.correct, row.correct, (correct) => setRow(row.key, { correct }), msg.correctRow(i + 1))}
+            <button type="button" class="btn h-9! w-8 px-0!" aria-label={msg.removeRow(i + 1)} onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>
               <X size={14} aria-hidden="true" />
             </button>
           </div>
         ))}
         <button type="button" class="btn gap-1.5" disabled={named.length === 0} onClick={() => setRows([...rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, subject: '', total: '', correct: '' }])}>
           <Plus size={14} aria-hidden="true" />
-          Adicionar disciplina
+          {msg.addSubject}
         </button>
-        <p class="text-xs text-fg-2">Contam no acerto de cada disciplina. Não repita essas questões nas sessões nem no Controle de Questões.</p>
+        <p class="text-xs text-fg-2">{msg.note}</p>
       </fieldset>
 
       <label class="block">
-        <span class="mb-1 block text-xs text-fg-2">Anotações (opcional)</span>
+        <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
         <textarea class="field h-20 w-full py-2" maxLength={MAX_NOTES_LENGTH} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
       </label>
       {error && (
@@ -259,10 +334,10 @@ function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (i
       )}
       <div class="flex justify-end gap-2">
         <button type="button" class="btn" onClick={onClose}>
-          Cancelar
+          {common.cancel}
         </button>
         <button type="submit" class="btn-primary" disabled={busy}>
-          Salvar
+          {common.save}
         </button>
       </div>
     </form>
@@ -277,7 +352,7 @@ export function MockExams({ exams, target, onAdd, onUpdate, onDelete }: Props) {
   const register = (
     <button type="button" class="btn-primary gap-1.5" onClick={() => setEditing('new')}>
       <Plus size={14} aria-hidden="true" />
-      Registrar simulado
+      {msg.register}
     </button>
   );
 
@@ -285,15 +360,15 @@ export function MockExams({ exams, target, onAdd, onUpdate, onDelete }: Props) {
     <>
       {entries.length === 0 ? (
         <div class="panel">
-          <EmptyState icon={ClipboardList} title="Nenhum simulado ainda" action={register}>
-            Registre cada simulado para acompanhar a evolução do seu acerto.
+          <EmptyState icon={ClipboardList} title={msg.emptyTitle} action={register}>
+            {msg.emptyText}
           </EmptyState>
         </div>
       ) : (
         <>
           <Evolution entries={entries} target={target} />
           <section class="panel" aria-labelledby="mocks-title">
-            <PanelHeader id="mocks-title" eyebrow="Questões" title="Simulados">
+            <PanelHeader id="mocks-title" eyebrow={msg.questions} title={msg.mocks}>
               {register}
             </PanelHeader>
             <ul class="divide-y divide-line" data-mocks>
@@ -308,7 +383,7 @@ export function MockExams({ exams, target, onAdd, onUpdate, onDelete }: Props) {
         </>
       )}
       {editing !== null && (
-        <Modal open onClose={() => setEditing(null)} title={exam ? 'Editar simulado' : 'Registrar simulado'}>
+        <Modal open onClose={() => setEditing(null)} title={exam ? msg.editExam : msg.register}>
           <ExamForm exam={exam} onSave={(input) => (exam ? onUpdate(exam.id, input) : onAdd(input))} onClose={() => setEditing(null)} />
         </Modal>
       )}

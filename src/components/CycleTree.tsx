@@ -14,6 +14,89 @@ import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
 import { SubjectColors } from './SubjectMark';
 import { Tip } from './Tip';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    unnamedSubject: (n: number) => `disciplina ${n}`,
+    removeQuestion: 'Remover disciplina?',
+    removeWarning: (name: string) => `O avanço registrado em “${name}” será apagado.`,
+    emphasisValue: (value: string) => `ênfase ${value}`,
+    studyCycle: 'Ciclo de estudos',
+    subject: 'disciplina',
+    subjects: 'disciplinas',
+    addSubject: 'Adicionar disciplina',
+    addToCycle: 'Adicionar disciplina ao ciclo',
+    node: (name: string, at: number, count: number, emphasis: string) => `${name}, posição ${at} de ${count}, ênfase ${emphasis}`,
+    noModule: 'Sem módulo',
+    order: 'Ordem',
+    ordinal: (at: number, count: number) => `${at}º de ${count}`,
+    slice: 'Fatia do ciclo',
+    emphasis: 'Ênfase',
+    points: 'Pontos',
+    ofCycle: 'do ciclo',
+    moreActions: 'Mais ações',
+    actionsOf: (name: string) => `Ações de ${name}`,
+    adjust: 'Ajustar ênfase',
+    seeQuestions: 'Ver questões',
+    seeStats: 'Ver estatísticas',
+    before: 'Estudar antes',
+    after: 'Estudar depois',
+    first: 'Começar o ciclo por ela',
+    normal: 'Ênfase normal (1,0)',
+    emphasisHeading: 'ÊNFASE',
+    emphasisOf: (name: string) => `Ênfase de ${name}`,
+    less: 'Menos ênfase',
+    lessIn: (name: string) => `Menos ênfase em ${name}`,
+    valueOf: (name: string) => `Valor da ênfase de ${name}`,
+    more: 'Mais ênfase',
+    moreIn: (name: string) => `Mais ênfase em ${name}`,
+    legend: 'Legenda do ciclo',
+    tooFew: (min: number) => `Um ciclo pede ao menos ${min} disciplinas.`,
+    tooMany: (max: number) => `Com mais de ${max} disciplinas o círculo fica apertado e cada uma demora a voltar.`,
+    howTo: 'Siga no sentido horário. Clique numa disciplina para ajustá-la, clique com o botão direito para ver as ações e arraste para mudar a ordem.',
+  },
+  {
+    unnamedSubject: (n: number) => `subject ${n}`,
+    removeQuestion: 'Remove subject?',
+    removeWarning: (name: string) => `The progress recorded in “${name}” will be erased.`,
+    emphasisValue: (value: string) => `emphasis ${value}`,
+    studyCycle: 'Study cycle',
+    subject: 'subject',
+    subjects: 'subjects',
+    addSubject: 'Add subject',
+    addToCycle: 'Add subject to the cycle',
+    node: (name: string, at: number, count: number, emphasis: string) => `${name}, position ${at} of ${count}, emphasis ${emphasis}`,
+    noModule: 'No module',
+    order: 'Order',
+    ordinal: (at: number, count: number) => `${at} of ${count}`,
+    slice: 'Share of cycle',
+    emphasis: 'Emphasis',
+    points: 'Points',
+    ofCycle: 'of the cycle',
+    moreActions: 'More actions',
+    actionsOf: (name: string) => `Actions for ${name}`,
+    adjust: 'Adjust emphasis',
+    seeQuestions: 'See questions',
+    seeStats: 'See statistics',
+    before: 'Study earlier',
+    after: 'Study later',
+    first: 'Start the cycle with it',
+    normal: 'Normal emphasis (1.0)',
+    emphasisHeading: 'EMPHASIS',
+    emphasisOf: (name: string) => `Emphasis of ${name}`,
+    less: 'Less emphasis',
+    lessIn: (name: string) => `Less emphasis on ${name}`,
+    valueOf: (name: string) => `Emphasis value of ${name}`,
+    more: 'More emphasis',
+    moreIn: (name: string) => `More emphasis on ${name}`,
+    legend: 'Cycle legend',
+    tooFew: (min: number) => `A cycle needs at least ${min} subjects.`,
+    tooMany: (max: number) => `With more than ${max} subjects the circle gets crowded and each takes long to come round.`,
+    howTo: 'Go clockwise. Click a subject to adjust it, right-click to see its actions and drag to change the order.',
+  },
+);
 
 interface Props {
   subjects: Subject[];
@@ -32,7 +115,7 @@ const HUB_RING = 190;
 const POPUP = 'floating rounded-lg border border-line-strong bg-panel text-[13px] shadow-lg outline-none';
 const ITEM = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-surface data-[disabled]:opacity-35';
 
-const nameOf = (subject: Subject, index: number) => subject.name.trim() || `disciplina ${index + 1}`;
+const nameOf = (subject: Subject, index: number) => subject.name.trim() || msg.unnamedSubject(index + 1);
 const percent = (share: number) => `${formatDecimal(Math.round(share * 1000) / 10)}%`;
 
 function useWidth() {
@@ -95,7 +178,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
   const remove = async (subject: Subject, name: string) => {
     const yes =
       !withProgress.has(subject.id) ||
-      (await confirm({ title: 'Remover disciplina?', description: `O avanço registrado em “${name}” será apagado.`, confirmLabel: 'Remover' }));
+      (await confirm({ title: msg.removeQuestion, description: msg.removeWarning(name), confirmLabel: common.remove }));
     if (!yes) return;
     setOpenId(null);
     onDelete(subject.id);
@@ -106,24 +189,24 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
     <>
       <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index - 1)}>
         <ChevronLeft size={14} aria-hidden="true" />
-        Estudar antes
+        {msg.before}
       </Menu.Item>
       <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index + 1)}>
         <ChevronRight size={14} aria-hidden="true" />
-        Estudar depois
+        {msg.after}
       </Menu.Item>
       <Menu.Item className={ITEM} disabled={index === 0} onClick={() => move(subject.id, 0)}>
         <ArrowUpToLine size={14} aria-hidden="true" />
-        Começar o ciclo por ela
+        {msg.first}
       </Menu.Item>
       <Menu.Item className={ITEM} disabled={subject.emphasis === 1} onClick={() => onUpdate(subject.id, { emphasis: 1 })}>
         <Equal size={14} aria-hidden="true" />
-        Ênfase normal (1,0)
+        {msg.normal}
       </Menu.Item>
       <Menu.Separator className="my-1 h-px bg-line" />
       <Menu.Item className={`${ITEM} text-danger`} onClick={() => remove(subject, nameOf(subject, index))}>
         <Trash2 size={14} aria-hidden="true" />
-        Remover
+        {common.remove}
       </Menu.Item>
     </>
   );
@@ -145,20 +228,20 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
         <ContextMenu.Positioner className="z-40" collisionPadding={8}>
           <ContextMenu.Popup className={`${POPUP} min-w-52 p-1`}>
             <Menu.Group>
-              <Menu.GroupLabel className="max-w-60 truncate px-2.5 py-1.5 font-semibold">{subject.name.trim() || 'Sem nome'}</Menu.GroupLabel>
+              <Menu.GroupLabel className="max-w-60 truncate px-2.5 py-1.5 font-semibold">{subject.name.trim() || common.noName}</Menu.GroupLabel>
             </Menu.Group>
             <Menu.Separator className="my-1 h-px bg-line" />
             <Menu.Item className={ITEM} onClick={() => setOpenId(subject.id)}>
               <Scale size={14} aria-hidden="true" />
-              Ajustar ênfase
+              {msg.adjust}
             </Menu.Item>
             <Menu.Item className={ITEM} onClick={() => (location.hash = `questoes/${subject.id}`)}>
               <ListChecks size={14} aria-hidden="true" />
-              Ver questões
+              {msg.seeQuestions}
             </Menu.Item>
             <Menu.Item className={ITEM} onClick={() => (location.hash = `estatisticas/${subject.id}`)}>
               <BarChart3 size={14} aria-hidden="true" />
-              Ver estatísticas
+              {msg.seeStats}
             </Menu.Item>
             <Menu.Separator className="my-1 h-px bg-line" />
             {items(subject, index)}
@@ -241,7 +324,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
               const flip = angle > 180;
               const start = radius + px(sizeOf(subject) / 2 + 8);
               const fits = Math.floor((500 - start) / px(6.6)) + 2;
-              const name = subject.name.trim() || 'Sem nome';
+              const name = subject.name.trim() || common.noName;
               const [x, y] = pointAt(angle, start);
               return withMenu(
                 subject,
@@ -266,19 +349,19 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
         <div class="pointer-events-none absolute inset-[34%] flex flex-col items-center justify-center text-center" data-cycle-hub>
           {shown >= 0 ? (
             <>
-              <p class="line-clamp-2 text-xs font-semibold break-words sm:text-sm">{subjects[shown].name.trim() || 'Sem nome'}</p>
+              <p class="line-clamp-2 text-xs font-semibold break-words sm:text-sm">{subjects[shown].name.trim() || common.noName}</p>
               <p class="num text-lg font-semibold sm:text-2xl" style={{ color: colorOf(subjects[shown]) }}>
                 {percent(parts[shown].share)}
               </p>
-              <p class="num text-[11px] text-fg-3">ênfase {formatEmphasis(emphasisOf(subjects[shown]))}</p>
+              <p class="num text-[11px] text-fg-3">{msg.emphasisValue(formatEmphasis(emphasisOf(subjects[shown])))}</p>
             </>
           ) : (
             <>
-              <p class="text-[10px] font-medium tracking-wider text-fg-3 uppercase sm:text-[11px]">Ciclo de estudos</p>
+              <p class="text-[10px] font-medium tracking-wider text-fg-3 uppercase sm:text-[11px]">{msg.studyCycle}</p>
               <p class="num text-2xl font-semibold sm:text-3xl">{count}</p>
-              <p class="text-[11px] text-fg-3">{count === 1 ? 'disciplina' : 'disciplinas'}</p>
-              <Tip text="Adicionar disciplina">
-                <button type="button" class="btn pointer-events-auto mt-1 w-8 rounded-full px-0!" aria-label="Adicionar disciplina ao ciclo" onClick={onManage}>
+              <p class="text-[11px] text-fg-3">{count === 1 ? msg.subject : msg.subjects}</p>
+              <Tip text={msg.addSubject}>
+                <button type="button" class="btn pointer-events-auto mt-1 w-8 rounded-full px-0!" aria-label={msg.addToCycle} onClick={onManage}>
                   <Plus size={14} aria-hidden="true" />
                 </button>
               </Tip>
@@ -333,7 +416,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                             cursor: dragged ? 'grabbing' : 'pointer',
                           }}
                           tabIndex={subject.id === tabStop ? 0 : -1}
-                          aria-label={`${name}, posição ${index + 1} de ${count}, ênfase ${formatEmphasis(emphasis)}`}
+                          aria-label={msg.node(name, index + 1, count, formatEmphasis(emphasis))}
                           data-subject-node={name}
                           data-row="subject"
                           data-id={subject.id}
@@ -375,20 +458,18 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                     <PreviewCard.Portal>
                       <PreviewCard.Positioner className="z-30" sideOffset={8} collisionPadding={8}>
                         <PreviewCard.Popup className={`${POPUP} w-52 p-3`}>
-                          <p class="font-semibold break-words">{subject.name.trim() || 'Sem nome'}</p>
-                          <p class="text-[11px] text-fg-3">{module?.name || 'Sem módulo'}</p>
+                          <p class="font-semibold break-words">{subject.name.trim() || common.noName}</p>
+                          <p class="text-[11px] text-fg-3">{module?.name || msg.noModule}</p>
                           <dl class="num mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-xs">
-                            <dt class="text-fg-3">Ordem</dt>
-                            <dd>
-                              {index + 1}º de {count}
-                            </dd>
-                            <dt class="text-fg-3">Fatia do ciclo</dt>
+                            <dt class="text-fg-3">{msg.order}</dt>
+                            <dd>{msg.ordinal(index + 1, count)}</dd>
+                            <dt class="text-fg-3">{msg.slice}</dt>
                             <dd>{percent(parts[index].share)}</dd>
-                            <dt class="text-fg-3">Ênfase</dt>
+                            <dt class="text-fg-3">{msg.emphasis}</dt>
                             <dd>{formatEmphasis(emphasis)}</dd>
                             {subject.points !== null && (
                               <>
-                                <dt class="text-fg-3">Pontos</dt>
+                                <dt class="text-fg-3">{msg.points}</dt>
                                 <dd>{formatDecimal(subject.points)}</dd>
                               </>
                             )}
@@ -402,14 +483,14 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                         <Popover.Popup className={`${POPUP} w-64 space-y-3 p-3`} data-cycle-popup>
                           <div class="flex items-start gap-2">
                             <div class="min-w-0 flex-1">
-                              <Popover.Title className="font-semibold break-words">{subject.name.trim() || 'Sem nome'}</Popover.Title>
+                              <Popover.Title className="font-semibold break-words">{subject.name.trim() || common.noName}</Popover.Title>
                               <p class="num text-[11px] text-fg-3">
-                                {index + 1}º de {count}, {percent(parts[index].share)} do ciclo
+                                {msg.ordinal(index + 1, count)}, {percent(parts[index].share)} {msg.ofCycle}
                               </p>
                             </div>
                             <Menu.Root>
-                              <Tip text="Mais ações">
-                                <Menu.Trigger className="btn w-8 px-0!" aria-label={`Ações de ${name}`}>
+                              <Tip text={msg.moreActions}>
+                                <Menu.Trigger className="btn w-8 px-0!" aria-label={msg.actionsOf(name)}>
                                   <MoreHorizontal size={14} aria-hidden="true" />
                                 </Menu.Trigger>
                               </Tip>
@@ -424,14 +505,14 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                           </div>
 
                           <div>
-                            <p class="mb-1 text-[11px] font-medium tracking-wider text-fg-3">ÊNFASE</p>
+                            <p class="mb-1 text-[11px] font-medium tracking-wider text-fg-3">{msg.emphasisHeading}</p>
                             <input
                               type="range"
                               class="range"
                               min={EMPHASIS_MIN}
                               max={EMPHASIS_MAX}
                               step="0.1"
-                              aria-label={`Ênfase de ${name}`}
+                              aria-label={msg.emphasisOf(name)}
                               value={emphasis}
                               onInput={(e) => setPreview({ id: subject.id, emphasis: Number(e.currentTarget.value) })}
                               onChange={(e) => {
@@ -440,23 +521,23 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                               }}
                             />
                             <div class="flex items-center justify-center gap-1">
-                              <Tip text="Menos ênfase">
-                                <button type="button" class="btn w-8 px-0!" disabled={subject.emphasis <= EMPHASIS_MIN} aria-label={`Menos ênfase em ${name}`} onClick={() => setEmphasis(subject.emphasis - 0.1)}>
+                              <Tip text={msg.less}>
+                                <button type="button" class="btn w-8 px-0!" disabled={subject.emphasis <= EMPHASIS_MIN} aria-label={msg.lessIn(name)} onClick={() => setEmphasis(subject.emphasis - 0.1)}>
                                   <Minus size={14} aria-hidden="true" />
                                 </button>
                               </Tip>
                               <CommitInput
                                 class="field num w-16 text-center"
                                 inputMode="decimal"
-                                aria-label={`Valor da ênfase de ${name}`}
+                                aria-label={msg.valueOf(name)}
                                 value={formatEmphasis(emphasis)}
                                 onCommit={(raw) => {
                                   const value = commitEmphasis(raw);
                                   if (value !== undefined) onUpdate(subject.id, { emphasis: value });
                                 }}
                               />
-                              <Tip text="Mais ênfase">
-                                <button type="button" class="btn w-8 px-0!" disabled={subject.emphasis >= EMPHASIS_MAX} aria-label={`Mais ênfase em ${name}`} onClick={() => setEmphasis(subject.emphasis + 0.1)}>
+                              <Tip text={msg.more}>
+                                <button type="button" class="btn w-8 px-0!" disabled={subject.emphasis >= EMPHASIS_MAX} aria-label={msg.moreIn(name)} onClick={() => setEmphasis(subject.emphasis + 0.1)}>
                                   <Plus size={14} aria-hidden="true" />
                                 </button>
                               </Tip>
@@ -474,7 +555,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
       </div>
 
       {width > 0 && !wide && (
-        <ul class="mt-3 flex flex-wrap justify-center gap-1.5" aria-label="Legenda do ciclo">
+        <ul class="mt-3 flex flex-wrap justify-center gap-1.5" aria-label={msg.legend}>
           {subjects.map((subject, index) => (
             <li key={subject.id}>
               {withMenu(
@@ -484,7 +565,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                 <span class="num text-[11px]" style={{ color: colorOf(subject) }}>
                   {index + 1}
                 </span>
-                <span class="truncate">{subject.name.trim() || 'Sem nome'}</span>
+                <span class="truncate">{subject.name.trim() || common.noName}</span>
                 </button>,
               )}
             </li>
@@ -494,10 +575,10 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
 
       <p class="mt-3 text-center text-[11px] text-balance text-fg-3">
         {count < CYCLE_MIN
-          ? `Um ciclo pede ao menos ${CYCLE_MIN} disciplinas.`
+          ? msg.tooFew(CYCLE_MIN)
           : count > CYCLE_MAX
-            ? `Com mais de ${CYCLE_MAX} disciplinas o círculo fica apertado e cada uma demora a voltar.`
-            : 'Siga no sentido horário. Clique numa disciplina para ajustá-la, clique com o botão direito para ver as ações e arraste para mudar a ordem.'}
+            ? msg.tooMany(CYCLE_MAX)
+            : msg.howTo}
       </p>
     </div>
   );

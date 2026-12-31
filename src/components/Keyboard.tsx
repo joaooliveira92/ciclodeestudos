@@ -83,7 +83,7 @@ function tipFor(target: EventTarget | null, view: View): Tip | null {
   const control = target.closest<HTMLElement>('[data-cmd], [data-tip]');
   if (control) return { anchor: control, ids: (control.dataset.cmd ?? control.dataset.tip)!.split(' ') };
   if (!target.matches('[data-row]')) return null;
-  const own = COMMANDS.filter((c) => c.group === 'Linha selecionada' && c.views?.includes(view) && (view !== 'ciclo' || (target as HTMLElement).dataset.row === 'subject'));
+  const own = COMMANDS.filter((c) => c.group === 'row' && c.views?.includes(view) && (view !== 'ciclo' || (target as HTMLElement).dataset.row === 'subject'));
   return { anchor: target as HTMLElement, ids: ['open', ...own.map((c) => c.id)] };
 }
 

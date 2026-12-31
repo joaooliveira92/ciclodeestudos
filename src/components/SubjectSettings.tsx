@@ -13,6 +13,57 @@ import { SelectMenu } from './SelectMenu';
 import { SubjectMark } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
 import { TargetInput } from './TargetInput';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    count: (n: number) => (n === 1 ? '1 assunto' : `${n} assuntos`),
+    deleteQuestion: 'Excluir assunto?',
+    deleteWarning: (name: string) => `“${name}” e todo o seu histórico serão apagados.`,
+    topicsOf: (name: string) => `Assuntos de ${name}`,
+    subjectTarget: 'Meta de acerto da disciplina',
+    targetOf: (name: string) => `Meta de acerto de ${name}`,
+    emptyTitle: 'Nenhum assunto ainda',
+    emptyText: 'Cadastre os tópicos do edital desta disciplina para acompanhar as questões de cada um.',
+    topicName: (name: string) => `Nome do assunto ${name}`,
+    topicTarget: (name: string) => `Meta de acerto do assunto ${name}`,
+    removeTopic: (name: string) => `Remover assunto ${name}`,
+    suggestions: 'Sugestões de assuntos',
+    suggestionsHint: 'Tópicos comuns em editais. Confira com o edital da sua prova.',
+    addSuggestion: (name: string) => `Adicionar o assunto ${name}`,
+    addAll: 'Adicionar todos',
+    newTopicOf: (name: string) => `Novo assunto de ${name}`,
+    newTopic: 'Novo assunto',
+    addSubject: 'Adicionar disciplina',
+    subjects: 'Disciplinas',
+    noneTitle: 'Nenhuma disciplina ainda',
+    noneText: 'Adicione uma disciplina para cadastrar os assuntos dela.',
+  },
+  {
+    count: (n: number) => (n === 1 ? '1 topic' : `${n} topics`),
+    deleteQuestion: 'Delete topic?',
+    deleteWarning: (name: string) => `“${name}” and all its history will be erased.`,
+    topicsOf: (name: string) => `Topics of ${name}`,
+    subjectTarget: 'Subject accuracy target',
+    targetOf: (name: string) => `Accuracy target of ${name}`,
+    emptyTitle: 'No topics yet',
+    emptyText: 'Add this subject’s topics from the exam notice to track the questions of each one.',
+    topicName: (name: string) => `Name of topic ${name}`,
+    topicTarget: (name: string) => `Accuracy target of topic ${name}`,
+    removeTopic: (name: string) => `Remove topic ${name}`,
+    suggestions: 'Suggested topics',
+    suggestionsHint: 'Topics common in exam notices. Check them against your exam’s notice.',
+    addSuggestion: (name: string) => `Add the topic ${name}`,
+    addAll: 'Add all',
+    newTopicOf: (name: string) => `New topic of ${name}`,
+    newTopic: 'New topic',
+    addSubject: 'Add subject',
+    subjects: 'Subjects',
+    noneTitle: 'No subjects yet',
+    noneText: 'Add a subject to register its topics.',
+  },
+);
 
 export interface SettingsActions {
   onAddSubject: (name: string) => void;
@@ -30,7 +81,7 @@ interface Props extends SettingsActions {
 /** Whether deleting the topic would lose a study date or results. */
 const hasHistory = (topic: QuestionTopic) => topic.rounds.some((r) => r.date !== null || r.total !== null);
 
-const countOf = (n: number) => (n === 1 ? '1 assunto' : `${n} assuntos`);
+const countOf = (n: number) => msg.count(n);
 
 type TopicsProps = Pick<Props, 'onUpdateSubject' | 'onAddTopic' | 'onUpdateTopic' | 'onDeleteTopic'> & {
   subject: Subject;
@@ -56,18 +107,18 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
 
   /** Why `name` can't be a topic of this subject, if it can't. */
   const refusal = (name: string, id?: number) => {
-    if (!name) return 'Informe o assunto.';
+    if (!name) return common.enterTopic;
     const taken = topics.some((t) => t.id !== id && normalize(t.topic) === normalize(name));
-    return taken ? `${subject.name} já tem o assunto “${name}”.` : '';
+    return taken ? common.topicTaken(subject.name, name) : '';
   };
 
   const remove = async (topic: QuestionTopic) => {
     const yes =
       !hasHistory(topic) ||
       (await confirm({
-        title: 'Excluir assunto?',
-        description: `“${topic.topic}” e todo o seu histórico serão apagados.`,
-        confirmLabel: 'Excluir',
+        title: msg.deleteQuestion,
+        description: msg.deleteWarning(topic.topic),
+        confirmLabel: common.delete,
       }));
     if (!yes) return;
     // The focused button goes away with its row, so focus moves to a neighbour.
@@ -90,7 +141,7 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
     );
 
   return (
-    <section aria-label={`Assuntos de ${subject.name}`} class="flex min-h-0 flex-1 flex-col">
+    <section aria-label={msg.topicsOf(subject.name)} class="flex min-h-0 flex-1 flex-col">
       <header class="flex items-baseline justify-between gap-3 px-4 pt-4 pb-3 sm:px-6">
         <h4 class="min-w-0 text-base font-semibold break-words">
           <SubjectMark id={subject.id} class="mr-2" />
@@ -99,9 +150,9 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
         <p class="num shrink-0 text-xs text-fg-3">{countOf(topics.length)}</p>
       </header>
       <div class="flex items-start justify-between gap-3 px-4 pb-3 sm:px-6">
-        <span class="pt-1.5 text-xs text-fg-2">Meta de acerto da disciplina</span>
+        <span class="pt-1.5 text-xs text-fg-2">{msg.subjectTarget}</span>
         <TargetInput
-          label={`Meta de acerto de ${subject.name}`}
+          label={msg.targetOf(subject.name)}
           value={subject.accuracy_target}
           inherited={target}
           onSave={(accuracy_target) => onUpdateSubject(subject.id, { accuracy_target })}
@@ -111,8 +162,8 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
       <div class="flex-1 px-4 pb-3 sm:px-6 lg:min-h-0 lg:overflow-y-auto">
         {topics.length === 0 ? (
           <div class="rounded-lg border border-dashed border-line-strong">
-            <EmptyState icon={ListChecks} title="Nenhum assunto ainda">
-              Cadastre os tópicos do edital desta disciplina para acompanhar as questões de cada um.
+            <EmptyState icon={ListChecks} title={msg.emptyTitle}>
+              {msg.emptyText}
             </EmptyState>
           </div>
         ) : (
@@ -122,7 +173,7 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
                 <div class="flex items-center gap-1">
                   <CommitInput
                     class="field min-w-0 flex-1 truncate border-transparent! bg-transparent! hover:border-line! focus:border-line-strong!"
-                    aria-label={`Nome do assunto ${topic.topic}`}
+                    aria-label={msg.topicName(topic.topic)}
                     aria-invalid={error?.id === topic.id}
                     aria-describedby={error?.id === topic.id ? errorId : undefined}
                     title={topic.topic}
@@ -135,7 +186,7 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
                     }}
                   />
                   <TargetInput
-                    label={`Meta de acerto do assunto ${topic.topic}`}
+                    label={msg.topicTarget(topic.topic)}
                     value={topic.accuracy_target}
                     inherited={subject.accuracy_target ?? target}
                     onSave={(accuracyTarget) => onUpdateTopic(topic.id, { accuracyTarget })}
@@ -144,8 +195,8 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
                     type="button"
                     class="btn w-8 shrink-0 border-transparent! px-0! hover:text-danger!"
                     data-remove={topic.id}
-                    aria-label={`Remover assunto ${topic.topic}`}
-                    title={`Remover assunto ${topic.topic}`}
+                    aria-label={msg.removeTopic(topic.topic)}
+                    title={msg.removeTopic(topic.topic)}
                     onClick={() => void remove(topic)}
                   >
                     <Trash2 size={14} aria-hidden="true" />
@@ -159,13 +210,13 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
         {suggestions.length > 0 && (
           <details class="mt-3">
             <summary class="cursor-pointer py-1 text-[13px] text-fg-2 hover:text-fg pointer-coarse:min-h-11">
-              Sugestões de assuntos <span class="num text-fg-3">({suggestions.length})</span>
+              {msg.suggestions} <span class="num text-fg-3">({suggestions.length})</span>
             </summary>
-            <p class="mt-1 text-xs text-fg-3">Tópicos comuns em editais. Confira com o edital da sua prova.</p>
+            <p class="mt-1 text-xs text-fg-3">{msg.suggestionsHint}</p>
             <ul class="mt-2 flex flex-wrap gap-1.5">
               {suggestions.map((name) => (
                 <li key={name} class="min-w-0">
-                  <button type="button" class="btn h-auto! min-h-8 gap-1 py-1 text-left whitespace-normal!" aria-label={`Adicionar o assunto ${name}`} onClick={() => add(name)}>
+                  <button type="button" class="btn h-auto! min-h-8 gap-1 py-1 text-left whitespace-normal!" aria-label={msg.addSuggestion(name)} onClick={() => add(name)}>
                     <Plus size={12} class="shrink-0" aria-hidden="true" />
                     {name}
                   </button>
@@ -173,7 +224,7 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
               ))}
             </ul>
             <button type="button" class="mt-2 text-xs text-fg underline pointer-coarse:min-h-11" onClick={() => suggestions.forEach(add)}>
-              Adicionar todos
+              {msg.addAll}
             </button>
           </details>
         )}
@@ -198,10 +249,10 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
             ref={input}
             type="text"
             class="field min-w-0 flex-1"
-            aria-label={`Novo assunto de ${subject.name}`}
+            aria-label={msg.newTopicOf(subject.name)}
             aria-invalid={error?.id === null}
             aria-describedby={error?.id === null ? errorId : undefined}
-            placeholder="Novo assunto"
+            placeholder={msg.newTopic}
             autocomplete="off"
             enterkeyhint="done"
             value={draft}
@@ -219,7 +270,7 @@ function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, o
           />
           <button type="submit" class="btn-primary h-9! shrink-0 gap-1.5">
             <Plus size={14} aria-hidden="true" />
-            Adicionar
+            {common.add}
           </button>
         </div>
         {message(null)}
@@ -256,8 +307,8 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
           <div class="space-y-3 p-4 lg:p-3">
             <SubjectSearch
               taken={subjects.map((s) => s.name)}
-              label="Adicionar disciplina"
-              placeholder="Adicionar disciplina"
+              label={msg.addSubject}
+              placeholder={msg.addSubject}
               onPick={(name) => {
                 onAddSubject(name);
                 // Stays put until the new one arrives.
@@ -266,7 +317,7 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
               }}
             />
             {selected && (
-              <Field label="Disciplina" class="lg:hidden">
+              <Field label={common.subject} class="lg:hidden">
                 <SelectMenu
                   value={String(selected.id)}
                   options={named.map((s) => ({ value: String(s.id), label: `${s.name} (${countOf(topicsOf(s.id).length)})` }))}
@@ -276,7 +327,7 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
             )}
           </div>
           {selected && (
-            <nav class="hidden min-h-0 flex-1 overflow-y-auto px-3 pb-3 lg:block" aria-label="Disciplinas">
+            <nav class="hidden min-h-0 flex-1 overflow-y-auto px-3 pb-3 lg:block" aria-label={msg.subjects}>
               <ul class="space-y-0.5">
                 {named.map((s) => {
                   const active = s.id === selected.id;
@@ -313,8 +364,8 @@ export function SubjectSettings({ subjects, questions, onAddSubject, ...actions 
             <Topics key={selected.id} subject={selected} topics={topicsOf(selected.id)} {...actions} />
           ) : (
             <div class="m-auto">
-              <EmptyState icon={BookOpen} title="Nenhuma disciplina ainda">
-                Adicione uma disciplina para cadastrar os assuntos dela.
+              <EmptyState icon={BookOpen} title={msg.noneTitle}>
+                {msg.noneText}
               </EmptyState>
             </div>
           )}

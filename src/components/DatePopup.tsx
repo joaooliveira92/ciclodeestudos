@@ -2,9 +2,16 @@ import { Popover } from '@base-ui/react/popover';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-preact';
 import type { RefObject } from 'preact';
 import { DayPicker, getDefaultClassNames } from 'react-day-picker';
-import { ptBR } from 'react-day-picker/locale';
+import { enUS, ptBR } from 'react-day-picker/locale';
+import { locale } from '../i18n/locale';
 import { dateOf, isoOf, MIN_DATE, todayInSaoPaulo } from '../domain/date';
 import { SelectMenu } from './SelectMenu';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { clear: 'Limpar data' },
+  { clear: 'Clear date' },
+);
 
 export interface DatePopupProps {
   anchor: RefObject<HTMLButtonElement | null>;
@@ -68,7 +75,7 @@ export function DatePopup({ anchor, open, label, value, onSelect, onClose, clear
               autoFocus
               captionLayout="dropdown"
               showOutsideDays
-              locale={ptBR}
+              locale={locale === 'en-US' ? enUS : ptBR}
               today={today}
               selected={selected}
               defaultMonth={selected ?? today}
@@ -106,7 +113,7 @@ export function DatePopup({ anchor, open, label, value, onSelect, onClose, clear
                   onClose();
                 }}
               >
-                Limpar data
+                {msg.clear}
               </button>
             )}
           </Popover.Popup>

@@ -1,4 +1,10 @@
 import type { WorkerAction, Requests, WorkerResponse } from './types';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { loadFailed: 'O banco de dados não pôde ser carregado.' },
+  { loadFailed: 'The database could not be loaded.' },
+);
 
 export function createDbClient() {
   const worker = new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
@@ -16,7 +22,7 @@ export function createDbClient() {
   };
 
   worker.onerror = (event) => {
-    crashed = new Error(event.message || 'O banco de dados não pôde ser carregado.');
+    crashed = new Error(event.message || msg.loadFailed);
     pending.forEach((entry) => entry.reject(crashed!));
     pending.clear();
   };
