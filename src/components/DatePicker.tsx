@@ -12,9 +12,11 @@ interface Props {
   clearable?: boolean;
   placeholder?: string;
   class?: string;
+  /** Off where many dates sit side by side and the icons would only add noise. */
+  icon?: boolean;
 }
 
-export function DatePicker({ label, value, onChange, clearable = true, placeholder = 'DD/MM/AAAA', class: className = 'field w-full' }: Props) {
+export function DatePicker({ label, value, onChange, clearable = true, placeholder = 'DD/MM/AAAA', class: className = 'field w-full', icon = true }: Props) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   // Stays mounted after the first use, so the popover can close itself properly.
@@ -43,7 +45,7 @@ export function DatePicker({ label, value, onChange, clearable = true, placehold
         onFocus={DatePopup.warm}
       >
         <span class={`num truncate ${value === null ? 'text-fg-3' : ''}`}>{text}</span>
-        <Calendar size={14} class="shrink-0 text-fg-3" aria-hidden="true" />
+        {icon && <Calendar size={14} class="shrink-0 text-fg-3" aria-hidden="true" />}
       </button>
       {used && (
         <DatePopup
