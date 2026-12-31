@@ -5,10 +5,15 @@ import { toast } from './state/toast';
 
 const registry: (() => void)[] = [];
 
-/** Fetches every part not loaded yet, unless the visitor is saving data or on a very slow connection. */
-export function warmAll() {
+/** Whether the visitor is saving data or on a very slow connection, so nothing is fetched ahead. */
+export function sparing() {
   const { connection } = navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } };
-  if (connection?.saveData || connection?.effectiveType?.endsWith('2g')) return;
+  return !!(connection?.saveData || connection?.effectiveType?.endsWith('2g'));
+}
+
+/** Fetches every part not loaded yet. */
+export function warmAll() {
+  if (sparing()) return;
   registry.forEach((warm) => warm());
 }
 

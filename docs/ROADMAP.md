@@ -4,7 +4,7 @@ In order. Items come from gaps noted in pull requests, `INVARIANTS.md` and a rev
 
 ## Now
 
-- [ ] **Offline support.** The data already lives in the browser; the app itself should open without a connection.
+- [x] **Offline support.** A service worker keeps a copy of the app, see `README.md`.
 
 ## Next
 
