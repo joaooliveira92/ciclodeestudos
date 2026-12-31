@@ -200,6 +200,28 @@
   animation: fade-in 380ms ease;
 }
 
+.hour-block {
+  --ink: var(--fg);
+  --rest: var(--line);
+  background: linear-gradient(to top, var(--ink) var(--fill), var(--rest) var(--fill));
+}
+
+.hour-blocks-row .hour-block {
+  background-image: linear-gradient(to right, var(--ink) var(--fill), var(--rest) var(--fill));
+}
+
+/* The preview: blocks up to the pointer light up, the ones past it fade. */
+@media (hover: hover) {
+  .hour-block:hover,
+  .hour-block:has(~ .hour-block:hover) {
+    --rest: color-mix(in srgb, var(--fg) 28%, var(--line));
+  }
+  .hour-block:hover ~ .hour-block,
+  .hour-block[data-removes]:hover {
+    --ink: color-mix(in srgb, var(--fg) 28%, var(--line));
+  }
+}
+
 .view-enter {
   animation: view-enter 220ms ease;
 }

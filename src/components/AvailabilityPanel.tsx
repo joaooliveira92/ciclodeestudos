@@ -1,8 +1,9 @@
 import { Maximize2 } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import type { Day } from '../db/types';
-import { blockScale } from '../domain/calendar';
+import { blockScale, weekdayIndex } from '../domain/calendar';
 import { weeklyHours } from '../domain/calc';
+import { todayInSaoPaulo } from '../domain/date';
 import { formatForInput } from '../domain/format';
 import { commitHours } from '../domain/parse';
 import { lazy, loadFailed } from '../lazy';
@@ -18,6 +19,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   const panel = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const scale = blockScale(days);
+  const today = weekdayIndex(todayInSaoPaulo());
 
   // Loaded before the dialog mounts, which measures its content to animate.
   const open = () => AvailabilityCalendar.need().then(() => setMode('open'), loadFailed);
@@ -34,7 +36,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
         <div class="flex items-center gap-4">
           <p>
             <span class="num text-2xl font-semibold">{hoursLabel(weeklyHours(days))}</span>{' '}
-            <span class="text-xs text-fg-3">líq.</span>
+            <span class="text-xs text-fg-3">líquidas</span>
           </p>
           <button ref={trigger} type="button" class="btn" onClick={open} onPointerEnter={AvailabilityCalendar.warm} onFocus={AvailabilityCalendar.warm} aria-haspopup="dialog">
             <Maximize2 size={14} aria-hidden="true" />
@@ -48,12 +50,16 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
             <div class="h-40 w-full">
               <HourBlocks hours={day.net_hours} scale={scale} name={day.day_label} onChange={(h) => onChange(day.day_index, h)} />
             </div>
-            <label for={`day-${day.day_index}`} class="text-xs text-fg-2" title={day.day_label}>
+            <label
+              for={`day-${day.day_index}`}
+              class={`rounded-full px-1.5 text-xs ${day.day_index === today ? 'bg-fg font-medium text-canvas' : 'text-fg-2'}`}
+              title={day.day_index === today ? `${day.day_label}, hoje` : day.day_label}
+            >
               {day.day_label.slice(0, 3)}
             </label>
             <CommitInput
               id={`day-${day.day_index}`}
-              class="field num w-full min-w-0 px-0! text-center"
+              class={`field num w-full min-w-0 px-0! text-center ${day.net_hours === 0 ? 'text-fg-3!' : ''}`}
               inputMode="decimal"
               aria-label={`Horas líq. de ${day.day_label}`}
               value={formatForInput(day.net_hours)}
