@@ -1,7 +1,7 @@
 import type { ProfilePatch, StudentProfile } from '../db/types';
-import { commitDate, formatDate } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { CommitInput } from './CommitInput';
+import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 
@@ -28,31 +28,13 @@ export function StudentProfileCard({ profile, weekly, onChange }: Props) {
           <CommitInput class="field w-full" value={profile.education} onCommit={(education) => onChange({ education })} />
         </Field>
         <Field label="Data de nascimento" class="sm:col-span-2">
-          <CommitInput
-            class="field num w-full"
-            inputMode="numeric"
-            placeholder="DD/MM/AAAA"
-            value={formatDate(profile.birth_date)}
-            onCommit={(raw) => {
-              const birthDate = commitDate(raw);
-              if (birthDate !== undefined) onChange({ birthDate });
-            }}
-          />
+          <DatePicker label="Data de nascimento" value={profile.birth_date} onChange={(birthDate) => onChange({ birthDate })} />
         </Field>
         <Field label="Próxima prova" class="sm:col-span-2">
           <CommitInput class="field w-full" value={profile.next_exam} onCommit={(nextExam) => onChange({ nextExam })} />
         </Field>
         <Field label="Data da prova" class="sm:col-span-2">
-          <CommitInput
-            class="field num w-full"
-            inputMode="numeric"
-            placeholder="DD/MM/AAAA"
-            value={formatDate(profile.exam_date)}
-            onCommit={(raw) => {
-              const examDate = commitDate(raw);
-              if (examDate !== undefined) onChange({ examDate });
-            }}
-          />
+          <DatePicker label="Data da prova" value={profile.exam_date} onChange={(examDate) => onChange({ examDate })} />
         </Field>
         <Field label="Aprovações" class="sm:col-span-4">
           <CommitInput class="field w-full" value={profile.approvals} onCommit={(approvals) => onChange({ approvals })} />

@@ -2,10 +2,11 @@ import { BookmarkCheck } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import { ChevronDown, TriangleAlert } from 'lucide-preact';
 import type { ProgressPatch } from '../db/types';
-import { commitDate, formatDate } from '../domain/date';
+import { formatDate } from '../domain/date';
 import { commitCounter, commitOptionalInteger } from '../domain/parse';
 import { isRangeInverted } from '../domain/progress';
 import { CommitInput } from './CommitInput';
+import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 import type { ProgressListProps } from './SubjectProgressTable';
@@ -83,16 +84,7 @@ export function CheckpointControlList({ items, progressOf, onChange }: ProgressL
                       <NumberField label="Questão inicial" value={p.question_start} warn={badQuestions} parse={fromOne} onCommit={(questionStart) => set({ questionStart })} />
                       <NumberField label="Questão final" value={p.question_end} warn={badQuestions} parse={fromOne} onCommit={(questionEnd) => set({ questionEnd })} />
                       <Field label="Data">
-                        <CommitInput
-                          class="field num w-full"
-                          inputMode="numeric"
-                          placeholder="DD/MM/AAAA"
-                          value={formatDate(p.last_studied_on)}
-                          onCommit={(raw) => {
-                            const lastStudiedOn = commitDate(raw);
-                            if (lastStudiedOn !== undefined) set({ lastStudiedOn });
-                          }}
-                        />
+                        <DatePicker label="Data" value={p.last_studied_on} onChange={(lastStudiedOn) => set({ lastStudiedOn })} />
                       </Field>
                     </div>
                     {badPages && <Warning>Página fim menor que a página início.</Warning>}

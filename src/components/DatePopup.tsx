@@ -1,0 +1,107 @@
+import { Popover } from '@base-ui/react/popover';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-preact';
+import type { RefObject } from 'preact';
+import { DayPicker, getDefaultClassNames } from 'react-day-picker';
+import { ptBR } from 'react-day-picker/locale';
+import { dateOf, isoOf, MIN_DATE, todayInSaoPaulo } from '../domain/date';
+
+export interface DatePopupProps {
+  anchor: RefObject<HTMLButtonElement | null>;
+  open: boolean;
+  label: string;
+  /** ISO date, or null when none is chosen. */
+  value: string | null;
+  onSelect: (value: string | null) => void;
+  onClose: () => void;
+  clearable: boolean;
+}
+
+const base = getDefaultClassNames();
+const NAV = `${base.button_previous} btn size-8 px-0! aria-disabled:opacity-35`;
+
+const CLASSES = {
+  months: `${base.months} relative`,
+  month: `${base.month} flex flex-col gap-3`,
+  nav: `${base.nav} absolute inset-x-0 top-0 flex items-center justify-between`,
+  button_previous: NAV,
+  button_next: NAV,
+  month_caption: `${base.month_caption} flex h-8 items-center justify-center px-9`,
+  dropdowns: `${base.dropdowns} flex items-center gap-1 text-[13px] font-medium`,
+  dropdown_root: `${base.dropdown_root} relative rounded-md border border-line px-2 py-1 hover:border-line-strong has-focus-visible:border-focus`,
+  dropdown: `${base.dropdown} absolute inset-0 cursor-pointer bg-panel opacity-0`,
+  caption_label: `${base.caption_label} flex items-center gap-1 capitalize select-none`,
+  weekday: `${base.weekday} size-8 text-[11px] font-normal text-fg-3 select-none pointer-coarse:size-10`,
+  day: `${base.day} group p-0 text-center`,
+  day_button: `${base.day_button} num size-8 rounded-md text-xs hover:bg-surface group-data-selected:bg-fg group-data-selected:text-canvas pointer-coarse:size-10`,
+  today: `${base.today} [&>button]:border [&>button]:border-line-strong`,
+  outside: `${base.outside} text-fg-3`,
+  hidden: `${base.hidden} invisible`,
+};
+
+const CHEVRONS = { left: ChevronLeft, right: ChevronRight, up: ChevronDown, down: ChevronDown };
+
+/** The calendar of `DatePicker`, as in ReUI's `c-calendar-24`: a popover holding a single-date calendar. */
+export function DatePopup({ anchor, open, label, value, onSelect, onClose, clearable }: DatePopupProps) {
+  const today = dateOf(todayInSaoPaulo());
+  const selected = value === null ? undefined : dateOf(value);
+  // Ten years ahead covers any exam; a later stored date stays reachable.
+  const last = Math.max(today.getFullYear() + 10, selected?.getFullYear() ?? 0);
+
+  return (
+    <Popover.Root
+      open={open}
+      onOpenChange={(next, details) => {
+        // A press on the button itself is left to its own click, which closes.
+        const onAnchor = details.reason === 'outside-press' && anchor.current?.contains(details.event.target as Node);
+        if (!next && !onAnchor) onClose();
+      }}
+    >
+      <Popover.Portal>
+        <Popover.Positioner anchor={anchor} align="start" sideOffset={4} collisionPadding={8} className="z-50">
+          <Popover.Popup
+            aria-label={label}
+            finalFocus={anchor}
+            class="date-popup max-h-(--available-height) overflow-auto rounded-lg border border-line-strong bg-panel p-3 shadow-lg"
+          >
+            <DayPicker
+              mode="single"
+              required
+              autoFocus
+              captionLayout="dropdown"
+              showOutsideDays
+              locale={ptBR}
+              today={today}
+              selected={selected}
+              defaultMonth={selected ?? today}
+              startMonth={dateOf(MIN_DATE)}
+              endMonth={new Date(last, 11)}
+              classNames={CLASSES}
+              components={{
+                Chevron: ({ orientation = 'down' }) => {
+                  const Icon = CHEVRONS[orientation];
+                  return <Icon size={14} aria-hidden="true" />;
+                },
+              }}
+              onSelect={(date: Date) => {
+                onSelect(isoOf(date));
+                onClose();
+              }}
+            />
+            {clearable && value !== null && (
+              <button
+                type="button"
+                class="btn mt-2 w-full"
+                onClick={() => {
+                  onSelect(null);
+                  onClose();
+                }}
+              >
+                Limpar data
+              </button>
+            )}
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

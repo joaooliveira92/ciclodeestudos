@@ -8,12 +8,11 @@ import {
   type Round,
   type Subject,
 } from '../db/types';
-import { commitDate, formatDate, todayInSaoPaulo } from '../domain/date';
+import { todayInSaoPaulo } from '../domain/date';
 import { checkRound, PRIORITY_LABELS, targetFor } from '../domain/questions';
+import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { Modal } from './Modal';
-
-const BAD_DATE = 'Data inválida. Use DD/MM/AAAA.';
 
 const Footer = ({ error, submit }: { error: string; submit: string }) => (
   <>
@@ -46,8 +45,8 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
     topic: topic?.topic ?? '',
     priority: topic?.priority ?? '',
     subject: String((topic ? topic.subject_id : (subjectId ?? (subjects.length === 1 ? subjects[0].id : null))) ?? ''),
-    studyDate: formatDate(topic?.rounds[0].date ?? null),
   });
+  const [studyDate, setStudyDate] = useState(topic?.rounds[0].date ?? null);
   const [error, setError] = useState('');
 
   const bind = (key: keyof typeof draft) => ({
@@ -60,11 +59,9 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
       class="mt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const studyDate = commitDate(draft.studyDate);
         if (!draft.topic.trim()) return setError('Informe o assunto.');
         // Only a topic that already lost its subject may stay without one.
         if (!draft.subject && !(topic && topic.subject_id === null)) return setError('Escolha a disciplina.');
-        if (studyDate === undefined) return setError(BAD_DATE);
         if (topic) {
           const checked = checkRound(topic.rounds, 0, { ...topic.rounds[0], date: studyDate }, todayInSaoPaulo(), gaps);
           if ('error' in checked) return setError(checked.error);
@@ -102,7 +99,7 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
           </select>
         </Field>
         <Field label="Data do estudo">
-          <input class="field num w-full" placeholder="DD/MM/AAAA" {...bind('studyDate')} />
+          <DatePicker label="Data do estudo" value={studyDate} onChange={setStudyDate} />
         </Field>
       </div>
       <p class="num mt-2 text-xs text-fg-2">Meta pela prioridade: {targetFor((draft.priority || null) as Priority | null)} questões.</p>

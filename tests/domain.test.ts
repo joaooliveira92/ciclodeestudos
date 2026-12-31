@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commitDate, formatDate, todayInSaoPaulo } from '../src/domain/date';
+import { dateOf, formatDate, isoOf, todayInSaoPaulo } from '../src/domain/date';
 import { blockTime, emptyProgress, isSegmentFilled, progressRatio, SEGMENTS } from '../src/domain/progress';
 import type { Config, Day, Subject } from '../src/db/types';
 import { buildCycle } from '../src/domain/calc';
@@ -109,10 +109,8 @@ describe('execution rules', () => {
   });
 
   it('converts dates without inventing any', () => {
-    expect(commitDate('05/03/2026')).toBe('2026-03-05');
-    expect(commitDate('05032026')).toBe('2026-03-05');
-    expect(commitDate('')).toBeNull();
-    for (const bad of ['31/02/2026', '00/01/1900', 'ontem', '1/1/26']) expect(commitDate(bad)).toBeUndefined();
+    expect(isoOf(new Date(2026, 2, 5, 23, 59))).toBe('2026-03-05');
+    expect(isoOf(dateOf('2024-02-29'))).toBe('2024-02-29');
     expect(formatDate(null)).toBe('');
     expect(formatDate('2026-03-05')).toBe('05/03/2026');
     expect(todayInSaoPaulo(new Date('2026-01-01T02:00:00Z'))).toBe('2025-12-31');
