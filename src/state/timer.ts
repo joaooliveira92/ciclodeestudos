@@ -156,24 +156,37 @@ export function keepSessionAcross(before: Named, after: Named): (() => void) | n
 
 const VIEW_KEY = 'ciclo-pre.timer-view';
 
+function loadShowElapsed() {
+  try {
+    return localStorage.getItem(VIEW_KEY) === 'elapsed';
+  } catch {
+    return false;
+  }
+}
+
+let showElapsed = loadShowElapsed();
+const viewListeners = new Set<() => void>();
+
+export function chooseShowElapsed(next: boolean) {
+  showElapsed = next;
+  try {
+    localStorage.setItem(VIEW_KEY, next ? 'elapsed' : 'remaining');
+  } catch {
+    // Without storage the choice lasts until a reload.
+  }
+  viewListeners.forEach((listener) => listener());
+}
+
 /** Whether a countdown shows the time studied instead of the time left. Kept for the sessions to come. */
 export function useShowElapsed() {
-  const [showElapsed, setShowElapsed] = useState(() => {
-    try {
-      return localStorage.getItem(VIEW_KEY) === 'elapsed';
-    } catch {
-      return false;
-    }
-  });
-  const choose = (next: boolean) => {
-    setShowElapsed(next);
-    try {
-      localStorage.setItem(VIEW_KEY, next ? 'elapsed' : 'remaining');
-    } catch {
-      // Without storage the choice lasts until a reload.
-    }
-  };
-  return [showElapsed, choose] as const;
+  const [current, setCurrent] = useState(showElapsed);
+  useEffect(() => {
+    const listener = () => setCurrent(showElapsed);
+    viewListeners.add(listener);
+    listener();
+    return () => void viewListeners.delete(listener);
+  }, []);
+  return current;
 }
 
 export function useSession() {

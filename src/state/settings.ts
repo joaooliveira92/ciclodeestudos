@@ -1,4 +1,4 @@
-export type SettingsSection = 'materias' | 'revisoes' | 'meta' | 'perfil' | 'aparencia' | 'idioma' | 'dados';
+export type SettingsSection = 'materias' | 'revisoes' | 'meta' | 'cronometro' | 'perfil' | 'aparencia' | 'idioma' | 'dados';
 
 /** A button of the data section, pressed as soon as it shows. */
 export type SettingsAction = 'settings-export' | 'settings-import' | 'settings-reset';

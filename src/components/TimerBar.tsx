@@ -1,4 +1,4 @@
-import { ArrowLeftRight, BellOff, Pause, Play, Save, Trash2 } from 'lucide-preact';
+import { BellOff, Pause, Play, Save, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
@@ -13,6 +13,7 @@ import { confirm } from '../state/confirm';
 import { ring, unlockAlarm } from '../state/alarm';
 import {
   beat,
+  chooseShowElapsed,
   discardSession,
   elapsedSeconds,
   pauseSession,
@@ -57,8 +58,7 @@ const msg = messages(
     timeLeft: 'Tempo restante',
     left: 'Restante',
     elapsed: 'Decorrido',
-    showLeft: 'Mostrar tempo restante',
-    showElapsed: 'Mostrar tempo decorrido',
+    switchClock: 'Clique duas vezes para alternar entre tempo restante e decorrido',
     countdown: 'Regressiva',
     countdownLabel: 'Contagem regressiva em minutos (opcional)',
     block: (minutes: number) => `Bloco: ${minutes} min`,
@@ -92,8 +92,7 @@ const msg = messages(
     timeLeft: 'Time left',
     left: 'Left',
     elapsed: 'Elapsed',
-    showLeft: 'Show time left',
-    showElapsed: 'Show elapsed time',
+    switchClock: 'Double-click to switch between time left and elapsed time',
     countdown: 'Countdown',
     countdownLabel: 'Countdown in minutes (optional)',
     block: (minutes: number) => `Block: ${minutes} min`,
@@ -164,7 +163,7 @@ interface Props {
 export function TimerBar({ cursor, items }: Props) {
   const { subjects, questions } = useContext(Catalog);
   const session = useSession();
-  const [showElapsed, setShowElapsed] = useShowElapsed();
+  const showElapsed = useShowElapsed();
   const [picked, setPicked] = useState<[number | null, number | null] | null>(null);
   const [duration, setDuration] = useState('');
   const [saving, setSaving] = useState(false);
@@ -246,21 +245,16 @@ export function TimerBar({ cursor, items }: Props) {
         ) : (
           <>
             <span class={`size-2 rounded-full ${running ? 'live-dot bg-ok' : 'bg-warn'}`} aria-hidden="true" />
-            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={shown === null ? msg.studyTime : msg.timeLeft}>
+            <p
+              class={`num rise-in text-lg font-semibold ${remaining === null ? '' : 'cursor-pointer touch-manipulation select-none'}`}
+              role="timer"
+              aria-label={shown === null ? msg.studyTime : msg.timeLeft}
+              title={remaining === null ? undefined : msg.switchClock}
+              onDblClick={remaining === null ? undefined : () => chooseShowElapsed(!showElapsed)}
+            >
               {formatClock(shown ?? elapsedSeconds(session))}
             </p>
-            {remaining !== null && (
-              <button
-                type="button"
-                class="btn rise-in gap-1.5 text-xs"
-                aria-label={showElapsed ? msg.showLeft : msg.showElapsed}
-                title={showElapsed ? msg.showLeft : msg.showElapsed}
-                onClick={() => setShowElapsed(!showElapsed)}
-              >
-                <ArrowLeftRight size={12} aria-hidden="true" />
-                {showElapsed ? msg.elapsed : msg.left}
-              </button>
-            )}
+            {remaining !== null && <span class="rise-in text-xs text-fg-2">{showElapsed ? msg.elapsed : msg.left}</span>}
             <p class="rise-in min-w-0 flex-1 truncate" style={{ '--i': 1 }}>
               <SubjectMark id={session.subjectId} class="mr-2" />
               <span class="font-medium">{subject?.name || common.noSubject}</span>

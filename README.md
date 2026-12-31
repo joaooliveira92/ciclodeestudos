@@ -26,8 +26,9 @@ The data shown is made up.
 ## Study timer
 
 The bar at the foot of every page times a session for one subject, with pauses kept apart. Given a number
-of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zero and sounds an alarm. A
-button beside the clock switches a countdown between the time left and the time studied. If
+of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zero and sounds an alarm. During a
+countdown, double-clicking the clock, or `Configurações` > `Cronômetro`, switches between the time left and
+the time studied. If
 the app was closed or the computer asleep for over 5 minutes during a run, it asks whether that time counts.
 Saving a session can update `Onde continuar`.
 
