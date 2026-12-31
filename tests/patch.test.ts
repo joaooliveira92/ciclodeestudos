@@ -33,6 +33,15 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
   const module = () => pick(s.modules.map((x) => x.id), 999);
   const topic = () => pick(s.questions.map((x) => x.id), 999);
   const input = () => ({ topic: `t${next(9)}`, priority: orNone('alta'), subjectId: orNone(subject()), studyDate: orNone('2026-01-05') });
+  const mock = () => ({
+    date: `2026-01-0${1 + next(9)}`,
+    title: `s${next(9)}`,
+    total: 20,
+    correct: 10,
+    score: orNone(next(100)),
+    notes: '',
+    results: next(3) ? [{ subjectId: orNone(subject()), total: 5, correct: 3 }] : [],
+  });
   const all: { [M in Method]: () => unknown[] } = {
     updateDay: () => [next(7), next(10)],
     updateConfig: () => [{ target_subject_count: orNone(1 + next(9)) }],
@@ -64,6 +73,9 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
       { date: `2026-01-0${1 + next(9)}`, subjectId: subject(), topicId: null, ...timing() },
     ],
     deleteActivity: () => [pick(s.activities.map((a) => a.id), 999)],
+    addMockExam: () => [mock()],
+    updateMockExam: () => [pick(s.mockExams.map((e) => e.id), 999), mock()],
+    deleteMockExam: () => [pick(s.mockExams.map((e) => e.id), 999)],
     importData: () => [backup],
     // Any earlier delete, as the screen may undo them in any order; with none there is nothing to do.
     restore: () => [removed.length ? removed.splice(next(removed.length), 1)[0] : { kind: 'module', module: { id: 999, name: '', sort_order: 0 }, subjectIds: [] }],

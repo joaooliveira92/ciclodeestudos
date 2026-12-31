@@ -11,6 +11,11 @@ export interface Session {
   elapsed: number;
   /** When the current run began; null while paused. */
   since: number | null;
+  /** When the current pause began; null while running. */
+  pausedAt: number | null;
+  /** Milliseconds paused and then resumed from. Null, as `pauses`, for a session begun before pauses were kept. */
+  pausedMs: number | null;
+  pauses: number | null;
 }
 
 const KEY = 'ciclo-pre.timer';
@@ -20,7 +25,9 @@ function load(): Session | null {
     const stored = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Session | null;
     const valid =
       stored && [stored.subjectId, stored.startedAt, stored.elapsed].every(Number.isFinite) && (stored.since === null || Number.isFinite(stored.since));
-    return valid ? stored : null;
+    if (!valid) return null;
+    const known = [stored.pausedMs, stored.pauses].every(Number.isFinite) && (stored.pausedAt === null || Number.isFinite(stored.pausedAt));
+    return known ? stored : { ...stored, pausedAt: null, pausedMs: null, pauses: null };
   } catch {
     return null;
   }
@@ -46,17 +53,27 @@ export const elapsedSeconds = ({ elapsed, since }: Session, now = Date.now()) =>
 export function startSession(subjectId: number, topicId: number | null) {
   if (session) return;
   const now = Date.now();
-  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now });
+  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now, pausedAt: null, pausedMs: 0, pauses: 0 });
 }
 
 export function pauseSession() {
   if (session?.since == null) return;
-  set({ ...session, elapsed: session.elapsed + Math.max(0, Date.now() - session.since), since: null });
+  const now = Date.now();
+  set({ ...session, elapsed: session.elapsed + Math.max(0, now - session.since), since: null, pausedAt: now });
 }
 
 export function resumeSession() {
-  if (session && session.since === null) set({ ...session, since: Date.now() });
+  if (!session || session.since !== null) return;
+  const now = Date.now();
+  const { pausedAt, pausedMs, pauses } = session;
+  const counted =
+    pausedAt === null || pausedMs === null || pauses === null ? {} : { pausedMs: pausedMs + Math.max(0, now - pausedAt), pauses: pauses + 1 };
+  set({ ...session, ...counted, since: now, pausedAt: null });
 }
+
+/** The pauses the student came back from: the one that ends a session isn't one. Null when unknown. */
+export const sessionPause = ({ pausedMs, pauses }: Session) =>
+  pausedMs === null || pauses === null ? null : { seconds: Math.round(pausedMs / 1000), count: pauses };
 
 export const discardSession = () => set(null);
 

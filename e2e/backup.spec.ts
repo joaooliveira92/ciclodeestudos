@@ -23,7 +23,7 @@ test('a backup is exported and restored, and the restore can be undone', async (
 
   await menu('Restaurar padrões');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar tudo' }).click();
-  const listed = page.getByText('Nenhuma matéria ainda');
+  const listed = page.getByText('Nenhuma disciplina ainda');
   await close();
   await expect(listed).toBeVisible();
 
@@ -91,7 +91,7 @@ test('the usual topics of a discipline can be added from the suggestions', async
   await addSubject(page, 'Direito Penal');
   await page.getByRole('button', { name: 'Configurações' }).click();
   const dialog = page.getByRole('dialog', { name: 'Configurações' });
-  await dialog.getByRole('button', { name: 'Matérias e assuntos' }).click();
+  await dialog.getByRole('button', { name: 'Disciplinas e assuntos' }).click();
   const topics = dialog.getByRole('region', { name: 'Assuntos de Direito Penal' });
   await topics.getByText('Sugestões de assuntos').click();
   await topics.getByRole('button', { name: 'Adicionar o assunto Penas', exact: true }).click();
