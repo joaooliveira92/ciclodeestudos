@@ -3,9 +3,9 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useContext } from 'preact/hooks';
 import type { QuestionTopic } from '../db/types';
 import { formatDecimal } from '../domain/format';
-import { accuracy, formatAccuracy, passCount, ROUND_LABELS } from '../domain/questions';
+import { accuracy, passCount, ROUND_LABELS } from '../domain/questions';
 import { AccuracyTarget, useTone } from '../state/target';
-import { SlidingNumber } from './SlidingNumber';
+import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SubjectMark } from './SubjectMark';
 
 export type Draft = { total: string; correct: string };
@@ -49,9 +49,7 @@ function Ring({ ratio, target }: { ratio: number | null; target: number }) {
         <line x1="104" y1="60" x2="120" y2="60" stroke="var(--fg)" stroke-width="2" transform={`rotate(${target * 3.6} 60 60)`} />
       </svg>
       <div class="absolute inset-0 flex flex-col items-center justify-center">
-        <span class={`num text-[26px] leading-none font-semibold tracking-tight ${ratio === null ? 'text-fg-3' : tone(ratio)}`}>
-          {ratio === null ? '—' : <SlidingNumber value={formatAccuracy(ratio)} />}
-        </span>
+        <AccuracyTicker ratio={ratio} class="text-[17px] leading-none font-semibold tracking-tight" />
         <span class="num mt-1.5 text-[10px] text-fg-3">meta {target}%</span>
       </div>
     </div>

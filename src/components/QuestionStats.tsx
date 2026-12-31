@@ -1,6 +1,7 @@
 import { SubjectMark } from './SubjectMark';
 import { ChartColumn } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { useTone } from '../state/target';
 import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from '../db/types';
@@ -19,6 +20,7 @@ import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
 import { useToday } from '../state/useToday';
+import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
 
 
@@ -31,10 +33,10 @@ const MAX_DAILY = 120;
 const shortDate = (iso: string) => formatDate(iso).slice(0, 5);
 const whole = (n: number) => formatDecimal(Math.round(n * 10) / 10);
 
-const Tile = ({ label, value, tone = '' }: { label: string; value: string; tone?: string }) => (
+const Tile = ({ label, children }: { label: string; children: ComponentChildren }) => (
   <div class="rounded-lg border border-line px-4 py-3">
     <dt class="text-xs text-fg-2">{label}</dt>
-    <dd class={`mt-1 text-2xl font-semibold ${tone}`}><SlidingNumber value={value} /></dd>
+    <dd class="mt-1 text-2xl font-semibold">{children}</dd>
   </div>
 );
 
@@ -181,11 +183,21 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
 
         <div class="space-y-5 p-5">
           <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-tiles>
-            <Tile label="Questões" value={formatDecimal(summary.total)} />
-            <Tile label="Acertos" value={formatDecimal(summary.correct)} />
-            <Tile label="% de acerto" value={formatAccuracy(summary.accuracy)} tone={tone(summary.accuracy)} />
-            <Tile label="Questões por dia" value={whole(summary.perDay)} />
-            <Tile label="Questões por semana" value={whole(summary.perWeek)} />
+            <Tile label="Questões">
+              <SlidingNumber value={formatDecimal(summary.total)} />
+            </Tile>
+            <Tile label="Acertos">
+              <SlidingNumber value={formatDecimal(summary.correct)} />
+            </Tile>
+            <Tile label="% de acerto">
+              <AccuracyTicker ratio={summary.accuracy} />
+            </Tile>
+            <Tile label="Questões por dia">
+              <SlidingNumber value={whole(summary.perDay)} />
+            </Tile>
+            <Tile label="Questões por semana">
+              <SlidingNumber value={whole(summary.perWeek)} />
+            </Tile>
           </dl>
           <p class="text-xs text-fg-2">
             {summary.days > 0
