@@ -38,16 +38,16 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
         </EmptyState>
       ) : (
         <ol class="divide-y divide-line">
-          {items.map(({ subject, allocated }) => {
+          {items.map(({ subject, allocated }, index) => {
             const rounded = allocated === null ? null : Math.round(allocated);
             const outOfBand = allocated !== null && isOutOfBand(allocated, config);
             const extra = rounded === null ? null : formatHoursMinutes(rounded);
             const done = practiceOf.get(subject.id)!;
             return (
-              <li key={subject.id} class="px-5 py-3">
+              <li key={subject.id} class="rise-in px-5 py-3" style={{ '--i': Math.min(index, 12) }}>
                 <div class="flex items-center gap-3">
                   {allocated !== null && (
-                    <span class={`size-1.5 shrink-0 rounded-full ${outOfBand ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
+                    <span class={`size-1.5 shrink-0 rounded-full transition-colors duration-500 ${outOfBand ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
                   )}
                   {/* The emphasis follows the name, leaving it the whole row's width on phones. */}
                   <span class="min-w-0 flex-1 break-words">
@@ -64,13 +64,13 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
                 {allocated !== null && (
                   <div class="mt-2 h-0.5 bg-line" aria-hidden="true">
                     <div
-                      class={`h-full ${outOfBand ? 'bg-warn' : 'bg-fg'}`}
+                      class={`meter h-full ${outOfBand ? 'bg-warn' : 'bg-fg'}`}
                       style={{ width: `${Math.min(100, (allocated / config.ideal_max_minutes) * 100)}%` }}
                     />
                   </div>
                 )}
                 {outOfBand && (
-                  <p class="num mt-1.5 text-[11px] text-warn">
+                  <p class="num rise-in mt-1.5 text-[11px] text-warn">
                     Fora da faixa de {config.ideal_min_minutes}–{config.ideal_max_minutes} min
                   </p>
                 )}

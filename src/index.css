@@ -59,6 +59,7 @@
   --color-warn: var(--warn);
   --color-danger: var(--danger);
   --color-focus: #0070f3;
+  --ease-glide: cubic-bezier(0.22, 1, 0.36, 1);
   --color-series: var(--series);
   --color-caution: var(--caution);
   /* The names shadcn components are written with, on this app's palette. */
@@ -209,10 +210,41 @@
   animation: fade-in 380ms ease;
 }
 
+/* Typed, so the browser can interpolate the gradient's stops and colours. */
+@property --fill {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+@property --ink {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+@property --rest {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 .hour-block {
   --ink: var(--fg);
   --rest: var(--line);
   background: linear-gradient(to top, var(--ink) var(--fill), var(--rest) var(--fill));
+  /* A change of several hours runs up the column block by block. */
+  transition:
+    --fill 260ms var(--ease-glide) calc(var(--i) * 18ms),
+    --ink 180ms ease,
+    --rest 180ms ease;
+  animation: block-in 420ms var(--ease-glide) backwards;
+  animation-delay: calc(var(--col, 0) * 35ms + var(--i) * 22ms);
+}
+
+@keyframes block-in {
+  from {
+    opacity: 0;
+    transform: translateY(5px) scale(0.9, 0.6);
+  }
 }
 
 .hour-blocks-row .hour-block {
@@ -245,6 +277,75 @@
   from {
     opacity: 0;
     transform: scale(0.985);
+  }
+}
+
+/* Motion of the availability and result panels: short, decelerating, and only on change. */
+.rise-in {
+  animation: rise-in 420ms var(--ease-glide) backwards;
+  animation-delay: calc(var(--i, 0) * 40ms);
+}
+
+.value-swap {
+  display: inline-block;
+  animation: value-swap 320ms var(--ease-glide) backwards;
+}
+
+.meter {
+  transform-origin: left;
+  transition:
+    width 500ms var(--ease-glide),
+    background-color 300ms ease;
+  animation: meter-in 700ms var(--ease-glide) backwards;
+  animation-delay: calc(var(--i, var(--col, 0)) * 40ms + 120ms);
+}
+
+/* Days reveal along the diagonal, from the first Monday. */
+.month-cell {
+  animation: fade-in 360ms var(--ease-glide) backwards;
+  animation-delay: calc((var(--week, 0) + var(--weekday, 0)) * 28ms);
+}
+.month-cell:nth-child(2) { --weekday: 1; }
+.month-cell:nth-child(3) { --weekday: 2; }
+.month-cell:nth-child(4) { --weekday: 3; }
+.month-cell:nth-child(5) { --weekday: 4; }
+.month-cell:nth-child(6) { --weekday: 5; }
+.month-cell:nth-child(7) { --weekday: 6; }
+[data-slot='event-calendar-month-row']:nth-child(2) { --week: 1; }
+[data-slot='event-calendar-month-row']:nth-child(3) { --week: 2; }
+[data-slot='event-calendar-month-row']:nth-child(4) { --week: 3; }
+[data-slot='event-calendar-month-row']:nth-child(5) { --week: 4; }
+[data-slot='event-calendar-month-row']:nth-child(6) { --week: 5; }
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes value-swap {
+  from {
+    opacity: 0;
+    transform: translateY(0.3em);
+    filter: blur(2px);
+  }
+}
+
+@keyframes meter-in {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hour-block,
+  .rise-in,
+  .value-swap,
+  .meter,
+  .month-cell {
+    animation: none;
+    transition: none;
   }
 }
 

@@ -47,7 +47,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
       </PanelHeader>
       <ul class="grid grid-cols-7 gap-1 px-3 py-4 sm:gap-2 sm:px-5">
         {days.map((day) => (
-          <li key={day.day_index} class="flex min-w-0 flex-col items-center gap-2">
+          <li key={day.day_index} class="flex min-w-0 flex-col items-center gap-2" style={{ '--col': day.day_index }}>
             <div class="h-40 w-full">
               <HourBlocks hours={day.net_hours} scale={scale} name={day.day_label} onChange={(h) => onChange(day.day_index, h)} />
             </div>

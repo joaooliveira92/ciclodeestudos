@@ -44,7 +44,7 @@ function WeekView({ days, date, today, onChange, onOpenDay }: ViewProps & { onOp
         const day = days[weekdayIndex(d)];
         const set = (hours: number) => onChange(day.day_index, hours);
         return (
-          <li key={day.day_index} class="flex min-h-0 min-w-0 items-center gap-3 p-3 lg:flex-col lg:items-stretch" data-date={d}>
+          <li key={day.day_index} class="flex min-h-0 min-w-0 items-center gap-3 p-3 lg:flex-col lg:items-stretch" data-date={d} style={{ '--col': day.day_index }}>
             <button type="button" class="w-20 shrink-0 rounded-md py-1 text-left hover:bg-surface lg:w-auto" onClick={() => onOpenDay(d)}>
               <span class="block truncate text-xs text-fg-2">{day.day_label}</span>
               <span class={`num inline-block text-2xl font-semibold ${d === today ? '-ml-1.5 rounded-md bg-fg px-1.5 text-canvas' : ''}`}>
@@ -56,7 +56,7 @@ function WeekView({ days, date, today, onChange, onOpenDay }: ViewProps & { onOp
               <HourBlocks hours={day.net_hours} scale={scale} name={day.day_label} onChange={set} />
             </div>
             <span class="h-2 min-w-0 flex-1 rounded-full bg-line lg:hidden" aria-hidden="true">
-              <span class="block h-full rounded-full bg-fg" style={{ width: `${Math.min(1, day.net_hours / scale) * 100}%` }} />
+              <span class="meter block h-full rounded-full bg-fg" style={{ width: `${Math.min(1, day.net_hours / scale) * 100}%` }} />
             </span>
             <HourStepper hours={day.net_hours} name={day.day_label} onChange={set} />
           </li>
@@ -143,7 +143,7 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
         </div>
         <div class="flex flex-wrap items-center justify-between gap-3">
           <p class="text-xl font-semibold tracking-tight sm:text-3xl" aria-live="polite">
-            {periodTitle(view, date)}
+            <span key={periodTitle(view, date)} class="value-swap">{periodTitle(view, date)}</span>
           </p>
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex rounded-md border border-line p-0.5" role="group" aria-label="Visualização">
