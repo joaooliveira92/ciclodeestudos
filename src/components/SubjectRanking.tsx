@@ -7,8 +7,35 @@ import { useTone } from '../state/target';
 import { PanelHeader } from './PanelHeader';
 import { SlidingNumber } from './SlidingNumber';
 import { SubjectMark } from './SubjectMark';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
 
-const COLUMNS = ['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Feitas', 'Acertos'];
+const msg = messages(
+  {
+    columns: ['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Feitas', 'Acertos'],
+    noQuestions: 'Sem questões',
+    bySubject: 'Por disciplina',
+    worstFirst: 'Do pior para o melhor acerto',
+    bestFirst: 'Do melhor para o pior acerto',
+    accuracy: '% de acerto',
+    noTopicsYet: 'Nenhum assunto cadastrado. ',
+    openOf: (name: string) => `Abrir questões de ${name}`,
+    open: 'Abrir no Controle de Questões →',
+  },
+  {
+    columns: ['Subject', 'Topics', 'Studied', 'Late', 'Done', 'Correct'],
+    noQuestions: 'No questions',
+    bySubject: 'By subject',
+    worstFirst: 'From worst to best accuracy',
+    bestFirst: 'From best to worst accuracy',
+    accuracy: '% correct',
+    noTopicsYet: 'No topics registered. ',
+    openOf: (name: string) => `Open the questions of ${name}`,
+    open: 'Open in the Question Tracker →',
+  },
+);
+
+const COLUMNS = msg.columns;
 const HEAD = 'px-2 py-2 font-medium sm:px-3';
 const CELL = 'num px-2 py-2 text-right sm:px-3';
 /** A phone has no room for these beside the results. */
@@ -18,7 +45,7 @@ function Share({ ratio, target }: { ratio: number | null; target: number }) {
   const tone = useTone();
   return (
     <td class={`${CELL} sm:whitespace-nowrap ${ratio === null ? 'text-fg-3' : tone(ratio, target)}`}>
-      {ratio === null ? 'Sem questões' : <SlidingNumber value={formatAccuracy(ratio)} />}
+      {ratio === null ? msg.noQuestions : <SlidingNumber value={formatAccuracy(ratio)} />}
     </td>
   );
 }
@@ -49,9 +76,9 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
 
   return (
     <section class="panel" aria-labelledby="areas-title">
-      <PanelHeader id="areas-title" eyebrow="Ciclo Pré" title="Por disciplina">
+      <PanelHeader id="areas-title" eyebrow={common.cycleName} title={msg.bySubject}>
         <p class="text-[13px] text-fg-2" role="status">
-          {worstFirst ? 'Do pior para o melhor acerto' : 'Do melhor para o pior acerto'}
+          {worstFirst ? msg.worstFirst : msg.bestFirst}
         </p>
       </PanelHeader>
       <div class="overflow-x-auto">
@@ -65,7 +92,7 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
               ))}
               <th scope="col" class={`${HEAD} text-right`} aria-sort={worstFirst ? 'ascending' : 'descending'}>
                 <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap text-fg hover:underline" onClick={() => setWorstFirst(!worstFirst)}>
-                  % de acerto
+                  {msg.accuracy}
                   <Way size={11} aria-hidden="true" />
                 </button>
               </th>
@@ -94,7 +121,7 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
                   byAccuracy(
                     [
                       ...row.members.map((topic) => ({ key: String(topic.id), name: topic.topic, target: topic.accuracy_target, ...topicTotals(topic) })),
-                      ...(row.loose.total > 0 ? [{ key: 'loose', name: 'Sem assunto', target: null, ...row.loose }] : []),
+                      ...(row.loose.total > 0 ? [{ key: 'loose', name: common.noTopic, target: null, ...row.loose }] : []),
                     ],
                     (t) => t.accuracy,
                     true,
@@ -114,9 +141,9 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
                 {expanded && (
                   <tr class="bg-surface/60 text-xs text-fg-2">
                     <td colSpan={COLUMNS.length + 1} class="py-2 pr-3 pl-9">
-                      {row.topics === 0 && 'Nenhum assunto cadastrado. '}
-                      <a class="underline hover:text-fg" href={row.id === null ? '#questoes' : `#questoes/${row.id}`} aria-label={`Abrir questões de ${row.name}`}>
-                        Abrir no Controle de Questões →
+                      {row.topics === 0 && msg.noTopicsYet}
+                      <a class="underline hover:text-fg" href={row.id === null ? '#questoes' : `#questoes/${row.id}`} aria-label={msg.openOf(row.name)}>
+                        {msg.open}
                       </a>
                     </td>
                   </tr>

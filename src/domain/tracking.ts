@@ -1,6 +1,7 @@
 /** The figures of "Acompanhamento", over the study log. */
 import type { StudyLogEntry, Subject } from '../db/types';
 import { addDays } from './questions';
+import { common } from '../i18n/common';
 
 export type Unit = 'day' | 'week' | 'month';
 
@@ -63,7 +64,7 @@ export function studyTime(subjects: Subject[], log: StudyLogEntry[], from: strin
   // Ties keep the order of the cycle.
   return subjects
     .filter((s) => minutes.has(s.id))
-    .map((s) => ({ id: s.id, name: s.name.trim() || 'Sem nome', minutes: minutes.get(s.id)! }))
+    .map((s) => ({ id: s.id, name: s.name.trim() || common.noName, minutes: minutes.get(s.id)! }))
     .sort((a, b) => b.minutes - a.minutes);
 }
 

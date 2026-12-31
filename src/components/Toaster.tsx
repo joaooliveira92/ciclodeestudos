@@ -1,6 +1,12 @@
 import { X } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { addHost, dismiss, hold, subscribe, toastsFor } from '../state/toast';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { region: 'Notificações', dismiss: 'Dispensar aviso' },
+  { region: 'Notifications', dismiss: 'Dismiss notification' },
+);
 
 export function Toaster() {
   const [host] = useState(() => Symbol());
@@ -11,7 +17,7 @@ export function Toaster() {
   return (
     <section
       class="toaster"
-      aria-label="Notificações"
+      aria-label={msg.region}
       aria-live="polite"
       onPointerEnter={() => hold(true)}
       onPointerLeave={() => hold(false)}
@@ -40,7 +46,7 @@ export function Toaster() {
               {action.label}
             </button>
           )}
-          <button type="button" class="btn w-8 shrink-0 px-0!" aria-label="Dispensar aviso" title="Dispensar aviso" onClick={() => dismiss(id)}>
+          <button type="button" class="btn w-8 shrink-0 px-0!" aria-label={msg.dismiss} title={msg.dismiss} onClick={() => dismiss(id)}>
             <X size={14} aria-hidden="true" />
           </button>
         </div>

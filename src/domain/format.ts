@@ -1,6 +1,8 @@
-const decimal = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
-const oneToTwo = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
-const plain = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2, useGrouping: false });
+import { locale } from '../i18n/locale';
+
+const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+const oneToTwo = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 2, useGrouping: false });
 
 export const formatDecimal = (n: number) => decimal.format(n);
 

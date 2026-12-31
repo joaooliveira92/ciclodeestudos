@@ -21,17 +21,48 @@ import { todayInSaoPaulo } from '../domain/date';
 import { createSync } from './sync';
 import { discardSession, keepSessionAcross } from './timer';
 import { dismissActions, toast } from './toast';
+import { common } from '../i18n/common';
+import { locale, messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    topicDeleted: (name: string) => `Assunto “${name}” excluído`,
+    activityDeleted: 'Atividade excluída',
+    mockDeleted: (name: string) => `Simulado “${name}” excluído`,
+    moduleRemoved: (name: string) => `Módulo “${name}” removido`,
+    subjectRemoved: (name: string) => `Disciplina “${name}” removida`,
+    saveFailed: 'Não foi possível salvar',
+    undo: 'Desfazer',
+    timerAdjusted: 'O cronômetro em andamento era de dados que saíram e foi ajustado.',
+    previousBack: 'Dados anteriores de volta',
+    restored: 'Backup restaurado',
+    reset: 'Padrões restaurados',
+  },
+  {
+    topicDeleted: (name: string) => `Topic “${name}” deleted`,
+    activityDeleted: 'Activity deleted',
+    mockDeleted: (name: string) => `Mock exam “${name}” deleted`,
+    moduleRemoved: (name: string) => `Module “${name}” removed`,
+    subjectRemoved: (name: string) => `Subject “${name}” removed`,
+    saveFailed: 'Could not save',
+    undo: 'Undo',
+    timerAdjusted: 'The running timer belonged to data that was replaced and has been adjusted.',
+    previousBack: 'Previous data is back',
+    restored: 'Backup restored',
+    reset: 'Defaults restored',
+  },
+);
 
 type Mutation = Exclude<keyof Requests, 'init' | 'getState' | 'exportData'>;
 
 export type SaveStatus = 'saved' | 'syncing' | 'error';
 
 function removed(deleted: Deleted) {
-  if (deleted.kind === 'topic') return `Assunto “${deleted.topic.topic}” excluído`;
-  if (deleted.kind === 'activity') return 'Atividade excluída';
-  if (deleted.kind === 'mock') return `Simulado “${deleted.exam.title}” excluído`;
-  if (deleted.kind === 'module') return `Módulo “${deleted.module.name || 'sem nome'}” removido`;
-  return `Disciplina “${deleted.subject.name.trim() || 'sem nome'}” removida`;
+  if (deleted.kind === 'topic') return msg.topicDeleted(deleted.topic.topic);
+  if (deleted.kind === 'activity') return msg.activityDeleted;
+  if (deleted.kind === 'mock') return msg.mockDeleted(deleted.exam.title);
+  if (deleted.kind === 'module') return msg.moduleRemoved(deleted.module.name || common.noNameLower);
+  return msg.subjectRemoved(deleted.subject.name.trim() || common.noNameLower);
 }
 
 let askedToPersist = false;
@@ -52,7 +83,7 @@ export function useStudyCycle() {
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     getClient()
-      .request('init')
+      .request('init', locale)
       .then((result) => {
         if (result.blocked) setBlocked(result.blocked);
         else setState(result.state);
@@ -67,7 +98,7 @@ export function useStudyCycle() {
         setPending,
         setError: (message) => {
           setError(message);
-          if (message) toast({ tone: 'error', title: 'Não foi possível salvar', description: message });
+          if (message) toast({ tone: 'error', title: msg.saveFailed, description: message });
         },
         reload: () => getClient().request('getState'),
       }),
@@ -98,7 +129,7 @@ export function useStudyCycle() {
   const actions = useMemo(() => {
     const offerUndo = ({ deleted }: StatePatch) => {
       if (deleted) {
-        toast({ title: removed(deleted), action: { label: 'Desfazer', run: () => void mutate(null, 'restore', deleted) } });
+        toast({ title: removed(deleted), action: { label: msg.undo, run: () => void mutate(null, 'restore', deleted) } });
       }
     };
     /** Replaces the stored data with `data`, offering to bring back what was there. */
@@ -117,10 +148,10 @@ export function useStudyCycle() {
           then?.();
           toast({
             title,
-            description: restoreSession ? 'O cronômetro em andamento era de dados que saíram e foi ajustado.' : undefined,
+            description: restoreSession ? msg.timerAdjusted : undefined,
             action: {
-              label: 'Desfazer',
-              run: () => void replaceData(previous, 'Dados anteriores de volta', restoreSession ?? undefined),
+              label: msg.undo,
+              run: () => void replaceData(previous, msg.previousBack, restoreSession ?? undefined),
             },
           });
         },
@@ -142,7 +173,7 @@ export function useStudyCycle() {
     };
     return {
       exportData: () => getClient().request('exportData'),
-      importData: (data: unknown) => replaceData(data, 'Backup restaurado'),
+      importData: (data: unknown) => replaceData(data, msg.restored),
       updateDay: (dayIndex: number, netHours: number) =>
         mutate(
           (s) => ({ ...s, days: s.days.map((d) => (d.day_index === dayIndex ? { ...d, net_hours: netHours } : d)) }),
@@ -187,7 +218,7 @@ export function useStudyCycle() {
           discardSession();
           // Nothing deleted before the reset may be brought back into the fresh state.
           dismissActions();
-          toast({ title: 'Padrões restaurados' });
+          toast({ title: msg.reset });
         }, 'resetDefaults'),
       addActivity: (input: ActivityInput) => stored('addActivity', input),
       addMockExam: (input: MockExamInput) => stored('addMockExam', input),

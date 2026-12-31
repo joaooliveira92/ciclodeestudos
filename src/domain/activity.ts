@@ -1,6 +1,20 @@
 import type { Activity } from '../db/types';
 import { formatHoursMinutes } from './format';
 import { formatAccuracy } from './questions';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    totals: (count: string, focus: string, pauses: string, efficiency: string) =>
+      `${count} · Tempo de foco: ${focus} · Pausas: ${pauses} · Eficiência: ${efficiency}`,
+    count: (n: number) => (n === 1 ? '1 atividade' : `${n} atividades`),
+  },
+  {
+    totals: (count: string, focus: string, pauses: string, efficiency: string) =>
+      `${count} · Focus time: ${focus} · Pauses: ${pauses} · Efficiency: ${efficiency}`,
+    count: (n: number) => (n === 1 ? '1 activity' : `${n} activities`),
+  },
+);
 
 export const formatMinutes = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} min`;
 
@@ -29,10 +43,10 @@ export function byDay(activities: Activity[]): ActivityDay[] {
 /** A day's totals in one line. */
 export function dayTotals({ activities, minutes }: ActivityDay) {
   const pauses = pauseSummary(activities);
-  return `${countLabel(activities.length)} · Tempo de foco: ${formatMinutes(minutes)} · Pausas: ${formatPauses(pauses.count, pauses.seconds)} · Eficiência: ${formatAccuracy(pauses.efficiency)}`;
+  return msg.totals(countLabel(activities.length), formatMinutes(minutes), formatPauses(pauses.count, pauses.seconds), formatAccuracy(pauses.efficiency));
 }
 
-export const countLabel = (count: number) => (count === 1 ? '1 atividade' : `${count} atividades`);
+export const countLabel = (count: number) => msg.count(count);
 
 /** Focus over focus and pause, from 0 to 1. Null when the pauses are unknown or there is no time at all. */
 export const efficiency = (focusSeconds: number, pauseSeconds: number | null) =>

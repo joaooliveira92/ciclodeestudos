@@ -11,6 +11,85 @@ import { CommitInput } from './CommitInput';
 import { SelectMenu } from './SelectMenu';
 import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    nameOf: (name: string) => `Nome de ${name}`,
+    namePlaceholder: 'Nome da disciplina',
+    points: 'Pontos',
+    pointsOf: (name: string) => `Pontos de ${name}`,
+    weight: 'Peso',
+    weightOf: (name: string) => `Peso de ${name}`,
+    moduleOf: (name: string) => `Módulo de ${name}`,
+    noModule: 'Sem módulo',
+    unnamedModule: 'Módulo sem nome',
+    removeName: (name: string) => `Remover ${name}`,
+    removeQuestion: 'Remover disciplina?',
+    removeWarning: (name: string) => `O avanço registrado em “${name}” será apagado.`,
+    title: 'Disciplinas e módulos',
+    subject: 'disciplina',
+    subjects: 'disciplinas',
+    pointsTotal: (points: string) => `, ${points} pontos`,
+    module: (n: number) => `Módulo ${n}`,
+    newModule: 'Novo módulo',
+    moduleName: (title: string) => `Nome do módulo ${title}`,
+    moduleNamePlaceholder: 'Nome do módulo',
+    pointsUnit: 'pontos',
+    removeModule: (title: string) => `Remover módulo ${title}`,
+    removeModuleQuestion: 'Remover módulo?',
+    removeModuleWarning: (title: string) => `As disciplinas de “${title}” continuam no ciclo, sem módulo.`,
+    moduleColumn: 'Módulo',
+    addIn: (title: string) => `Adicionar disciplina em ${title}`,
+    searchPlaceholder: 'Adicionar disciplina: busque ou digite um nome',
+    notRenamed: (name: string) => `Já existe uma disciplina chamada “${name}”. O nome não foi alterado.`,
+    updated: (n: number) => `Ênfase atualizada em ${n} ${n === 1 ? 'disciplina' : 'disciplinas'}.`,
+    help: 'Pontos e peso só mudam o ciclo quando você calcula a ênfase. A média vale 1,0, entre 0,5 e 2,0.',
+    useCount: (n: number) => `Usar ${n} como quantidade de disciplinas`,
+    calculateTip: 'Calcular ênfase pelos pontos e pesos',
+    calculateQuestion: 'Calcular ênfase?',
+    calculateWarning: (n: number) => (n === 1 ? 'A ênfase de 1 disciplina será substituída.' : `A ênfase de ${n} disciplinas será substituída.`),
+    calculate: 'Calcular ênfase',
+  },
+  {
+    nameOf: (name: string) => `Name of ${name}`,
+    namePlaceholder: 'Subject name',
+    points: 'Points',
+    pointsOf: (name: string) => `Points of ${name}`,
+    weight: 'Weight',
+    weightOf: (name: string) => `Weight of ${name}`,
+    moduleOf: (name: string) => `Module of ${name}`,
+    noModule: 'No module',
+    unnamedModule: 'Unnamed module',
+    removeName: (name: string) => `Remove ${name}`,
+    removeQuestion: 'Remove subject?',
+    removeWarning: (name: string) => `The progress recorded in “${name}” will be erased.`,
+    title: 'Subjects and modules',
+    subject: 'subject',
+    subjects: 'subjects',
+    pointsTotal: (points: string) => `, ${points} points`,
+    module: (n: number) => `Module ${n}`,
+    newModule: 'New module',
+    moduleName: (title: string) => `Name of module ${title}`,
+    moduleNamePlaceholder: 'Module name',
+    pointsUnit: 'points',
+    removeModule: (title: string) => `Remove module ${title}`,
+    removeModuleQuestion: 'Remove module?',
+    removeModuleWarning: (title: string) => `The subjects of “${title}” stay in the cycle, without a module.`,
+    moduleColumn: 'Module',
+    addIn: (title: string) => `Add subject to ${title}`,
+    searchPlaceholder: 'Add subject: search or type a name',
+    notRenamed: (name: string) => `There is already a subject called “${name}”. The name was not changed.`,
+    updated: (n: number) => `Emphasis updated for ${n} ${n === 1 ? 'subject' : 'subjects'}.`,
+    help: 'Points and weight only change the cycle when you calculate the emphasis. The average is 1.0, between 0.5 and 2.0.',
+    useCount: (n: number) => `Use ${n} as the number of subjects`,
+    calculateTip: 'Calculate emphasis from points and weights',
+    calculateQuestion: 'Calculate emphasis?',
+    calculateWarning: (n: number) => (n === 1 ? 'The emphasis of 1 subject will be replaced.' : `The emphasis of ${n} subjects will be replaced.`),
+    calculate: 'Calculate emphasis',
+  },
+);
 
 export interface ManagerActions {
   onAdd: (name: string, moduleId: number | null) => void;
@@ -44,23 +123,23 @@ type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'
 };
 
 function Row({ subject, modules, withProgress, onUpdate, onRename, onDelete }: RowProps) {
-  const name = subject.name.trim() || 'sem nome';
+  const name = subject.name.trim() || common.noNameLower;
   return (
     <li class={`${ROW} border-b border-line pb-3 last:border-b-0 last:pb-0 sm:border-b-0 sm:pb-0`} data-subject={name}>
       <CommitInput
         class="field col-span-3 min-w-0 sm:col-span-1"
-        aria-label={`Nome de ${name}`}
-        placeholder="Nome da disciplina"
+        aria-label={msg.nameOf(name)}
+        placeholder={msg.namePlaceholder}
         value={subject.name}
         onCommit={(next) => onRename(subject.id, next)}
       />
       <span>
-        <Caption>Pontos</Caption>
+        <Caption>{msg.points}</Caption>
         <CommitInput
           class="field num w-full min-w-0 text-right"
           inputMode="decimal"
           placeholder="—"
-          aria-label={`Pontos de ${name}`}
+          aria-label={msg.pointsOf(name)}
           value={subject.points === null ? '' : formatForInput(subject.points)}
           onCommit={(raw) => {
             const points = commitPoints(raw);
@@ -69,12 +148,12 @@ function Row({ subject, modules, withProgress, onUpdate, onRename, onDelete }: R
         />
       </span>
       <span>
-        <Caption>Peso</Caption>
+        <Caption>{msg.weight}</Caption>
         <CommitInput
           class="field num w-full min-w-0 text-right"
           inputMode="decimal"
           placeholder="—"
-          aria-label={`Peso de ${name}`}
+          aria-label={msg.weightOf(name)}
           value={subject.weight === null ? '' : formatForInput(subject.weight)}
           onCommit={(raw) => {
             const weight = commitWeight(raw);
@@ -84,23 +163,23 @@ function Row({ subject, modules, withProgress, onUpdate, onRename, onDelete }: R
       </span>
       <SelectMenu
         class="field col-span-2 w-full min-w-0 sm:col-span-1"
-        aria-label={`Módulo de ${name}`}
+        aria-label={msg.moduleOf(name)}
         value={String(subject.module_id ?? '')}
-        options={[{ value: '', label: 'Sem módulo' }, ...modules.map((m) => ({ value: String(m.id), label: m.name || 'Módulo sem nome' }))]}
+        options={[{ value: '', label: msg.noModule }, ...modules.map((m) => ({ value: String(m.id), label: m.name || msg.unnamedModule }))]}
         onChange={(value) => onUpdate(subject.id, { module_id: value === '' ? null : Number(value) })}
       />
       <button
         type="button"
         class="btn w-8 justify-self-end px-0!"
-        aria-label={`Remover ${name}`}
-        title={`Remover ${name}`}
+        aria-label={msg.removeName(name)}
+        title={msg.removeName(name)}
         onClick={async () => {
           const yes =
             !withProgress.has(subject.id) ||
             (await confirm({
-              title: 'Remover disciplina?',
-              description: `O avanço registrado em “${name}” será apagado.`,
-              confirmLabel: 'Remover',
+              title: msg.removeQuestion,
+              description: msg.removeWarning(name),
+              confirmLabel: common.remove,
             }));
           if (yes) onDelete(subject.id);
         }}
@@ -133,19 +212,19 @@ export function SubjectManager(props: Props) {
       <header class="flex items-start justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
         <div>
           <h2 id={titleId} class="text-lg font-semibold">
-            Disciplinas e módulos
+            {msg.title}
           </h2>
           <p class="num mt-0.5 text-xs text-fg-2">
-            <SlidingNumber value={named} /> {named === 1 ? 'disciplina' : 'disciplinas'}
-            {points > 0 && <SlidingNumber value={`, ${formatDecimal(points)} pontos`} />}
+            <SlidingNumber value={named} /> {named === 1 ? msg.subject : msg.subjects}
+            {points > 0 && <SlidingNumber value={msg.pointsTotal(formatDecimal(points))} />}
           </p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" class="btn" onClick={() => props.onAddModule(`Módulo ${modules.length + 1}`)}>
+          <button type="button" class="btn" onClick={() => props.onAddModule(msg.module(modules.length + 1))}>
             <Plus size={14} aria-hidden="true" />
-            Novo módulo
+            {msg.newModule}
           </button>
-          <button type="button" class="btn w-8 px-0!" onClick={onClose} aria-label="Fechar" title="Fechar">
+          <button type="button" class="btn w-8 px-0!" onClick={onClose} aria-label={common.close} title={common.close}>
             <X size={14} aria-hidden="true" />
           </button>
         </div>
@@ -155,7 +234,7 @@ export function SubjectManager(props: Props) {
         {groups.map((module) => {
           const id = module?.id ?? null;
           const members = subjects.filter((s) => s.module_id === id);
-          const title = module ? module.name || 'Módulo sem nome' : 'Sem módulo';
+          const title = module ? module.name || msg.unnamedModule : msg.noModule;
           const subtotal = totalPoints(members);
           return (
             <section key={id ?? 'none'} class="rounded-lg border border-line" aria-label={title}>
@@ -163,28 +242,28 @@ export function SubjectManager(props: Props) {
                 {module ? (
                   <CommitInput
                     class="field min-w-0 flex-1 border-transparent! bg-transparent! font-semibold"
-                    aria-label={`Nome do módulo ${title}`}
-                    placeholder="Nome do módulo"
+                    aria-label={msg.moduleName(title)}
+                    placeholder={msg.moduleNamePlaceholder}
                     value={module.name}
                     onCommit={(name) => props.onRenameModule(module.id, name)}
                   />
                 ) : (
                   <h3 class="flex-1 px-3 py-2 font-semibold">{title}</h3>
                 )}
-                {subtotal > 0 && <span class="num text-xs whitespace-nowrap text-fg-2"><SlidingNumber value={formatDecimal(subtotal)} /> pontos</span>}
+                {subtotal > 0 && <span class="num text-xs whitespace-nowrap text-fg-2"><SlidingNumber value={formatDecimal(subtotal)} /> {msg.pointsUnit}</span>}
                 {module && (
                   <button
                     type="button"
                     class="btn w-8 px-0!"
-                    aria-label={`Remover módulo ${title}`}
-                    title={`Remover módulo ${title}`}
+                    aria-label={msg.removeModule(title)}
+                    title={msg.removeModule(title)}
                     onClick={async () => {
                       const yes =
                         members.length === 0 ||
                         (await confirm({
-                          title: 'Remover módulo?',
-                          description: `As disciplinas de “${title}” continuam no ciclo, sem módulo.`,
-                          confirmLabel: 'Remover',
+                          title: msg.removeModuleQuestion,
+                          description: msg.removeModuleWarning(title),
+                          confirmLabel: common.remove,
                         }));
                       if (yes) props.onDeleteModule(module.id);
                     }}
@@ -197,10 +276,10 @@ export function SubjectManager(props: Props) {
                 {members.length > 0 && (
                   <>
                     <div class={`hidden! text-[11px] text-fg-3 sm:grid! ${ROW}`} aria-hidden="true">
-                      <span>Disciplina</span>
-                      <span class="text-right">Pontos</span>
-                      <span class="text-right">Peso</span>
-                      <span>Módulo</span>
+                      <span>{common.subject}</span>
+                      <span class="text-right">{msg.points}</span>
+                      <span class="text-right">{msg.weight}</span>
+                      <span>{msg.moduleColumn}</span>
                       <span class="w-8" />
                     </div>
                     <ul class="space-y-3 sm:space-y-2">
@@ -212,8 +291,8 @@ export function SubjectManager(props: Props) {
                 )}
                 <SubjectSearch
                   taken={taken}
-                  label={`Adicionar disciplina em ${title}`}
-                  placeholder="Adicionar disciplina: busque ou digite um nome"
+                  label={msg.addIn(title)}
+                  placeholder={msg.searchPlaceholder}
                   onPick={(name) => props.onAdd(name, id)}
                 />
               </div>
@@ -225,29 +304,29 @@ export function SubjectManager(props: Props) {
       <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6">
         <p class={`max-w-md text-xs ${refused !== null ? 'text-danger' : 'text-fg-2'}`} role="status">
           {refused !== null
-            ? `Já existe uma disciplina chamada “${refused.trim()}”. O nome não foi alterado.`
+            ? msg.notRenamed(refused.trim())
             : applied !== null
-            ? `Ênfase atualizada em ${applied} ${applied === 1 ? 'disciplina' : 'disciplinas'}.`
-            : 'Pontos e peso só mudam o ciclo quando você calcula a ênfase. A média vale 1,0, entre 0,5 e 2,0.'}
+            ? msg.updated(applied)
+            : msg.help}
           {refused === null && applied !== null && target !== null && named !== target && (
             <button type="button" class="ml-2 text-fg underline" onClick={() => props.onTargetChange(named)}>
-              Usar {named} como quantidade de disciplinas
+              {msg.useCount(named)}
             </button>
           )}
         </p>
         <button
           type="button"
           class="btn"
-          title="Calcular ênfase pelos pontos e pesos"
-          aria-label="Calcular ênfase pelos pontos e pesos"
+          title={msg.calculateTip}
+          aria-label={msg.calculateTip}
           onClick={async () => {
             const count = suggestions.length;
             const yes =
               count === 0 ||
               (await confirm({
-                title: 'Calcular ênfase?',
-                description: count === 1 ? 'A ênfase de 1 disciplina será substituída.' : `A ênfase de ${count} disciplinas será substituída.`,
-                confirmLabel: 'Substituir',
+                title: msg.calculateQuestion,
+                description: msg.calculateWarning(count),
+                confirmLabel: common.replace,
                 tone: 'default',
               }));
             if (!yes) return;
@@ -257,7 +336,7 @@ export function SubjectManager(props: Props) {
           }}
         >
           <Calculator size={14} aria-hidden="true" />
-          Calcular ênfase
+          {msg.calculate}
         </button>
       </footer>
     </>

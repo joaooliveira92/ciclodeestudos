@@ -7,7 +7,7 @@ import { AccuracyTarget, useTone } from '../state/target';
 import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from '../db/types';
 import { scoresByPoints, subjectRows } from '../domain/analytics';
 import { isActive, weeklyHours } from '../domain/calc';
-import { formatDate } from '../domain/date';
+import { formatDate, formatDayMonth } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import type { PracticeResult } from '../domain/practice';
@@ -24,6 +24,87 @@ import { SubjectRanking } from './SubjectRanking';
 import { useToday } from '../state/useToday';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    emptyTitle: 'Sem dados ainda',
+    emptyAction: 'Cadastrar no Controle de Questões',
+    emptyText: 'As estatísticas saem das questões e das horas que você registra.',
+    weekOf: (date: string) => `Semana de ${date}`,
+    today: 'Hoje',
+    tomorrow: 'Amanhã',
+    focusLabel: 'Disciplina em foco',
+    stats: 'Estatísticas',
+    inPeriod: 'Questões no período',
+    period: 'Período',
+    last30: 'Últimos 30 dias',
+    last90: 'Últimos 90 dias',
+    fromStart: 'Desde o início',
+    pick: 'Escolher datas',
+    from: 'De',
+    to: 'Até',
+    questions: 'Questões',
+    correct: 'Acertos',
+    accuracy: '% de acerto',
+    perDay: 'Questões por dia',
+    perWeek: 'Questões por semana',
+    summary: (from: string, to: string, studied: number, days: number) => `${from} a ${to}: ${studied} de ${days} dias com questões.`,
+    inverted: 'A data inicial é depois da final.',
+    undated: (n: string) => `${n} questões sem data de estudo ficam de fora.`,
+    nothing: 'Nenhuma questão datada neste período.',
+    groupBy: 'Agrupar por',
+    cumulative: 'Acumulado',
+    day: 'Dia',
+    week: 'Semana',
+    detail: (when: string, total: number, correct: number) => `${when}: ${total} questões, ${correct} acertos`,
+    asTable: 'Questões em tabela',
+    percent: '% acerto',
+    reviews: 'Revisões',
+    nextDays: 'Próximos dias',
+    lateOne: 'revisão atrasada',
+    lateMany: 'revisões atrasadas',
+  },
+  {
+    emptyTitle: 'No data yet',
+    emptyAction: 'Add them in the Question Tracker',
+    emptyText: 'Statistics come from the questions and the hours you log.',
+    weekOf: (date: string) => `Week of ${date}`,
+    today: 'Today',
+    tomorrow: 'Tomorrow',
+    focusLabel: 'Subject in focus',
+    stats: 'Statistics',
+    inPeriod: 'Questions in the period',
+    period: 'Period',
+    last30: 'Last 30 days',
+    last90: 'Last 90 days',
+    fromStart: 'Since the start',
+    pick: 'Choose dates',
+    from: 'From',
+    to: 'To',
+    questions: 'Questions',
+    correct: 'Correct',
+    accuracy: '% correct',
+    perDay: 'Questions per day',
+    perWeek: 'Questions per week',
+    summary: (from: string, to: string, studied: number, days: number) => `${from} to ${to}: questions on ${studied} of ${days} days.`,
+    inverted: 'The start date is after the end date.',
+    undated: (n: string) => `${n} questions without a study date are left out.`,
+    nothing: 'No dated questions in this period.',
+    groupBy: 'Group by',
+    cumulative: 'Cumulative',
+    day: 'Day',
+    week: 'Week',
+    detail: (when: string, total: number, correct: number) => `${when}: ${total} questions, ${correct} correct`,
+    asTable: 'Questions as a table',
+    percent: '% correct',
+    reviews: 'Reviews',
+    nextDays: 'Coming days',
+    lateOne: 'late review',
+    lateMany: 'late reviews',
+  },
+);
 
 
 type Period = '30' | '90' | 'all' | 'custom';
@@ -32,7 +113,6 @@ type Unit = 'day' | 'week';
 /** Past this many days, daily columns get too thin to read. */
 const MAX_DAILY = 120;
 
-const shortDate = (iso: string) => formatDate(iso).slice(0, 5);
 const whole = (n: number) => formatDecimal(Math.round(n * 10) / 10);
 
 const Tile = ({ label, children }: { label: string; children: ComponentChildren }) => (
@@ -85,14 +165,14 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
       <div class="panel">
         <EmptyState
           icon={ChartColumn}
-          title="Sem dados ainda"
+          title={msg.emptyTitle}
           action={
             <a class="btn-primary" href="#questoes">
-              Cadastrar no Controle de Questões
+              {msg.emptyAction}
             </a>
           }
         >
-          As estatísticas saem das questões e das horas que você registra.
+          {msg.emptyText}
         </EmptyState>
       </div>
     );
@@ -124,17 +204,17 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   const unit: Unit = summary.days > MAX_DAILY ? 'week' : chosenUnit;
   const buckets = summary.days > 0 ? series(dated, from, to, unit) : [];
   const studied = buckets.filter((b) => b.total > 0).reverse();
-  const when = (date: string) => (unit === 'week' ? `Semana de ${formatDate(date)}` : formatDate(date));
+  const when = (date: string) => (unit === 'week' ? msg.weekOf(formatDate(date)) : formatDate(date));
 
   const lateReviews = topics.flatMap((q) => reviewStatuses(q, today, gaps)).filter((s) => s === 'late').length;
   const upcoming = upcomingReviews(topics, today, 8, gaps);
-  const dayName = (i: number, date: string) => (i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : shortDate(date));
+  const dayName = (i: number, date: string) => (i === 0 ? msg.today : i === 1 ? msg.tomorrow : formatDayMonth(date));
 
   return (
     <AccuracyTarget.Provider value={inFocus}>
       {named.length > 0 && (
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Disciplina em foco">
-          {[{ id: null, name: 'Todas' }, ...named].map((s) => (
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label={msg.focusLabel}>
+          {[{ id: null, name: common.all }, ...named].map((s) => (
             <button
               key={s.id ?? 'all'}
               type="button"
@@ -161,25 +241,25 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
       />
 
       <section class="panel" aria-labelledby="stats-title">
-        <PanelHeader id="stats-title" eyebrow="Estatísticas" title="Questões no período">
+        <PanelHeader id="stats-title" eyebrow={msg.stats} title={msg.inPeriod}>
           <div class="flex flex-wrap items-end gap-2">
             <SelectMenu
               class="field"
-              aria-label="Período"
+              aria-label={msg.period}
               value={period}
               options={[
-                { value: '30', label: 'Últimos 30 dias' },
-                { value: '90', label: 'Últimos 90 dias' },
-                { value: 'all', label: 'Desde o início' },
-                { value: 'custom', label: 'Escolher datas' },
+                { value: '30', label: msg.last30 },
+                { value: '90', label: msg.last90 },
+                { value: 'all', label: msg.fromStart },
+                { value: 'custom', label: msg.pick },
               ]}
               onChange={(value) => setPeriod(value as Period)}
             />
             {period === 'custom' &&
               (['from', 'to'] as const).map((key) => (
-                <Field key={key} label={key === 'from' ? 'De' : 'Até'}>
+                <Field key={key} label={key === 'from' ? msg.from : msg.to}>
                   <DatePicker
-                    label={key === 'from' ? 'De' : 'Até'}
+                    label={key === 'from' ? msg.from : msg.to}
                     class="field"
                     clearable={false}
                     value={custom[key]}
@@ -192,43 +272,43 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
 
         <div class="space-y-5 p-5">
           <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-tiles>
-            <Tile label="Questões">
+            <Tile label={msg.questions}>
               <SlidingNumber value={formatDecimal(summary.total)} />
             </Tile>
-            <Tile label="Acertos">
+            <Tile label={msg.correct}>
               <SlidingNumber value={formatDecimal(summary.correct)} />
             </Tile>
-            <Tile label="% de acerto">
+            <Tile label={msg.accuracy}>
               <AccuracyTicker ratio={summary.accuracy} />
             </Tile>
-            <Tile label="Questões por dia">
+            <Tile label={msg.perDay}>
               <SlidingNumber value={whole(summary.perDay)} />
             </Tile>
-            <Tile label="Questões por semana">
+            <Tile label={msg.perWeek}>
               <SlidingNumber value={whole(summary.perWeek)} />
             </Tile>
           </dl>
           <p class="text-xs text-fg-2">
             {summary.days > 0
-              ? `${formatDate(from)} a ${formatDate(to)}: ${summary.daysStudied} de ${summary.days} dias com questões.`
-              : 'A data inicial é depois da final.'}
-            {undated > 0 && ` ${formatDecimal(undated)} questões sem data de estudo ficam de fora.`}
+              ? msg.summary(formatDate(from), formatDate(to), summary.daysStudied, summary.days)
+              : msg.inverted}
+            {undated > 0 && ` ${msg.undated(formatDecimal(undated))}`}
           </p>
 
           {summary.total === 0 ? (
-            <p class="py-8 text-center text-fg-3">Nenhuma questão datada neste período.</p>
+            <p class="py-8 text-center text-fg-3">{msg.nothing}</p>
           ) : (
             <>
               <div class="flex items-center justify-between gap-3">
-                <h3 class="font-semibold">Questões por {unit === 'day' ? 'dia' : 'semana'}</h3>
-                <div class="flex flex-wrap justify-end gap-1" role="group" aria-label="Agrupar por">
+                <h3 class="font-semibold">{unit === 'day' ? msg.perDay : msg.perWeek}</h3>
+                <div class="flex flex-wrap justify-end gap-1" role="group" aria-label={msg.groupBy}>
                   <button
                     type="button"
                     class={`btn mr-2 ${cumulative ? 'border-line-strong! bg-surface text-fg!' : ''}`}
                     aria-pressed={cumulative}
                     onClick={() => setCumulative(!cumulative)}
                   >
-                    Acumulado
+                    {msg.cumulative}
                   </button>
                   {(['day', 'week'] as const).map((value) => (
                     <button
@@ -239,24 +319,24 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
                       disabled={value === 'day' && summary.days > MAX_DAILY}
                       onClick={() => setUnit(value)}
                     >
-                      {value === 'day' ? 'Dia' : 'Semana'}
+                      {value === 'day' ? msg.day : msg.week}
                     </button>
                   ))}
                 </div>
               </div>
               <BarChart
                 cumulative={cumulative}
-                label={`Questões por ${unit === 'day' ? 'dia' : 'semana'}`}
+                label={unit === 'day' ? msg.perDay : msg.perWeek}
                 bars={buckets.map((b) => ({
                   key: b.date,
                   value: b.total,
-                  tick: shortDate(b.date),
-                  detail: `${when(b.date)}: ${b.total} questões, ${b.correct} acertos${b.total ? ` (${formatAccuracy(accuracy(b.correct, b.total))})` : ''}`,
+                  tick: formatDayMonth(b.date),
+                  detail: `${msg.detail(when(b.date), b.total, b.correct)}${b.total ? ` (${formatAccuracy(accuracy(b.correct, b.total))})` : ''}`,
                 }))}
               />
               <div class="max-h-72 overflow-auto rounded-lg border border-line">
-                <table class="w-full text-[13px]" aria-label="Questões em tabela">
-                  <Head columns={[unit === 'day' ? 'Dia' : 'Semana', 'Questões', 'Acertos', '% acerto']} />
+                <table class="w-full text-[13px]" aria-label={msg.asTable}>
+                  <Head columns={[unit === 'day' ? msg.day : msg.week, msg.questions, msg.correct, msg.percent]} />
                   <tbody class="divide-y divide-line">
                     {studied.map((b) => (
                       <tr key={b.date}>
@@ -277,9 +357,9 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
       </section>
 
       <section class="panel" aria-labelledby="upcoming-title">
-        <PanelHeader id="upcoming-title" eyebrow="Revisões" title="Próximos dias">
+        <PanelHeader id="upcoming-title" eyebrow={msg.reviews} title={msg.nextDays}>
           <p class={`text-[13px] ${lateReviews ? 'text-danger' : 'text-fg-2'}`}>
-            <SlidingNumber value={lateReviews} /> {lateReviews === 1 ? 'revisão atrasada' : 'revisões atrasadas'}
+            <SlidingNumber value={lateReviews} /> {lateReviews === 1 ? msg.lateOne : msg.lateMany}
           </p>
         </PanelHeader>
         <dl class="grid grid-cols-4 gap-2 p-5 md:grid-cols-8" data-upcoming>

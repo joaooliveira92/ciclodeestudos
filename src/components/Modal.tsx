@@ -1,6 +1,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { X } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
+import { common } from '../i18n/common';
 
 interface Props {
   open: boolean;
@@ -22,7 +23,7 @@ export function Modal({ open, onClose, title, description, children }: Props) {
               <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
               {description && <Dialog.Description className="mt-1 text-xs break-words text-fg-2">{description}</Dialog.Description>}
             </div>
-            <Dialog.Close className="btn w-8 shrink-0 px-0!" aria-label="Fechar" title="Fechar">
+            <Dialog.Close className="btn w-8 shrink-0 px-0!" aria-label={common.close} title={common.close}>
               <X size={14} aria-hidden="true" />
             </Dialog.Close>
           </div>

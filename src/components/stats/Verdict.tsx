@@ -6,6 +6,87 @@ import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Tip, tipOf } from './kit';
 import { AccuracyTicker } from '../shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from '../SlidingNumber';
+import { common } from '../../i18n/common';
+import { messages } from '../../i18n/locale';
+
+const msg = messages(
+  {
+    points: 'pontos',
+    emphasis: 'de ênfase',
+    projected: 'Nota projetada',
+    projectedQuestion: 'Se a prova fosse hoje, quanto eu acertaria do que vale?',
+    measureFirst: (min: number, byPoints: boolean) => `Medir primeiro: faltam disciplinas com ${min} questões${byPoints ? ' e pontos' : ''}.`,
+    band: 'faixa de',
+    to: 'a',
+    of: 'de',
+    measured: 'medidos',
+    pt: 'pt',
+    em: 'ênf.',
+    noPoints: 'sem pontos',
+    measure: 'medir primeiro',
+    pointsAtStake: 'Pontos em jogo',
+    emphasisAtStake: 'Ênfase em jogo',
+    stakeQuestion: (goal: string) => `Onde há mais a ganhar? Valor × distância até ${goal}.`,
+    eachTarget: 'a meta de cada disciplina',
+    sharedTarget: (n: number) => `${n}% de acerto`,
+    addSubjects: 'Cadastre as disciplinas do ciclo.',
+    questions: 'Questões',
+    percent: '% acerto',
+    atStake: 'Em jogo',
+    ratio: (share: string, correct: number, total: number) => `${share} · ${correct} de ${total} questões`,
+    noPointsSet: 'sem pontos cadastrados',
+    worth: (value: string, byPoints: boolean) => `vale ${value}${byPoints ? ' pontos' : ' de ênfase'}`,
+    target: (n: number) => `meta ${n}%`,
+    inPlay: (label: string) => `em jogo: ${label}`,
+    steps: 'Próximos passos',
+    stepsQuestion: 'A fila acima, transformada em trabalho.',
+    allDone: 'Na meta e sem atrasos. Mantenha as revisões.',
+    doLate: (n: number) => `faça ${n === 1 ? 'a revisão atrasada' : `as ${n} revisões atrasadas`}`,
+    solve: (n: number) => `resolva mais ${n} questões para medir`,
+    block: 'faça um bloco de 30 questões',
+    upTo: 'até',
+    openOf: (name: string) => `Abrir questões de ${name}`,
+    open: 'Abrir →',
+  },
+  {
+    points: 'points',
+    emphasis: 'emphasis',
+    projected: 'Projected score',
+    projectedQuestion: 'If the exam were today, how much of what counts would I get right?',
+    measureFirst: (min: number, byPoints: boolean) => `Measure first: no subject has ${min} questions${byPoints ? ' and points' : ''} yet.`,
+    band: 'range from',
+    to: 'to',
+    of: 'of',
+    measured: 'measured',
+    pt: 'pt',
+    em: 'emph.',
+    noPoints: 'no points',
+    measure: 'measure first',
+    pointsAtStake: 'Points at stake',
+    emphasisAtStake: 'Emphasis at stake',
+    stakeQuestion: (goal: string) => `Where is there most to gain? Value × distance to ${goal}.`,
+    eachTarget: 'each subject’s target',
+    sharedTarget: (n: number) => `${n}% correct`,
+    addSubjects: 'Add the subjects of the cycle.',
+    questions: 'Questions',
+    percent: '% correct',
+    atStake: 'At stake',
+    ratio: (share: string, correct: number, total: number) => `${share} · ${correct} of ${total} questions`,
+    noPointsSet: 'no points set',
+    worth: (value: string, byPoints: boolean) => `worth ${value}${byPoints ? ' points' : ' of emphasis'}`,
+    target: (n: number) => `target ${n}%`,
+    inPlay: (label: string) => `at stake: ${label}`,
+    steps: 'Next steps',
+    stepsQuestion: 'The queue above, turned into work.',
+    allDone: 'On target with nothing late. Keep up the reviews.',
+    doLate: (n: number) => `do ${n === 1 ? 'the late review' : `the ${n} late reviews`}`,
+    solve: (n: number) => `answer ${n} more questions to measure`,
+    block: 'do a block of 30 questions',
+    upTo: 'up to',
+    openOf: (name: string) => `Open the questions of ${name}`,
+    open: 'Open →',
+  },
+);
 
 export interface VerdictProps {
   rows: SubjectRow[];
@@ -20,7 +101,7 @@ const one = (n: number) => formatDecimal(Math.round(n * 10) / 10);
 function Gauge({ rows, byPoints, focus }: VerdictProps) {
   const shown = focus === null ? rows : rows.filter((r) => r.id === focus);
   const p = projection(shown);
-  const unit = byPoints ? 'pontos' : 'de ênfase';
+  const unit = byPoints ? msg.points : msg.emphasis;
   const arc = (values: number[], fills: string[], inner: string, outer: string) => (
     <Pie
       data={values.map((value, i) => ({ value, fill: fills[i] }))}
@@ -38,9 +119,9 @@ function Gauge({ rows, byPoints, focus }: VerdictProps) {
   return (
     <ChartCard
       class="max-lg:-order-2 lg:col-span-2"
-      title="Nota projetada"
-      question="Se a prova fosse hoje, quanto eu acertaria do que vale?"
-      empty={!p && `Medir primeiro: faltam disciplinas com ${MIN_SAMPLE} questões${byPoints ? ' e pontos' : ''}.`}
+      title={msg.projected}
+      question={msg.projectedQuestion}
+      empty={!p && msg.measureFirst(MIN_SAMPLE, byPoints)}
     >
       {p && (
         <div data-projection>
@@ -52,10 +133,10 @@ function Gauge({ rows, byPoints, focus }: VerdictProps) {
           </ChartContainer>
           <p class="-mt-9 text-center text-3xl font-semibold"><AccuracyTicker ratio={p.score} /></p>
           <p class="num mt-2 text-center text-xs text-fg-2">
-            faixa de <SlidingNumber value={formatAccuracy(p.low)} /> a <SlidingNumber value={formatAccuracy(p.high)} />
+            {msg.band} <SlidingNumber value={formatAccuracy(p.low)} /> {msg.to} <SlidingNumber value={formatAccuracy(p.high)} />
           </p>
           <p class="num text-center text-xs text-fg-3">
-            <SlidingNumber value={one(p.measuredValue)} /> de <SlidingNumber value={one(p.totalValue)} /> {unit} medidos
+            <SlidingNumber value={one(p.measuredValue)} /> {msg.of} <SlidingNumber value={one(p.totalValue)} /> {unit} {msg.measured}
           </p>
         </div>
       )}
@@ -64,21 +145,21 @@ function Gauge({ rows, byPoints, focus }: VerdictProps) {
 }
 
 function Stake({ rows, byPoints, target, focus, onFocus }: VerdictProps) {
-  const unit = byPoints ? 'pt' : 'ênf.';
+  const unit = byPoints ? msg.pt : msg.em;
   const data = ranking(rows, target).map(({ row, stake }) => ({
     row,
     name: row.name,
     stake: stake ?? 0,
-    label: stake === null ? (row.value === null ? 'sem pontos' : 'medir primeiro') : `${one(stake)} ${unit}`,
+    label: stake === null ? (row.value === null ? msg.noPoints : msg.measure) : `${one(stake)} ${unit}`,
   }));
   return (
     <ChartCard
       class="lg:col-span-4"
-      title={byPoints ? 'Pontos em jogo' : 'Ênfase em jogo'}
-      question={`Onde há mais a ganhar? Valor × distância até ${rows.some((r) => r.target !== null) ? 'a meta de cada disciplina' : `${target}% de acerto`}.`}
-      empty={rows.length === 0 && 'Cadastre as disciplinas do ciclo.'}
+      title={byPoints ? msg.pointsAtStake : msg.emphasisAtStake}
+      question={msg.stakeQuestion(rows.some((r) => r.target !== null) ? msg.eachTarget : msg.sharedTarget(target))}
+      empty={rows.length === 0 && msg.addSubjects}
       table={{
-        head: ['Disciplina', 'Questões', '% acerto', 'Em jogo'],
+        head: [common.subject, msg.questions, msg.percent, msg.atStake],
         rows: data.map((d) => [d.name, d.row.total, formatAccuracy(d.row.accuracy), d.label]),
       }}
     >
@@ -91,10 +172,10 @@ function Stake({ rows, byPoints, target, focus, onFocus }: VerdictProps) {
               <Tip
                 title={row.name}
                 lines={[
-                  `${formatAccuracy(row.accuracy)} · ${row.correct} de ${row.total} questões`,
-                  row.value === null ? 'sem pontos cadastrados' : `vale ${one(row.value)}${byPoints ? ' pontos' : ' de ênfase'}`,
-                  `meta ${row.target ?? target}%`,
-                  `em jogo: ${label}`,
+                  msg.ratio(formatAccuracy(row.accuracy), row.correct, row.total),
+                  row.value === null ? msg.noPointsSet : msg.worth(one(row.value), byPoints),
+                  msg.target(row.target ?? target),
+                  msg.inPlay(label),
                 ]}
               />
             ))}
@@ -127,9 +208,9 @@ function Steps({ rows, byPoints, target, focus }: VerdictProps) {
   return (
     <ChartCard
       class="max-lg:-order-1 lg:col-span-6"
-      title="Próximos passos"
-      question="A fila acima, transformada em trabalho."
-      empty={steps.length === 0 && (rows.length ? 'Na meta e sem atrasos. Mantenha as revisões.' : 'Cadastre as disciplinas do ciclo.')}
+      title={msg.steps}
+      question={msg.stepsQuestion}
+      empty={steps.length === 0 && (rows.length ? msg.allDone : msg.addSubjects)}
     >
       <ol class="divide-y divide-line" data-steps>
         {steps.map(({ row, stake, kind }, i) => (
@@ -139,18 +220,18 @@ function Steps({ rows, byPoints, target, focus }: VerdictProps) {
             </span>
             <span class="text-fg-2">
               {kind === 'late'
-                ? `faça ${row.late === 1 ? 'a revisão atrasada' : `as ${row.late} revisões atrasadas`}`
+                ? msg.doLate(row.late)
                 : kind === 'measure'
-                  ? `resolva mais ${MIN_SAMPLE - row.total} questões para medir`
-                  : 'faça um bloco de 30 questões'}
+                  ? msg.solve(MIN_SAMPLE - row.total)
+                  : msg.block}
             </span>
             {!!stake && (
               <span class="num rounded border border-line-strong px-1.5 text-[11px] text-fg-2">
-                até {one(stake)} {byPoints ? 'pt' : 'ênf.'}
+                {msg.upTo} {one(stake)} {byPoints ? msg.pt : msg.em}
               </span>
             )}
-            <a class="ml-auto text-fg-2 hover:text-fg" href={`#questoes/${row.id}`} aria-label={`Abrir questões de ${row.name}`}>
-              Abrir →
+            <a class="ml-auto text-fg-2 hover:text-fg" href={`#questoes/${row.id}`} aria-label={msg.openOf(row.name)}>
+              {msg.open}
             </a>
           </li>
         ))}

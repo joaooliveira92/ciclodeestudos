@@ -4,7 +4,7 @@ import { useContext, useState } from 'preact/hooks';
 import { useThumb } from '../state/useThumb';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { StudyLogEntry, Subject } from '../db/types';
-import { formatDate } from '../domain/date';
+import { formatDate, formatDayMonth } from '../domain/date';
 import { formatDecimal, formatHoursMinutes } from '../domain/format';
 import { chartSlots } from '../domain/subjectColor';
 import { coloured, customPeriod, periodOf, stepPeriod, studyTime, timeline, unitFor, type Grain, type Unit } from '../domain/tracking';
@@ -15,6 +15,59 @@ import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './stats/kit';
 import { ChartContainer, ChartTooltip } from './ui/chart';
+import { common } from '../i18n/common';
+import { locale, messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    range: (from: string, to: string) => `${from} a ${to}`,
+    views: { time: 'Tempo de estudo', timeline: 'Linha do tempo' },
+    presets: { day: 'Por dia', week: 'Por semana', month: 'Por mês', year: 'Por ano', all: 'Total' },
+    inverted: 'A data inicial é depois da final.',
+    previous: 'Período anterior',
+    next: 'Próximo período',
+    inTotal: (time: string) => `${time} no total`,
+    interval: 'Intervalo',
+    custom: 'Customizar',
+    from: 'Data inicial',
+    to: 'Data final',
+    update: 'Atualizar',
+    emptyTitle: 'Sem tempo registrado',
+    emptyText: 'Os gráficos saem do tempo que você registra.',
+    units: { day: 'dia', week: 'semana', month: 'mês' },
+    heads: { day: 'Dia', week: 'Semana', month: 'Mês' },
+    others: 'Outras',
+    nothing: 'Nenhum tempo registrado neste período.',
+    view: 'Visualização',
+    tracking: 'Acompanhamento',
+    bySubject: 'Tempo por disciplina',
+    question: (unit: string) => `Quanto se estudou de cada disciplina por ${unit}?`,
+  },
+  {
+    range: (from: string, to: string) => `${from} to ${to}`,
+    views: { time: 'Study time', timeline: 'Timeline' },
+    presets: { day: 'By day', week: 'By week', month: 'By month', year: 'By year', all: 'All time' },
+    inverted: 'The start date is after the end date.',
+    previous: 'Previous period',
+    next: 'Next period',
+    inTotal: (time: string) => `${time} in total`,
+    interval: 'Interval',
+    custom: 'Custom',
+    from: 'Start date',
+    to: 'End date',
+    update: 'Update',
+    emptyTitle: 'No time logged',
+    emptyText: 'The charts come from the time you log.',
+    units: { day: 'day', week: 'week', month: 'month' },
+    heads: { day: 'Day', week: 'Week', month: 'Month' },
+    others: 'Others',
+    nothing: 'No time logged in this period.',
+    view: 'View',
+    tracking: 'Tracking',
+    bySubject: 'Time by subject',
+    question: (unit: string) => `How much was each subject studied per ${unit}?`,
+  },
+);
 
 /** Steps of the hour axis, in minutes. */
 const STEPS = [15, 30, 60, 120, 180, 300, 600, 1200, 3000, 6000, 12000, 30000];
@@ -28,29 +81,29 @@ function ticksTo(max: number) {
 const time = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} min`;
 const hours = (minutes: number) => (minutes && minutes < 60 ? `${minutes}min` : `${formatDecimal(minutes / 60)}h`);
 
-const MONTH = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
-const WEEKDAY = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' });
+const MONTH = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const WEEKDAY = new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' });
 const weekday = (date: string) => WEEKDAY.format(new Date(`${date}T00:00:00Z`)).replace('.', '');
-const dayMonth = (date: string) => formatDate(date).slice(0, 5);
-const range = (from: string, to: string) => (from === to ? formatDate(from) : `${formatDate(from)} a ${formatDate(to)}`);
+const dayMonth = (date: string) => formatDayMonth(date);
+const range = (from: string, to: string) => (from === to ? formatDate(from) : msg.range(formatDate(from), formatDate(to)));
 
 type Preset = Grain | 'all';
 type View = 'time' | 'timeline';
 
 const VIEWS: [View, string][] = [
-  ['time', 'Tempo de estudo'],
-  ['timeline', 'Linha do tempo'],
+  ['time', msg.views.time],
+  ['timeline', msg.views.timeline],
 ];
 const TIME_PRESETS: [Preset, string][] = [
-  ['day', 'Por dia'],
-  ['week', 'Por semana'],
-  ['month', 'Por mês'],
-  ['year', 'Por ano'],
-  ['all', 'Total'],
+  ['day', msg.presets.day],
+  ['week', msg.presets.week],
+  ['month', msg.presets.month],
+  ['year', msg.presets.year],
+  ['all', msg.presets.all],
 ];
 const TIMELINE_PRESETS: [Preset, string][] = [
-  ['week', 'Por semana'],
-  ['month', 'Por mês'],
+  ['week', msg.presets.week],
+  ['month', msg.presets.month],
 ];
 
 interface Dates {
@@ -73,7 +126,7 @@ function usePeriod(initial: Preset, studyLog: StudyLogEntry[], today: string) {
   const stepped = custom || preset === 'all' ? null : preset;
   const label =
     from > to
-      ? 'A data inicial é depois da final.'
+      ? msg.inverted
       : stepped === 'day'
         ? `${weekday(from)}, ${formatDate(from)}`
         : stepped === 'month'
@@ -110,14 +163,14 @@ type Period = ReturnType<typeof usePeriod>;
 function PeriodNav({ period, total }: { period: Period; total: number }) {
   return (
     <div class="flex items-center justify-between gap-3">
-      <button type="button" class="btn size-8 shrink-0 px-0!" aria-label="Período anterior" disabled={!period.step} onClick={() => period.step?.(-1)}>
+      <button type="button" class="btn size-8 shrink-0 px-0!" aria-label={msg.previous} disabled={!period.step} onClick={() => period.step?.(-1)}>
         <ChevronLeft size={14} aria-hidden="true" />
       </button>
       <p class="min-w-0 text-center" aria-live="polite">
         <span class="num block font-semibold first-letter:uppercase">{period.label}</span>
-        <span class="num block text-xs text-fg-2">{time(total)} no total</span>
+        <span class="num block text-xs text-fg-2">{msg.inTotal(time(total))}</span>
       </p>
-      <button type="button" class="btn size-8 shrink-0 px-0!" aria-label="Próximo período" disabled={!period.step} onClick={() => period.step?.(1)}>
+      <button type="button" class="btn size-8 shrink-0 px-0!" aria-label={msg.next} disabled={!period.step} onClick={() => period.step?.(1)}>
         <ChevronRight size={14} aria-hidden="true" />
       </button>
     </div>
@@ -134,7 +187,7 @@ function PeriodButtons({ period, presets }: { period: Period; presets: [Preset, 
   const [draft, setDraft] = useState<Dates>(period.custom ?? { from: null, to: null });
   return (
     <div class="space-y-3">
-      <div ref={thumb.ref} class="thumbed flex flex-wrap justify-center gap-1" role="group" aria-label="Intervalo">
+      <div ref={thumb.ref} class="thumbed flex flex-wrap justify-center gap-1" role="group" aria-label={msg.interval}>
         {presets.map(([value, label]) => (
           <button
             key={value}
@@ -151,7 +204,7 @@ function PeriodButtons({ period, presets }: { period: Period; presets: [Preset, 
           </button>
         ))}
         <button type="button" class={pressed(period.custom !== null)} aria-expanded={open} onClick={() => setOpen(!open)}>
-          Customizar
+          {msg.custom}
         </button>
       </div>
       {open && (
@@ -163,9 +216,9 @@ function PeriodButtons({ period, presets }: { period: Period; presets: [Preset, 
           }}
         >
           {(['from', 'to'] as const).map((key) => (
-            <Field key={key} label={key === 'from' ? 'Data inicial' : 'Data final'}>
+            <Field key={key} label={key === 'from' ? msg.from : msg.to}>
               <DatePicker
-                label={key === 'from' ? 'Data inicial' : 'Data final'}
+                label={key === 'from' ? msg.from : msg.to}
                 class="field"
                 value={draft[key]}
                 onChange={(date) => setDraft((d) => ({ ...d, [key]: date }))}
@@ -173,7 +226,7 @@ function PeriodButtons({ period, presets }: { period: Period; presets: [Preset, 
             </Field>
           ))}
           <button type="submit" class="btn-primary">
-            Atualizar
+            {msg.update}
           </button>
         </form>
       )}
@@ -199,8 +252,8 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   if (studyLog.length === 0) {
     return (
       <div class="panel">
-        <EmptyState icon={ChartColumnStacked} title="Sem tempo registrado" action={<a class="btn-primary" href="#nova-atividade">Registrar atividade</a>}>
-          Os gráficos saem do tempo que você registra.
+        <EmptyState icon={ChartColumnStacked} title={msg.emptyTitle} action={<a class="btn-primary" href="#nova-atividade">{common.registerActivity}</a>}>
+          {msg.emptyText}
         </EmptyState>
       </div>
     );
@@ -213,7 +266,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   const longest = totals[0]?.minutes ?? 0;
 
   const unit: Unit = period.preset === 'week' ? 'day' : period.preset === 'month' ? 'week' : unitFor(from, to);
-  const per = unit === 'day' ? 'dia' : unit === 'week' ? 'semana' : 'mês';
+  const per = msg.units[unit];
   // The first and last weeks or months are cut at the ends of the period.
   const span = (date: string): [string, string] => {
     const [start, end] = periodOf(unit, date);
@@ -230,12 +283,12 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
 
   const slots = coloured(subjects, studyLog);
   const slotOf = chartSlots(slots, colors);
-  const nameOf = new Map(subjects.map((s) => [s.id, s.name.trim() || 'Sem nome']));
+  const nameOf = new Map(subjects.map((s) => [s.id, s.name.trim() || common.noName]));
   const inPeriod = new Set(totals.map((s) => s.id));
   const others = totals.some((s) => !slots.includes(s.id));
   const series = [
     ...slots.map((id) => ({ key: `s${id}`, name: nameOf.get(id)!, color: `var(--cat-${slotOf.get(id)})`, shown: inPeriod.has(id) })),
-    { key: 'other', name: 'Outras', color: 'var(--cat-other)', shown: others },
+    { key: 'other', name: msg.others, color: 'var(--cat-other)', shown: others },
   ].filter((s) => s.shown);
 
   const periods = timeline(studyLog, from, to, unit);
@@ -251,11 +304,11 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   const studied = data.filter((d) => d.total > 0).reverse();
   const linesOf = (d: Datum) => [`Total: ${time(d.total)}`, ...series.map((s) => !!d[s.key] && `${s.name}: ${time(d[s.key] as number)}`)];
 
-  const nothing = totals.length === 0 && 'Nenhum tempo registrado neste período.';
+  const nothing = totals.length === 0 && msg.nothing;
 
   return (
     <>
-      <div ref={views.ref} class="thumbed mb-3 flex flex-wrap gap-1" role="group" aria-label="Visualização">
+      <div ref={views.ref} class="thumbed mb-3 flex flex-wrap gap-1" role="group" aria-label={msg.view}>
         {VIEWS.map(([value, label]) => (
           <button key={value} type="button" class={pressed(view === value)} aria-pressed={view === value} data-thumb={view === value || undefined} onClick={() => setView(value)}>
             {label}
@@ -265,13 +318,13 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
 
       {view === 'time' ? (
         <section class="panel" aria-labelledby="time-title">
-          <PanelHeader id="time-title" eyebrow="Acompanhamento" title="Tempo de estudo" />
+          <PanelHeader id="time-title" eyebrow={msg.tracking} title={msg.views.time} />
           <div class="space-y-4 p-5">
             <PeriodNav period={period} total={sum} />
             {nothing ? (
               <p class="py-6 text-center text-fg-3">{nothing}</p>
             ) : (
-              <ul class="space-y-3" aria-label="Tempo por disciplina">
+              <ul class="space-y-3" aria-label={msg.bySubject}>
                 {totals.map((s) => (
                   <li key={s.id}>
                     <div class="flex items-baseline justify-between gap-3">
@@ -298,11 +351,11 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
         </section>
       ) : (
         <ChartCard
-          title="Linha do tempo"
-          question={`Quanto se estudou de cada disciplina por ${per}?`}
+          title={msg.views.timeline}
+          question={msg.question(per)}
           empty={nothing}
           table={{
-            head: [unit === 'day' ? 'Dia' : unit === 'week' ? 'Semana' : 'Mês', 'Total', ...series.map((s) => s.name)],
+            head: [msg.heads[unit], 'Total', ...series.map((s) => s.name)],
             rows: studied.map((d) => [when(d.date), time(d.total), ...series.map((s) => (d[s.key] ? time(d[s.key] as number) : '—'))]),
           }}
           above={

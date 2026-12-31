@@ -1,6 +1,22 @@
 import { Check, Plus, Search } from 'lucide-preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { CATALOG, normalize, searchCatalog } from '../domain/catalog';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    added: 'adicionada',
+    suggestions: 'Sugestões de disciplinas',
+    addNamed: (name: string) => `Adicionar “${name}”`,
+    already: 'Essa disciplina já está no ciclo.',
+  },
+  {
+    added: 'added',
+    suggestions: 'Suggested subjects',
+    addNamed: (name: string) => `Add “${name}”`,
+    already: 'That subject is already in the cycle.',
+  },
+);
 
 interface Props {
   /** Names already in the cycle, which are shown but cannot be picked again. */
@@ -68,7 +84,7 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
         <span class="min-w-0 truncate">{text}</span>
         {isUsed ? (
           <span class="flex shrink-0 items-center gap-1 text-[11px]">
-            <Check size={12} aria-hidden="true" /> adicionada
+            <Check size={12} aria-hidden="true" /> {msg.added}
           </span>
         ) : (
           <Plus size={14} class="shrink-0 text-fg-3" aria-hidden="true" />
@@ -124,7 +140,7 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
         ref={list}
         id={listId}
         role="listbox"
-        aria-label="Sugestões de disciplinas"
+        aria-label={msg.suggestions}
         data-open={open || undefined}
         class="popup popup-list absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-line-strong bg-panel p-1"
       >
@@ -136,8 +152,8 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
             </ul>
           </li>
         ))}
-        {custom && option(custom, `Adicionar “${custom}”`)}
-        {groups.length === 0 && !custom && <li class="px-2.5 py-2 text-fg-3">Essa disciplina já está no ciclo.</li>}
+        {custom && option(custom, msg.addNamed(custom))}
+        {groups.length === 0 && !custom && <li class="px-2.5 py-2 text-fg-3">{msg.already}</li>}
       </ul>
     </div>
   );

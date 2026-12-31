@@ -2,8 +2,20 @@ import { useId, useState } from 'preact/hooks';
 import { MAX_ACCURACY_TARGET, MIN_ACCURACY_TARGET } from '../db/types';
 import { commitOptionalInteger } from '../domain/parse';
 import { CommitInput } from './CommitInput';
+import { messages } from '../i18n/locale';
 
-export const TARGET_RANGE = `Use um número inteiro de ${MIN_ACCURACY_TARGET} a ${MAX_ACCURACY_TARGET}, ou deixe em branco.`;
+const msg = messages(
+  {
+    range: (min: number, max: number) => `Use um número inteiro de ${min} a ${max}, ou deixe em branco.`,
+    hint: 'Meta de acerto. Em branco, vale a do nível acima.',
+  },
+  {
+    range: (min: number, max: number) => `Use a whole number from ${min} to ${max}, or leave it empty.`,
+    hint: 'Accuracy target. When empty, the level above applies.',
+  },
+);
+
+export const TARGET_RANGE = msg.range(MIN_ACCURACY_TARGET, MAX_ACCURACY_TARGET);
 
 /** The typed target: null for an empty field, undefined for one that can't be used. */
 export function parseTarget(raw: string): number | null | undefined {
@@ -25,7 +37,7 @@ export function TargetInput({ label, value, inherited, onSave }: Props) {
   const errorId = useId();
   return (
     <div class="shrink-0">
-      <label class="flex items-center gap-1 text-xs text-fg-3" title="Meta de acerto. Em branco, vale a do nível acima.">
+      <label class="flex items-center gap-1 text-xs text-fg-3" title={msg.hint}>
         <CommitInput
           class="field num w-14 text-right"
           inputMode="numeric"

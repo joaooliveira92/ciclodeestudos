@@ -24,20 +24,46 @@ import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
 import { ExecutionViews, preloadView, QuestionControl } from './views';
 import { useToday } from './state/useToday';
+import { messages } from './i18n/locale';
 
-const PAGE_TITLES: Record<View, string> = {
-  ciclo: 'Ciclo Pré',
-  questoes: 'Controle de Questões',
-  execucao: 'Retomada e avanço',
-  atividades: 'Atividades',
-  historico: 'Histórico de atividades',
-  'nova-atividade': 'Registrar atividade',
-  atividade: 'Editar atividade',
-  acompanhamento: 'Acompanhamento',
-  registro: 'Controle de onde parei',
-  estatisticas: 'Estatísticas',
-  simulados: 'Simulados',
-};
+const msg = messages(
+  {
+    titles: {
+      ciclo: 'Ciclo Pré',
+      questoes: 'Controle de Questões',
+      execucao: 'Retomada e avanço',
+      atividades: 'Atividades',
+      historico: 'Histórico de atividades',
+      'nova-atividade': 'Registrar atividade',
+      atividade: 'Editar atividade',
+      acompanhamento: 'Acompanhamento',
+      registro: 'Controle de onde parei',
+      estatisticas: 'Estatísticas',
+      simulados: 'Simulados',
+    },
+    dbFailed: 'Não foi possível iniciar o banco de dados',
+    seeCycle: 'Ver seu ciclo ↓',
+  },
+  {
+    titles: {
+      ciclo: 'Study Cycle',
+      questoes: 'Question Tracker',
+      execucao: 'Resume and progress',
+      atividades: 'Activities',
+      historico: 'Activity history',
+      'nova-atividade': 'Log activity',
+      atividade: 'Edit activity',
+      acompanhamento: 'Tracking',
+      registro: 'Where I stopped',
+      estatisticas: 'Statistics',
+      simulados: 'Mock exams',
+    },
+    dbFailed: 'Could not start the database',
+    seeCycle: 'See your cycle ↓',
+  },
+);
+
+const PAGE_TITLES: Record<View, string> = msg.titles;
 
 export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
@@ -88,7 +114,7 @@ export function App() {
   if (blocked) return <BlockedNotice reason={blocked} />;
 
   if (!state) {
-    if (error) return <ErrorScreen title="Não foi possível iniciar o banco de dados" error={new Error(error)} />;
+    if (error) return <ErrorScreen title={msg.dbFailed} error={new Error(error)} />;
     return <PageSkeleton />;
   }
 
@@ -160,7 +186,7 @@ export function App() {
                   class="btn w-full justify-center lg:hidden"
                   onClick={() => document.getElementById('generated')!.scrollIntoView({ block: 'start' })}
                 >
-                  Ver seu ciclo ↓
+                  {msg.seeCycle}
                 </button>
               )}
               <AvailabilityPanel days={state.days} onChange={actions.updateDay} />

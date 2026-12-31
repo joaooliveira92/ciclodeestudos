@@ -9,6 +9,24 @@ import { EmptyState } from './EmptyState';
 import { ExpandingDialog } from './ExpandingDialog';
 import { PanelHeader } from './PanelHeader';
 import type { ManagerActions } from './SubjectManager';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    step: 'Etapas 4 e 5',
+    title: 'Disciplinas e ênfase',
+    manage: 'Gerenciar disciplinas',
+    emptyTitle: 'Nenhuma disciplina ainda',
+    emptyText: 'Use “Gerenciar disciplinas” para montar o ciclo.',
+  },
+  {
+    step: 'Steps 4 and 5',
+    title: 'Subjects and emphasis',
+    manage: 'Manage subjects',
+    emptyTitle: 'No subjects yet',
+    emptyText: 'Use “Manage subjects” to build the cycle.',
+  },
+);
 
 const SubjectManager = lazy(() => import('./SubjectManager').then((m) => m.SubjectManager));
 
@@ -47,15 +65,15 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
 
   return (
     <section ref={panel} class="panel" aria-labelledby="subjects-title">
-      <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Disciplinas e ênfase">
+      <PanelHeader id="subjects-title" eyebrow={msg.step} title={msg.title}>
         <button ref={trigger} type="button" class="btn-primary gap-1.5" data-cmd="subjects" onClick={open} onPointerEnter={SubjectManager.warm} onFocus={SubjectManager.warm} aria-haspopup="dialog">
           <Settings2 size={14} aria-hidden="true" />
-          Gerenciar disciplinas
+          {msg.manage}
         </button>
       </PanelHeader>
       {subjects.length === 0 ? (
-        <EmptyState icon={BookOpen} title="Nenhuma disciplina ainda">
-          Use “Gerenciar disciplinas” para montar o ciclo.
+        <EmptyState icon={BookOpen} title={msg.emptyTitle}>
+          {msg.emptyText}
         </EmptyState>
       ) : (
         <CycleTree

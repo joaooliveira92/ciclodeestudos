@@ -16,6 +16,27 @@ import { Field } from './Field';
 import { Modal } from './Modal';
 import { SelectMenu } from './SelectMenu';
 import { parseTarget, TARGET_RANGE } from './TargetInput';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    priority: 'Prioridade',
+    studyDate: 'Data do estudo',
+    target: 'Meta de acerto (%)',
+    priorityTarget: (n: number) => `Meta pela prioridade: ${n} questões.`,
+    add: 'Novo assunto',
+    edit: 'Editar assunto',
+  },
+  {
+    priority: 'Priority',
+    studyDate: 'Study date',
+    target: 'Accuracy target (%)',
+    priorityTarget: (n: number) => `Target for this priority: ${n} questions.`,
+    add: 'New topic',
+    edit: 'Edit topic',
+  },
+);
 
 const Footer = ({ error, submit }: { error: string; submit: string }) => (
   <>
@@ -25,7 +46,7 @@ const Footer = ({ error, submit }: { error: string; submit: string }) => (
       </p>
     )}
     <div class="mt-5 flex justify-end gap-2">
-      <Dialog.Close className="btn">Cancelar</Dialog.Close>
+      <Dialog.Close className="btn">{common.cancel}</Dialog.Close>
       <button type="submit" class="btn-primary">
         {submit}
       </button>
@@ -69,9 +90,9 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
       class="mt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!draft.topic.trim()) return setError('Informe o assunto.');
+        if (!draft.topic.trim()) return setError(common.enterTopic);
         // Only a topic that already lost its subject may stay without one.
-        if (!draft.subject && !(topic && topic.subject_id === null)) return setError('Escolha a disciplina.');
+        if (!draft.subject && !(topic && topic.subject_id === null)) return setError(common.chooseSubjectError);
         if (topic) {
           const checked = checkRound(topic.rounds, 0, { ...topic.rounds[0], date: studyDate }, todayInSaoPaulo(), gaps);
           if ('error' in checked) return setError(checked.error);
@@ -88,30 +109,30 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
       }}
     >
       <div class="grid grid-cols-2 gap-3">
-        <Field label="Disciplina" class="col-span-2">
+        <Field label={common.subject} class="col-span-2">
           <SelectMenu
             {...choose('subject')}
-            options={[{ value: '', label: 'Escolha a disciplina' }, ...subjects.map((s) => ({ value: String(s.id), label: s.name }))]}
+            options={[{ value: '', label: common.chooseSubject }, ...subjects.map((s) => ({ value: String(s.id), label: s.name }))]}
           />
         </Field>
-        <Field label="Assunto" class="col-span-2">
+        <Field label={common.topic} class="col-span-2">
           <input class="field w-full" autocomplete="off" {...bind('topic')} />
         </Field>
-        <Field label="Prioridade">
+        <Field label={msg.priority}>
           <SelectMenu
             {...choose('priority')}
             options={[{ value: '', label: '—' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
           />
         </Field>
-        <Field label="Data do estudo">
-          <DatePicker label="Data do estudo" value={studyDate} onChange={setStudyDate} />
+        <Field label={msg.studyDate}>
+          <DatePicker label={msg.studyDate} value={studyDate} onChange={setStudyDate} />
         </Field>
-        <Field label="Meta de acerto (%)">
+        <Field label={msg.target}>
           <input class="field num w-full" inputMode="numeric" autocomplete="off" placeholder={String(inherited)} {...bind('target')} />
         </Field>
       </div>
-      <p class="num mt-2 text-xs text-fg-2">Meta pela prioridade: {targetFor((draft.priority || null) as Priority | null)} questões.</p>
-      <Footer error={error} submit={topic ? 'Salvar' : 'Adicionar'} />
+      <p class="num mt-2 text-xs text-fg-2">{msg.priorityTarget(targetFor((draft.priority || null) as Priority | null))}</p>
+      <Footer error={error} submit={topic ? common.save : common.add} />
     </form>
   );
 }
@@ -128,8 +149,8 @@ export interface QuestionActions {
 }
 
 const TITLES = {
-  add: 'Novo assunto',
-  edit: 'Editar assunto',
+  add: msg.add,
+  edit: msg.edit,
 };
 
 type DialogsProps = QuestionActions & {

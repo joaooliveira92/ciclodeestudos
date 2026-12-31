@@ -1,10 +1,12 @@
 /** A number whose digits roll to their new value, like an odometer. */
 import { Fragment } from 'preact';
+import { locale } from '../i18n/locale';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
-/** Numbers as `format.ts` writes them: dots between thousands, a comma before the decimals. */
-const NUMBER = /(\d+(?:\.\d{3})*(?:,\d+)?)/;
-const valueOf = (number: string) => Number(number.replaceAll('.', '').replace(',', '.'));
+/** Numbers as `format.ts` writes them: grouped by thousands, with the language's two separators. */
+const [GROUP, DECIMAL] = locale === 'en-US' ? [',', '.'] : ['.', ','];
+const NUMBER = new RegExp(`(\\d+(?:\\${GROUP}\\d{3})*(?:\\${DECIMAL}\\d+)?)`);
+const valueOf = (number: string) => Number(number.replaceAll(GROUP, '').replace(DECIMAL, '.'));
 const FACES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const canRoll = () =>
@@ -70,12 +72,12 @@ export function SlidingNumber({ value }: { value: string | number }) {
       {parts.map((part, i) => {
         if (i % 2 === 0) return <Fragment key={`text${i}`}>{part}</Fragment>;
         const number = (i - 1) / 2;
-        const comma = part.indexOf(',');
-        const whole = comma < 0 ? part.length : comma;
+        const separator = part.indexOf(DECIMAL);
+        const whole = separator < 0 ? part.length : separator;
         return (
           <Fragment key={`number${number}`}>
             {[...part].map((char, at) => {
-              // Counted from the comma, so the units stay the units when a number grows.
+              // Counted from the decimal separator, so the units stay the units when a number grows.
               const key = at - whole;
               return char >= '0' && char <= '9' ? (
                 <Digit key={key} digit={Number(char)} up={last.current.up[number] ?? true} enter={mounted.current} />

@@ -1,9 +1,16 @@
-/** Dates are stored as ISO `YYYY-MM-DD` and shown as `DD/MM/AAAA`. String handling avoids timezone shifts. */
+import { locale } from '../i18n/locale';
+
+/** Dates are stored as ISO `YYYY-MM-DD` and shown in the order of the language. String handling avoids timezone shifts. */
 
 export function formatDate(iso: string | null): string {
   if (iso === null) return '';
-  const [year, month, day] = iso.split('-');
-  return `${day}/${month}/${year}`;
+  return `${formatDayMonth(iso)}/${iso.split('-')[0]}`;
+}
+
+/** A date without its year. */
+export function formatDayMonth(iso: string): string {
+  const [, month, day] = iso.split('-');
+  return locale === 'en-US' ? `${month}/${day}` : `${day}/${month}`;
 }
 
 /** The oldest date any field accepts. */
