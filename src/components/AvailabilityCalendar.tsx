@@ -44,13 +44,13 @@ function WeekView({ days, date, today, onChange, onOpenDay }: ViewProps & { onOp
         const day = days[weekdayIndex(d)];
         const set = (hours: number) => onChange(day.day_index, hours);
         return (
-          <li key={day.day_index} class={`flex min-h-0 min-w-0 items-center gap-3 p-3 lg:flex-col lg:items-stretch ${d === today ? 'bg-surface' : ''}`} data-date={d}>
+          <li key={day.day_index} class="flex min-h-0 min-w-0 items-center gap-3 p-3 lg:flex-col lg:items-stretch" data-date={d}>
             <button type="button" class="w-20 shrink-0 rounded-md py-1 text-left hover:bg-surface lg:w-auto" onClick={() => onOpenDay(d)}>
               <span class="block truncate text-xs text-fg-2">{day.day_label}</span>
-              <span class="flex items-baseline justify-between gap-1">
-                <span class="num text-2xl font-semibold">{dayNumber(d)}</span>
-                {d === today && <span class="text-[11px] text-fg-2">hoje</span>}
+              <span class={`num inline-block text-2xl font-semibold ${d === today ? '-ml-1.5 rounded-md bg-fg px-1.5 text-canvas' : ''}`}>
+                {dayNumber(d)}
               </span>
+              {d === today && <span class="sr-only">, hoje</span>}
             </button>
             <div class="hidden min-h-0 flex-1 lg:block">
               <HourBlocks hours={day.net_hours} scale={scale} name={day.day_label} onChange={set} />
@@ -69,32 +69,41 @@ function WeekView({ days, date, today, onChange, onOpenDay }: ViewProps & { onOp
 function DayView({ days, date, onChange }: ViewProps) {
   const day = days[weekdayIndex(date)];
   const set = (hours: number) => onChange(day.day_index, hours);
+  const scale = blockScale(days);
   return (
-    <div class="grid h-full min-h-0 gap-8 overflow-y-auto p-5 sm:grid-cols-[1fr_minmax(8rem,14rem)] sm:p-8">
-      <div class="flex flex-col items-start justify-center gap-6">
-        <p>
-          <span class="num block text-7xl leading-none font-semibold sm:text-8xl">{formatDecimal(day.net_hours)}</span>
-          <span class="mt-2 block text-fg-2">
+    <div class="h-full min-h-0 overflow-y-auto">
+      <div class="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-8 p-5 sm:p-8">
+        <p class="flex flex-wrap items-baseline gap-x-3">
+          <span class="num text-7xl leading-none font-semibold sm:text-8xl">{formatDecimal(day.net_hours)}</span>
+          <span class="text-fg-2">
             {day.net_hours === 1 ? 'hora líquida' : 'horas líquidas'}, {formatDecimal(day.net_hours * 60)} min
           </span>
         </p>
-        <HourStepper hours={day.net_hours} name={day.day_label} onChange={set} />
-        <div class="flex flex-wrap gap-1" role="group" aria-label="Atalhos de horas">
-          {PRESETS.map((h) => (
-            <button
-              key={h}
-              type="button"
-              class={`btn num ${day.net_hours === h ? 'border-fg! text-fg!' : ''}`}
-              aria-pressed={day.net_hours === h}
-              onClick={() => set(h)}
-            >
-              {h} h
-            </button>
-          ))}
+        <div>
+          <div class="h-24 sm:h-32">
+            <HourBlocks hours={day.net_hours} scale={scale} name={day.day_label} onChange={set} horizontal />
+          </div>
+          <div class="num mt-2 flex justify-between text-[11px] text-fg-3" aria-hidden="true">
+            <span>0 h</span>
+            <span>{hoursLabel(scale)}</span>
+          </div>
         </div>
-      </div>
-      <div class="min-h-72">
-        <HourBlocks hours={day.net_hours} scale={blockScale(days)} name={day.day_label} onChange={set} />
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <HourStepper hours={day.net_hours} name={day.day_label} onChange={set} />
+          <div class="grid w-full grid-cols-6 gap-1 sm:flex sm:w-auto" role="group" aria-label="Atalhos de horas">
+            {PRESETS.map((h) => (
+              <button
+                key={h}
+                type="button"
+                class={`btn num px-0! sm:px-3! ${day.net_hours === h ? 'border-fg! bg-fg! text-canvas!' : ''}`}
+                aria-pressed={day.net_hours === h}
+                onClick={() => set(h)}
+              >
+                {h} h
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   );
@@ -119,16 +128,16 @@ function MonthView({ days, date, today, onOpenDay }: ViewProps & { onOpenDay: (d
             <button
               key={d}
               type="button"
-              class={`flex min-h-16 flex-col justify-between gap-1 bg-panel p-1.5 text-left hover:bg-surface sm:p-2 ${outside ? 'opacity-35' : ''}`}
+              class={`flex min-h-16 flex-col justify-between gap-1 p-1.5 text-left hover:bg-surface sm:p-2 ${outside ? 'bg-canvas text-fg-3' : 'bg-panel'}`}
               aria-label={`${shortDate(d)}: ${hoursLabel(hours)}`}
               onClick={() => onOpenDay(d)}
             >
-              <span class={`num text-xs ${d === today ? 'self-start rounded-full bg-fg px-1.5 text-canvas' : 'text-fg-2'}`}>
+              <span class={`num text-xs ${d === today ? 'self-start rounded-full bg-fg px-1.5 text-canvas' : outside ? '' : 'text-fg-2'}`}>
                 {dayNumber(d)}
               </span>
-              <span class="num text-sm font-medium sm:text-lg">{hoursLabel(hours)}</span>
+              <span class={`num text-sm font-medium sm:text-lg ${hours === 0 ? 'text-fg-3' : ''}`}>{hoursLabel(hours)}</span>
               <span class="h-1.5 w-full rounded-full bg-line">
-                <span class="block h-full rounded-full bg-fg" style={{ width: `${Math.min(1, hours / scale) * 100}%` }} />
+                <span class={`block h-full rounded-full ${outside ? 'bg-line-strong' : 'bg-fg'}`} style={{ width: `${Math.min(1, hours / scale) * 100}%` }} />
               </span>
             </button>
           );
@@ -155,24 +164,32 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
     setView('day');
   };
 
-  const period = view === 'day' ? [date] : view === 'week' ? weekDates(date) : monthGrid(date).filter((d) => inSameMonth(d, date));
-  const unit = view === 'day' ? 'no dia' : view === 'week' ? 'na semana' : 'no mês';
+  const period = view !== 'month' ? weekDates(date) : monthGrid(date).filter((d) => inSameMonth(d, date));
+  const unit = view === 'month' ? 'no mês' : 'na semana';
   const shared = { days, date, today, onChange };
 
   return (
     <>
       <header class="space-y-3 border-b border-line px-4 py-4 sm:px-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 id={titleId} class="text-lg font-semibold">
+        <div class="flex items-center justify-between gap-3">
+          <h2 id={titleId} class="text-sm font-medium text-fg-2">
             Disponibilidade
           </h2>
-          <div class="flex items-center gap-2">
+          <button type="button" class="btn w-8 px-0!" onClick={onClose} aria-label="Recolher calendário" title="Recolher">
+            <Minimize2 size={14} aria-hidden="true" />
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <p class="text-xl font-semibold tracking-tight sm:text-3xl" aria-live="polite">
+            {periodTitle(view, date)}
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
             <div class="flex rounded-md border border-line p-0.5" role="group" aria-label="Visualização">
               {VIEWS.map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
-                  class={`h-7 rounded px-2.5 text-[13px] sm:px-3 ${view === value ? 'bg-fg font-medium text-canvas' : 'text-fg-2 hover:text-fg'}`}
+                  class={`h-7 rounded px-2.5 text-[13px] pointer-coarse:h-10 sm:px-3 ${view === value ? 'bg-fg font-medium text-canvas' : 'text-fg-2 hover:text-fg'}`}
                   aria-pressed={view === value}
                   onClick={() => setView(value)}
                 >
@@ -180,25 +197,17 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
                 </button>
               ))}
             </div>
-            <button type="button" class="btn w-8 px-0!" onClick={onClose} aria-label="Recolher calendário" title="Recolher">
-              <Minimize2 size={14} aria-hidden="true" />
-            </button>
-          </div>
-        </div>
-        <div class="flex flex-wrap items-end justify-between gap-3">
-          <p class="text-xl font-semibold tracking-tight sm:text-3xl" aria-live="polite">
-            {periodTitle(view, date)}
-          </p>
-          <div class="flex items-center gap-1">
-            <button type="button" class="btn w-8 px-0!" onClick={() => setDate(shift(view, date, -1))} aria-label="Período anterior">
-              <ChevronLeft size={16} aria-hidden="true" />
-            </button>
-            <button type="button" class="btn" onClick={() => setDate(today)}>
-              Hoje
-            </button>
-            <button type="button" class="btn w-8 px-0!" onClick={() => setDate(shift(view, date, 1))} aria-label="Próximo período">
-              <ChevronRight size={16} aria-hidden="true" />
-            </button>
+            <div class="flex items-center gap-1">
+              <button type="button" class="btn w-8 px-0!" onClick={() => setDate(shift(view, date, -1))} aria-label="Período anterior">
+                <ChevronLeft size={16} aria-hidden="true" />
+              </button>
+              <button type="button" class="btn" onClick={() => setDate(today)}>
+                Hoje
+              </button>
+              <button type="button" class="btn w-8 px-0!" onClick={() => setDate(shift(view, date, 1))} aria-label="Próximo período">
+                <ChevronRight size={16} aria-hidden="true" />
+              </button>
+            </div>
           </div>
         </div>
       </header>

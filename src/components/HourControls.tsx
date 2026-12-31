@@ -11,15 +11,18 @@ interface Props {
 }
 
 /**
- * One block per hour, stacked from the bottom. A pointer shortcut only: the stepper and input
- * below are the keyboard and screen reader controls.
+ * One block per hour, filled from the bottom, or from the left when `horizontal`. Hovering previews
+ * the value a click would set. A pointer shortcut only: the stepper and input beside it are the
+ * keyboard and screen reader controls.
  */
-export function HourBlocks({ hours, scale, onChange, name }: Props & { scale: number }) {
+export function HourBlocks({ hours, scale, onChange, name, horizontal }: Props & { scale: number; horizontal?: boolean }) {
   return (
-    <div class="flex h-full flex-col-reverse gap-[3px]" aria-hidden="true">
+    <div class={`hour-blocks flex h-full ${horizontal ? 'hour-blocks-row' : 'flex-col-reverse'} ${scale > 12 ? 'gap-px' : 'gap-[3px]'}`} aria-hidden="true">
       {Array.from({ length: scale }, (_, i) => {
         const level = i + 1;
-        const fill = Math.min(1, Math.max(0, hours - i)) * 100;
+        // Clicking the top block again removes it, which is how a day gets back to zero.
+        const removes = hours === level;
+        const next = removes ? level - 1 : level;
         return (
           <button
             key={level}
@@ -27,11 +30,11 @@ export function HourBlocks({ hours, scale, onChange, name }: Props & { scale: nu
             tabIndex={-1}
             data-block={name}
             data-level={level}
-            title={`${level} h`}
-            class="min-h-0 flex-1 rounded-[3px] border border-line hover:border-fg-2"
-            style={{ background: `linear-gradient(to top, var(--fg) ${fill}%, transparent ${fill}%)` }}
-            // Clicking the top block again removes it, which is how a day gets back to zero.
-            onClick={() => onChange(hours === level ? level - 1 : level)}
+            data-removes={removes || undefined}
+            title={hoursLabel(next)}
+            class="hour-block min-h-0 min-w-0 flex-1 rounded-[3px]"
+            style={{ '--fill': `${Math.min(1, Math.max(0, hours - i)) * 100}%` }}
+            onClick={() => onChange(next)}
           />
         );
       })}
