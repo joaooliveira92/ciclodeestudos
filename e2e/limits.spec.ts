@@ -1,4 +1,4 @@
-import { addSubject, dateButton, expect, open, pickDate, test } from './helpers';
+import { addSubject, dateButton, expect, open, openRound, pickDate, roundButton, test } from './helpers';
 
 test('a day stops at 24 hours', async ({ page }) => {
   await open(page);
@@ -31,7 +31,7 @@ test('a future or out of order date is refused, with a reason', async ({ page })
   await pickDate(page, 'Data do estudo', '10/03/2020');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
 
-  const cell = page.getByRole('group', { name: 'R1 de Roteamento' });
+  const cell = await openRound(page, 'R1 de Roteamento');
   const date = dateButton(page, 'R1 de Roteamento: data');
   await expect(date).toContainText('11/03/2020');
   await pickDate(page, 'R1 de Roteamento: data', '01/01/2020');
@@ -44,7 +44,8 @@ test('a future or out of order date is refused, with a reason', async ({ page })
   await total.fill('10');
   await correct.fill('9');
   await correct.press('Enter');
-  await expect(cell).toContainText('90,0%');
+  await expect(roundButton(page, 'R1 de Roteamento')).toContainText('90,0%');
+  await openRound(page, 'R1 de Roteamento');
   const nextYear = new Date().getFullYear() + 1;
   await pickDate(page, 'R1 de Roteamento: data', `01/01/${nextYear}`);
   await expect(cell.getByRole('alert')).toContainText('a data não pode ser futura');
@@ -53,5 +54,13 @@ test('a future or out of order date is refused, with a reason', async ({ page })
   await total.fill('');
   await correct.fill('');
   await correct.press('Enter');
-  await expect(date).toContainText('11/03/2020');
+  await expect(roundButton(page, 'R1 de Roteamento')).toHaveAccessibleName(/11\/03\/2020/);
+
+  // Esc discards what was typed, a refused value included.
+  await openRound(page, 'R1 de Roteamento');
+  await total.fill('5');
+  await total.press('Escape');
+  await expect(cell).toBeHidden();
+  await openRound(page, 'R1 de Roteamento');
+  await expect(total).toHaveValue('');
 });
