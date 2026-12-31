@@ -124,13 +124,15 @@ export function ranking(rows: SubjectRow[], target: number) {
     );
 }
 
-export type StepKind = 'late' | 'practice' | 'measure';
+export type StepKind = 'late' | 'practice' | 'measure' | 'points';
 
 /** The ranking turned into at most `count` things to do. A subject on target with nothing late asks for none. */
 export function nextSteps(rows: SubjectRow[], target: number, count = 3) {
   return ranking(rows, target)
     .flatMap(({ row, stake }) => {
-      const kind: StepKind | null = row.late ? 'late' : stake === null ? 'measure' : stake > 0 ? 'practice' : null;
+      // Without points a subject is never measured, however many questions it has.
+      const unmeasured: StepKind = row.value === null ? 'points' : 'measure';
+      const kind: StepKind | null = row.late ? 'late' : stake === null ? unmeasured : stake > 0 ? 'practice' : null;
       return kind ? [{ row, stake, kind }] : [];
     })
     .slice(0, count);

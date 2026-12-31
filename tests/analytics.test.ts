@@ -48,6 +48,12 @@ describe('verdict', () => {
     expect(a.nextSteps(list, 85).map((s) => [s.row.id, s.kind])).toEqual([[1, 'practice'], [3, 'measure'], [4, 'measure']]);
   });
 
+  it('asks for the points, not for more questions, of a subject without them', () => {
+    const answered = [topic(1, [done(50, 40)]), topic(2, [done(10, 8)])];
+    const without = rows([subject(1, null), subject(2, null), subject(3, 10)], answered);
+    expect(a.nextSteps(without, 85).map((s) => [s.row.id, s.kind])).toEqual([[3, 'measure'], [1, 'points'], [2, 'points']]);
+  });
+
   it('lets the weight reorder subjects, and uses the ênfase without points', () => {
     const topics = [topic(1, [done(100, 50)]), topic(2, [done(100, 70)])];
     expect(a.ranking(rows([subject(1, 10), subject(2, 10, { weight: 5 })], topics), 85)[0].row.id).toBe(2);
