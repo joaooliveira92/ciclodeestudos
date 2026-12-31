@@ -2,6 +2,7 @@ import type { QuestionTopic, Subject } from '../db/types';
 import { isActive } from './calc';
 import type { PracticeResult } from './practice';
 import { accuracy, addDays, daysBetween, dueDates, topicStatus, topicTotals } from './questions';
+import { common } from '../i18n/common';
 
 export interface Bucket {
   /** The day, or the Monday that opens the week. */
@@ -102,7 +103,7 @@ export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: s
   }
   const groups = [
     ...named.map((s) => ({ id: s.id as number | null, name: s.name, members: membersOf.get(s.id)! })),
-    ...(orphans.length || looseOf.has(null) ? [{ id: null, name: 'Sem disciplina', members: orphans }] : []),
+    ...(orphans.length || looseOf.has(null) ? [{ id: null, name: common.noSubject, members: orphans }] : []),
   ];
   return groups.map(({ id, name, members }) => {
     const totals = members.map(topicTotals);

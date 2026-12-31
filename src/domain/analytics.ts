@@ -19,6 +19,8 @@ export interface SubjectRow {
   total: number;
   correct: number;
   accuracy: number | null;
+  /** The subject's own accuracy target, in percent; null follows the general one. */
+  target: number | null;
   /** Reviews past their date. */
   late: number;
   topics: QuestionTopic[];
@@ -66,6 +68,7 @@ export function subjectRows(
       total,
       correct,
       accuracy: accuracy(correct, total),
+      target: s.accuracy_target,
       late,
       topics: own,
       extra: answered,
@@ -104,9 +107,9 @@ export function projection(rows: SubjectRow[]) {
   };
 }
 
-/** What is still to be won by reaching the target (in percent). Null while the subject isn't measured. */
+/** What is still to be won by reaching the subject's target, or else `target` (in percent). Null while it isn't measured. */
 export const stakeOf = (row: SubjectRow, target: number) =>
-  isMeasured(row) ? row.value! * Math.max(0, target / 100 - row.accuracy!) : null;
+  isMeasured(row) ? row.value! * Math.max(0, (row.target ?? target) / 100 - row.accuracy!) : null;
 
 /** Most urgent first: the stake by the student's weight, then late reviews; the unmeasured at the end. */
 export function ranking(rows: SubjectRow[], target: number) {

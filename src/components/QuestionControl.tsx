@@ -14,10 +14,10 @@ import {
   type Row,
 } from '@tanstack/react-table';
 import { useKeyCommands } from '../keys/row';
-import { useTone } from '../state/target';
+import { AccuracyTarget, useTone } from '../state/target';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
@@ -46,6 +46,127 @@ import { SlidingNumber } from './SlidingNumber';
 import { SelectMenu } from './SelectMenu';
 import { Tip } from './Tip';
 import { TopicPreview } from './TopicPreview';
+import { common } from '../i18n/common';
+import { locale, messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    topicHeading: 'Assunto',
+    priority: 'Prioridade',
+    study: 'Estudo',
+    questions: 'Questões',
+    accuracy: '% acerto',
+    noQuestions: 'Sem questões',
+    hit: 'acerto',
+    hits: 'acertos',
+    outOf: 'em',
+    target: 'meta',
+    counts: (correct: string, total: string, target: number) => `${correct} acertos em ${total} questões · meta ${target}`,
+    performance: (accuracy: string, counts: string) => `Desempenho: ${accuracy}, ${counts}`,
+    bySignup: 'Ordem de cadastro',
+    passTotal: (correct: string, total: string, accuracy: string) => `${correct} acertos em ${total} questões · ${accuracy}`,
+    passNone: 'Nenhuma questão lançada',
+    dateSort: (pass: string) => `Data: ${pass}`,
+    deleteQuestion: 'Excluir assunto?',
+    deleteWarning: (name: string) => `“${name}” e todo o seu histórico serão apagados.`,
+    practice: 'Prática',
+    title: 'Controle de Questões',
+    newTopic: 'Novo assunto',
+    fromCycle: 'As disciplinas vêm do Ciclo Pré.',
+    addFirst: 'Cadastre a primeira',
+    toRegister: 'para registrar assuntos.',
+    cycleSubjects: 'Disciplinas do ciclo',
+    lateTitle: (n: number) => `${n} com revisão atrasada`,
+    noSubjectsTitle: 'Nenhuma disciplina ainda',
+    noSubjectsText: 'As disciplinas vêm do Ciclo Pré. Cadastre a primeira para registrar assuntos.',
+    noTopicsTitle: 'Nenhum assunto ainda',
+    noTopicsText: 'Use “Novo assunto” para adicionar o primeiro e acompanhar as revisões.',
+    studied: 'Assuntos estudados',
+    of: 'de',
+    accuracyStat: '% de acerto',
+    reviews: 'Revisões',
+    lateOne: 'atrasada',
+    lateMany: 'atrasadas',
+    forToday: 'para hoje',
+    filterTopic: 'Filtrar por assunto',
+    filterPriority: 'Filtrar por prioridade',
+    allPriorities: 'Todas as prioridades',
+    filterStatus: 'Filtrar por situação',
+    allStatuses: 'Todas as situações',
+    statusLate: 'Atrasado',
+    statusToday: 'Revisar hoje',
+    statusOk: 'Em dia',
+    sortBy: 'Ordenar por',
+    descending: 'Ordem decrescente. Mudar para crescente',
+    ascending: 'Ordem crescente. Mudar para decrescente',
+    nothing: 'Nenhum assunto aqui. Ajuste os filtros ou adicione um.',
+    performanceHeading: 'Desempenho',
+    actions: 'Ações',
+    priorityTip: (priority: string) => `Prioridade ${priority}`,
+    perPage: 'Linhas por página',
+    page: (at: number, pages: number) => `Página ${at} de ${pages}`,
+    previousPage: 'Página anterior',
+    nextPage: 'Próxima página',
+  },
+  {
+    topicHeading: 'Topic',
+    priority: 'Priority',
+    study: 'Study',
+    questions: 'Questions',
+    accuracy: '% correct',
+    noQuestions: 'No questions',
+    hit: 'correct',
+    hits: 'correct',
+    outOf: 'of',
+    target: 'target',
+    counts: (correct: string, total: string, target: number) => `${correct} correct of ${total} questions · target ${target}`,
+    performance: (accuracy: string, counts: string) => `Performance: ${accuracy}, ${counts}`,
+    bySignup: 'Order added',
+    passTotal: (correct: string, total: string, accuracy: string) => `${correct} correct of ${total} questions · ${accuracy}`,
+    passNone: 'No questions recorded',
+    dateSort: (pass: string) => `Date: ${pass}`,
+    deleteQuestion: 'Delete topic?',
+    deleteWarning: (name: string) => `“${name}” and all its history will be erased.`,
+    practice: 'Practice',
+    title: 'Question Tracker',
+    newTopic: 'New topic',
+    fromCycle: 'Subjects come from the Study Cycle.',
+    addFirst: 'Add the first one',
+    toRegister: 'to register topics.',
+    cycleSubjects: 'Subjects of the cycle',
+    lateTitle: (n: number) => `${n} with a late review`,
+    noSubjectsTitle: 'No subjects yet',
+    noSubjectsText: 'Subjects come from the Study Cycle. Add the first one to register topics.',
+    noTopicsTitle: 'No topics yet',
+    noTopicsText: 'Use “New topic” to add the first one and follow its reviews.',
+    studied: 'Topics studied',
+    of: 'of',
+    accuracyStat: '% correct',
+    reviews: 'Reviews',
+    lateOne: 'late',
+    lateMany: 'late',
+    forToday: 'for today',
+    filterTopic: 'Filter by topic',
+    filterPriority: 'Filter by priority',
+    allPriorities: 'All priorities',
+    filterStatus: 'Filter by status',
+    allStatuses: 'All statuses',
+    statusLate: 'Late',
+    statusToday: 'Review today',
+    statusOk: 'Up to date',
+    sortBy: 'Sort by',
+    descending: 'Descending order. Change to ascending',
+    ascending: 'Ascending order. Change to descending',
+    nothing: 'No topics here. Adjust the filters or add one.',
+    performanceHeading: 'Performance',
+    actions: 'Actions',
+    priorityTip: (priority: string) => `${priority} priority`,
+    perPage: 'Rows per page',
+    page: (at: number, pages: number) => `Page ${at} of ${pages}`,
+    previousPage: 'Previous page',
+    nextPage: 'Next page',
+  },
+);
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -60,7 +181,7 @@ type TopicRow = Row<typeof features, QuestionTopic>;
 
 const column = createColumnHelper<typeof features, QuestionTopic>();
 
-const collator = new Intl.Collator('pt-BR', { numeric: true, sensitivity: 'base' });
+const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
 const byText = (a: TopicRow, b: TopicRow, id: string) => collator.compare(a.getValue(id), b.getValue(id));
 const byNumber = (a: TopicRow, b: TopicRow, id: string) => a.getValue<number>(id) - b.getValue<number>(id);
 
@@ -81,26 +202,26 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, 
     filterFn: (row, _, status) => topicStatus(row.original, today, gaps) === status,
   }),
   column.accessor('topic', {
-    header: 'Assunto',
+    header: msg.topicHeading,
     sortFn: byText,
     filterFn: (row, id, filter) => normalize(row.getValue<string>(id)).includes(normalize(String(filter))),
   }),
   column.accessor((t) => (t.priority ? PRIORITY_RANK[t.priority] : undefined), {
     id: 'priority',
-    header: 'Prioridade',
+    header: msg.priority,
     ...numeric,
     filterFn: (row, _, filter) => row.original.priority === filter,
   }),
   column.accessor((t) => nameOf(t.subject_id), {
     id: 'subject',
-    header: 'Disciplina',
+    header: common.subject,
     sortFn: byText,
     sortUndefined: 'last',
     filterFn: (row, _, filter) => row.original.subject_id === Number(filter),
   }),
-  column.accessor((t) => dueDates(t.rounds, gaps)[0] ?? undefined, { id: 'round0', header: 'Estudo', sortFn: byText, sortUndefined: 'last' }),
-  column.accessor((t) => topicTotals(t).total, { id: 'total', header: 'Questões', ...numeric }),
-  column.accessor((t) => topicTotals(t).accuracy ?? undefined, { id: 'accuracy', header: '% acerto', ...numeric }),
+  column.accessor((t) => dueDates(t.rounds, gaps)[0] ?? undefined, { id: 'round0', header: msg.study, sortFn: byText, sortUndefined: 'last' }),
+  column.accessor((t) => topicTotals(t).total, { id: 'total', header: msg.questions, ...numeric }),
+  column.accessor((t) => topicTotals(t).accuracy ?? undefined, { id: 'accuracy', header: msg.accuracy, ...numeric }),
   // Reviews sort by due date, the oldest first.
   ...reviewIndexes(passes).map((i) =>
     column.accessor((t) => dueDates(t.rounds, gaps)[i] ?? undefined, {
@@ -125,16 +246,16 @@ function Performance({ topic }: { topic: QuestionTopic }) {
     <div class="space-y-1">
       <p class="flex items-baseline justify-between gap-2">
         <span class={`num text-[15px] font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
-          {totals.accuracy === null ? 'Sem questões' : <SlidingNumber value={formatAccuracy(totals.accuracy)} />}
+          {totals.accuracy === null ? msg.noQuestions : <SlidingNumber value={formatAccuracy(totals.accuracy)} />}
         </span>
         <span class="num text-right text-[11px] text-fg-3">
           {totals.total > 0 && (
             <>
-              <SlidingNumber value={formatDecimal(totals.correct)} /> {totals.correct === 1 ? 'acerto' : 'acertos'} em{' '}
+              <SlidingNumber value={formatDecimal(totals.correct)} /> {totals.correct === 1 ? msg.hit : msg.hits} {msg.outOf}{' '}
               <SlidingNumber value={formatDecimal(totals.total)} /> ·{' '}
             </>
           )}
-          meta {target}
+          {msg.target} {target}
         </span>
       </p>
       <div class="h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
@@ -149,10 +270,10 @@ function CompactPerformance({ topic }: { topic: QuestionTopic }) {
   const tone = useTone();
   const totals = topicTotals(topic);
   const target = targetFor(topic.priority);
-  const counts = `${formatDecimal(totals.correct)} acertos em ${formatDecimal(totals.total)} questões · meta ${target}`;
+  const counts = msg.counts(formatDecimal(totals.correct), formatDecimal(totals.total), target);
   return (
     <Tip text={counts}>
-      <button type="button" class="block w-full cursor-default space-y-1 text-left" aria-label={`Desempenho: ${formatAccuracy(totals.accuracy)}, ${counts}`}>
+      <button type="button" class="block w-full cursor-default space-y-1 text-left" aria-label={msg.performance(formatAccuracy(totals.accuracy), counts)}>
         <span class={`num block font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
           <SlidingNumber value={formatAccuracy(totals.accuracy)} />
         </span>
@@ -167,7 +288,7 @@ function CompactPerformance({ topic }: { topic: QuestionTopic }) {
 /** Subject and priority, under the topic's name. */
 const TopicMeta = ({ topic, subject }: { topic: QuestionTopic; subject?: string }) => (
   <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-2">
-    <span class="break-words">{subject ?? 'Sem disciplina'}</span>
+    <span class="break-words">{subject ?? common.noSubject}</span>
     {topic.priority && <PriorityBadge priority={topic.priority} />}
   </p>
 );
@@ -224,17 +345,17 @@ const PriorityBadge = ({ priority }: { priority: Priority }) => (
 
 /** The orders that have no column heading of their own. */
 const SORTS = [
-  ['index', 'Ordem de cadastro'],
-  ['topic', 'Assunto'],
-  ['priority', 'Prioridade'],
-  ['subject', 'Disciplina'],
-  ['total', 'Questões'],
-  ['accuracy', '% acerto'],
+  ['index', msg.bySignup],
+  ['topic', msg.topicHeading],
+  ['priority', msg.priority],
+  ['subject', common.subject],
+  ['total', msg.questions],
+  ['accuracy', msg.accuracy],
 ];
 
 /** A pass's tooltip: what the listed topics scored on it. */
 const roundTotal = ({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) =>
-  total > 0 ? `${formatDecimal(correct)} acertos em ${formatDecimal(total)} questões · ${formatAccuracy(ratio)}` : 'Nenhuma questão lançada';
+  total > 0 ? msg.passTotal(formatDecimal(correct), formatDecimal(total), formatAccuracy(ratio)) : msg.passNone;
 
 type Props = QuestionActions & {
   questions: QuestionTopic[];
@@ -251,6 +372,7 @@ const showSubject = (id: number | null) => {
 
 export function QuestionControl({ questions, subjects, subjectId, gaps, ...actions }: Props) {
   const tone = useTone();
+  const general = useContext(AccuracyTarget);
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
   const today = useToday();
   // Tailwind's `md`: the table from there up, stacked cards below.
@@ -264,6 +386,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   // Rows remember their cell values; a new schedule or a new day has to start them over.
   const data = useMemo(() => questions.slice(), [questions, gaps, today]);
   const selected = named.some((s) => s.id === subjectId) ? subjectId : null;
+  const targets = useMemo(() => new Map(named.map((s) => [s.id, s.accuracy_target])), [named]);
+  const subjectTarget = (id: number | null) => targets.get(id!) ?? general;
+  const topicTarget = (topic: QuestionTopic) => topic.accuracy_target ?? subjectTarget(topic.subject_id);
   const table = useTable({
     features,
     data,
@@ -280,7 +405,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   const { pageIndex, pageSize } = table.state.pagination;
   const pages = Math.max(1, table.getPageCount());
   const sort = table.state.sorting[0];
-  const sorts = [...SORTS, ...ROUND_LABELS.slice(0, passes).map((label, i) => [`round${i}`, `Data: ${label}`])];
+  const sorts = [...SORTS, ...ROUND_LABELS.slice(0, passes).map((label, i) => [`round${i}`, msg.dateSort(label)])];
 
   // A shorter schedule can take away the column the table is sorted by.
   useEffect(() => {
@@ -339,9 +464,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
     onEdit: () => setDialog({ kind: 'edit', topic }),
     onDelete: () =>
       void confirm({
-        title: 'Excluir assunto?',
-        description: `“${topic.topic}” e todo o seu histórico serão apagados.`,
-        confirmLabel: 'Excluir',
+        title: msg.deleteQuestion,
+        description: msg.deleteWarning(topic.topic),
+        confirmLabel: common.delete,
       }).then((yes) => yes && actions.onDelete(topic.id)),
     onPriority: (priority) => actions.onUpdate(topic.id, { priority }),
   });
@@ -361,27 +486,27 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
 
   return (
     <section class="panel" aria-labelledby="questions-title">
-      <PanelHeader id="questions-title" eyebrow="Prática" title="Controle de Questões">
+      <PanelHeader id="questions-title" eyebrow={msg.practice} title={msg.title}>
         <div class="flex flex-wrap gap-2">
           <button type="button" class="btn-primary gap-1.5" disabled={named.length === 0} data-cmd="new-topic" onClick={() => setDialog({ kind: 'add' })}>
             <Plus size={14} aria-hidden="true" />
-            Novo assunto
+            {msg.newTopic}
           </button>
         </div>
       </PanelHeader>
 
       {named.length === 0 && questions.length > 0 && (
         <p class="border-b border-line px-5 py-4 text-center text-fg-2">
-          As disciplinas vêm do Ciclo Pré.{' '}
+          {msg.fromCycle}{' '}
           <a class="text-fg underline" href="#ciclo">
-            Cadastre a primeira
+            {msg.addFirst}
           </a>{' '}
-          para registrar assuntos.
+          {msg.toRegister}
         </p>
       )}
       {named.length > 0 && (
-        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 sm:flex-wrap" aria-label="Disciplinas do ciclo" data-subjects data-tip="prev-subject next-subject">
-          {[{ id: null, name: 'Todas', topics: questions.length, late: 0 }, ...areas.filter((r) => r.id !== null)].map(
+        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 sm:flex-wrap" aria-label={msg.cycleSubjects} data-subjects data-tip="prev-subject next-subject">
+          {[{ id: null, name: common.all, topics: questions.length, late: 0 }, ...areas.filter((r) => r.id !== null)].map(
             (row) => (
               <button
                 key={row.id ?? 'all'}
@@ -393,7 +518,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 {row.id !== null && <SubjectMark id={row.id} />}
                 {row.name}
                 <span class="num text-[11px] text-fg-3"><SlidingNumber value={row.topics} /></span>
-                {row.late > 0 && <span class="size-1.5 rounded-full bg-danger" title={`${row.late} com revisão atrasada`} />}
+                {row.late > 0 && <span class="size-1.5 rounded-full bg-danger" title={msg.lateTitle(row.late)} />}
               </button>
             ),
           )}
@@ -404,38 +529,38 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
         named.length === 0 ? (
           <EmptyState
             icon={Table2}
-            title="Nenhuma disciplina ainda"
+            title={msg.noSubjectsTitle}
             action={
               <a class="btn-primary" href="#ciclo">
-                Ir para o Ciclo Pré
+                {common.goToCycle}
               </a>
             }
           >
-            As disciplinas vêm do Ciclo Pré. Cadastre a primeira para registrar assuntos.
+            {msg.noSubjectsText}
           </EmptyState>
         ) : (
-          <EmptyState icon={Table2} title="Nenhum assunto ainda">
-            Use “Novo assunto” para adicionar o primeiro e acompanhar as revisões.
+          <EmptyState icon={Table2} title={msg.noTopicsTitle}>
+            {msg.noTopicsText}
           </EmptyState>
         )
       ) : (
         <>
           {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
           <dl class="grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4" data-summary>
-            <Stat label="Assuntos estudados">
+            <Stat label={msg.studied}>
               <SlidingNumber value={totals.studied} />
-              <span class="text-xs font-normal text-fg-3">de <SlidingNumber value={totals.topics} /></span>
+              <span class="text-xs font-normal text-fg-3">{msg.of} <SlidingNumber value={totals.topics} /></span>
             </Stat>
-            <Stat label="Questões">
+            <Stat label={msg.questions}>
               <SlidingNumber value={formatDecimal(totals.total)} />
-              <span class="text-xs font-normal text-fg-3"><SlidingNumber value={formatDecimal(totals.correct)} /> acertos</span>
+              <span class="text-xs font-normal text-fg-3"><SlidingNumber value={formatDecimal(totals.correct)} /> {msg.hits}</span>
             </Stat>
-            <Stat label="% de acerto">
-              <span class={tone(totals.accuracy)}><SlidingNumber value={formatAccuracy(totals.accuracy, 2)} /></span>
+            <Stat label={msg.accuracyStat}>
+              <span class={tone(totals.accuracy, subjectTarget(selected))}><SlidingNumber value={formatAccuracy(totals.accuracy, 2)} /></span>
             </Stat>
-            <Stat label="Revisões">
-              {reviewCount('late', totals.late, totals.late === 1 ? 'atrasada' : 'atrasadas', 'text-danger')}
-              {reviewCount('today', totals.today, 'para hoje', 'text-warn')}
+            <Stat label={msg.reviews}>
+              {reviewCount('late', totals.late, totals.late === 1 ? msg.lateOne : msg.lateMany, 'text-danger')}
+              {reviewCount('today', totals.today, msg.forToday, 'text-warn')}
             </Stat>
           </dl>
 
@@ -444,34 +569,34 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               type="search"
               data-cmd="filter"
               class="field min-w-48 flex-1 max-sm:w-full"
-              placeholder="Filtrar por assunto"
-              aria-label="Filtrar por assunto"
+              placeholder={msg.filterTopic}
+              aria-label={msg.filterTopic}
               value={filterOf('topic')}
               onInput={(e) => setFilter('topic', e.currentTarget.value)}
             />
             <SelectMenu
               class="field max-sm:w-full"
-              aria-label="Filtrar por prioridade"
+              aria-label={msg.filterPriority}
               value={filterOf('priority')}
-              options={[{ value: '', label: 'Todas as prioridades' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
+              options={[{ value: '', label: msg.allPriorities }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
               onChange={(value) => setFilter('priority', value)}
             />
             <SelectMenu
               class="field max-sm:w-full"
-              aria-label="Filtrar por situação"
+              aria-label={msg.filterStatus}
               value={status}
               options={[
-                { value: '', label: 'Todas as situações' },
-                { value: 'late', label: 'Atrasado' },
-                { value: 'today', label: 'Revisar hoje' },
-                { value: 'ok', label: 'Em dia' },
+                { value: '', label: msg.allStatuses },
+                { value: 'late', label: msg.statusLate },
+                { value: 'today', label: msg.statusToday },
+                { value: 'ok', label: msg.statusOk },
               ]}
               onChange={setStatus}
             />
             <div class="flex gap-2 max-sm:w-full">
               <SelectMenu
                 class="field min-w-0 flex-1"
-                aria-label="Ordenar por"
+                aria-label={msg.sortBy}
                 value={sort?.id ?? 'index'}
                 options={sorts.map(([id, label]) => ({ value: id, label }))}
                 onChange={(id) => table.setSorting([{ id, desc: sort?.desc ?? false }])}
@@ -479,7 +604,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               <button
                 type="button"
                 class="btn h-9! w-9 px-0!"
-                aria-label={sort?.desc ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}
+                aria-label={sort?.desc ? msg.descending : msg.ascending}
                 onClick={() => table.setSorting([{ id: sort?.id ?? 'index', desc: !sort?.desc }])}
               >
                 {sort?.desc ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
@@ -491,18 +616,19 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
             <div>
               <ul class="divide-y divide-line">
                 {table.getRowModel().rows.map((row) => (
-                  <TopicCard
-                    key={row.id}
-                    topic={row.original}
-                    subject={row.getValue<string>('subject')}
-                    today={today}
-                    gaps={gaps}
-                    menu={menuFor(row.original)}
-                    onSetRound={actions.onSetRound}
-                  />
+                  <AccuracyTarget.Provider key={row.id} value={topicTarget(row.original)}>
+                    <TopicCard
+                      topic={row.original}
+                      subject={row.getValue<string>('subject')}
+                      today={today}
+                      gaps={gaps}
+                      menu={menuFor(row.original)}
+                      onSetRound={actions.onSetRound}
+                    />
+                  </AccuracyTarget.Provider>
                 ))}
               </ul>
-              {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto aqui. Ajuste os filtros ou adicione um.</p>}
+              {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">{msg.nothing}</p>}
             </div>
           ) : (
             <div class="relative scroll-pr-14 scroll-pl-60 overflow-x-auto">
@@ -517,11 +643,11 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 </colgroup>
                 <thead>
                   <tr class="border-b border-line-strong bg-panel">
-                    {heading('topic', 'Assunto')}
-                    {heading('accuracy', 'Desempenho')}
+                    {heading('topic', msg.topicHeading)}
+                    {heading('accuracy', msg.performanceHeading)}
                     {ROUND_LABELS.slice(0, passes).map((label, i) => heading(`round${i}`, label, roundTotal(totals.byRound[i])))}
                     <th class="sticky right-0 bg-panel px-3">
-                      <span class="sr-only">Ações</span>
+                      <span class="sr-only">{msg.actions}</span>
                     </th>
                   </tr>
                 </thead>
@@ -530,48 +656,49 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                     const t = row.original;
                     const menu = menuFor(t);
                     return (
-                      <RowContextMenu
-                        key={row.id}
-                        topic={t}
-                        {...menu}
-                        row={<tr data-row="topic" data-id={t.id} tabIndex={-1} class="border-b border-line bg-panel align-middle last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
-                      >
-                        <td class={`px-3 py-2.5 ${PINNED}`}>
-                          <div class="flex items-center gap-1.5">
-                            <TopicPreview topic={t} subject={row.getValue<string>('subject')} gaps={gaps}>
-                              <button type="button" class="min-w-0 text-left font-medium break-words hover:underline" data-primary onClick={menu.onEdit}>
-                                {t.topic}
-                              </button>
-                            </TopicPreview>
-                            {t.priority && (
-                              <Tip text={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
-                                <button type="button" class="shrink-0 cursor-default" aria-label={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
-                                  <Flag size={12} class={t.priority === 'alta' ? 'text-warn' : 'text-fg-3'} aria-hidden="true" />
+                      <AccuracyTarget.Provider key={row.id} value={topicTarget(t)}>
+                        <RowContextMenu
+                          topic={t}
+                          {...menu}
+                          row={<tr data-row="topic" data-id={t.id} tabIndex={-1} class="border-b border-line bg-panel align-middle last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
+                        >
+                          <td class={`px-3 py-2.5 ${PINNED}`}>
+                            <div class="flex items-center gap-1.5">
+                              <TopicPreview topic={t} subject={row.getValue<string>('subject')} gaps={gaps}>
+                                <button type="button" class="min-w-0 text-left font-medium break-words hover:underline" data-primary onClick={menu.onEdit}>
+                                  {t.topic}
                                 </button>
-                              </Tip>
-                            )}
-                          </div>
-                          {/* Said once by the filter above when a single subject is listed. */}
-                          {selected === null && <p class="mt-0.5 truncate text-xs text-fg-3">{row.getValue<string>('subject') ?? 'Sem disciplina'}</p>}
-                        </td>
-                        <td class="px-3 py-2.5">
-                          <CompactPerformance topic={t} />
-                        </td>
-                        {ROUND_LABELS.slice(0, passes).map((label, i) => (
-                          <td key={label} class="px-1 py-2.5">
-                            <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
+                              </TopicPreview>
+                              {t.priority && (
+                                <Tip text={msg.priorityTip(PRIORITY_LABELS[t.priority].toLowerCase())}>
+                                  <button type="button" class="shrink-0 cursor-default" aria-label={msg.priorityTip(PRIORITY_LABELS[t.priority].toLowerCase())}>
+                                    <Flag size={12} class={t.priority === 'alta' ? 'text-warn' : 'text-fg-3'} aria-hidden="true" />
+                                  </button>
+                                </Tip>
+                              )}
+                            </div>
+                            {/* Said once by the filter above when a single subject is listed. */}
+                            {selected === null && <p class="mt-0.5 truncate text-xs text-fg-3">{row.getValue<string>('subject') ?? common.noSubject}</p>}
                           </td>
-                        ))}
-                        <td class="sticky right-0 bg-inherit px-2 py-2.5 text-right">
-                          <RowActionsButton quiet topic={t} {...menu} />
-                        </td>
-                      </RowContextMenu>
+                          <td class="px-3 py-2.5">
+                            <CompactPerformance topic={t} />
+                          </td>
+                          {ROUND_LABELS.slice(0, passes).map((label, i) => (
+                            <td key={label} class="px-1 py-2.5">
+                              <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
+                            </td>
+                          ))}
+                          <td class="sticky right-0 bg-inherit px-2 py-2.5 text-right">
+                            <RowActionsButton quiet topic={t} {...menu} />
+                          </td>
+                        </RowContextMenu>
+                      </AccuracyTarget.Provider>
                     );
                   })}
                   {filtered.length === 0 && (
                     <tr>
                       <td colSpan={passes + 3} class="px-5 py-10 text-center text-fg-3">
-                        Nenhum assunto aqui. Ajuste os filtros ou adicione um.
+                        {msg.nothing}
                       </td>
                     </tr>
                   )}
@@ -583,7 +710,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
           {filtered.length > PAGE_SIZES[0] && (
             <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-fg-2">
               <label class="flex items-center gap-2">
-                Linhas por página
+                {msg.perPage}
                 <SelectMenu
                   class="field h-8!"
                   value={String(pageSize)}
@@ -593,12 +720,12 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               </label>
               <div class="flex items-center gap-2">
                 <span class="num">
-                  Página {Math.min(pageIndex + 1, pages)} de {pages}
+                  {msg.page(Math.min(pageIndex + 1, pages), pages)}
                 </span>
-                <button type="button" class="btn w-8 px-0!" aria-label="Página anterior" data-cmd="prev-table" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
+                <button type="button" class="btn w-8 px-0!" aria-label={msg.previousPage} data-cmd="prev-table" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
                   <ChevronLeft size={14} aria-hidden="true" />
                 </button>
-                <button type="button" class="btn w-8 px-0!" aria-label="Próxima página" data-cmd="next-table" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
+                <button type="button" class="btn w-8 px-0!" aria-label={msg.nextPage} data-cmd="next-table" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
                   <ChevronRight size={14} aria-hidden="true" />
                 </button>
               </div>

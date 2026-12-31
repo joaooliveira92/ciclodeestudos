@@ -2,6 +2,25 @@ import type { Backup } from './db/types';
 import { todayInSaoPaulo } from './domain/date';
 import { confirm } from './state/confirm';
 import { toast } from './state/toast';
+import { common } from './i18n/common';
+import { messages } from './i18n/locale';
+
+const msg = messages(
+  {
+    exportFailed: 'Não foi possível exportar',
+    restoreFailed: 'Não foi possível restaurar',
+    notABackup: 'O arquivo não é um backup do Ciclo Pré.',
+    question: 'Restaurar backup?',
+    warning: (file: string) => `Os dados atuais serão substituídos pelos de “${file}”.`,
+  },
+  {
+    exportFailed: 'Could not export',
+    restoreFailed: 'Could not restore',
+    notABackup: 'The file is not a Ciclo Pré backup.',
+    question: 'Restore backup?',
+    warning: (file: string) => `The current data will be replaced with that of “${file}”.`,
+  },
+);
 
 const failed = (title: string, error: unknown) => toast({ tone: 'error', title, description: (error as Error).message });
 
@@ -13,7 +32,7 @@ export async function downloadBackup(read: () => Promise<Backup>) {
     // Some browsers read the address only after the click returns.
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   } catch (error) {
-    failed('Não foi possível exportar', error);
+    failed(msg.exportFailed, error);
   }
 }
 
@@ -22,14 +41,14 @@ export async function restoreBackup(file: File, apply: (data: unknown) => Promis
   try {
     data = JSON.parse(await file.text());
   } catch {
-    failed('Não foi possível restaurar', new Error('O arquivo não é um backup do Ciclo Pré.'));
+    failed(msg.restoreFailed, new Error(msg.notABackup));
     return;
   }
   const yes = await confirm({
-    title: 'Restaurar backup?',
-    description: `Os dados atuais serão substituídos pelos de “${file.name}”.`,
-    confirmLabel: 'Substituir',
+    title: msg.question,
+    description: msg.warning(file.name),
+    confirmLabel: common.replace,
   });
   if (!yes) return;
-  await apply(data).catch((error) => failed('Não foi possível restaurar', error));
+  await apply(data).catch((error) => failed(msg.restoreFailed, error));
 }

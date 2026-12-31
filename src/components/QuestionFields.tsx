@@ -1,4 +1,18 @@
 import { Field } from './Field';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    done: 'Exercícios feitos',
+    correct: 'Acertos',
+    note: 'Opcional. Não repita o que já lançou no Controle de Questões: contaria duas vezes.',
+  },
+  {
+    done: 'Questions done',
+    correct: 'Correct answers',
+    note: 'Optional. Don’t repeat what you already recorded in the Question Tracker: it would count twice.',
+  },
+);
 
 interface Props {
   total: string;
@@ -11,14 +25,14 @@ export function QuestionFields({ total, correct, onChange }: Props) {
   return (
     <div>
       <div class="grid grid-cols-2 gap-3">
-        <Field label="Exercícios feitos">
+        <Field label={msg.done}>
           <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" value={total} onInput={(e) => onChange({ total: e.currentTarget.value })} />
         </Field>
-        <Field label="Acertos">
+        <Field label={msg.correct}>
           <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" value={correct} onInput={(e) => onChange({ correct: e.currentTarget.value })} />
         </Field>
       </div>
-      <p class="mt-1 text-xs text-fg-2">Opcional. Não repita o que já lançou no Controle de Questões: contaria duas vezes.</p>
+      <p class="mt-1 text-xs text-fg-2">{msg.note}</p>
     </div>
   );
 }

@@ -1,6 +1,12 @@
 import { Area, AreaChart, Bar as Column, BarChart as Chart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, type ChartConfig } from './ui/chart';
 import { focusable } from './stats/kit';
+import { locale, messages } from '../i18n/locale';
+
+const msg = messages(
+  { questions: 'Questões', soFar: (n: string) => `${n} até aqui` },
+  { questions: 'Questions', soFar: (n: string) => `${n} so far` },
+);
 
 export interface Bar {
   key: string;
@@ -11,9 +17,9 @@ export interface Bar {
   detail: string;
 }
 
-const config = { value: { label: 'Questões', color: 'var(--series)' } } satisfies ChartConfig;
+const config = { value: { label: msg.questions, color: 'var(--series)' } } satisfies ChartConfig;
 
-const number = new Intl.NumberFormat('pt-BR');
+const number = new Intl.NumberFormat(locale);
 
 /** A single series of columns on one baseline; the title around it says what is plotted. */
 export function BarChart({ bars, label, cumulative }: { bars: Bar[]; label: string; cumulative?: boolean }) {
@@ -27,7 +33,7 @@ export function BarChart({ bars, label, cumulative }: { bars: Bar[]; label: stri
         return (
           <div class="num rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs shadow-xl" role="status">
             {datum.detail}
-            {datum.sum !== undefined && <p class="text-fg-2">{number.format(datum.sum)} até aqui</p>}
+            {datum.sum !== undefined && <p class="text-fg-2">{msg.soFar(number.format(datum.sum))}</p>}
           </div>
         );
       }}

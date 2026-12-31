@@ -31,7 +31,7 @@ describe('modules', () => {
       INSERT INTO subjects (name, emphasis) VALUES ('Antiga', 1.5);`);
     repo.migrate(db);
     repo.migrate(db);
-    expect(repo.getState(db).subjects[0]).toMatchObject({ name: 'Antiga', emphasis: 1.5, module_id: null, points: null, weight: null });
+    expect(repo.getState(db).subjects[0]).toMatchObject({ name: 'Antiga', emphasis: 1.5, module_id: null, points: null, weight: null, accuracy_target: null });
   });
 
   it('keeps the subjects of a deleted module', () => {

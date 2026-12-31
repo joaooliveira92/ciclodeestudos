@@ -11,6 +11,41 @@ import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 import type { ProgressListProps } from './SubjectProgressTable';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    record: 'Registro',
+    title: 'Controle de onde parei',
+    emptyTitle: 'Nada para registrar ainda',
+    emptyText: 'Cadastre as disciplinas para anotar onde parou em cada uma.',
+    inverted: 'Há um intervalo invertido',
+    lesson: 'Aula',
+    pageStart: 'Página início',
+    pageEnd: 'Página fim',
+    studied: 'CH estudada (min)',
+    questionStart: 'Questão inicial',
+    questionEnd: 'Questão final',
+    badPages: 'Página fim menor que a página início.',
+    badQuestions: 'Questão final menor que a questão inicial.',
+  },
+  {
+    record: 'Records',
+    title: 'Where I stopped',
+    emptyTitle: 'Nothing to record yet',
+    emptyText: 'Add your subjects to note where you stopped in each.',
+    inverted: 'There is a reversed range',
+    lesson: 'Lesson',
+    pageStart: 'First page',
+    pageEnd: 'Last page',
+    studied: 'Time studied (min)',
+    questionStart: 'First question',
+    questionEnd: 'Last question',
+    badPages: 'The last page is lower than the first page.',
+    badQuestions: 'The last question is lower than the first question.',
+  },
+);
 
 interface NumberFieldProps {
   label: string;
@@ -49,12 +84,12 @@ const fromOne = (raw: string) => commitOptionalInteger(raw, 1);
 export function CheckpointControlList({ items, progressOf, onChange }: ProgressListProps) {
   return (
     <section class="panel" aria-labelledby="checkpoint-title">
-      <PanelHeader id="checkpoint-title" eyebrow="Registro" title="Controle de onde parei" />
+      <PanelHeader id="checkpoint-title" eyebrow={msg.record} title={msg.title} />
       {items.length === 0 ? (
-        <EmptyState icon={BookmarkCheck} title="Nada para registrar ainda" action={<a class="btn-primary" href="#ciclo">
-            Ir para o Ciclo Pré
+        <EmptyState icon={BookmarkCheck} title={msg.emptyTitle} action={<a class="btn-primary" href="#ciclo">
+            {common.goToCycle}
           </a>}>
-          Cadastre as disciplinas para anotar onde parou em cada uma.
+          {msg.emptyText}
         </EmptyState>
       ) : (
         <ul class="divide-y divide-line">
@@ -72,27 +107,27 @@ export function CheckpointControlList({ items, progressOf, onChange }: ProgressL
                       <SubjectMark id={subject.id} class="mr-2" />
                       {subject.name}
                     </h3>
-                    {(badPages || badQuestions) && <TriangleAlert size={14} class="text-warn" aria-label="Há um intervalo invertido" />}
+                    {(badPages || badQuestions) && <TriangleAlert size={14} class="text-warn" aria-label={msg.inverted} />}
                     <span class="num text-xs whitespace-nowrap text-fg-2">
-                      Aula {p.current_lesson}
+                      {msg.lesson} {p.current_lesson}
                       {p.last_studied_on && `, ${formatDate(p.last_studied_on)}`}
                     </span>
                     <ChevronDown size={14} class="text-fg-3 group-open:rotate-180" aria-hidden="true" />
                   </summary>
                   <div class="px-5 pt-1 pb-4">
                     <div class="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
-                      <NumberField label="Aula" value={p.current_lesson} parse={commitCounter} onCommit={(v) => set({ currentLesson: v! })} />
-                      <NumberField label="Página início" value={p.page_start} warn={badPages} parse={fromOne} onCommit={(pageStart) => set({ pageStart })} />
-                      <NumberField label="Página fim" value={p.page_end} warn={badPages} parse={fromOne} onCommit={(pageEnd) => set({ pageEnd })} />
-                      <NumberField label="CH estudada (min)" value={p.studied_minutes} parse={commitCounter} onCommit={(v) => set({ studiedMinutes: v! })} />
-                      <NumberField label="Questão inicial" value={p.question_start} warn={badQuestions} parse={fromOne} onCommit={(questionStart) => set({ questionStart })} />
-                      <NumberField label="Questão final" value={p.question_end} warn={badQuestions} parse={fromOne} onCommit={(questionEnd) => set({ questionEnd })} />
-                      <Field label="Data">
-                        <DatePicker label="Data" value={p.last_studied_on} onChange={(lastStudiedOn) => set({ lastStudiedOn })} />
+                      <NumberField label={msg.lesson} value={p.current_lesson} parse={commitCounter} onCommit={(v) => set({ currentLesson: v! })} />
+                      <NumberField label={msg.pageStart} value={p.page_start} warn={badPages} parse={fromOne} onCommit={(pageStart) => set({ pageStart })} />
+                      <NumberField label={msg.pageEnd} value={p.page_end} warn={badPages} parse={fromOne} onCommit={(pageEnd) => set({ pageEnd })} />
+                      <NumberField label={msg.studied} value={p.studied_minutes} parse={commitCounter} onCommit={(v) => set({ studiedMinutes: v! })} />
+                      <NumberField label={msg.questionStart} value={p.question_start} warn={badQuestions} parse={fromOne} onCommit={(questionStart) => set({ questionStart })} />
+                      <NumberField label={msg.questionEnd} value={p.question_end} warn={badQuestions} parse={fromOne} onCommit={(questionEnd) => set({ questionEnd })} />
+                      <Field label={common.date}>
+                        <DatePicker label={common.date} value={p.last_studied_on} onChange={(lastStudiedOn) => set({ lastStudiedOn })} />
                       </Field>
                     </div>
-                    {badPages && <Warning>Página fim menor que a página início.</Warning>}
-                    {badQuestions && <Warning>Questão final menor que a questão inicial.</Warning>}
+                    {badPages && <Warning>{msg.badPages}</Warning>}
+                    {badQuestions && <Warning>{msg.badQuestions}</Warning>}
                   </div>
                 </details>
               </li>

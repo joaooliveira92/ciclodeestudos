@@ -42,6 +42,53 @@ import {
   MIN_ACCURACY_TARGET,
   ROUND_COUNT,
 } from './types';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    badGaps: 'Intervalos de revisão inválidos.',
+    badTarget: 'Meta de acerto inválida.',
+    studiedBelow: (minutes: number) => `As atividades desta disciplina já somam ${minutes} min. Exclua uma atividade para diminuir o total.`,
+    missingResult: 'Informe o total de questões e o número de acertos.',
+    integers: 'Use apenas números inteiros, a partir de zero.',
+    tooManyCorrect: 'Os acertos não podem passar do total de questões.',
+    activityDate: 'Informe a data da atividade.',
+    startTime: 'Informe o horário de início.',
+    duration: (max: number) => `O tempo vai de 1 a ${max} minutos.`,
+    notesLength: (max: number) => `As anotações vão até ${max} caracteres.`,
+    foreignTopic: 'O assunto não é desta disciplina.',
+    badPauses: 'Pausas inválidas.',
+    goneActivity: 'Esta atividade não existe mais.',
+    mockDate: 'Informe a data do simulado.',
+    goneMock: 'Este simulado não existe mais.',
+    goneSubject: 'A disciplina desta atividade não existe mais.',
+    notABackup: 'O arquivo não é um backup do Ciclo Pré.',
+    badBackup: 'O backup tem dados inválidos. Nada foi alterado.',
+    newerBackup: 'O backup foi feito por uma versão mais nova do app. Recarregue a página e tente de novo.',
+  },
+  {
+    badGaps: 'Invalid review intervals.',
+    badTarget: 'Invalid accuracy target.',
+    studiedBelow: (minutes: number) => `This subject’s activities already add up to ${minutes} min. Delete an activity to lower the total.`,
+    missingResult: 'Enter the number of questions and of correct answers.',
+    integers: 'Use whole numbers only, zero or more.',
+    tooManyCorrect: 'Correct answers can’t exceed the number of questions.',
+    activityDate: 'Enter the date of the activity.',
+    startTime: 'Enter the start time.',
+    duration: (max: number) => `The time must be from 1 to ${max} minutes.`,
+    notesLength: (max: number) => `Notes can have up to ${max} characters.`,
+    foreignTopic: 'The topic doesn’t belong to this subject.',
+    badPauses: 'Invalid pauses.',
+    goneActivity: 'This activity no longer exists.',
+    mockDate: 'Enter the date of the mock exam.',
+    goneMock: 'This mock exam no longer exists.',
+    goneSubject: 'The subject of this activity no longer exists.',
+    notABackup: 'The file is not a Ciclo Pré backup.',
+    badBackup: 'The backup has invalid data. Nothing was changed.',
+    newerBackup: 'The backup was made by a newer version of the app. Reload the page and try again.',
+  },
+);
 
 const ROUNDS_TABLE = `
   topic_id INTEGER NOT NULL REFERENCES question_topics(id) ON DELETE CASCADE,
@@ -154,11 +201,15 @@ CREATE TABLE IF NOT EXISTS mock_exam_results (
 );
 `;
 
+/** A subject's or a topic's own accuracy target; null follows the level above. */
+const OWN_TARGET = `INTEGER CHECK (accuracy_target BETWEEN ${MIN_ACCURACY_TARGET} AND ${MAX_ACCURACY_TARGET})`;
+
 /** Columns added after the first release; `subjects` may already exist without them. */
 const SUBJECT_COLUMNS: Record<string, string> = {
   module_id: 'INTEGER REFERENCES modules(id) ON DELETE SET NULL',
   points: 'REAL CHECK (points IS NULL OR points >= 0)',
   weight: 'REAL CHECK (weight IS NULL OR weight > 0)',
+  accuracy_target: OWN_TARGET,
 };
 
 const CONFIG_COLUMNS: Record<string, string> = {
@@ -172,6 +223,7 @@ const PROFILE_ADDED_COLUMNS: Record<string, string> = {
 
 const TOPIC_COLUMNS: Record<string, string> = {
   subject_id: 'INTEGER REFERENCES subjects(id) ON DELETE SET NULL',
+  accuracy_target: OWN_TARGET,
 };
 
 const ACTIVITY_COLUMNS: Record<string, string> = {
@@ -290,7 +342,7 @@ function rows<T>(db: Database, sql: string): T[] {
 const orderedSubjects = (db: Database) =>
   rows<Subject>(
     db,
-    `SELECT id, name, emphasis, sort_order, module_id, points, weight
+    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
@@ -357,19 +409,26 @@ export function updateConfig(db: Database, patch: Pick<Config, 'target_subject_c
 
 export function setReviewGaps(db: Database, gaps: number[]) {
   const valid = (gap: number) => Number.isInteger(gap) && gap >= 1 && gap <= MAX_REVIEW_GAP;
-  if (gaps.length < 1 || gaps.length > MAX_REVIEWS || !gaps.every(valid)) throw new Error('Intervalos de revisão inválidos.');
+  if (gaps.length < 1 || gaps.length > MAX_REVIEWS || !gaps.every(valid)) throw new Error(msg.badGaps);
   db.exec({ sql: 'UPDATE cycle_config SET review_gaps = ? WHERE id = 1', bind: [gaps.join(',')] });
 }
 
-export function setAccuracyTarget(db: Database, percent: number) {
+/** Null and undefined leave the target to the level above. */
+function checkTarget(percent: number | null | undefined) {
+  if (percent === null || percent === undefined) return;
   if (!Number.isInteger(percent) || percent < MIN_ACCURACY_TARGET || percent > MAX_ACCURACY_TARGET) {
-    throw new Error('Meta de acerto inválida.');
+    throw new Error(msg.badTarget);
   }
+}
+
+export function setAccuracyTarget(db: Database, percent: number) {
+  if (percent === null) throw new Error(msg.badTarget);
+  checkTarget(percent);
   db.exec({ sql: 'UPDATE cycle_config SET accuracy_target = ? WHERE id = 1', bind: [percent] });
 }
 
 function refuseTakenName(subjects: Subject[], name: string, id?: number) {
-  if (isNameTaken(subjects, name, id)) throw new Error(`Já existe uma disciplina chamada “${name}”.`);
+  if (isNameTaken(subjects, name, id)) throw new Error(common.nameTaken(name));
 }
 
 export function addSubject(db: Database, name = '', moduleId: number | null = null) {
@@ -387,6 +446,7 @@ const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
   module_id: 'module_id',
   points: 'points',
   weight: 'weight',
+  accuracy_target: 'accuracy_target',
 };
 
 export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
@@ -396,6 +456,7 @@ export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
     // A name that was already doubled may still be saved again.
     if (current && normalize(current.name) !== normalize(patch.name)) refuseTakenName(subjects, patch.name, id);
   }
+  checkTarget(patch.accuracy_target);
   updateFields(db, 'subjects', 'id', id, EDITABLE_SUBJECT_FIELDS, patch);
 }
 
@@ -582,7 +643,7 @@ export function updateSubjectProgress(db: Database, subjectId: number, patch: Pr
         `SELECT COALESCE(SUM(minutes), 0) AS registered FROM activities WHERE subject_id = ${Number(subjectId)}`,
       );
       if (patch.studiedMinutes < registered) {
-        throw new Error(`As atividades desta disciplina já somam ${registered} min. Exclua uma atividade para diminuir o total.`);
+        throw new Error(msg.studiedBelow(registered));
       }
       logStudy(db, subjectId, patch.studiedMinutes - studied_minutes, today);
     }
@@ -622,7 +683,7 @@ function questionTopics(db: Database, id?: number): QuestionTopic[] {
   const byKey = new Map(stored.map(({ topic_id, round, ...rest }) => [`${topic_id}:${round}`, rest]));
   return rows<Omit<QuestionTopic, 'rounds'>>(
     db,
-    `SELECT id, topic, priority, subject_id FROM question_topics ${where('id')} ORDER BY id`,
+    `SELECT id, topic, priority, subject_id, accuracy_target FROM question_topics ${where('id')} ORDER BY id`,
   ).map((topic) => ({
     ...topic,
     rounds: Array.from(
@@ -656,10 +717,11 @@ function writeStudyDate(db: Database, topicId: number, date: string | null) {
 }
 
 export function addQuestionTopic(db: Database, input: QuestionTopicInput): number {
+  checkTarget(input.accuracyTarget);
   return db.transaction(() => {
     db.exec({
-      sql: 'INSERT INTO question_topics (topic, priority, subject_id) VALUES (?, ?, ?)',
-      bind: [input.topic, input.priority, input.subjectId],
+      sql: 'INSERT INTO question_topics (topic, priority, subject_id, accuracy_target) VALUES (?, ?, ?, ?)',
+      bind: [input.topic, input.priority, input.subjectId, input.accuracyTarget ?? null],
     });
     const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
     writeStudyDate(db, id, input.studyDate);
@@ -667,10 +729,11 @@ export function addQuestionTopic(db: Database, input: QuestionTopicInput): numbe
   });
 }
 
-const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', subjectId: 'subject_id' };
+const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', subjectId: 'subject_id', accuracyTarget: 'accuracy_target' };
 
 export function updateQuestionTopic(db: Database, id: number, patch: Partial<QuestionTopicInput>) {
   const { studyDate, ...fields } = patch;
+  checkTarget(fields.accuracyTarget);
   db.transaction(() => {
     updateFields(db, 'question_topics', 'id', id, QUESTION_COLUMNS, fields);
     if (studyDate !== undefined) writeStudyDate(db, id, studyDate);
@@ -680,11 +743,11 @@ export function updateQuestionTopic(db: Database, id: number, patch: Partial<Que
 /** The schema holds the range, but an INTEGER column would take 2.5. */
 function checkResult({ total, correct }: Pick<Round, 'total' | 'correct'>) {
   if (total === null && correct === null) return;
-  if (total === null || correct === null) throw new Error('Informe o total de questões e o número de acertos.');
+  if (total === null || correct === null) throw new Error(msg.missingResult);
   if (![total, correct].every((n) => Number.isSafeInteger(n) && n >= 0)) {
-    throw new Error('Use apenas números inteiros, a partir de zero.');
+    throw new Error(msg.integers);
   }
-  if (correct > total) throw new Error('Os acertos não podem passar do total de questões.');
+  if (correct > total) throw new Error(msg.tooManyCorrect);
 }
 
 export function setQuestionRound(db: Database, id: number, index: number, round: Round) {
@@ -696,7 +759,7 @@ export function deleteQuestionTopic(db: Database, id: number): Deleted | undefin
   return db.transaction(() => {
     const topic = rows<Omit<QuestionTopic, 'rounds'>>(
       db,
-      `SELECT id, topic, priority, subject_id FROM question_topics WHERE id = ${Number(id)}`,
+      `SELECT id, topic, priority, subject_id, accuracy_target FROM question_topics WHERE id = ${Number(id)}`,
     )[0];
     if (!topic) return;
     const rounds = rows<Round & { round: number }>(
@@ -733,15 +796,15 @@ const isStartTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** The stored fields of what a screen sent, or the reason it can't be stored. */
 function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions }: Omit<ActivityInput, 'mode' | 'pause'>) {
-  if (!isDay(date)) throw new Error('Informe a data da atividade.');
-  if (startTime !== null && !isStartTime(startTime)) throw new Error('Informe o horário de início.');
+  if (!isDay(date)) throw new Error(msg.activityDate);
+  if (startTime !== null && !isStartTime(startTime)) throw new Error(msg.startTime);
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_ACTIVITY_SECONDS) {
-    throw new Error(`O tempo vai de 1 a ${MAX_ACTIVITY_MINUTES} minutos.`);
+    throw new Error(msg.duration(MAX_ACTIVITY_MINUTES));
   }
-  if (notes.length > MAX_NOTES_LENGTH) throw new Error(`As anotações vão até ${MAX_NOTES_LENGTH} caracteres.`);
-  if (!orderedSubjects(db).some((s) => s.id === subjectId)) throw new Error('Escolha a disciplina.');
+  if (notes.length > MAX_NOTES_LENGTH) throw new Error(msg.notesLength(MAX_NOTES_LENGTH));
+  if (!orderedSubjects(db).some((s) => s.id === subjectId)) throw new Error(common.chooseSubjectError);
   if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
-    throw new Error('O assunto não é desta disciplina.');
+    throw new Error(msg.foreignTopic);
   }
   const results = questions ?? { total: null, correct: null };
   checkResult(results);
@@ -760,7 +823,7 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
 
 function pauseColumns({ mode, pause }: ActivityInput) {
   if (mode !== 'timer' || !pause) return { pause_seconds: null, pause_count: null };
-  if (![pause.seconds, pause.count].every((n) => Number.isSafeInteger(n) && n >= 0)) throw new Error('Pausas inválidas.');
+  if (![pause.seconds, pause.count].every((n) => Number.isSafeInteger(n) && n >= 0)) throw new Error(msg.badPauses);
   return { pause_seconds: pause.seconds, pause_count: pause.count };
 }
 
@@ -776,7 +839,7 @@ export function addActivity(db: Database, input: ActivityInput) {
 export function updateActivity(db: Database, id: number, input: Omit<ActivityInput, 'mode' | 'pause'>) {
   db.transaction(() => {
     const previous = SLICES.activities(db).find((a) => a.id === id);
-    if (!previous) throw new Error('Esta atividade não existe mais.');
+    if (!previous) throw new Error(msg.goneActivity);
     const row = activityRow(db, input);
     discountActivity(db, previous);
     db.exec({
@@ -799,11 +862,11 @@ export function deleteActivity(db: Database, id: number): Deleted | undefined {
 
 /** The stored columns of an exam, or the reason it can't be stored. */
 function mockRow(db: Database, input: MockExamInput) {
-  if (!isDay(input.date)) throw new Error('Informe a data do simulado.');
+  if (!isDay(input.date)) throw new Error(msg.mockDate);
   const why = mockProblem(input);
   if (why) throw new Error(why);
   const known = new Set(orderedSubjects(db).map((s) => s.id));
-  if (input.results.some((r) => r.subjectId !== null && !known.has(r.subjectId))) throw new Error('Escolha a disciplina.');
+  if (input.results.some((r) => r.subjectId !== null && !known.has(r.subjectId))) throw new Error(common.chooseSubjectError);
   const { date, title, total, correct, score, notes } = input;
   return { date, title: title.trim(), total, correct, score, notes };
 }
@@ -825,7 +888,7 @@ export function addMockExam(db: Database, input: MockExamInput) {
 
 export function updateMockExam(db: Database, id: number, input: MockExamInput) {
   db.transaction(() => {
-    if (!SLICES.mockExams(db).some((e) => e.id === id)) throw new Error('Este simulado não existe mais.');
+    if (!SLICES.mockExams(db).some((e) => e.id === id)) throw new Error(msg.goneMock);
     const row = mockRow(db, input);
     db.exec({
       sql: `UPDATE mock_exams SET ${Object.keys(row).map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
@@ -875,7 +938,7 @@ export function restore(db: Database, deleted: Deleted) {
     } else if (deleted.kind === 'activity') {
       const { activity } = deleted;
       if (!orderedSubjects(db).some((s) => s.id === activity.subject_id)) {
-        throw new Error('A disciplina desta atividade não existe mais.');
+        throw new Error(msg.goneSubject);
       }
       const restored = { ...activity, topic_id: contentOf(db, activity.topic_id, activity.subject_id) };
       insert(db, 'activities', restored);
@@ -944,9 +1007,6 @@ export function exportData(db: Database): Backup {
   return { app: 'ciclo-pre', version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
-const NOT_A_BACKUP = 'O arquivo não é um backup do Ciclo Pré.';
-const BAD_BACKUP = 'O backup tem dados inválidos. Nada foi alterado.';
-const NEWER_BACKUP = 'O backup foi feito por uma versão mais nova do app. Recarregue a página e tente de novo.';
 const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on']);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
@@ -966,22 +1026,22 @@ function fits(value: unknown, column: string, type: string) {
 
 /** Replaces everything with the content of a backup, or changes nothing. */
 export function importData(db: Database, data: unknown) {
-  if (!isObject(data) || data.app !== 'ciclo-pre' || !isObject(data.tables)) throw new Error(NOT_A_BACKUP);
+  if (!isObject(data) || data.app !== 'ciclo-pre' || !isObject(data.tables)) throw new Error(msg.notABackup);
   const tables = data.tables;
-  if (data.version !== 1 || Object.keys(tables).some((t) => !TABLES.includes(t))) throw new Error(NEWER_BACKUP);
+  if (data.version !== 1 || Object.keys(tables).some((t) => !TABLES.includes(t))) throw new Error(msg.newerBackup);
   const checked = TABLES.map((table) => {
     const list = tables[table] ?? (ADDED_TABLES.has(table) ? [] : undefined);
-    if (!Array.isArray(list)) throw new Error(BAD_BACKUP);
+    if (!Array.isArray(list)) throw new Error(msg.badBackup);
     const types = new Map(
       rows<{ name: string; type: string }>(db, `PRAGMA table_info(${table})`).map((c) => [c.name, c.type]),
     );
     for (const row of list) {
-      if (!isObject(row)) throw new Error(BAD_BACKUP);
+      if (!isObject(row)) throw new Error(msg.badBackup);
       // Column names go into the SQL, so only the known ones may pass.
       for (const [column, value] of Object.entries(row)) {
         const type = types.get(column);
-        if (type === undefined) throw new Error(NEWER_BACKUP);
-        if (!fits(value, column, type)) throw new Error(BAD_BACKUP);
+        if (type === undefined) throw new Error(msg.newerBackup);
+        if (!fits(value, column, type)) throw new Error(msg.badBackup);
       }
     }
     return [table, list as object[]] as const;
@@ -998,7 +1058,7 @@ export function importData(db: Database, data: unknown) {
     });
   } catch (error) {
     console.warn('The backup was refused.', error);
-    throw new Error(BAD_BACKUP);
+    throw new Error(msg.badBackup);
   }
 }
 

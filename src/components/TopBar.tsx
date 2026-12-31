@@ -1,22 +1,38 @@
 import { Keyboard, Moon, Settings, Sun } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lazy, loadFailed } from '../lazy';
-import { onOpenSettings, type SettingsAction, type SettingsSection } from '../state/settings';
+import { onOpenSettings, takeReopened, type SettingsAction, type SettingsSection } from '../state/settings';
 import { useTheme } from '../state/theme';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
 import { ExpandingDialog } from './ExpandingDialog';
 import { MainNav } from './MainNav';
 import type { PreferenceProps } from './SettingsDialog';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    status: { saved: 'Alterações salvas', syncing: 'Salvando…', error: 'Erro ao salvar' },
+    darkTheme: 'Ativar tema escuro',
+    lightTheme: 'Ativar tema claro',
+    brand: 'Outro Ciclo de Estudos',
+    shortcuts: 'Atalhos de teclado',
+    settings: 'Configurações',
+  },
+  {
+    status: { saved: 'Changes saved', syncing: 'Saving…', error: 'Could not save' },
+    darkTheme: 'Switch to dark theme',
+    lightTheme: 'Switch to light theme',
+    brand: 'Another study cycle',
+    shortcuts: 'Keyboard shortcuts',
+    settings: 'Settings',
+  },
+);
 
 const SettingsDialog = lazy(() => import('./SettingsDialog').then((m) => m.SettingsDialog));
 
 /** Saving is the normal state, so it is only announced; a failure is also shown. */
-const STATUS: Record<SaveStatus, string> = {
-  saved: 'Alterações salvas',
-  syncing: 'Salvando…',
-  error: 'Erro ao salvar',
-};
+const STATUS: Record<SaveStatus, string> = msg.status;
 
 interface Props extends PreferenceProps {
   view: View;
@@ -41,14 +57,19 @@ export function TopBar({ view, status, ...preferences }: Props) {
     setSettings('closing');
   };
   useEffect(() => onOpenSettings((at, run) => void openSettings(at, run)), []);
+  // A change of language reloads the page: come back to where it was made.
+  useEffect(() => {
+    const at = takeReopened();
+    if (at) void openSettings(at);
+  }, []);
   const theme = useTheme();
-  const themeAction = theme.light ? 'Ativar tema escuro' : 'Ativar tema claro';
+  const themeAction = theme.light ? msg.darkTheme : msg.lightTheme;
 
   return (
     <header class="top-bar sticky top-0 z-10 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
       <div class="shell flex h-14 items-center justify-between gap-4">
         <div class="flex min-w-0 items-center gap-4">
-          <abbr class="truncate font-semibold no-underline" title="Outro Ciclo de Estudos">OCE</abbr>
+          <abbr class="truncate font-semibold no-underline" title={msg.brand}>OCE</abbr>
           <MainNav current={view} className="hidden md:block" />
         </div>
         <div class="flex shrink-0 items-center gap-1">
@@ -61,14 +82,14 @@ export function TopBar({ view, status, ...preferences }: Props) {
               {theme.light ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
             </span>
           </button>
-          <button type="button" class="btn w-8 border-transparent! px-0! max-sm:hidden pointer-coarse:hidden" aria-label="Atalhos de teclado" data-cmd="help">
+          <button type="button" class="btn w-8 border-transparent! px-0! max-sm:hidden pointer-coarse:hidden" aria-label={msg.shortcuts} data-cmd="help">
             <Keyboard size={16} aria-hidden="true" />
           </button>
           <button
             ref={settingsButton}
             type="button"
             class="btn w-8 border-transparent! px-0!"
-            aria-label="Configurações"
+            aria-label={msg.settings}
             aria-haspopup="dialog"
             data-tip="settings-subjects settings-gaps settings-target settings-export settings-import settings-reset"
             onClick={() => void openSettings('materias')}

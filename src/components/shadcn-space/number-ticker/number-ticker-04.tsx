@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-preact';
 import { useContext } from 'preact/hooks';
 import { formatAccuracy } from '../../../domain/questions';
+import { locale } from '../../../i18n/locale';
 import { AccuracyTarget, useTone } from '../../../state/target';
 
 export function AccuracyTicker({ ratio, class: className }: { ratio: number | null; class?: string }) {
@@ -21,7 +22,7 @@ export function AccuracyTicker({ ratio, class: className }: { ratio: number | nu
       <NumberFlow
         aria-hidden="true"
         value={ratio}
-        locales="pt-BR"
+        locales={locale}
         format={{ style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }}
       />
     </span>

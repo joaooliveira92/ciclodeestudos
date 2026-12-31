@@ -2,6 +2,13 @@ import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { reloadForMissingPart } from './chunkReload';
 import { toast } from './state/toast';
+import { common } from './i18n/common';
+import { messages } from './i18n/locale';
+
+const msg = messages(
+  { loadError: 'Não foi possível carregar esta parte. Recarregue a página.' },
+  { loadError: 'This part could not be loaded. Reload the page.' },
+);
 
 const registry: (() => void)[] = [];
 
@@ -56,9 +63,9 @@ export function lazy<P extends object>(load: () => Promise<ComponentType<P>>, fa
     if (!failed) return <>{fallback}</>;
     return (
       <div class="space-y-3 p-10 text-center" role="alert">
-        <p class="text-danger">{LOAD_ERROR}</p>
+        <p class="text-danger">{msg.loadError}</p>
         <button type="button" class="btn" onClick={() => location.reload()}>
-          Recarregar
+          {common.reload}
         </button>
       </div>
     );
@@ -71,7 +78,5 @@ export function lazy<P extends object>(load: () => Promise<ComponentType<P>>, fa
   return Object.assign(Lazy, { need, warm });
 }
 
-const LOAD_ERROR = 'Não foi possível carregar esta parte. Recarregue a página.';
-
 export const loadFailed = () =>
-  toast({ tone: 'error', title: LOAD_ERROR, action: { label: 'Recarregar', run: () => location.reload() } });
+  toast({ tone: 'error', title: msg.loadError, action: { label: common.reload, run: () => location.reload() } });

@@ -1,5 +1,11 @@
 import { Component, type ComponentChildren } from 'preact';
 import { ErrorScreen } from './ErrorScreen';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { wrong: 'Algo deu errado' },
+  { wrong: 'Something went wrong' },
+);
 
 interface Props {
   children: ComponentChildren;
@@ -26,6 +32,6 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
   render() {
     const { error } = this.state;
     if (!error) return <>{this.props.children}</>;
-    return <ErrorScreen title="Algo deu errado" error={error} onRetry={() => this.setState({ error: null })} />;
+    return <ErrorScreen title={msg.wrong} error={error} onRetry={() => this.setState({ error: null })} />;
   }
 }

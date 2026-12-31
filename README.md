@@ -23,6 +23,13 @@ The data shown is made up.
 
 ![Projected score, points at stake and retention curve](docs/screenshots/estatisticas.png)
 
+## Study timer
+
+The bar at the foot of every page times a session for one subject, with pauses kept apart. Given a number
+of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zero and sounds an alarm. If
+the app was closed or the computer asleep for over 5 minutes during a run, it asks whether that time counts.
+Saving a session can update `Onde continuar`.
+
 ## Getting started
 
 ```bash
@@ -40,7 +47,9 @@ npm run preview  # serve the build
 four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
 how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
 It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
-target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. Choosing a
+target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. A subject or a
+topic can have its own target, typed under `Disciplinas e assuntos` (a topic's also in its edit dialog); the topic's wins
+over its subject's, which wins over the general one. Figures about a whole subject use the subject's. Choosing a
 subject narrows the page to it (`#estatisticas/3`). `Por disciplina` ranks the subjects by share of correct
 answers, worst or best first, and each opens onto its topics, the weakest first.
 
@@ -91,6 +100,17 @@ GitHub Actions runs both suites on pull requests and on pushes to `main`.
 
 The parts not needed for the first page are fetched while the browser is idle, unless data saver is on.
 
+## Language
+
+`Configurações` > `Idioma` switches between Portuguese (`pt-BR`, the default) and English (`en-US`): texts, dates,
+numbers, the discipline catalog and its suggested topics. The choice is kept per device, like the theme, outside
+backups and `Restaurar padrões`; changing it reloads the page. What was typed is stored as typed. The names in this
+README are the Portuguese ones, and the installed app's manifest stays in Portuguese.
+
+Each file keeps its own texts, both languages side by side, in `messages(pt, en)` (`src/i18n/locale.ts`), and the
+type check refuses a key missing from either. Shared words are in `src/i18n/common.ts`. The database worker is told
+the language when it starts, so its refusals match the page's.
+
 ## Keyboard
 
 The app can be driven the way Vim is. `?` opens and closes the list of commands, `j` and `k` select rows, `g` goes
@@ -131,7 +151,8 @@ there. After the first write the app asks the browser to keep its storage (`navi
 ## Layout
 
 - `src/db` — worker, typed client, schema and SQL
-- `src/domain` — calculations, `pt-BR` formatting and input parsing
+- `src/domain` — calculations, formatting and input parsing
+- `src/i18n` — the two languages
 - `src/components`, `src/state` — UI
 - `docs/INVARIANTS.md`, `verify/` — what the code relies on, proved or disproved
 

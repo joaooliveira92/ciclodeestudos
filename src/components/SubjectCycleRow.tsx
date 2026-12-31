@@ -31,6 +31,72 @@ import { MenuKeys } from './Keys';
 import { SlidingNumber } from './SlidingNumber';
 import { SubjectColors, SubjectMark } from './SubjectMark';
 import { Tip } from './Tip';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    noTime: 'Sem tempo calculado ainda',
+    weightOf: (name: string, value: string) => `Peso de ${name}: ${value}x`,
+    weight: 'Peso',
+    adjust: 'Ajustar ênfase',
+    emphasisOf: (name: string) => `Ênfase de ${name}`,
+    emphasisInCycle: (name: string) => `Ênfase de ${name} no ciclo`,
+    valueInCycle: (name: string) => `Valor da ênfase de ${name} no ciclo`,
+    timerBusy: 'Cronômetro em uso',
+    startTimer: 'Iniciar cronômetro',
+    seeQuestions: 'Ver questões',
+    seeStats: 'Ver estatísticas',
+    emphasis: 'Ênfase',
+    up: 'Mover para cima',
+    down: 'Mover para baixo',
+    actionsOf: (name: string) => `Ações de ${name}`,
+    actions: 'Ações',
+    noTopics: 'Nenhum assunto cadastrado ainda.',
+    studied: 'Assuntos estudados',
+    of: 'de',
+    correct: 'Acertos',
+    target: 'Meta de acerto',
+    lateTopics: 'Assuntos com atraso',
+    outOfBand: (min: number, max: number) => `Fora da faixa de ${min}–${max} min`,
+    record: 'Registrar questões',
+    topic: 'assunto',
+    topics: 'assuntos',
+    questions: 'questões',
+    late: 'com atraso',
+    accuracy: 'Acerto nas questões',
+  },
+  {
+    noTime: 'No time calculated yet',
+    weightOf: (name: string, value: string) => `Weight of ${name}: ${value}x`,
+    weight: 'Weight',
+    adjust: 'Adjust emphasis',
+    emphasisOf: (name: string) => `Emphasis of ${name}`,
+    emphasisInCycle: (name: string) => `Emphasis of ${name} in the cycle`,
+    valueInCycle: (name: string) => `Emphasis value of ${name} in the cycle`,
+    timerBusy: 'Timer in use',
+    startTimer: 'Start timer',
+    seeQuestions: 'See questions',
+    seeStats: 'See statistics',
+    emphasis: 'Emphasis',
+    up: 'Move up',
+    down: 'Move down',
+    actionsOf: (name: string) => `Actions for ${name}`,
+    actions: 'Actions',
+    noTopics: 'No topics registered yet.',
+    studied: 'Topics studied',
+    of: 'of',
+    correct: 'Correct answers',
+    target: 'Accuracy target',
+    lateTopics: 'Topics behind',
+    outOfBand: (min: number, max: number) => `Outside the ${min}–${max} min range`,
+    record: 'Record questions',
+    topic: 'topic',
+    topics: 'topics',
+    questions: 'questions',
+    late: 'late',
+    accuracy: 'Accuracy on questions',
+  },
+);
 
 const FLOATING = 'floating border border-line-strong bg-panel shadow-lg';
 const ITEM = 'cursor-pointer gap-2 px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11';
@@ -51,7 +117,7 @@ interface Props {
 
 /** "média × ênfase = tempo", which is how a subject's minutes come about. */
 function sum(allocated: number | null, saved: number, emphasis: number) {
-  if (allocated === null) return 'Sem tempo calculado ainda';
+  if (allocated === null) return msg.noTime;
   const base = allocated / saved;
   return `${formatDecimal(base)} min × ${formatEmphasis(emphasis)} = ${formatDecimal(Math.round(base * emphasis))} min`;
 }
@@ -75,14 +141,14 @@ function Emphasis({ subject, allocated, onEmphasis }: Pick<Props, 'subject' | 'a
         <PopoverTrigger
           render={<TooltipTrigger delay={300} />}
           className="num relative z-10 -mx-1.5 whitespace-nowrap rounded-md border border-transparent px-1.5 hover:border-line-strong data-[popup-open]:border-line-strong pointer-coarse:min-h-11"
-          aria-label={`Peso de ${subject.name}: ${formatEmphasis(subject.emphasis)}x`}
+          aria-label={msg.weightOf(subject.name, formatEmphasis(subject.emphasis))}
         >
-          Peso <SlidingNumber value={formatEmphasis(subject.emphasis)} />x
+          {msg.weight} <SlidingNumber value={formatEmphasis(subject.emphasis)} />x
         </PopoverTrigger>
-        <TooltipContent>Ajustar ênfase</TooltipContent>
+        <TooltipContent>{msg.adjust}</TooltipContent>
       </Tooltip>
       <PopoverContent align="start" className={`${FLOATING} p-3 text-xs`}>
-        <PopoverTitle className="text-[13px]">Ênfase de {subject.name}</PopoverTitle>
+        <PopoverTitle className="text-[13px]">{msg.emphasisOf(subject.name)}</PopoverTitle>
         <div class="flex items-center gap-3">
           <input
             type="range"
@@ -90,7 +156,7 @@ function Emphasis({ subject, allocated, onEmphasis }: Pick<Props, 'subject' | 'a
             min={EMPHASIS_MIN}
             max={EMPHASIS_MAX}
             step="0.1"
-            aria-label={`Ênfase de ${subject.name} no ciclo`}
+            aria-label={msg.emphasisInCycle(subject.name)}
             value={emphasis}
             onInput={(e) => setDragged(Number(e.currentTarget.value))}
             onChange={(e) => {
@@ -101,7 +167,7 @@ function Emphasis({ subject, allocated, onEmphasis }: Pick<Props, 'subject' | 'a
           <CommitInput
             class="field num w-16 text-right"
             inputMode="decimal"
-            aria-label={`Valor da ênfase de ${subject.name} no ciclo`}
+            aria-label={msg.valueInCycle(subject.name)}
             value={formatEmphasis(emphasis)}
             onCommit={(raw) => {
               const value = commitEmphasis(raw);
@@ -141,24 +207,24 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
       {/* One session at a time: the timer bar holds the one that is running. */}
       <ContextMenuItem className={ITEM} data-menu-cmd="menu-timer" disabled={session !== null} onClick={() => startSession(subject.id, null)}>
         <Play aria-hidden="true" />
-        {session ? 'Cronômetro em uso' : 'Iniciar cronômetro'}
+        {session ? msg.timerBusy : msg.startTimer}
         <MenuKeys id="menu-timer" />
       </ContextMenuItem>
       <ContextMenuItem className={ITEM} data-menu-cmd="menu-questions" onClick={go(`questoes/${subject.id}`)}>
         <ListChecks aria-hidden="true" />
-        Ver questões
+        {msg.seeQuestions}
         <MenuKeys id="menu-questions" />
       </ContextMenuItem>
       <ContextMenuItem className={ITEM} data-menu-cmd="menu-stats" onClick={go(`estatisticas/${subject.id}`)}>
         <BarChart3 aria-hidden="true" />
-        Ver estatísticas
+        {msg.seeStats}
         <MenuKeys id="menu-stats" />
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuSub>
         <ContextMenuSubTrigger className={ITEM} data-menu-cmd="menu-emphasis">
           <Scale aria-hidden="true" />
-          Ênfase
+          {msg.emphasis}
           <span class="num ml-auto text-fg-3">{formatEmphasis(subject.emphasis)}x</span>
           <MenuKeys id="menu-emphasis" />
         </ContextMenuSubTrigger>
@@ -184,12 +250,12 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
       </ContextMenuSub>
       <ContextMenuItem className={ITEM} data-menu-cmd="row-move-up" disabled={!onMoveUp} onClick={onMoveUp}>
         <ArrowUp aria-hidden="true" />
-        Mover para cima
+        {msg.up}
         <MenuKeys id="row-move-up" />
       </ContextMenuItem>
       <ContextMenuItem className={ITEM} data-menu-cmd="row-move-down" disabled={!onMoveDown} onClick={onMoveDown}>
         <ArrowDown aria-hidden="true" />
-        Mover para baixo
+        {msg.down}
         <MenuKeys id="row-move-down" />
       </ContextMenuItem>
     </>
@@ -204,11 +270,11 @@ function Actions(props: MenuProps) {
         <DropdownMenuTrigger
           render={<TooltipTrigger delay={300} />}
           className="btn relative z-10 -my-1.5 -mr-2 ml-auto w-8 border-transparent! px-0! data-[popup-open]:border-line-strong!"
-          aria-label={`Ações de ${props.subject.name}`}
+          aria-label={msg.actionsOf(props.subject.name)}
         >
           <MoreHorizontal size={14} aria-hidden="true" />
         </DropdownMenuTrigger>
-        <TooltipContent>Ações</TooltipContent>
+        <TooltipContent>{msg.actions}</TooltipContent>
       </Tooltip>
       <DropdownMenuContent align="end" className={`${FLOATING} w-56`}>
         <MenuItems {...props} />
@@ -249,20 +315,20 @@ function Preview({ subject, allocated, done }: Pick<Props, 'subject' | 'allocate
         {time && ` (${time})`}
       </p>
       {done.topics === 0 && done.total === 0 ? (
-        <p class="mt-2 border-t border-line pt-2">Nenhum assunto cadastrado ainda.</p>
+        <p class="mt-2 border-t border-line pt-2">{msg.noTopics}</p>
       ) : (
         <dl class="num mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-line pt-2">
-          <dt>Assuntos estudados</dt>
+          <dt>{msg.studied}</dt>
           <dd>
-            {done.studied} de {done.topics}
+            {done.studied} {msg.of} {done.topics}
           </dd>
-          <dt>Acertos</dt>
+          <dt>{msg.correct}</dt>
           <dd>
-            {formatDecimal(done.correct)} de {formatDecimal(done.total)}
+            {formatDecimal(done.correct)} {msg.of} {formatDecimal(done.total)}
           </dd>
-          <dt>Meta de acerto</dt>
+          <dt>{msg.target}</dt>
           <dd>{target}%</dd>
-          <dt>Assuntos com atraso</dt>
+          <dt>{msg.lateTopics}</dt>
           <dd class={done.late > 0 ? 'text-danger' : ''}>{done.late}</dd>
         </dl>
       )}
@@ -270,8 +336,7 @@ function Preview({ subject, allocated, done }: Pick<Props, 'subject' | 'allocate
   );
 }
 
-/** One subject of the cycle. The row opens its questions, a right click its actions; the controls on it sit above that link. */
-export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
+function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
   const tone = useTone();
   const slot = useContext(SubjectColors).get(subject.id);
   const [preview, setPreview] = useState(false);
@@ -303,7 +368,7 @@ export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis, 
           {outOfBand && (
             <span class="num rise-in inline-flex items-center gap-1 font-medium text-warn">
               <CircleAlert class="size-3.5 shrink-0" aria-hidden="true" />
-              Fora da faixa de {config.ideal_min_minutes}–{config.ideal_max_minutes} min
+              {msg.outOfBand(config.ideal_min_minutes, config.ideal_max_minutes)}
             </span>
           )}
           <Actions {...actions} />
@@ -331,16 +396,16 @@ export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis, 
         <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
           {done.topics === 0 && done.total === 0 ? (
             <span>
-              Registrar questões <span class="cycle-arrow">→</span>
+              {msg.record} <span class="cycle-arrow">→</span>
             </span>
           ) : (
             <>
               <span class="num">
-                <SlidingNumber value={done.topics} /> {done.topics === 1 ? 'assunto' : 'assuntos'} · <SlidingNumber value={formatDecimal(done.total)} /> questões
+                <SlidingNumber value={done.topics} /> {done.topics === 1 ? msg.topic : msg.topics} · <SlidingNumber value={formatDecimal(done.total)} /> {msg.questions}
               </span>
-              {done.late > 0 && <span class="text-danger"><SlidingNumber value={done.late} /> com atraso</span>}
+              {done.late > 0 && <span class="text-danger"><SlidingNumber value={done.late} /> {msg.late}</span>}
               {done.accuracy !== null && (
-                <Tip text="Acerto nas questões">
+                <Tip text={msg.accuracy}>
                   <span class={`num relative z-10 ml-auto ${tone(done.accuracy)}`}>
                     <SlidingNumber value={formatAccuracy(done.accuracy)} />
                   </span>
@@ -355,5 +420,15 @@ export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis, 
         <MenuItems {...actions} />
       </ContextMenuContent>
     </ContextMenu>
+  );
+}
+
+/** One subject of the cycle. The row opens its questions, a right click its actions; the controls on it sit above that link. */
+export function SubjectCycleRow(props: Props) {
+  const general = useContext(AccuracyTarget);
+  return (
+    <AccuracyTarget.Provider value={props.subject.accuracy_target ?? general}>
+      <Row {...props} />
+    </AccuracyTarget.Provider>
   );
 }

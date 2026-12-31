@@ -1,10 +1,11 @@
-import { BookOpen, CalendarClock, Database, Download, RotateCcw, Search, SunMoon, Target, Upload, UserRound, X } from 'lucide-preact';
+import { BookOpen, CalendarClock, Database, Download, Languages, RotateCcw, Search, SunMoon, Target, Upload, UserRound, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { downloadBackup, restoreBackup } from '../backup';
 import type { Backup, ProfilePatch, QuestionTopic, StudentProfile, Subject } from '../db/types';
 import { normalize } from '../domain/catalog';
 import { confirm } from '../state/confirm';
-import type { SettingsAction, SettingsSection } from '../state/settings';
+import { chooseLocale, locale, LOCALES, type Locale } from '../i18n/locale';
+import { reopenAfterReload, type SettingsAction, type SettingsSection } from '../state/settings';
 import { useTheme, type ThemeChoice } from '../state/theme';
 import { toast } from '../state/toast';
 import { AccuracyTargetForm } from './AccuracyTargetForm';
@@ -12,6 +13,81 @@ import { EmptyState } from './EmptyState';
 import { ReviewGapsForm } from './ReviewGapsForm';
 import { StudentProfileCard } from './StudentProfileCard';
 import { SubjectSettings, type SettingsActions } from './SubjectSettings';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    sections: {
+      materias: { title: 'Disciplinas e assuntos', description: 'As disciplinas entram no ciclo de estudos, e os assuntos no Controle de Questões.', terms: 'matérias tópicos edital adicionar' },
+      revisoes: { title: 'Intervalos de revisão', description: 'Quantos dias depois da passagem anterior vence cada revisão.', terms: 'dias prazo repetição espaçada' },
+      meta: { title: 'Meta de acerto', description: 'O percentual de acerto que você quer alcançar. As cores, os pontos em jogo e os gráficos usam esta meta. Cada disciplina ou assunto pode ter a própria, em Disciplinas e assuntos.', terms: 'porcentagem questões objetivo' },
+      perfil: { title: 'Perfil do aluno', description: 'Seus dados e a próxima prova.', terms: 'nome formação nascimento data aprovações carga horária ch semanal' },
+      aparencia: { title: 'Aparência', description: 'Como o app aparece neste aparelho.', terms: 'tema claro escuro cores' },
+      idioma: { title: 'Idioma', description: 'O idioma do app neste aparelho. Trocar recarrega a página; o que você digitou não é traduzido.', terms: 'language língua português inglês english' },
+      dados: { title: 'Dados e backup', description: 'Tudo fica salvo neste navegador. Exporte um backup para não perder nada ou para levar a outro aparelho.', terms: 'exportar importar restaurar padrões apagar json' },
+    },
+    theme: 'Tema',
+    themes: { system: 'Igual ao sistema', light: 'Claro', dark: 'Escuro' },
+    language: 'Idioma',
+    languageNotKept: 'O navegador não deixa guardar a escolha do idioma.',
+    exportTitle: 'Exportar',
+    exportText: 'Baixa um arquivo com todos os seus dados.',
+    exportButton: 'Exportar backup',
+    importTitle: 'Restaurar',
+    importText: 'Substitui os dados atuais pelos de um arquivo de backup.',
+    importButton: 'Restaurar backup',
+    resetTitle: 'Começar do zero',
+    resetText: 'Apaga todos os dados deste navegador.',
+    resetButton: 'Restaurar padrões',
+    resetQuestion: 'Restaurar padrões?',
+    resetWarning: 'Apaga disciplinas, módulos, horas, perfil, avanço, intervalos de revisão, meta de acerto e todo o histórico de questões e de horas estudadas. Não há como desfazer.',
+    eraseAll: 'Apagar tudo',
+    backupFile: 'Arquivo de backup',
+    gapsSaved: 'Intervalos de revisão salvos.',
+    targetSaved: 'Meta de acerto salva.',
+    heading: 'Configurações',
+    search: 'Buscar configurações',
+    categories: 'Categorias',
+    nothing: 'Nada encontrado',
+    noMatch: (query: string) => `Nenhuma configuração corresponde a “${query}”.`,
+  },
+  {
+    sections: {
+      materias: { title: 'Subjects and topics', description: 'Subjects go into the study cycle, topics into the Question Tracker.', terms: 'disciplines syllabus exam notice add' },
+      revisoes: { title: 'Review intervals', description: 'How many days after the previous pass each review is due.', terms: 'days schedule spaced repetition' },
+      meta: { title: 'Accuracy target', description: 'The share of correct answers you want to reach. Colors, points at stake and charts use this target. Each subject or topic can have its own, under Subjects and topics.', terms: 'percentage questions goal' },
+      perfil: { title: 'Student profile', description: 'Your details and your next exam.', terms: 'name education birth date approvals weekly hours' },
+      aparencia: { title: 'Appearance', description: 'How the app looks on this device.', terms: 'theme light dark colors' },
+      idioma: { title: 'Language', description: 'The language of the app on this device. Changing it reloads the page; what you typed is not translated.', terms: 'idioma portuguese english português' },
+      dados: { title: 'Data and backup', description: 'Everything is saved in this browser. Export a backup so you lose nothing, or to move to another device.', terms: 'export import restore defaults erase json' },
+    },
+    theme: 'Theme',
+    themes: { system: 'Same as system', light: 'Light', dark: 'Dark' },
+    language: 'Language',
+    languageNotKept: 'The browser doesn’t allow the language choice to be saved.',
+    exportTitle: 'Export',
+    exportText: 'Downloads a file with all your data.',
+    exportButton: 'Export backup',
+    importTitle: 'Restore',
+    importText: 'Replaces the current data with a backup file’s.',
+    importButton: 'Restore backup',
+    resetTitle: 'Start over',
+    resetText: 'Erases all data in this browser.',
+    resetButton: 'Restore defaults',
+    resetQuestion: 'Restore defaults?',
+    resetWarning: 'Erases subjects, modules, hours, profile, progress, review intervals, accuracy target and the whole history of questions and study hours. This can’t be undone.',
+    eraseAll: 'Erase everything',
+    backupFile: 'Backup file',
+    gapsSaved: 'Review intervals saved.',
+    targetSaved: 'Accuracy target saved.',
+    heading: 'Settings',
+    search: 'Search settings',
+    categories: 'Categories',
+    nothing: 'Nothing found',
+    noMatch: (query: string) => `No setting matches “${query}”.`,
+  },
+);
 
 export interface PreferenceProps extends SettingsActions {
   subjects: Subject[];
@@ -36,30 +112,58 @@ interface Props extends PreferenceProps {
 }
 
 /** `terms` are the other words a search may use for a section. */
-const SECTIONS = [
-  { id: 'materias', title: 'Disciplinas e assuntos', Icon: BookOpen, description: 'As disciplinas entram no ciclo de estudos, e os assuntos no Controle de Questões.', terms: 'matérias tópicos edital adicionar' },
-  { id: 'revisoes', title: 'Intervalos de revisão', Icon: CalendarClock, description: 'Quantos dias depois da passagem anterior vence cada revisão.', terms: 'dias prazo repetição espaçada' },
-  { id: 'meta', title: 'Meta de acerto', Icon: Target, description: 'O percentual de acerto que você quer alcançar. As cores, os pontos em jogo e os gráficos usam esta meta.', terms: 'porcentagem questões objetivo' },
-  { id: 'perfil', title: 'Perfil do aluno', Icon: UserRound, description: 'Seus dados e a próxima prova.', terms: 'nome formação nascimento data aprovações carga horária ch semanal' },
-  { id: 'aparencia', title: 'Aparência', Icon: SunMoon, description: 'Como o app aparece neste aparelho.', terms: 'tema claro escuro cores' },
-  { id: 'dados', title: 'Dados e backup', Icon: Database, description: 'Tudo fica salvo neste navegador. Exporte um backup para não perder nada ou para levar a outro aparelho.', terms: 'exportar importar restaurar padrões apagar json' },
-] as const;
+const SECTIONS = (
+  [
+    ['materias', BookOpen],
+    ['revisoes', CalendarClock],
+    ['meta', Target],
+    ['perfil', UserRound],
+    ['aparencia', SunMoon],
+    ['idioma', Languages],
+    ['dados', Database],
+  ] as const
+).map(([id, Icon]) => ({ id, Icon, ...msg.sections[id] }));
+
+/** Each in its own language, so that it can be found by someone who reads only that one. */
+const LANGUAGES: Record<Locale, string> = { 'pt-BR': 'Português (Brasil)', 'en-US': 'English (US)' };
 
 const THEMES: [ThemeChoice, string][] = [
-  ['system', 'Igual ao sistema'],
-  ['light', 'Claro'],
-  ['dark', 'Escuro'],
+  ['system', msg.themes.system],
+  ['light', msg.themes.light],
+  ['dark', msg.themes.dark],
 ];
 
 function Appearance() {
   const { choice, choose } = useTheme();
   return (
     <fieldset class="space-y-1">
-      <legend class="mb-2 text-[13px] font-medium">Tema</legend>
+      <legend class="mb-2 text-[13px] font-medium">{msg.theme}</legend>
       {THEMES.map(([value, label]) => (
         <label key={value} class="flex cursor-pointer items-center gap-2 text-[13px] pointer-coarse:min-h-11">
           <input type="radio" name="theme" checked={choice === value} onChange={() => choose(value)} />
           {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function Language() {
+  return (
+    <fieldset class="space-y-1">
+      <legend class="mb-2 text-[13px] font-medium">{msg.language}</legend>
+      {LOCALES.map((value) => (
+        <label key={value} lang={value} class="flex cursor-pointer items-center gap-2 text-[13px] pointer-coarse:min-h-11">
+          <input
+            type="radio"
+            name="language"
+            checked={locale === value}
+            onChange={() => {
+              reopenAfterReload('idioma');
+              if (!chooseLocale(value)) toast({ tone: 'error', title: msg.languageNotKept });
+            }}
+          />
+          {LANGUAGES[value]}
         </label>
       ))}
     </fieldset>
@@ -100,33 +204,32 @@ function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'o
     <div ref={list} class="divide-y divide-line">
       <Action
         command="settings-export"
-        title="Exportar"
-        description="Baixa um arquivo com todos os seus dados."
-        label="Exportar backup"
+        title={msg.exportTitle}
+        description={msg.exportText}
+        label={msg.exportButton}
         Icon={Download}
         onClick={() => void downloadBackup(onExport)}
       />
       <Action
         command="settings-import"
-        title="Restaurar"
-        description="Substitui os dados atuais pelos de um arquivo de backup."
-        label="Restaurar backup"
+        title={msg.importTitle}
+        description={msg.importText}
+        label={msg.importButton}
         Icon={Upload}
         onClick={() => file.current!.click()}
       />
       <Action
         command="settings-reset"
-        title="Começar do zero"
-        description="Apaga todos os dados deste navegador."
-        label="Restaurar padrões"
+        title={msg.resetTitle}
+        description={msg.resetText}
+        label={msg.resetButton}
         Icon={RotateCcw}
         danger
         onClick={() =>
           void confirm({
-            title: 'Restaurar padrões?',
-            description:
-              'Apaga disciplinas, módulos, horas, perfil, avanço, intervalos de revisão, meta de acerto e todo o histórico de questões e de horas estudadas. Não há como desfazer.',
-            confirmLabel: 'Apagar tudo',
+            title: msg.resetQuestion,
+            description: msg.resetWarning,
+            confirmLabel: msg.eraseAll,
           }).then((yes) => yes && onReset())
         }
       />
@@ -135,7 +238,7 @@ function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'o
         type="file"
         class="hidden"
         accept="application/json,.json"
-        aria-label="Arquivo de backup"
+        aria-label={msg.backupFile}
         onChange={(e) => {
           const input = e.currentTarget;
           const chosen = input.files?.[0];
@@ -163,15 +266,15 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
     <>
       <header class="flex items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
         <h2 id={titleId} class="text-base font-semibold max-sm:sr-only">
-          Configurações
+          {msg.heading}
         </h2>
         <label class="relative ml-auto min-w-0 flex-1 sm:max-w-xs">
-          <span class="sr-only">Buscar configurações</span>
+          <span class="sr-only">{msg.search}</span>
           <Search size={14} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" aria-hidden="true" />
           <input
             type="search"
             class="field w-full pl-9!"
-            placeholder="Buscar configurações"
+            placeholder={msg.search}
             autocomplete="off"
             value={query}
             onInput={(e) => setQuery(e.currentTarget.value)}
@@ -183,13 +286,13 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
             }}
           />
         </label>
-        <button type="button" class="btn w-8 shrink-0 px-0!" onClick={onClose} aria-label="Fechar" title="Fechar">
+        <button type="button" class="btn w-8 shrink-0 px-0!" onClick={onClose} aria-label={common.close} title={common.close}>
           <X size={14} aria-hidden="true" />
         </button>
       </header>
 
       <div class="flex min-h-0 flex-1 flex-col sm:flex-row">
-        <nav class="shrink-0 overflow-x-auto border-b border-line p-2 sm:w-52 sm:overflow-y-auto sm:border-r sm:border-b-0" aria-label="Categorias">
+        <nav class="shrink-0 overflow-x-auto border-b border-line p-2 sm:w-52 sm:overflow-y-auto sm:border-r sm:border-b-0" aria-label={msg.categories}>
           <ul class="flex gap-0.5 sm:flex-col">
             {matches.map(({ id, title, Icon }) => (
               <li key={id}>
@@ -222,6 +325,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
                 subjects={props.subjects}
                 questions={props.questions}
                 onAddSubject={props.onAddSubject}
+                onUpdateSubject={props.onUpdateSubject}
                 onAddTopic={props.onAddTopic}
                 onUpdateTopic={props.onUpdateTopic}
                 onDeleteTopic={props.onDeleteTopic}
@@ -234,7 +338,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
                       gaps={props.reviewGaps}
                       onSave={(gaps) => {
                         props.onSetReviewGaps(gaps);
-                        toast({ title: 'Intervalos de revisão salvos.' });
+                        toast({ title: msg.gapsSaved });
                       }}
                     />
                   )}
@@ -243,12 +347,13 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
                       target={props.accuracyTarget}
                       onSave={(percent) => {
                         props.onSetAccuracyTarget(percent);
-                        toast({ title: 'Meta de acerto salva.' });
+                        toast({ title: msg.targetSaved });
                       }}
                     />
                   )}
                   {section.id === 'perfil' && <StudentProfileCard profile={props.profile} weekly={props.weekly} onChange={props.onUpdateProfile} />}
                   {section.id === 'aparencia' && <Appearance />}
+                  {section.id === 'idioma' && <Language />}
                   {section.id === 'dados' && <Data action={props.action} onExport={props.onExport} onImport={props.onImport} onReset={props.onReset} />}
                 </div>
               </div>
@@ -256,8 +361,8 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
           </section>
         ) : (
           <div class="m-auto">
-            <EmptyState icon={Search} title="Nada encontrado">
-              Nenhuma configuração corresponde a “{query}”.
+            <EmptyState icon={Search} title={msg.nothing}>
+              {msg.noMatch(query)}
             </EmptyState>
           </div>
         )}
