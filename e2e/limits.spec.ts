@@ -31,20 +31,28 @@ test('a future or out of order date is refused, with a reason', async ({ page })
   await dialog.getByRole('textbox', { name: 'Data do estudo' }).fill('10/03/2020');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
 
-  await page.getByRole('button', { name: 'R1 de Roteamento: registrar' }).click();
-  const date = dialog.getByRole('textbox', { name: 'Data da revisão' });
-  await dialog.getByRole('textbox', { name: 'Questões feitas' }).fill('10');
-  await dialog.getByRole('textbox', { name: 'Acertos' }).fill('9');
-  await date.fill('01/01/2999');
-  await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('a data não pode ser futura');
+  const cell = page.getByRole('group', { name: 'R1 de Roteamento' });
+  const date = page.getByRole('textbox', { name: 'R1 de Roteamento: data' });
+  await expect(date).toHaveValue('11/03/2020');
   await date.fill('01/01/2020');
-  await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('Datas fora de ordem');
+  await date.press('Enter');
+  await expect(cell.getByRole('alert')).toContainText('Datas fora de ordem');
+  await expect(date).toHaveValue('11/03/2020');
 
-  // Left empty, the review takes its scheduled date, which has long arrived.
-  await date.fill('');
-  await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', { name: 'R1 de Roteamento: registrar' })).toContainText('11/03/2020');
+  // A result is dated today, and once done the date cannot be in the future.
+  const total = page.getByRole('textbox', { name: 'R1 de Roteamento: questões feitas' });
+  const correct = page.getByRole('textbox', { name: 'R1 de Roteamento: acertos' });
+  await total.fill('10');
+  await correct.fill('9');
+  await correct.press('Enter');
+  await expect(cell).toContainText('90,0%');
+  await date.fill('01/01/2999');
+  await date.press('Enter');
+  await expect(cell.getByRole('alert')).toContainText('a data não pode ser futura');
+
+  // Erasing the result hands the review back to the schedule.
+  await total.fill('');
+  await correct.fill('');
+  await correct.press('Enter');
+  await expect(date).toHaveValue('11/03/2020');
 });

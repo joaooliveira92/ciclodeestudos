@@ -9,8 +9,7 @@ import {
   type Subject,
 } from '../db/types';
 import { commitDate, formatDate, todayInSaoPaulo } from '../domain/date';
-import { commitOptionalInteger } from '../domain/parse';
-import { checkRound, dueDates, passCount, PRIORITY_LABELS, ROUND_LABELS, targetFor } from '../domain/questions';
+import { checkRound, PRIORITY_LABELS, targetFor } from '../domain/questions';
 import { Field } from './Field';
 import { Modal } from './Modal';
 
@@ -112,94 +111,9 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
   );
 }
 
-/** The first pass without results, or the last review when all are done. */
-const nextRound = (topic: QuestionTopic, count: number) => {
-  const open = topic.rounds.slice(0, count).findIndex((r) => r.total === null);
-  return open < 0 ? count - 1 : open;
-};
-
-function RoundFields({ topic, index, gaps, onSave }: {
-  topic: QuestionTopic;
-  index: number;
-  gaps: number[];
-  onSave: (round: Round) => void;
-}) {
-  const round = topic.rounds[index];
-  const scheduled = index > 0 ? dueDates(topic.rounds.map((r, i) => (i === index ? { ...r, date: null } : r)), gaps)[index] : null;
-  // Statistics count questions on the pass's date, so a new result starts on today, as typed over in the spreadsheet.
-  const [date, setDate] = useState(() =>
-    formatDate(round.total !== null ? round.date : index === 0 ? (round.date ?? todayInSaoPaulo()) : todayInSaoPaulo()),
-  );
-  const [total, setTotal] = useState(String(round.total ?? ''));
-  const [correct, setCorrect] = useState(String(round.correct ?? ''));
-  const [error, setError] = useState('');
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        const day = commitDate(date);
-        const done = commitOptionalInteger(total, 0);
-        const right = commitOptionalInteger(correct, 0);
-        if (day === undefined) return setError(BAD_DATE);
-        if (done === undefined || right === undefined) return setError('Use apenas números inteiros, a partir de zero.');
-        if ((done === null) !== (right === null)) return setError('Preencha as questões e os acertos, ou deixe os dois vazios.');
-        if (done !== null && right! > done) return setError('Os acertos não podem passar do total de questões.');
-        const checked = checkRound(topic.rounds, index, { date: day, total: done, correct: right }, todayInSaoPaulo(), gaps);
-        if ('error' in checked) return setError(checked.error);
-        onSave(checked.round);
-      }}
-    >
-      <div class="mt-3 grid grid-cols-2 gap-3">
-        <Field label={index === 0 ? 'Data do estudo' : 'Data da revisão'} class="col-span-2">
-          <input
-            class="field num w-full"
-            placeholder={scheduled ? `Automática: ${formatDate(scheduled)}` : 'DD/MM/AAAA'}
-            value={date}
-            onInput={(e) => setDate(e.currentTarget.value)}
-          />
-        </Field>
-        <Field label="Questões feitas">
-          <input class="field num w-full" inputMode="numeric" value={total} onInput={(e) => setTotal(e.currentTarget.value)} />
-        </Field>
-        <Field label="Acertos">
-          <input class="field num w-full" inputMode="numeric" value={correct} onInput={(e) => setCorrect(e.currentTarget.value)} />
-        </Field>
-      </div>
-      <Footer error={error} submit="Salvar" />
-    </form>
-  );
-}
-
-function ResultsForm({ topic, initial, gaps, onSave }: {
-  topic: QuestionTopic;
-  initial?: number;
-  gaps: number[];
-  onSave: (index: number, round: Round) => void;
-}) {
-  const count = passCount([topic], gaps);
-  const [index, setIndex] = useState(initial ?? nextRound(topic, count));
-  return (
-    <div class="mt-4">
-      <Field label="Rodada">
-        <select class="field w-full" value={index} onChange={(e) => setIndex(Number(e.currentTarget.value))}>
-          {ROUND_LABELS.slice(0, count).map((label, i) => (
-            <option key={label} value={i}>
-              {label}
-              {topic.rounds[i].total !== null ? ' (feita)' : ''}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <RoundFields key={index} topic={topic} index={index} gaps={gaps} onSave={(round) => onSave(index, round)} />
-    </div>
-  );
-}
-
 export type QuestionDialog =
   | { kind: 'add' }
-  | { kind: 'edit'; topic: QuestionTopic }
-  | { kind: 'results'; topic: QuestionTopic; round?: number };
+  | { kind: 'edit'; topic: QuestionTopic };
 
 export interface QuestionActions {
   onAdd: (input: QuestionTopicInput) => void;
@@ -211,12 +125,7 @@ export interface QuestionActions {
 const TITLES = {
   add: 'Novo assunto',
   edit: 'Editar assunto',
-  results: 'Registrar questões',
 };
-
-function describe(dialog: QuestionDialog) {
-  return dialog.kind === 'results' ? dialog.topic.topic : undefined;
-}
 
 type DialogsProps = QuestionActions & {
   dialog: QuestionDialog | null;
@@ -237,20 +146,12 @@ export function QuestionDialogs({ dialog, subjects, subjectId, gaps, onClose, ..
     onClose();
   };
   return (
-    <Modal open={dialog !== null} onClose={onClose} title={TITLES[shown.kind]} description={describe(shown)}>
+    <Modal open={dialog !== null} onClose={onClose} title={TITLES[shown.kind]}>
       {shown.kind === 'add' && (
         <TopicForm gaps={gaps} topic={null} subjects={subjects} subjectId={subjectId} onSave={(input) => done(() => actions.onAdd(input))} />
       )}
       {shown.kind === 'edit' && (
         <TopicForm gaps={gaps} topic={shown.topic} subjects={subjects} onSave={(input) => done(() => actions.onUpdate(shown.topic.id, input))} />
-      )}
-      {shown.kind === 'results' && (
-        <ResultsForm
-          topic={shown.topic}
-          initial={shown.round}
-          gaps={gaps}
-          onSave={(index, round) => done(() => actions.onSetRound(shown.topic.id, index, round))}
-        />
       )}
     </Modal>
   );

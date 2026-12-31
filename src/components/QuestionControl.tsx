@@ -18,27 +18,25 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
-import { formatDate, todayInSaoPaulo } from '../domain/date';
+import { todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import {
-  daysBetween,
   dueDates,
   formatAccuracy,
   passCount,
   PRIORITY_LABELS,
   PRIORITY_RANK,
   ROUND_LABELS,
-  roundStatus,
   summarize,
   targetFor,
   topicStatus,
   topicTotals,
-  accuracy,
 } from '../domain/questions';
 import { bySubject } from '../domain/stats';
 import { useMediaQuery } from '../state/useMediaQuery';
 import { PanelHeader } from './PanelHeader';
 import { confirm } from '../state/confirm';
+import { RoundCell } from './RoundCell';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
 
@@ -115,62 +113,18 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, 
 const RIGHT = new Set(['target', 'total', 'correct', 'accuracy']);
 const align = (id: string) => (RIGHT.has(id) ? 'text-right' : 'text-left');
 const PAGE_SIZES = [10, 25, 50, 100];
-
-const STATUS_STYLE = {
-  late: 'border-danger text-danger',
-  today: 'border-warn text-warn',
-  upcoming: 'border-line-strong text-fg-2',
-};
-
-/** One pass over a topic: its results once done, otherwise where it stands against its date. */
-function RoundCell({ topic, index, today, gaps, onClick }: {
-  topic: QuestionTopic;
-  index: number;
-  today: string;
-  gaps: number[];
-  onClick: () => void;
-}) {
-  const tone = useTone();
-  const round = topic.rounds[index];
-  // A column another topic needs for results from a longer schedule: nothing to do here.
-  if (index >= passCount([topic], gaps)) return <span class="text-fg-3">—</span>;
-  const due = dueDates(topic.rounds, gaps)[index];
-  // The first study isn't a review: it is never late.
-  const status = index === 0 && round.total === null ? 'unscheduled' : roundStatus(round, due, today);
-  const label =
-    status === 'late' ? 'Atrasado' : status === 'today' ? 'Hoje' : status === 'upcoming' ? `${daysBetween(today, due!)} D` : '';
-  const ratio = status === 'done' ? accuracy(round.correct!, round.total!) : null;
-
-  return (
-    <button
-      type="button"
-      class="-mx-1 flex flex-col items-start justify-center rounded-md px-1 py-0.5 whitespace-nowrap hover:bg-panel pointer-coarse:min-h-11 pointer-coarse:min-w-11"
-      aria-label={`${ROUND_LABELS[index]} de ${topic.topic}: registrar`}
-      onClick={onClick}
-    >
-      {status === 'done' ? (
-        <span class="num">
-          {round.correct}/{round.total} <span class={tone(ratio)}>{ratio === null ? '' : formatAccuracy(ratio)}</span>
-        </span>
-      ) : label ? (
-        <span class={`rounded-full border px-2 text-[11px] ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>
-      ) : (
-        <span class="text-fg-3">—</span>
-      )}
-      {due && <span class="num text-[11px] text-fg-3">{formatDate(due)}</span>}
-    </button>
-  );
-}
+/** Keeps the topic in sight while its reviews are scrolled sideways. */
+const PINNED = 'sticky left-0 z-10 bg-inherit';
 
 /** A row of the table, stacked for screens too narrow to hold its columns. */
-function TopicCard({ topic, subject, position, today, gaps, menu, onRound }: {
+function TopicCard({ topic, subject, position, today, gaps, menu, onSetRound }: {
   topic: QuestionTopic;
   subject?: string;
   position: number;
   today: string;
   gaps: number[];
   menu: RowMenuActions;
-  onRound: (index: number) => void;
+  onSetRound: QuestionActions['onSetRound'];
 }) {
   const tone = useTone();
   const totals = topicTotals(topic);
@@ -195,13 +149,13 @@ function TopicCard({ topic, subject, position, today, gaps, menu, onRound }: {
         <span class={`num ${tone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy)}</span>
         <span class="num">Meta {targetFor(topic.priority)}</span>
       </p>
-      <ul class="grid grid-cols-3 gap-2">
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2">
         {ROUND_LABELS.slice(0, passCount([topic], gaps)).map((label, i) => (
-          <li key={label} class="min-w-0 rounded-md border border-line px-2 py-1.5 [&_button]:text-left [&_button]:whitespace-normal">
+          <li key={label} class="min-w-0 rounded-md border border-line px-2 py-1.5">
             <span class="block text-[11px] text-fg-3" aria-hidden="true">
               {label}
             </span>
-            <RoundCell topic={topic} index={i} today={today} gaps={gaps} onClick={() => onRound(i)} />
+            <RoundCell topic={topic} index={i} today={today} gaps={gaps} onSave={(round) => onSetRound(topic.id, i, round)} />
           </li>
         ))}
       </ul>
@@ -306,7 +260,6 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   useEffect(() => setFilter('subject', selected === null ? '' : String(selected)), [selected]);
 
   const menuFor = (topic: QuestionTopic): RowMenuActions => ({
-    onResults: () => setDialog({ kind: 'results', topic }),
     onEdit: () => setDialog({ kind: 'edit', topic }),
     onDelete: () =>
       void confirm({
@@ -458,18 +411,18 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                     today={today}
                     gaps={gaps}
                     menu={menuFor(row.original)}
-                    onRound={(round) => setDialog({ kind: 'results', topic: row.original, round })}
+                    onSetRound={actions.onSetRound}
                   />
                 ))}
               </ul>
               {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto aqui. Ajuste os filtros ou adicione um.</p>}
             </div>
           ) : (
-            <div class="relative overflow-x-auto">
-              <table class="w-full border-collapse text-[13px]" style={{ minWidth: `${52 + 6 * (passes - 1)}rem` }}>
+            <div class="relative scroll-pr-14 scroll-pl-52 overflow-x-auto">
+              <table class="w-full border-collapse text-[13px]" style={{ minWidth: `${54 + 9 * (passes - 1)}rem` }}>
                 <thead>
                   {table.getHeaderGroups().map((group) => (
-                    <tr key={group.id} class="border-b border-line">
+                    <tr key={group.id} class="border-b border-line bg-panel">
                       {group.headers.map((header) => {
                         const sorted = header.column.getIsSorted();
                         const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown;
@@ -478,7 +431,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                             key={header.id}
                             scope="col"
                             aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-                            class={`px-2 py-2 text-[11px] font-medium text-fg-3 ${align(header.column.id)}`}
+                            class={`px-2 py-2 text-[11px] font-medium text-fg-3 ${align(header.column.id)} ${header.column.id === 'topic' ? PINNED : ''}`}
                           >
                             <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={header.column.getToggleSortingHandler()}>
                               <table.FlexRender header={header} />
@@ -519,8 +472,8 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                     const cell = (id: string) => `px-2 py-2 ${align(id)}`;
                     const totalsOfRow = topicTotals(t);
                     const roundCell = (i: number) => (
-                      <td key={i} class="px-2 py-1">
-                        <RoundCell topic={t} index={i} today={today} gaps={gaps} onClick={() => setDialog({ kind: 'results', topic: t, round: i })} />
+                      <td key={i} class="px-2 py-1 align-top">
+                        <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
                       </td>
                     );
                     return (
@@ -531,7 +484,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                         row={<tr class="border-b border-line bg-panel last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
                       >
                         <td class={`num text-fg-3 ${cell('index')}`}>{row.getValue<number>('index')}</td>
-                        <td class={`min-w-48 ${cell('topic')}`}>
+                        <td class={`min-w-48 ${PINNED} ${cell('topic')}`}>
                           <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
                             {t.topic}
                           </button>
