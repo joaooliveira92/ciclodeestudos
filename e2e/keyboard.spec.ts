@@ -94,9 +94,17 @@ test('f labels the controls, and hovering one shows its keys', async ({ page }) 
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Controle de Questões');
 });
 
-test('the settings commands open what the menu opens', async ({ page }) => {
+test('the settings commands open their section, or run its action', async ({ page }) => {
   await open(page);
   await page.keyboard.press(',');
   await page.keyboard.press('m');
-  await expect(page.getByRole('dialog', { name: 'Meta de acerto' })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Configurações' });
+  await expect(dialog.getByRole('heading', { name: 'Meta de acerto' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.keyboard.press(',');
+  const download = page.waitForEvent('download');
+  await page.keyboard.press('e');
+  await download;
 });

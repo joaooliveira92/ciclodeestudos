@@ -1,6 +1,6 @@
 # Ciclo Pré
 
-Client-side study cycle planner with `Ciclo Pré` (planning) and `Execução` (profile, progress per
+Client-side study cycle planner with `Ciclo Pré` (planning) and execution (profile, progress per
 subject, where to resume and a question-practice ledger): Vite, TypeScript, Preact, Tailwind CSS and SQLite Wasm persisted to OPFS.
 
 ## Screenshots
@@ -15,7 +15,7 @@ The data shown is made up.
 
 ![Ledger of topics with the first study and each review](docs/screenshots/questoes.png)
 
-### Execução
+### Progresso
 
 ![Where to resume and progress per subject](docs/screenshots/execucao.png)
 
@@ -66,8 +66,10 @@ series; the rest share `Outras`.
 Each subject has a colour, shown as a small mark beside its name and in the charts of `Acompanhamento`. It follows the order
 of registration, and repeats past eight subjects.
 
-Subjects and their topics can also be registered under `Configurações` in the top bar, which holds
-`Restaurar padrões` too. A topic added there is a row of `Controle de Questões`, not yet studied.
+The top bar has four sections: `Ciclo Pré`, `Questões` (subjects and `Estatísticas`), `Atividades` (calendar,
+history and `Acompanhamento`) and `Progresso` (where to resume and where you stopped). The gear opens
+`Configurações`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
+and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied.
 
 The browser tests need Chromium (`npx playwright install chromium`) and fail on any script error or failed request.
 GitHub Actions runs both suites on pull requests and on pushes to `main`.
@@ -106,7 +108,7 @@ fails to load reloads the page once per build, unless offline.
 
 ## Backup
 
-`Configurações` > `Exportar backup` saves every stored row to a JSON file, and `Restaurar backup` replaces the data
+`Configurações` > `Dados e backup` > `Exportar backup` saves every stored row to a JSON file, and `Restaurar backup` replaces the data
 with a file's, offering `Desfazer`. The file is loaded into the app's own schema in one transaction
 (`importData` in `src/db/repository.ts`), so a bad file changes nothing. A new table has to be added to `TABLES`
 there. After the first write the app asks the browser to keep its storage (`navigator.storage.persist`).

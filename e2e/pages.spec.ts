@@ -10,7 +10,6 @@ const PAGES = [
   ['#acompanhamento', 'Acompanhamento'],
   ['#registro', 'Controle de onde parei'],
   ['#estatisticas', 'Estatísticas'],
-  ['#perfil', 'Perfil do aluno'],
 ];
 
 for (const [hash, title] of PAGES) {
@@ -30,7 +29,7 @@ test('a subject and a topic are still there after a reload', async ({ page }) =>
   await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Assunto de teste');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
   await expect(page.getByRole('button', { name: 'Assunto de teste', exact: true })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Salvo no OPFS' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Assunto de teste', exact: true })).toBeVisible();
@@ -57,7 +56,7 @@ test('a second tab cannot edit until the first is closed', async ({ page, contex
 
   await first.close();
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Salvo no OPFS' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
 });
 
 test('the cycle has times before a number of subjects is typed, and a way down to it on phones', async ({ page }) => {

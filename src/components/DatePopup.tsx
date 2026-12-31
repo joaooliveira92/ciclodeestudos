@@ -54,7 +54,8 @@ export function DatePopup({ anchor, open, label, value, onSelect, onClose, clear
         if (!next && !onAnchor) onClose();
       }}
     >
-      <Popover.Portal>
+      {/* Outside a modal <dialog> the calendar would be covered and inert. */}
+      <Popover.Portal container={anchor.current?.closest('dialog') ?? undefined}>
         <Popover.Positioner anchor={anchor} align="start" sideOffset={4} collisionPadding={8} className="z-50">
           <Popover.Popup
             aria-label={label}

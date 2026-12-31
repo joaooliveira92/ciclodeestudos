@@ -7,10 +7,9 @@ import { ROUND_LABELS } from '../domain/questions';
 interface Props {
   gaps: number[];
   onSave: (gaps: number[]) => void;
-  onCancel: () => void;
 }
 
-export function ReviewGapsForm({ gaps, onSave, onCancel }: Props) {
+export function ReviewGapsForm({ gaps, onSave }: Props) {
   // Keyed, so removing a row doesn't hand its input to the next one.
   const nextKey = useRef(gaps.length);
   const [rows, setRows] = useState(() => gaps.map((gap, key) => ({ key, text: String(gap) })));
@@ -78,9 +77,6 @@ export function ReviewGapsForm({ gaps, onSave, onCancel }: Props) {
         </p>
       )}
       <div class="mt-5 flex justify-end gap-2">
-        <button type="button" class="btn" onClick={onCancel}>
-          Cancelar
-        </button>
         <button type="submit" class="btn-primary">
           Salvar
         </button>

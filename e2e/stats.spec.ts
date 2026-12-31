@@ -20,9 +20,10 @@ async function study(page: Page, subject: string, topic: string, total: number, 
 async function setTarget(page: Page, percent: number) {
   await page.getByRole('button', { name: 'Configurações' }).click();
   await page.getByRole('button', { name: 'Meta de acerto' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Meta de acerto' });
+  const dialog = page.getByRole('dialog', { name: 'Configurações' });
   await dialog.getByRole('textbox').fill(String(percent));
   await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await dialog.getByRole('button', { name: 'Fechar' }).first().click();
   await expect(dialog).toBeHidden();
 }
 
@@ -79,8 +80,11 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   await studied.fill('90');
   await studied.press('Enter');
 
-  await open(page, '#perfil');
+  await open(page, '#estatisticas');
+  await page.getByRole('button', { name: 'Informe a data da prova' }).click();
   await pickDate(page, 'Data da prova', `31/12/${new Date().getFullYear() + 5}`);
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
 
   await open(page, '#estatisticas');
   await expect(page.locator('[data-countdown]')).toContainText('dias');
