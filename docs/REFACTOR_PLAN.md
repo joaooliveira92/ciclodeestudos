@@ -28,7 +28,7 @@ Applies the `vercel-react-best-practices` skill in small batches. Each batch run
 | # | Batch | Rules | Source | Result |
 |---|---|---|---|---|
 | 1 | App shell, loading and global events | `bundle-*, async-*, client-*, advanced-*` | 126 kB | done, see below |
-| 2 | Domain logic and database | `js-*, async-parallel, async-defer-await` | 166 kB | pending |
+| 2 | Domain logic and database | `js-*, async-parallel, async-defer-await` | 166 kB | done, see below |
 | 3 | Cycle planning screen | `rerender-*, rendering-*` | 147 kB | pending |
 | 4 | Questions, activities and settings | `rerender-*, rendering-*, bundle-conditional` | 137 kB | pending |
 | 5 | Statistics and progress | `rerender-*, rendering-*, js-*, bundle-* (chart chunk)` | 136 kB | pending |
@@ -82,6 +82,13 @@ Result:
 - `src/views.tsx`
 
 ### 2. Domain logic and database
+
+Result:
+
+- Fixed: saving an activity with a topic read the whole question ledger to check that topic, and editing or deleting one read the whole history to find it. Each now asks for that row alone. With 1,000 topics and 2,000 activities under Node, median of 15: add with a topic 40.6 → 20.0 ms, edit 45.9 → 18.8 ms, delete and undo 65.3 → 40.6 ms.
+- Fixed: the calendar title built a new `Intl.DateTimeFormat` on every call (`js-cache-function-results`). Not timed.
+- Main chunk: 214.32 kB (75.03 kB gzip), 0.04 kB more than before this batch.
+- Left as is: scans over small lists (mock exam results per exam, session results per subject, catalog search); full reads when deleting a subject or topic, which is rare. Nothing for `async-*`: queries are synchronous and the worker runs one request at a time.
 
 - `src/backup.ts`
 - `src/db/client.ts`
