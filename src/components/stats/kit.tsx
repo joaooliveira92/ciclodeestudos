@@ -1,6 +1,12 @@
 /** What every chart panel of the statistics page is built from. */
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
+import { messages } from '../../i18n/locale';
+
+const msg = messages(
+  { table: 'Tabela' },
+  { table: 'Table' },
+);
 
 /*
  * No element children inside a series (<LabelList>, <Cell>): Recharts keeps them in its store, which
@@ -41,7 +47,7 @@ export function ChartCard({ title, question, empty, table, class: className = ''
         </div>
         {table && !empty && (
           <button type="button" class="btn h-7! shrink-0 px-2! text-[11px]!" aria-pressed={asTable} onClick={() => setAsTable(!asTable)}>
-            Tabela
+            {msg.table}
           </button>
         )}
       </div>

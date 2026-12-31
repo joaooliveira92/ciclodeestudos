@@ -4,6 +4,33 @@ import { isNameTaken, normalize } from '../domain/catalog';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { SelectMenu } from './SelectMenu';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    newSubject: '+ Nova disciplina…',
+    editSubject: 'Editar disciplina…',
+    topicOptional: 'Assunto (opcional)',
+    newTopic: '+ Novo assunto…',
+    editTopic: 'Editar assunto…',
+    title: (edit: boolean, what: 'subject' | 'topic'): string =>
+      what === 'subject' ? (edit ? 'Editar disciplina' : 'Nova disciplina') : edit ? 'Editar assunto' : 'Novo assunto',
+    enterName: 'Informe o nome.',
+    name: 'Nome',
+  },
+  {
+    newSubject: '+ New subject…',
+    editSubject: 'Edit subject…',
+    topicOptional: 'Topic (optional)',
+    newTopic: '+ New topic…',
+    editTopic: 'Edit topic…',
+    title: (edit: boolean, what: 'subject' | 'topic'): string =>
+      what === 'subject' ? (edit ? 'Edit subject' : 'New subject') : edit ? 'Edit topic' : 'New topic',
+    enterName: 'Enter the name.',
+    name: 'Name',
+  },
+);
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 
@@ -50,25 +77,25 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
   return (
     <div class={`grid min-w-0 grid-cols-2 gap-3 ${className}`}>
       {field(
-        'Disciplina',
+        common.subject,
         <SelectMenu
           value={String(subject?.id ?? '')}
-          options={[{ value: '', label: captions ? 'Escolha a disciplina' : 'Disciplina' }, ...named.map((s) => ({ value: String(s.id), label: s.name }))]}
+          options={[{ value: '', label: captions ? common.chooseSubject : common.subject }, ...named.map((s) => ({ value: String(s.id), label: s.name }))]}
           actions={[
-            { value: NEW, label: '+ Nova disciplina…' },
-            ...(editable && subject ? [{ value: EDIT, label: 'Editar disciplina…' }] : []),
+            { value: NEW, label: msg.newSubject },
+            ...(editable && subject ? [{ value: EDIT, label: msg.editSubject }] : []),
           ]}
           onChange={pick('subject', (id) => onChange(id, null))}
         />,
       )}
       {field(
-        'Assunto (opcional)',
+        msg.topicOptional,
         <SelectMenu
           value={String(topic?.id ?? '')}
-          options={[{ value: '', label: captions ? '—' : 'Assunto' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
+          options={[{ value: '', label: captions ? '—' : common.topic }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
           actions={[
-            { value: NEW, label: '+ Novo assunto…' },
-            ...(editable && topic ? [{ value: EDIT, label: 'Editar assunto…' }] : []),
+            { value: NEW, label: msg.newTopic },
+            ...(editable && topic ? [{ value: EDIT, label: msg.editTopic }] : []),
           ]}
           disabled={!subject}
           onChange={pick('topic', (id) => onChange(subjectId, id))}
@@ -76,15 +103,15 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
       )}
       {naming && (
         <NameDialog
-          title={`${naming.edit ? 'Editar' : naming.what === 'subject' ? 'Nova' : 'Novo'} ${naming.what === 'subject' ? 'disciplina' : 'assunto'}`}
+          title={msg.title(naming.edit, naming.what)}
           initial={naming.edit ? (naming.what === 'subject' ? subject!.name : topic!.topic) : ''}
           onClose={() => setNaming(null)}
           check={(name) => {
             if (naming.what === 'subject') {
-              return isNameTaken(subjects, name, naming.edit ? subject!.id : undefined) ? `Já existe uma disciplina chamada “${name}”.` : '';
+              return isNameTaken(subjects, name, naming.edit ? subject!.id : undefined) ? common.nameTaken(name) : '';
             }
             const taken = topics.some((t) => (!naming.edit || t.id !== topic!.id) && normalize(t.topic) === normalize(name));
-            return taken ? `${subject!.name} já tem o assunto “${name}”.` : '';
+            return taken ? common.topicTaken(subject!.name, name) : '';
           }}
           onSave={async (name) => {
             setNaming(null);
@@ -122,7 +149,7 @@ function NameDialog({ title, initial, check, onSave, onClose }: DialogProps) {
     // Inside another form, which this one must not submit.
     e.stopPropagation();
     const typed = name.trim();
-    const why = typed ? check(typed) : 'Informe o nome.';
+    const why = typed ? check(typed) : msg.enterName;
     if (why) return setError(why);
     onSave(typed);
   };
@@ -131,7 +158,7 @@ function NameDialog({ title, initial, check, onSave, onClose }: DialogProps) {
     <Modal open onClose={onClose} title={title}>
       <form class="mt-4" onSubmit={submit} noValidate>
         <label class="block">
-          <span class="mb-1 block text-xs text-fg-2">Nome</span>
+          <span class="mb-1 block text-xs text-fg-2">{msg.name}</span>
           <input class="field w-full" autocomplete="off" autoFocus value={name} onInput={(e) => setName(e.currentTarget.value)} />
         </label>
         {error && (
@@ -141,10 +168,10 @@ function NameDialog({ title, initial, check, onSave, onClose }: DialogProps) {
         )}
         <div class="mt-4 flex justify-end gap-2">
           <button type="button" class="btn" onClick={onClose}>
-            Cancelar
+            {common.cancel}
           </button>
           <button type="submit" class="btn-primary">
-            Salvar
+            {common.save}
           </button>
         </div>
       </form>

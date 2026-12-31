@@ -100,6 +100,17 @@ GitHub Actions runs both suites on pull requests and on pushes to `main`.
 
 The parts not needed for the first page are fetched while the browser is idle, unless data saver is on.
 
+## Language
+
+`Configurações` > `Idioma` switches between Portuguese (`pt-BR`, the default) and English (`en-US`): texts, dates,
+numbers, the discipline catalog and its suggested topics. The choice is kept per device, like the theme, outside
+backups and `Restaurar padrões`; changing it reloads the page. What was typed is stored as typed. The names in this
+README are the Portuguese ones, and the installed app's manifest stays in Portuguese.
+
+Each file keeps its own texts, both languages side by side, in `messages(pt, en)` (`src/i18n/locale.ts`), and the
+type check refuses a key missing from either. Shared words are in `src/i18n/common.ts`. The database worker is told
+the language when it starts, so its refusals match the page's.
+
 ## Keyboard
 
 The app can be driven the way Vim is. `?` opens and closes the list of commands, `j` and `k` select rows, `g` goes
@@ -140,7 +151,8 @@ there. After the first write the app asks the browser to keep its storage (`navi
 ## Layout
 
 - `src/db` — worker, typed client, schema and SQL
-- `src/domain` — calculations, `pt-BR` formatting and input parsing
+- `src/domain` — calculations, formatting and input parsing
+- `src/i18n` — the two languages
 - `src/components`, `src/state` — UI
 - `docs/INVARIANTS.md`, `verify/` — what the code relies on, proved or disproved
 

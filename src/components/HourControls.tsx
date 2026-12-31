@@ -2,6 +2,20 @@ import { Minus, Plus } from 'lucide-preact';
 import { formatDecimal, formatForInput } from '../domain/format';
 import { clampHours, commitHours, HOURS_MAX } from '../domain/parse';
 import { CommitInput } from './CommitInput';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    less: (name: string) => `Menos meia hora em ${name}`,
+    hours: (name: string) => `Horas em ${name}`,
+    more: (name: string) => `Mais meia hora em ${name}`,
+  },
+  {
+    less: (name: string) => `Half an hour less on ${name}`,
+    hours: (name: string) => `Hours on ${name}`,
+    more: (name: string) => `Half an hour more on ${name}`,
+  },
+);
 
 interface Props {
   hours: number;
@@ -46,20 +60,20 @@ export function HourStepper({ hours, name, onChange }: Props) {
   const step = (delta: number) => onChange(clampHours(hours + delta));
   return (
     <div class="flex items-stretch justify-center gap-0.5">
-      <button type="button" class="btn h-9! w-7 shrink-0 px-0!" disabled={hours <= 0} onClick={() => step(-0.5)} aria-label={`Menos meia hora em ${name}`}>
+      <button type="button" class="btn h-9! w-7 shrink-0 px-0!" disabled={hours <= 0} onClick={() => step(-0.5)} aria-label={msg.less(name)}>
         <Minus size={14} aria-hidden="true" />
       </button>
       <CommitInput
         class="field num w-12 min-w-0 px-0! text-center"
         inputMode="decimal"
-        aria-label={`Horas em ${name}`}
+        aria-label={msg.hours(name)}
         value={formatForInput(hours)}
         onCommit={(raw) => {
           const next = commitHours(raw);
           if (next !== undefined) onChange(next);
         }}
       />
-      <button type="button" class="btn h-9! w-7 shrink-0 px-0!" disabled={hours >= HOURS_MAX} onClick={() => step(0.5)} aria-label={`Mais meia hora em ${name}`}>
+      <button type="button" class="btn h-9! w-7 shrink-0 px-0!" disabled={hours >= HOURS_MAX} onClick={() => step(0.5)} aria-label={msg.more(name)}>
         <Plus size={14} aria-hidden="true" />
       </button>
     </div>

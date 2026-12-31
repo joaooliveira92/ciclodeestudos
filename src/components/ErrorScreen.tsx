@@ -1,4 +1,11 @@
 import { useState } from 'preact/hooks';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { copied: 'Erro copiado', copy: 'Copiar erro' },
+  { copied: 'Error copied', copy: 'Copy error' },
+);
 
 interface Props {
   title: string;
@@ -29,14 +36,14 @@ export function ErrorScreen({ title, error, onRetry }: Props) {
         <div class="flex flex-wrap justify-center gap-2">
           {onRetry && (
             <button type="button" class="btn-primary" onClick={onRetry}>
-              Tentar de novo
+              {common.tryAgain}
             </button>
           )}
           <button type="button" class={onRetry ? 'btn' : 'btn-primary'} onClick={() => location.reload()}>
-            Recarregar
+            {common.reload}
           </button>
           <button type="button" class="btn" onClick={copy}>
-            {copied ? 'Erro copiado' : 'Copiar erro'}
+            {copied ? msg.copied : msg.copy}
           </button>
         </div>
         {/* Where the clipboard is refused, the text can still be selected by hand. */}

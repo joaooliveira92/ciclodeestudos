@@ -29,6 +29,73 @@ import { toast } from '../state/toast';
 import { QuestionFields } from './QuestionFields';
 import { SubjectMark } from './SubjectMark';
 import { SubjectTopicFields } from './SubjectTopicFields';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    timer: 'Cronômetro',
+    start: 'Iniciar',
+    studyTime: 'Tempo de estudo',
+    paused: 'Pausado',
+    pause: 'Pausar',
+    discard: 'Descartar sessão',
+    discardQuestion: 'Descartar sessão?',
+    discardWarning: (time: string) => `O tempo marcado (${time}) não será registrado.`,
+    discardButton: 'Descartar',
+    resume: 'Retomar',
+    tooShort: 'A sessão ainda não tem um segundo de estudo.',
+    registered: 'Atividade registrada',
+    finish: 'Como foi a sessão?',
+    focus: 'Tempo de foco',
+    pauses: 'Pausas',
+    efficiency: 'Eficiência',
+    notesPlaceholder: 'Reflexões, um breve resumo ou dicas para depois',
+    saveActivity: 'Salvar atividade',
+    timeLeft: 'Tempo restante',
+    countdown: 'Regressiva',
+    countdownLabel: 'Contagem regressiva em minutos (opcional)',
+    block: (minutes: number) => `Bloco: ${minutes} min`,
+    blockDone: 'Bloco concluído: hora de parar ou revisar.',
+    silence: 'Silenciar',
+    away: (time: string) => `O app ficou fechado ou suspenso por ${time}. Contar esse tempo como estudo?`,
+    count: 'Contar',
+    dontCount: 'Não contar',
+    overADay: 'A sessão passou de 24 horas: só 24 horas serão registradas.',
+    updateResume: 'Atualizar “Onde continuar”',
+  },
+  {
+    timer: 'Timer',
+    start: 'Start',
+    studyTime: 'Study time',
+    paused: 'Paused',
+    pause: 'Pause',
+    discard: 'Discard session',
+    discardQuestion: 'Discard session?',
+    discardWarning: (time: string) => `The time on the clock (${time}) will not be logged.`,
+    discardButton: 'Discard',
+    resume: 'Resume',
+    tooShort: 'The session doesn’t have a second of study yet.',
+    registered: 'Activity logged',
+    finish: 'How was the session?',
+    focus: 'Focus time',
+    pauses: 'Pauses',
+    efficiency: 'Efficiency',
+    notesPlaceholder: 'Thoughts, a short summary or tips for later',
+    saveActivity: 'Save activity',
+    timeLeft: 'Time left',
+    countdown: 'Countdown',
+    countdownLabel: 'Countdown in minutes (optional)',
+    block: (minutes: number) => `Block: ${minutes} min`,
+    blockDone: 'Block finished: time to stop or review.',
+    silence: 'Silence',
+    away: (time: string) => `The app was closed or suspended for ${time}. Count that time as study?`,
+    count: 'Count it',
+    dontCount: 'Don’t count it',
+    overADay: 'The session is over 24 hours: only 24 hours will be logged.',
+    updateResume: 'Update “Where to continue”',
+  },
+);
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 
@@ -117,7 +184,7 @@ export function TimerBar({ cursor, items }: Props) {
   const topic = questions.find((t) => t.id === session?.topicId);
 
   return (
-    <footer ref={bar} class="timer-bar border-t border-line-strong bg-panel" aria-label="Cronômetro">
+    <footer ref={bar} class="timer-bar border-t border-line-strong bg-panel" aria-label={msg.timer}>
       <div class="shell flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2">
         {session === null ? (
           <>
@@ -129,12 +196,12 @@ export function TimerBar({ cursor, items }: Props) {
               onChange={(s, t) => setPicked([s, t])}
             />
             <label class="flex items-center gap-2 text-xs text-fg-2">
-              <span class="max-sm:sr-only">Regressiva</span>
+              <span class="max-sm:sr-only">{msg.countdown}</span>
               <input
                 class={`field num w-20 text-right ${validMinutes ? '' : 'border-danger!'}`}
                 inputMode="numeric"
                 placeholder="min"
-                aria-label="Contagem regressiva em minutos (opcional)"
+                aria-label={msg.countdownLabel}
                 aria-invalid={!validMinutes}
                 value={duration}
                 onInput={(e) => setDuration(e.currentTarget.value)}
@@ -142,7 +209,7 @@ export function TimerBar({ cursor, items }: Props) {
             </label>
             {block !== null && (
               <button type="button" class="btn" onClick={() => setDuration(String(block))}>
-                Bloco: {block} min
+                {msg.block(block)}
               </button>
             )}
             <button
@@ -156,62 +223,62 @@ export function TimerBar({ cursor, items }: Props) {
               }}
             >
               <Play size={14} aria-hidden="true" />
-              <span class="max-sm:sr-only">Iniciar</span>
+              <span class="max-sm:sr-only">{msg.start}</span>
             </button>
           </>
         ) : (
           <>
             <span class={`size-2 rounded-full ${running ? 'live-dot bg-ok' : 'bg-warn'}`} aria-hidden="true" />
-            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={remaining === null ? 'Tempo de estudo' : 'Tempo restante'}>
+            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={remaining === null ? msg.studyTime : msg.timeLeft}>
               {formatClock(remaining ?? elapsedSeconds(session))}
             </p>
             <p class="rise-in min-w-0 flex-1 truncate" style={{ '--i': 1 }}>
               <SubjectMark id={session.subjectId} class="mr-2" />
-              <span class="font-medium">{subject?.name || 'Sem disciplina'}</span>
+              <span class="font-medium">{subject?.name || common.noSubject}</span>
               {topic && <span class="ml-2 text-xs text-fg-2">{topic.topic}</span>}
-              {!running && !session.ringing && <span class="ml-2 text-xs text-warn">Pausado</span>}
+              {!running && !session.ringing && <span class="ml-2 text-xs text-warn">{msg.paused}</span>}
             </p>
             {session.ringing && (
               <p class="flex items-center gap-2 text-sm font-medium text-warn" role="alert">
-                Bloco concluído: hora de parar ou revisar.
+                {msg.blockDone}
                 <button type="button" class="btn gap-1.5" onClick={silenceAlarm}>
                   <BellOff size={14} aria-hidden="true" />
-                  Silenciar
+                  {msg.silence}
                 </button>
               </p>
             )}
             {session.away > 0 && (
               <p class="w-full text-sm text-warn" role="alert">
-                O app ficou fechado ou suspenso por {formatClock(Math.round(session.away / 1000))}. Contar esse tempo como estudo?
+                {msg.away(formatClock(Math.round(session.away / 1000)))}
               </p>
             )}
             <div key={String(running)} class="rise-in ml-auto flex gap-2">
               {session.away > 0 ? (
                 <>
                   <button type="button" class="btn" onClick={() => settleAway(true)}>
-                    Contar
+                    {msg.count}
                   </button>
                   <button type="button" class="btn-primary" onClick={() => settleAway(false)}>
-                    Não contar
+                    {msg.dontCount}
                   </button>
                 </>
               ) : running ? (
                 <button type="button" class="btn" data-cmd="timer" onClick={pauseSession}>
                   <Pause size={14} aria-hidden="true" />
-                  Pausar
+                  {msg.pause}
                 </button>
               ) : (
                 <>
                   <button
                     type="button"
                     class="btn w-8 px-0!"
-                    aria-label="Descartar sessão"
+                    aria-label={msg.discard}
                     data-cmd="timer-discard"
                     onClick={() =>
                       void confirm({
-                        title: 'Descartar sessão?',
-                        description: `O tempo marcado (${formatClock(elapsedSeconds(session))}) não será registrado.`,
-                        confirmLabel: 'Descartar',
+                        title: msg.discardQuestion,
+                        description: msg.discardWarning(formatClock(elapsedSeconds(session))),
+                        confirmLabel: msg.discardButton,
                       }).then((yes) => yes && discardSession())
                     }
                   >
@@ -227,14 +294,14 @@ export function TimerBar({ cursor, items }: Props) {
                     }}
                   >
                     <Play size={14} aria-hidden="true" />
-                    Retomar
+                    {msg.resume}
                   </button>
                   <button type="button" class="btn-primary gap-1.5" data-cmd="timer-save" onClick={() => {
                     silenceAlarm();
                     void Modal.need().then(() => setSaving(true), loadFailed);
                   }}>
                     <Save size={14} aria-hidden="true" />
-                    Salvar
+                    {common.save}
                   </button>
                 </>
               )}
@@ -265,8 +332,8 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
   const submit = async (e: Event) => {
     e.preventDefault();
     const [subjectId, topicId] = chosen;
-    if (!subjects.some((s) => s.id === subjectId)) return setError('Escolha a disciplina.');
-    if (seconds < 1) return setError('A sessão ainda não tem um segundo de estudo.');
+    if (!subjects.some((s) => s.id === subjectId)) return setError(common.chooseSubjectError);
+    if (seconds < 1) return setError(msg.tooShort);
     const results = commitQuestions(counts.total, counts.correct);
     if ('error' in results) return setError(results.error);
     setBusy(true);
@@ -289,18 +356,18 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
     onSaved();
     discardSession();
     onClose();
-    toast({ title: 'Atividade registrada' });
+    toast({ title: msg.registered });
   };
 
   return (
-    <Modal open onClose={onClose} title="Como foi a sessão?">
+    <Modal open onClose={onClose} title={msg.finish}>
       <form class="mt-4 space-y-3" onSubmit={submit} noValidate>
         <dl class="grid grid-cols-3 gap-2" data-session>
           {(
             [
-              ['Tempo de foco', formatClock(seconds)],
-              ['Pausas', formatPauses(pause?.count ?? null, pause?.seconds ?? null)],
-              ['Eficiência', formatAccuracy(efficiency(seconds, pause?.seconds ?? null))],
+              [msg.focus, formatClock(seconds)],
+              [msg.pauses, formatPauses(pause?.count ?? null, pause?.seconds ?? null)],
+              [msg.efficiency, formatAccuracy(efficiency(seconds, pause?.seconds ?? null))],
             ] as const
           ).map(([label, value]) => (
             <div key={label} class="rounded-md border border-line px-3 py-2">
@@ -311,24 +378,24 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
         </dl>
         {elapsedSeconds(session) > MAX_ACTIVITY_SECONDS && (
           <p class="text-xs text-warn" role="alert">
-            A sessão passou de 24 horas: só 24 horas serão registradas.
+            {msg.overADay}
           </p>
         )}
         <SubjectTopicFields subjectId={chosen[0]} topicId={chosen[1]} onChange={(s, t) => setChosen([s, t])} />
         <QuestionFields {...counts} onChange={(patch) => setCounts((c) => ({ ...c, ...patch }))} />
         <label class="block">
-          <span class="mb-1 block text-xs text-fg-2">Anotações (opcional)</span>
+          <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
           <textarea
             class="field h-28 w-full py-2"
             maxLength={MAX_NOTES_LENGTH}
-            placeholder="Reflexões, um breve resumo ou dicas para depois"
+            placeholder={msg.notesPlaceholder}
             value={notes}
             onInput={(e) => setNotes(e.currentTarget.value)}
           />
         </label>
         <label class="flex items-center gap-2 text-sm">
           <input type="checkbox" checked={resume} onChange={(e) => setResume(e.currentTarget.checked)} />
-          Atualizar “Onde continuar”
+          {msg.updateResume}
         </label>
         {error && (
           <p class="text-xs text-danger" role="alert">
@@ -337,10 +404,10 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
         )}
         <div class="flex justify-end gap-2">
           <button type="button" class="btn" onClick={onClose}>
-            Cancelar
+            {common.cancel}
           </button>
           <button type="submit" class="btn-primary" disabled={busy}>
-            Salvar atividade
+            {msg.saveActivity}
           </button>
         </div>
       </form>

@@ -1,6 +1,7 @@
 import { TZDate } from '@date-fns/tz';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { enUS, ptBR } from 'date-fns/locale';
+import { locale } from '../i18n/locale';
 import { useMemo } from 'preact/hooks';
 import { EventCalendar } from '@/components/reui/event-calendar/event-calendar';
 import { EventCalendarMonthView } from '@/components/reui/event-calendar/event-calendar-month-view';
@@ -8,6 +9,12 @@ import type { CalendarEvent } from '@/components/reui/event-calendar/event-calen
 import type { Day } from '../db/types';
 import { addDays, hoursOn, monthGrid } from '../domain/calendar';
 import { hoursLabel } from './HourControls';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { off: 'Folga', chip: 'dd/MM' },
+  { off: 'Off', chip: 'MM/dd' },
+);
 
 const TIME_ZONE = 'America/Sao_Paulo';
 
@@ -25,7 +32,7 @@ export function AvailabilityMonth({ days, date, onOpenDay }: { days: Day[]; date
         const hours = hoursOn(days, iso);
         return {
           id: iso,
-          title: hours ? hoursLabel(hours) : 'Folga',
+          title: hours ? hoursLabel(hours) : msg.off,
           start: midnight(iso),
           end: midnight(addDays(iso, 1)),
           allDay: true,
@@ -41,11 +48,11 @@ export function AvailabilityMonth({ days, date, onOpenDay }: { days: Day[]; date
       view="month"
       date={midnight(date)}
       timeZone={TIME_ZONE}
-      locale={ptBR}
+      locale={locale === 'en-US' ? enUS : ptBR}
       weekStartsOn={1}
       interactions={{ drag: false, resize: false, selectSlot: false }}
       // The chip is read out as "4 h, 05/01".
-      i18n={{ functions: { formatEventTime: (start) => format(start, 'dd/MM') } }}
+      i18n={{ functions: { formatEventTime: (start) => format(start, msg.chip) } }}
       onEventClick={(occurrence, e) => {
         e.preventDefault();
         onOpenDay(occurrence.eventId);
