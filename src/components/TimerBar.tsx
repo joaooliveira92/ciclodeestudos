@@ -1,4 +1,4 @@
-import { BellOff, Pause, Play, Save, Trash2 } from 'lucide-preact';
+import { ArrowLeftRight, BellOff, Pause, Play, Save, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
@@ -23,6 +23,7 @@ import {
   silenceAlarm,
   startSession,
   useSession,
+  useShowElapsed,
   type Session,
 } from '../state/timer';
 import { toast } from '../state/toast';
@@ -54,6 +55,10 @@ const msg = messages(
     notesPlaceholder: 'Reflexões, um breve resumo ou dicas para depois',
     saveActivity: 'Salvar atividade',
     timeLeft: 'Tempo restante',
+    left: 'Restante',
+    elapsed: 'Decorrido',
+    showLeft: 'Mostrar tempo restante',
+    showElapsed: 'Mostrar tempo decorrido',
     countdown: 'Regressiva',
     countdownLabel: 'Contagem regressiva em minutos (opcional)',
     block: (minutes: number) => `Bloco: ${minutes} min`,
@@ -85,6 +90,10 @@ const msg = messages(
     notesPlaceholder: 'Thoughts, a short summary or tips for later',
     saveActivity: 'Save activity',
     timeLeft: 'Time left',
+    left: 'Left',
+    elapsed: 'Elapsed',
+    showLeft: 'Show time left',
+    showElapsed: 'Show elapsed time',
     countdown: 'Countdown',
     countdownLabel: 'Countdown in minutes (optional)',
     block: (minutes: number) => `Block: ${minutes} min`,
@@ -155,6 +164,7 @@ interface Props {
 export function TimerBar({ cursor, items }: Props) {
   const { subjects, questions } = useContext(Catalog);
   const session = useSession();
+  const [showElapsed, setShowElapsed] = useShowElapsed();
   const [picked, setPicked] = useState<[number | null, number | null] | null>(null);
   const [duration, setDuration] = useState('');
   const [saving, setSaving] = useState(false);
@@ -185,6 +195,8 @@ export function TimerBar({ cursor, items }: Props) {
   const item = items.find((i) => i.subject.id === subjectId);
   const block = item ? blockMinutes(item.allocated, cursor, item.subject.id) : null;
   const remaining = session && remainingSeconds(session);
+  // The time left, when that is the figure on the clock.
+  const shown = showElapsed ? null : remaining;
   const subject = subjects.find((s) => s.id === session?.subjectId);
   const topic = questions.find((t) => t.id === session?.topicId);
 
@@ -234,9 +246,21 @@ export function TimerBar({ cursor, items }: Props) {
         ) : (
           <>
             <span class={`size-2 rounded-full ${running ? 'live-dot bg-ok' : 'bg-warn'}`} aria-hidden="true" />
-            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={remaining === null ? msg.studyTime : msg.timeLeft}>
-              {formatClock(remaining ?? elapsedSeconds(session))}
+            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={shown === null ? msg.studyTime : msg.timeLeft}>
+              {formatClock(shown ?? elapsedSeconds(session))}
             </p>
+            {remaining !== null && (
+              <button
+                type="button"
+                class="btn rise-in gap-1.5 text-xs"
+                aria-label={showElapsed ? msg.showLeft : msg.showElapsed}
+                title={showElapsed ? msg.showLeft : msg.showElapsed}
+                onClick={() => setShowElapsed(!showElapsed)}
+              >
+                <ArrowLeftRight size={12} aria-hidden="true" />
+                {showElapsed ? msg.elapsed : msg.left}
+              </button>
+            )}
             <p class="rise-in min-w-0 flex-1 truncate" style={{ '--i': 1 }}>
               <SubjectMark id={session.subjectId} class="mr-2" />
               <span class="font-medium">{subject?.name || common.noSubject}</span>
