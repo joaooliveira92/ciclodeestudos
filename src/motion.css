@@ -460,3 +460,145 @@
     animation: none;
   }
 }
+
+/* ── Cycle rows ──────────────────────────────────────────────────────── */
+
+/*
+ * The row under the pointer, or whose menu is open, is lit in its subject's colour: a glow and a lit
+ * edge that follow the pointer, a rail, a ruler of its minutes, and the other rows step back.
+ */
+.cycle-row {
+  --mx: 50%;
+  --my: 50%;
+  isolation: isolate;
+  -webkit-touch-callout: none;
+  transition:
+    opacity 260ms ease,
+    translate 320ms var(--ease-glide);
+}
+
+/* The glow, behind the text. */
+.cycle-row::before,
+/* The edge: the same light, kept to a one pixel ring. */
+.cycle-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.cycle-row::before {
+  z-index: -1;
+  background:
+    radial-gradient(14rem circle at var(--mx) var(--my), color-mix(in srgb, var(--subject) 24%, transparent), transparent 70%),
+    linear-gradient(90deg, color-mix(in srgb, var(--subject) 12%, var(--surface)), var(--surface) 70%);
+}
+
+.cycle-row::after {
+  padding: 1px;
+  background: radial-gradient(12rem circle at var(--mx) var(--my), var(--subject), color-mix(in srgb, var(--subject) 18%, transparent) 70%);
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.cycle-row[data-popup-open]::before,
+.cycle-row[data-popup-open]::after,
+.cycle-row:focus-within::before {
+  opacity: 1;
+}
+
+.cycle-ruler {
+  position: absolute;
+  inset: auto 0.75rem 0.25rem;
+  height: 3px;
+  border-radius: 9999px;
+  background: var(--line);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.cycle-ruler-band,
+.cycle-ruler-fill {
+  position: absolute;
+  inset-block: 0;
+  border-radius: inherit;
+}
+
+/* The ideal range, standing a little taller than the track. */
+.cycle-ruler-band {
+  z-index: 1;
+  inset-block: -2px;
+  border: 1px solid var(--fg-3);
+  border-block: 0;
+  border-radius: 0;
+  background: color-mix(in srgb, var(--fg) 14%, transparent);
+}
+
+.cycle-ruler-fill {
+  left: 0;
+  background: var(--subject);
+  transform-origin: left;
+  scale: 0 1;
+  transition: scale 500ms var(--ease-glide);
+}
+
+.cycle-row[data-popup-open] .cycle-ruler,
+.cycle-row:focus-within .cycle-ruler {
+  opacity: 1;
+}
+
+.cycle-row[data-popup-open] .cycle-ruler-fill,
+.cycle-row:focus-within .cycle-ruler-fill {
+  scale: 1 1;
+}
+
+.cycle-arrow {
+  display: inline-block;
+  transition: translate 300ms var(--ease-glide);
+}
+
+/* One row in focus: the rest recede. */
+.cycle-list:has(.cycle-row[data-popup-open]) .cycle-row:not([data-popup-open]) {
+  opacity: 0.4;
+}
+
+@media (hover: hover) {
+  .cycle-row:hover {
+    translate: -4px 0;
+  }
+  .cycle-row:hover::before,
+  .cycle-row:hover::after,
+  .cycle-row:hover .cycle-ruler {
+    opacity: 1;
+  }
+  .cycle-row:hover .cycle-ruler-fill {
+    scale: 1 1;
+  }
+  .cycle-row:hover .cycle-arrow {
+    translate: 4px 0;
+  }
+  /* Late enough that crossing the list doesn't make it flicker. */
+  .cycle-list:has(.cycle-row:hover) .cycle-row:not(:hover, [data-popup-open]) {
+    opacity: 0.45;
+    transition-delay: 90ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle-row,
+  .cycle-row::before,
+  .cycle-row::after,
+  .cycle-ruler,
+  .cycle-ruler-fill,
+  .cycle-arrow {
+    transition: none;
+  }
+  .cycle-row:hover {
+    translate: none;
+  }
+}
