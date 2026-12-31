@@ -56,9 +56,12 @@ closed: pause before leaving, or correct the time afterwards. The date and start
 
 An activity's time is added to `CH estudada` and to the daily log, rounded to whole minutes (at least one); editing
 moves it and deleting takes it back, and `CH estudada` can't be typed below what a subject's activities add up to.
-`Acompanhamento` charts that log: `Tempo de estudo` totals each subject over a period, and `Linha do tempo` stacks
-them by day, week or month. In the timeline the eight most studied subjects have their own series; the rest share
-`Outras`.
+`Acompanhamento` charts that log in two views. `Tempo de estudo` totals each subject over a day, week, month, year
+or the whole log. `Linha do tempo` stacks the subjects in columns: one per day of a week, or one per week of a month.
+Weeks there start on Sunday. The arrows step through periods, and `Customizar` takes a start and an end date; one
+left empty reaches the end of the log, and both left empty show everything. A range chosen that way is drawn by day
+up to 31 days, by week up to 366, then by month. In the timeline the eight most studied subjects have their own
+series; the rest share `Outras`.
 
 Each subject has a colour, shown as a small mark beside its name and in the charts of `Acompanhamento`. It follows the order
 of registration, and repeats past eight subjects.

@@ -1,7 +1,6 @@
 /** The figures of "Acompanhamento", over the study log. */
 import type { StudyLogEntry, Subject } from '../db/types';
 import { addDays } from './questions';
-import { mondayOf } from './stats';
 
 export type Unit = 'day' | 'week' | 'month';
 
@@ -13,8 +12,45 @@ const nextMonth = (first: string) => {
   return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
 };
 
+/** Weeks of "Acompanhamento" start on Sunday. */
+export const sundayOf = (date: string) => addDays(date, -new Date(`${date}T00:00:00Z`).getUTCDay());
+
 export const bucketOf = (date: string, unit: Unit) =>
-  unit === 'day' ? date : unit === 'week' ? mondayOf(date) : `${date.slice(0, 7)}-01`;
+  unit === 'day' ? date : unit === 'week' ? sundayOf(date) : `${date.slice(0, 7)}-01`;
+
+/** A calendar period that can be chosen and stepped through. */
+export type Grain = 'day' | 'week' | 'month' | 'year';
+
+/** First and last day of the day, week, month or year holding `date`. */
+export function periodOf(grain: Grain, date: string): [from: string, to: string] {
+  if (grain === 'day') return [date, date];
+  if (grain === 'week') return [sundayOf(date), addDays(sundayOf(date), 6)];
+  if (grain === 'year') return [`${date.slice(0, 4)}-01-01`, `${date.slice(0, 4)}-12-31`];
+  const first = `${date.slice(0, 7)}-01`;
+  return [first, addDays(nextMonth(first), -1)];
+}
+
+/** A day of the period right before (`by` -1) or after (`by` 1) the one holding `date`. */
+export function stepPeriod(grain: Grain, date: string, by: 1 | -1) {
+  const [from, to] = periodOf(grain, date);
+  return by === 1 ? addDays(to, 1) : addDays(from, -1);
+}
+
+/**
+ * The dates chosen by hand, an empty one standing for the end of what was recorded: the first
+ * activity, and today or the last activity if that is later. `log` is ordered by date.
+ */
+export function customPeriod(log: StudyLogEntry[], today: string, from: string | null, to: string | null): [string, string] {
+  const first = log[0]?.date ?? today;
+  const last = log.at(-1)?.date ?? today;
+  return [from ?? (to !== null && to < first ? to : first), to ?? [last, today, from ?? ''].sort().at(-1)!];
+}
+
+/** Columns for a range chosen by hand: days up to a month, weeks up to a year, then months. */
+export function unitFor(from: string, to: string): Unit {
+  const days = (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1;
+  return days <= 31 ? 'day' : days <= 366 ? 'week' : 'month';
+}
 
 /** Minutes of each subject from `from` to `to`, both included, the most studied first. */
 export function studyTime(subjects: Subject[], log: StudyLogEntry[], from: string, to: string) {

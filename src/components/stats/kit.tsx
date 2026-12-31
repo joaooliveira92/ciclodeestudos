@@ -24,10 +24,13 @@ interface Props {
   /** The same figures, for reading without the chart. */
   table?: Table;
   class?: string;
+  /** Controls kept in place whether the chart, its table or `empty` is showing. */
+  above?: ComponentChildren;
+  below?: ComponentChildren;
   children: ComponentChildren;
 }
 
-export function ChartCard({ title, question, empty, table, class: className = '', children }: Props) {
+export function ChartCard({ title, question, empty, table, class: className = '', above, below, children }: Props) {
   const [asTable, setAsTable] = useState(false);
   return (
     <section class={`panel flex min-w-0 flex-col p-4 ${className}`} aria-label={title}>
@@ -42,6 +45,7 @@ export function ChartCard({ title, question, empty, table, class: className = ''
           </button>
         )}
       </div>
+      {above}
       {empty ? (
         <p class="my-auto py-8 text-center text-fg-3">{empty}</p>
       ) : asTable && table ? (
@@ -72,6 +76,7 @@ export function ChartCard({ title, question, empty, table, class: className = ''
       ) : (
         <div class="mt-3 min-w-0">{children}</div>
       )}
+      {below}
     </section>
   );
 }

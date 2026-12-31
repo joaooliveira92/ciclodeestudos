@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, test } from './helpers';
+import { addSubject, expect, open, pickDate, test } from './helpers';
 
 /** Registers subjects through the form's own selector, then an activity for the one chosen. */
 async function register(page: Page, subject: string, time: string, minutes: string) {
@@ -124,4 +124,46 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   const recent = page.getByRole('list', { name: 'Atividades recentes' });
   await expect(recent).toContainText('09:00');
   await expect(recent).toContainText('Fluiu bem12 min');
+});
+
+test('the tracking views step through periods and take custom dates', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
+  await open(page);
+  await addSubject(page, 'Matéria A');
+  await register(page, 'Matéria A', '07:00', '90');
+
+  await page.goto('/#acompanhamento');
+  const time = page.getByRole('region', { name: 'Tempo de estudo' });
+  const list = time.getByRole('list', { name: 'Tempo por matéria' });
+  await expect(time).toContainText('março de 2026');
+  await time.getByRole('button', { name: 'Período anterior' }).click();
+  await expect(time).toContainText('fevereiro de 2026');
+  await expect(list).toBeHidden();
+  await time.getByRole('button', { name: 'Próximo período' }).click();
+  await time.getByRole('button', { name: 'Por semana' }).click();
+  await expect(time).toContainText('08/03/2026 a 14/03/2026');
+  await expect(list).toContainText('1h 30m · 100%');
+  await time.getByRole('button', { name: 'Total' }).click();
+  await expect(time.getByRole('button', { name: 'Período anterior' })).toBeDisabled();
+
+  await time.getByRole('button', { name: 'Customizar' }).click();
+  await pickDate(page, 'Data final', '01/03/2026');
+  await time.getByRole('button', { name: 'Atualizar' }).click();
+  await expect(list).toBeHidden();
+  await time.getByRole('button', { name: 'Data final: 01/03/2026' }).click();
+  await page.getByRole('button', { name: 'Limpar data' }).click();
+  await time.getByRole('button', { name: 'Atualizar' }).click();
+  await expect(list).toContainText('1h 30m');
+
+  await page.getByRole('button', { name: 'Linha do tempo', exact: true }).click();
+  const chart = page.getByRole('region', { name: 'Linha do tempo' });
+  await expect(chart).toContainText('por dia?');
+  await expect(chart).toContainText('08/03/2026 a 14/03/2026');
+  await chart.getByRole('button', { name: 'Por mês' }).click();
+  await expect(chart).toContainText('por semana?');
+  await chart.getByRole('button', { name: 'Tabela' }).click();
+  await expect(chart.getByRole('row').nth(1)).toContainText('08/03/2026 a 14/03/2026');
+  await chart.getByRole('button', { name: 'Período anterior' }).click();
+  await expect(chart).toContainText('Nenhum tempo registrado neste período.');
+  await expect(chart.getByRole('button', { name: 'Por semana' })).toBeVisible();
 });
