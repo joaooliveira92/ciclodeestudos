@@ -64,10 +64,10 @@ export function CheckpointControlList({ items, progressOf, onChange }: ProgressL
             const badPages = isRangeInverted(p.page_start, p.page_end);
             const badQuestions = isRangeInverted(p.question_start, p.question_end);
             return (
-              <li key={subject.id} aria-label={subject.name}>
+              <li key={subject.id} data-row="checkpoint" tabIndex={-1} aria-label={subject.name}>
                 {/* Sharing a name makes the browser keep a single subject open. */}
                 <details class="group" name="checkpoint">
-                  <summary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-surface [&::-webkit-details-marker]:hidden">
+                  <summary data-primary class="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 hover:bg-surface [&::-webkit-details-marker]:hidden">
                     <h3 class="min-w-0 flex-1 font-medium break-words">
                       <SubjectMark id={subject.id} class="mr-2" />
                       {subject.name}

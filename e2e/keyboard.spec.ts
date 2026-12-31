@@ -1,0 +1,102 @@
+import { addSubject, expect, open, test } from './helpers';
+
+test('? toggles the shortcuts panel, but is only text in a field', async ({ page }) => {
+  await open(page);
+  const panel = page.getByRole('dialog', { name: 'Atalhos de teclado' });
+  await page.keyboard.press('Shift+?');
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Shift+?');
+  await expect(panel).toBeHidden();
+  await page.getByRole('button', { name: 'Atalhos de teclado' }).click();
+  await expect(panel).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+
+  const hours = page.getByRole('textbox', { name: 'Horas líq. de Segunda' });
+  await hours.focus();
+  await page.keyboard.press('Shift+?');
+  await expect(panel).toBeHidden();
+});
+
+test('pages, subjects and topics without the mouse', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await addSubject(page, 'Bancos');
+  await page.locator('body').click({ position: { x: 5, y: 300 } });
+
+  // J moves the selected subject down, + raises its ênfase.
+  await page.keyboard.press('j');
+  const node = page.locator('[data-subject-node="Redes"]');
+  await expect(node).toBeFocused();
+  await page.keyboard.press('J');
+  await expect(node).toHaveAccessibleName(/posição 2 de 2/);
+  // The node keeps the keys after moving.
+  await expect(node).toBeFocused();
+  await page.keyboard.press('+');
+  await expect(node).toHaveAccessibleName(/ênfase 1,1/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Redes' })).toBeVisible();
+  // The first Esc may only dismiss the tooltip of the button the popover focuses.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 500 });
+  }).toPass();
+
+  await page.keyboard.press('g');
+  await expect(page.getByRole('status').filter({ hasText: 'Controle de Questões' })).toBeVisible();
+  await page.keyboard.press('q');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Controle de Questões');
+
+  await expect(page.getByRole('button', { name: 'Novo assunto' })).toBeVisible();
+  await page.keyboard.press('}');
+  // The subject's chip is pressed once the page has followed the address.
+  await expect(page.getByRole('button', { name: /^Bancos/, pressed: true })).toBeVisible();
+  await page.keyboard.press('o');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
+  await dialog.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.locator('body').click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press('j');
+  await expect(page.locator('[data-row=topic]')).toBeFocused();
+  await expect(page.getByRole('tooltip')).toContainText('Excluir o assunto');
+  await page.keyboard.press('p');
+  await expect(page.getByRole('button', { name: /^Prioridade/ }).first()).toBeVisible();
+  await page.keyboard.press('r');
+  await expect(page.getByRole('dialog', { name: /de Roteamento$/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox', { name: 'Filtrar por assunto' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('searchbox', { name: 'Filtrar por assunto' })).not.toBeFocused();
+  await page.keyboard.press('j');
+  await page.keyboard.press('d');
+  await page.keyboard.press('d');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Excluir' }).click();
+  await expect(page.getByText('Nenhum assunto ainda')).toBeVisible();
+});
+
+test('f labels the controls, and hovering one shows its keys', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Ativar tema claro' }).or(page.getByRole('button', { name: 'Ativar tema escuro' })).hover();
+  await expect(page.getByRole('tooltip')).toContainText('Alternar tema');
+
+  await page.mouse.move(5, 300);
+  await page.keyboard.press('f');
+  const link = await page.getByRole('link', { name: 'Controle de Questões' }).first().boundingBox();
+  const label = await page.locator('.hint').evaluateAll(
+    (hints, at) => hints.find((h) => Math.abs(h.getBoundingClientRect().left - at.x) < 2 && Math.abs(h.getBoundingClientRect().top - at.y) < 2)?.textContent,
+    link!,
+  );
+  await page.keyboard.type(label!);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Controle de Questões');
+});
+
+test('the settings commands open what the menu opens', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press(',');
+  await page.keyboard.press('m');
+  await expect(page.getByRole('dialog', { name: 'Meta de acerto' })).toBeVisible();
+});

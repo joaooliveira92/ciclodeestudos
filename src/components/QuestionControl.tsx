@@ -13,6 +13,7 @@ import {
   useTable,
   type Row,
 } from '@tanstack/react-table';
+import { useKeyCommands } from '../keys/row';
 import { useTone } from '../state/target';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
@@ -184,10 +185,10 @@ function TopicCard({ topic, subject, today, gaps, menu, onSetRound }: {
   onSetRound: QuestionActions['onSetRound'];
 }) {
   return (
-    <RowContextMenu topic={topic} {...menu} row={<li class="space-y-3 px-4 py-4 data-[popup-open]:bg-surface" />}>
+    <RowContextMenu topic={topic} {...menu} row={<li data-row="topic" data-id={topic.id} tabIndex={-1} class="space-y-3 px-4 py-4 data-[popup-open]:bg-surface" />}>
       <div class="flex items-start gap-3">
         <div class="min-w-0 flex-1">
-          <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
+          <button type="button" class="text-left font-medium break-words hover:underline" data-primary onClick={menu.onEdit}>
             {topic.topic}
           </button>
           <TopicMeta topic={topic} subject={subject} />
@@ -321,6 +322,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
       type="button"
       class={`-mx-1.5 rounded-md px-1.5 whitespace-nowrap hover:bg-surface ${status === value ? 'bg-surface ring-1 ring-line-strong' : ''} ${count ? color : 'text-fg-3'}`}
       aria-pressed={status === value}
+      data-cmd={`filter-${value}`}
       onClick={() => setStatus(status === value ? '' : value)}
     >
       <SlidingNumber value={count} /> <span class="font-sans text-xs font-normal">{label}</span>
@@ -338,15 +340,28 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
     onPriority: (priority) => actions.onUpdate(topic.id, { priority }),
   });
 
+  useKeyCommands((command, id) => {
+    if (command === 'filter-clear') {
+      for (const filter of ['topic', 'priority', 'index']) setFilter(filter, '');
+      return;
+    }
+    const topic = questions.find((t) => t.id === id);
+    if (!topic) return;
+    if (command === 'row-edit') menuFor(topic).onEdit();
+    if (command === 'row-delete') menuFor(topic).onDelete();
+    // None, then each priority in turn, then none again.
+    if (command === 'row-priority') menuFor(topic).onPriority(PRIORITIES[topic.priority ? PRIORITIES.indexOf(topic.priority) + 1 : 0] ?? null);
+  });
+
   return (
     <section class="panel" aria-labelledby="questions-title">
       <PanelHeader id="questions-title" eyebrow="Prática" title="Controle de Questões">
         <div class="flex flex-wrap gap-2">
-          <a class="btn hover:border-line-strong hover:bg-surface hover:text-fg" href="#estatisticas">
+          <a class="btn hover:border-line-strong hover:bg-surface hover:text-fg" href="#estatisticas" data-cmd="go-estatisticas">
             <ChartColumn size={14} aria-hidden="true" />
             Estatísticas
           </a>
-          <button type="button" class="btn-primary gap-1.5" disabled={named.length === 0} onClick={() => setDialog({ kind: 'add' })}>
+          <button type="button" class="btn-primary gap-1.5" disabled={named.length === 0} data-cmd="new-topic" onClick={() => setDialog({ kind: 'add' })}>
             <Plus size={14} aria-hidden="true" />
             Novo assunto
           </button>
@@ -363,7 +378,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
         </p>
       )}
       {named.length > 0 && (
-        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 sm:flex-wrap" aria-label="Disciplinas do ciclo">
+        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 sm:flex-wrap" aria-label="Disciplinas do ciclo" data-subjects data-tip="prev-subject next-subject">
           {[{ id: null, name: 'Todas', topics: questions.length, late: 0 }, ...areas.filter((r) => r.id !== null)].map(
             (row) => (
               <button
@@ -425,6 +440,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">
             <input
               type="search"
+              data-cmd="filter"
               class="field min-w-48 flex-1 max-sm:w-full"
               placeholder="Filtrar por assunto"
               aria-label="Filtrar por assunto"
@@ -516,12 +532,12 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                         key={row.id}
                         topic={t}
                         {...menu}
-                        row={<tr class="border-b border-line bg-panel align-middle last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
+                        row={<tr data-row="topic" data-id={t.id} tabIndex={-1} class="border-b border-line bg-panel align-middle last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
                       >
                         <td class={`px-3 py-2.5 ${PINNED}`}>
                           <div class="flex items-center gap-1.5">
                             <TopicPreview topic={t} subject={row.getValue<string>('subject')} gaps={gaps}>
-                              <button type="button" class="min-w-0 text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
+                              <button type="button" class="min-w-0 text-left font-medium break-words hover:underline" data-primary onClick={menu.onEdit}>
                                 {t.topic}
                               </button>
                             </TopicPreview>
@@ -577,10 +593,10 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 <span class="num">
                   Página {Math.min(pageIndex + 1, pages)} de {pages}
                 </span>
-                <button type="button" class="btn w-8 px-0!" aria-label="Página anterior" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
+                <button type="button" class="btn w-8 px-0!" aria-label="Página anterior" data-cmd="prev-table" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
                   <ChevronLeft size={14} aria-hidden="true" />
                 </button>
-                <button type="button" class="btn w-8 px-0!" aria-label="Próxima página" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
+                <button type="button" class="btn w-8 px-0!" aria-label="Próxima página" data-cmd="next-table" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
                   <ChevronRight size={14} aria-hidden="true" />
                 </button>
               </div>

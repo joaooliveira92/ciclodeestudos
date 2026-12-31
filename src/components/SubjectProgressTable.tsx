@@ -47,7 +47,7 @@ export function SubjectProgressTable({ items, progressOf, onChange }: ProgressLi
               const ratio = progressRatio(progress);
               const extra = extraLessons(progress);
               return (
-                <li key={subject.id} class={`grid grid-cols-2 gap-3 px-5 py-3 ${COLUMNS}`}>
+                <li key={subject.id} data-row="progress" tabIndex={-1} class={`grid grid-cols-2 gap-3 px-5 py-3 ${COLUMNS}`}>
                   <span class="col-span-2 font-medium break-words md:col-span-1 md:font-normal">
                     <SubjectMark id={subject.id} class="mr-2" />
                     {subject.name}

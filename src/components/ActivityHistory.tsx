@@ -67,7 +67,7 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
 
       <section class="panel" aria-labelledby="history-title">
         <PanelHeader id="history-title" eyebrow="Atividades" title="Histórico">
-          <a class="btn" href="#nova-atividade">
+          <a class="btn" href="#nova-atividade" data-cmd="new-activity">
             Registrar atividade
           </a>
         </PanelHeader>

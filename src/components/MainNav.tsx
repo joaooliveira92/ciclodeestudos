@@ -27,6 +27,7 @@ const HOVER_CLOSE_MS = 150;
  */
 const linkTo = (view: View, current: View) => ({
   href: `#${view}`,
+  'data-cmd': `go-${view}`,
   'aria-current': current === view ? ('page' as const) : undefined,
   onPointerEnter: () => preloadView(view),
   onFocus: () => preloadView(view),
@@ -129,6 +130,7 @@ function Menu({ current, label, Icon: MenuIcon, views, also = [] }: MenuProps) {
         type="button"
         class={`${ITEM} ${open ? 'bg-surface text-fg' : ''} ${inside ? CURRENT : ''}`}
         aria-expanded={open}
+        data-tip={open ? undefined : views.map((view) => `go-${view}`).join(' ')}
         data-thumb={inside || undefined}
         onClick={() => {
           // A click on a menu the pointer just opened keeps it open.

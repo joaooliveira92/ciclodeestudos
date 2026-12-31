@@ -264,6 +264,8 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                           tabIndex={subject.id === tabStop ? 0 : -1}
                           aria-label={`${name}, posição ${index + 1} de ${count}, ênfase ${formatEmphasis(emphasis)}`}
                           data-subject-node={name}
+                          data-row="subject"
+                          data-id={subject.id}
                           onFocus={() => setFocusId(subject.id)}
                           onBlur={(e: FocusEvent) => {
                             // Focus moving into this node's popover keeps the hub on it.
