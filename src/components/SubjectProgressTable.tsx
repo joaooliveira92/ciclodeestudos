@@ -7,6 +7,7 @@ import { commitCounter, commitOptionalInteger } from '../domain/parse';
 import { extraLessons, isSegmentFilled, progressRatio, SEGMENTS } from '../domain/progress';
 import { CommitInput } from './CommitInput';
 import { PanelHeader } from './PanelHeader';
+import { SlidingNumber } from './SlidingNumber';
 
 export interface ProgressListProps {
   items: CycleItem[];
@@ -51,7 +52,7 @@ export function SubjectProgressTable({ items, progressOf, onChange }: ProgressLi
                   </span>
                   <span class="md:text-right">
                     <Caption>Minutos</Caption>
-                    <span class="num">{allocated === null ? '—' : Math.round(allocated)}</span>
+                    <span class="num"><SlidingNumber value={allocated === null ? '—' : Math.round(allocated)} /></span>
                   </span>
                   <span>
                     <Caption>Total de aulas</Caption>
@@ -82,7 +83,7 @@ export function SubjectProgressTable({ items, progressOf, onChange }: ProgressLi
                   </span>
                   <span class="num md:text-right">
                     <Caption>%</Caption>
-                    {ratio === null ? '—' : `${Math.round(ratio * 100)}%`}
+                    <SlidingNumber value={ratio === null ? '—' : `${Math.round(ratio * 100)}%`} />
                   </span>
                   <span
                     class="col-span-2 flex gap-0.5 md:col-span-1"

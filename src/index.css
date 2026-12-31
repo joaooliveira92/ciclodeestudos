@@ -460,3 +460,46 @@
     animation: none;
   }
 }
+
+/*
+ * SlidingNumber. The real character stays in place, so text, width and baseline are the font's own;
+ * while it rolls it is painted clear and a reel is drawn over it.
+ */
+@property --roll {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.digit {
+  position: relative;
+}
+
+.digit-rolling {
+  -webkit-text-fill-color: transparent;
+}
+
+.digit-reel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  line-height: normal;
+  pointer-events: none;
+  user-select: none;
+  -webkit-text-fill-color: currentColor;
+  mask-image: linear-gradient(transparent, #000 18%, #000 82%, transparent);
+  transition: --roll 550ms cubic-bezier(0.3, 1.2, 0.5, 1);
+}
+
+.digit-reel i {
+  position: absolute;
+  inset: 0;
+  font-style: normal;
+  text-align: center;
+  /* The nearest way round: each face sits between five above and five below. */
+  transform: translateY(calc((mod(var(--face) - var(--roll) + 5, 10) - 5) * 100%));
+}
+
+.digit-reel i::before {
+  content: attr(data-face);
+}

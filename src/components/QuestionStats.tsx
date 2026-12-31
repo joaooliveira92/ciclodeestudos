@@ -17,6 +17,7 @@ import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
 import { useToday } from '../state/useToday';
+import { SlidingNumber } from './SlidingNumber';
 
 
 type Period = '30' | '90' | 'all' | 'custom';
@@ -31,7 +32,7 @@ const whole = (n: number) => formatDecimal(Math.round(n * 10) / 10);
 const Tile = ({ label, value, tone = '' }: { label: string; value: string; tone?: string }) => (
   <div class="rounded-lg border border-line px-4 py-3">
     <dt class="text-xs text-fg-2">{label}</dt>
-    <dd class={`mt-1 text-2xl font-semibold ${tone}`}>{value}</dd>
+    <dd class={`mt-1 text-2xl font-semibold ${tone}`}><SlidingNumber value={value} /></dd>
   </div>
 );
 
@@ -248,14 +249,14 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
       <section class="panel" aria-labelledby="upcoming-title">
         <PanelHeader id="upcoming-title" eyebrow="Revisões" title="Próximos dias">
           <p class={`text-[13px] ${lateReviews ? 'text-danger' : 'text-fg-2'}`}>
-            {lateReviews} {lateReviews === 1 ? 'revisão atrasada' : 'revisões atrasadas'}
+            <SlidingNumber value={lateReviews} /> {lateReviews === 1 ? 'revisão atrasada' : 'revisões atrasadas'}
           </p>
         </PanelHeader>
         <dl class="grid grid-cols-4 gap-2 p-5 md:grid-cols-8" data-upcoming>
           {upcoming.map(({ date, count }, i) => (
             <div key={date} class="rounded-md border border-line px-3 py-2 text-center">
               <dt class="text-[11px] text-fg-2">{dayName(i, date)}</dt>
-              <dd class={`num mt-1 text-lg ${count ? 'text-fg' : 'text-fg-3'}`}>{count}</dd>
+              <dd class={`num mt-1 text-lg ${count ? 'text-fg' : 'text-fg-3'}`}><SlidingNumber value={count} /></dd>
             </div>
           ))}
         </dl>
@@ -278,12 +279,12 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
                       </a>
                     )}
                   </th>
-                  <td class="num px-3 py-2 text-right">{row.topics}</td>
-                  <td class="num px-3 py-2 text-right">{row.studied}</td>
-                  <td class={`num px-3 py-2 text-right ${row.late ? 'text-danger' : ''}`}>{row.late}</td>
-                  <td class="num px-3 py-2 text-right">{formatDecimal(row.total)}</td>
-                  <td class="num px-3 py-2 text-right">{formatDecimal(row.correct)}</td>
-                  <td class={`num px-3 py-2 text-right ${tone(row.accuracy)}`}>{formatAccuracy(row.accuracy)}</td>
+                  <td class="num px-3 py-2 text-right"><SlidingNumber value={row.topics} /></td>
+                  <td class="num px-3 py-2 text-right"><SlidingNumber value={row.studied} /></td>
+                  <td class={`num px-3 py-2 text-right ${row.late ? 'text-danger' : ''}`}><SlidingNumber value={row.late} /></td>
+                  <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.total)} /></td>
+                  <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.correct)} /></td>
+                  <td class={`num px-3 py-2 text-right ${tone(row.accuracy)}`}><SlidingNumber value={formatAccuracy(row.accuracy)} /></td>
                 </tr>
               ))}
             </tbody>
