@@ -9,6 +9,7 @@ import { Plus } from 'lucide-preact';
 import { TooltipContent } from '@/components/ui/tooltip';
 import { useTone } from '../state/target';
 import { DatePicker } from './DatePicker';
+import { RoundScorecard, type Draft } from './RoundScorecard';
 import { SlidingNumber } from './SlidingNumber';
 
 const STATUS_STYLE = {
@@ -17,10 +18,7 @@ const STATUS_STYLE = {
   upcoming: 'text-fg-3',
 };
 
-const NUMBER = 'field num h-8! w-full text-center aria-invalid:border-danger!';
 const CHIP = 'num inline-flex h-7 min-w-16 items-center justify-center gap-1 rounded-md border border-transparent px-2 text-xs hover:border-line-strong data-[popup-open]:border-line-strong data-[popup-open]:bg-surface pointer-coarse:min-h-11';
-
-type Draft = { total: string; correct: string };
 
 interface Props {
   topic: QuestionTopic;
@@ -109,28 +107,6 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
     if (date !== round.date) save({ ...round, date });
   };
 
-  const input = (key: keyof Draft, label: string, placeholder: string) => (
-    <input
-      ref={key === 'total' ? totalRef : undefined}
-      type="text"
-      inputMode="numeric"
-      autocomplete="off"
-      class={NUMBER}
-      placeholder={placeholder}
-      aria-label={`${name}: ${label}`}
-      aria-invalid={error ? true : undefined}
-      value={shown[key]}
-      onFocus={(e) => e.currentTarget.select()}
-      onInput={(e) => {
-        setError('');
-        update({ ...(draftRef.current ?? shown), [key]: e.currentTarget.value });
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' && !e.isComposing && commit()) setOpen(false);
-      }}
-    />
-  );
-
   const short = due && formatDate(due).slice(0, 5);
   const chip =
     ratio !== null ? (
@@ -178,48 +154,41 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
           <TooltipContent>{details}</TooltipContent>
         </Tooltip.Root>
         <Popover.Portal>
-          <Popover.Positioner className="z-30" sideOffset={6} collisionPadding={8}>
-            <Popover.Popup className="floating w-60 rounded-lg border border-line-strong bg-panel p-3 text-xs shadow-lg" initialFocus={totalRef} aria-label={name}>
-              <p class="font-medium text-fg-2">
-                {ROUND_LABELS[index]} · <span class="break-words text-fg">{topic.topic}</span>
-              </p>
-              <div
-                class="mt-2 grid grid-cols-2 gap-2"
-                onFocusOut={(e) => {
-                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit();
+          {/* The bottom padding keeps it off the timer bar. A phone has no room beside a cell: there it is a sheet. */}
+          <Popover.Positioner className="z-30 max-sm:fixed! max-sm:inset-x-2! max-sm:top-auto! max-sm:bottom-2! max-sm:z-40! max-sm:transform-none!" sideOffset={6} collisionPadding={{ top: 8, left: 8, right: 8, bottom: 64 }}>
+            <Popover.Popup
+              class="floating scorecard max-h-(--available-height) w-80 max-sm:max-h-[calc(100dvh-1rem)] max-sm:w-full overflow-auto rounded-2xl border border-line-strong bg-panel text-xs shadow-2xl shadow-black/50"
+              initialFocus={totalRef}
+              aria-label={name}
+            >
+              <RoundScorecard
+                name={name}
+                topic={topic}
+                index={index}
+                gaps={gaps}
+                draft={shown}
+                error={error}
+                totalRef={totalRef}
+                onDraft={(typed) => {
+                  setError('');
+                  update(typed);
                 }}
-              >
-                <label class="space-y-1 text-fg-3">
-                  <span>Feitas</span>
-                  {input('total', 'questões feitas', '0')}
-                </label>
-                <label class="space-y-1 text-fg-3">
-                  <span>Certas</span>
-                  {input('correct', 'acertos', '0')}
-                </label>
-              </div>
-              <div class="mt-2 flex items-center justify-between gap-2">
-                <DatePicker
-                  label={`${name}: data`}
-                  class="field h-8! min-w-32"
-                  placeholder="sem data"
-                  value={due}
-                  clearable={round.date !== null}
-                  onChange={pickDate}
-                />
-                {ratio !== null ? (
-                  <span class={`num text-[13px] font-medium ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>
-                ) : (
-                  label && <span class={`rounded px-1 ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>
-                )}
-              </div>
-              {error ? (
-                <p class="mt-2 text-danger" role="alert">
-                  {error}
-                </p>
-              ) : (
-                <p class="mt-2 text-[11px] text-fg-3">Enter salva · Esc descarta</p>
-              )}
+                onEnter={() => {
+                  if (commit()) setOpen(false);
+                }}
+                onLeave={commit}
+                status={label && <span class={`rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>}
+                date={
+                  <DatePicker
+                    label={`${name}: data`}
+                    class="field h-9! min-w-34"
+                    placeholder="sem data"
+                    value={due}
+                    clearable={round.date !== null}
+                    onChange={pickDate}
+                  />
+                }
+              />
             </Popover.Popup>
           </Popover.Positioner>
         </Popover.Portal>

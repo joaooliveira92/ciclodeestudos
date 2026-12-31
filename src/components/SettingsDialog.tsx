@@ -7,6 +7,7 @@ import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
 import { EmptyState } from './EmptyState';
 import { Field } from './Field';
+import { SelectMenu } from './SelectMenu';
 import { SubjectMark } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
 
@@ -238,13 +239,11 @@ export function SettingsDialog({ titleId, subjects, questions, onClose, onAddSub
             />
             {selected && (
               <Field label="Matéria" class="md:hidden">
-                <select class="field w-full" value={selected.id} onChange={(e) => choose(Number(e.currentTarget.value))}>
-                  {named.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({countOf(topicsOf(s.id).length)})
-                    </option>
-                  ))}
-                </select>
+                <SelectMenu
+                  value={String(selected.id)}
+                  options={named.map((s) => ({ value: String(s.id), label: `${s.name} (${countOf(topicsOf(s.id).length)})` }))}
+                  onChange={(value) => choose(Number(value))}
+                />
               </Field>
             )}
           </div>

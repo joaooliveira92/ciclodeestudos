@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, pickDate, roundButton, test } from './helpers';
+import { addSubject, choose, expect, open, pickDate, roundButton, test } from './helpers';
 
 async function openSubjects(page: Page) {
   await page.getByRole('button', { name: 'Configurações' }).click();
@@ -56,8 +56,8 @@ test('on a narrow screen the subject is chosen from a list box', async ({ page }
   }
   await search.press('Escape');
   const choice = dialog.getByRole('combobox', { name: 'Matéria', exact: true });
-  await expect(choice.locator('option:checked')).toHaveText('Auditoria (0 assuntos)');
-  await choice.selectOption({ label: 'Redes (0 assuntos)' });
+  await expect(choice).toContainText('Auditoria (0 assuntos)');
+  await choose(choice, 'Redes (0 assuntos)');
   await expect(dialog.getByRole('textbox', { name: 'Novo assunto de Redes' })).toBeVisible();
 });
 

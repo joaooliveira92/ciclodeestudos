@@ -7,6 +7,7 @@ import { CommitInput } from './CommitInput';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
+import { SelectMenu } from './SelectMenu';
 
 interface Props {
   cursor: StudyCursor;
@@ -25,18 +26,11 @@ function SubjectSelect({ value, items, onSelect }: SelectProps) {
   // A stored subject whose name was since blanked is not selectable, so it reads as unset.
   const selected = items.some((i) => i.subject.id === value) ? value : null;
   return (
-    <select
-      class="field w-full"
-      value={selected ?? ''}
-      onChange={(e) => onSelect(e.currentTarget.value === '' ? null : Number(e.currentTarget.value))}
-    >
-      <option value="">Selecione</option>
-      {items.map(({ subject }) => (
-        <option key={subject.id} value={subject.id}>
-          {subject.name}
-        </option>
-      ))}
-    </select>
+    <SelectMenu
+      value={String(selected ?? '')}
+      options={[{ value: '', label: 'Selecione' }, ...items.map(({ subject }) => ({ value: String(subject.id), label: subject.name }))]}
+      onChange={(value) => onSelect(value === '' ? null : Number(value))}
+    />
   );
 }
 

@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, openRound, pickDate, roundButton, test } from './helpers';
+import { addSubject, choose, expect, open, openRound, pickDate, roundButton, test } from './helpers';
 
 /** Adds a topic to the subject and records its first study, done today. */
 async function study(page: Page, subject: string, topic: string, total: number, correct: number) {
   await page.getByRole('button', { name: 'Novo assunto' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('combobox', { name: 'Disciplina' }).selectOption({ label: subject });
+  await choose(dialog.getByRole('combobox', { name: 'Disciplina' }), subject);
   await dialog.getByRole('textbox', { name: 'Assunto' }).fill(topic);
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
   await expect(dialog).toBeHidden();

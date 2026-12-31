@@ -13,6 +13,7 @@ import { checkRound, PRIORITY_LABELS, targetFor } from '../domain/questions';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { Modal } from './Modal';
+import { SelectMenu } from './SelectMenu';
 
 const Footer = ({ error, submit }: { error: string; submit: string }) => (
   <>
@@ -53,6 +54,10 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
     value: draft[key],
     onInput: (e: { currentTarget: { value: string } }) => setDraft({ ...draft, [key]: e.currentTarget.value }),
   });
+  const choose = (key: keyof typeof draft) => ({
+    value: draft[key],
+    onChange: (value: string) => setDraft({ ...draft, [key]: value }),
+  });
 
   return (
     <form
@@ -76,27 +81,19 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
     >
       <div class="grid grid-cols-2 gap-3">
         <Field label="Disciplina" class="col-span-2">
-          <select class="field w-full" {...bind('subject')}>
-            <option value="">Escolha a disciplina</option>
-            {subjects.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <SelectMenu
+            {...choose('subject')}
+            options={[{ value: '', label: 'Escolha a disciplina' }, ...subjects.map((s) => ({ value: String(s.id), label: s.name }))]}
+          />
         </Field>
         <Field label="Assunto" class="col-span-2">
           <input class="field w-full" autocomplete="off" {...bind('topic')} />
         </Field>
         <Field label="Prioridade">
-          <select class="field w-full" {...bind('priority')}>
-            <option value="">—</option>
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </select>
+          <SelectMenu
+            {...choose('priority')}
+            options={[{ value: '', label: '—' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
+          />
         </Field>
         <Field label="Data do estudo">
           <DatePicker label="Data do estudo" value={studyDate} onChange={setStudyDate} />

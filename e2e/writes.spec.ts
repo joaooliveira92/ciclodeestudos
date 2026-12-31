@@ -1,4 +1,4 @@
-import { addSubject, expect, open, openRound, pickDate, roundButton, test } from './helpers';
+import { addSubject, choose, expect, open, openRound, pickDate, roundButton, test } from './helpers';
 
 /** A write sends back only what it changed, so each kind of change has to reach the screen. */
 test('results, edits and deletions show without a reload', async ({ page }) => {
@@ -53,7 +53,7 @@ test('a custom period is picked on the calendar', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
 
   await open(page, '#estatisticas');
-  await page.getByRole('combobox', { name: 'Período' }).selectOption('custom');
+  await choose(page.getByRole('combobox', { name: 'Período' }), 'Escolher datas');
   await pickDate(page, 'De', '02/01/2020');
   await expect(page.getByText(/dias com questões/)).toContainText('02/01/2020 a ');
 });
