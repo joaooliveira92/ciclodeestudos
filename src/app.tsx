@@ -12,6 +12,7 @@ import { buildCycle } from './domain/calc';
 import { todayInSaoPaulo } from './domain/date';
 import { bySubject } from './domain/stats';
 import { warmAll } from './lazy';
+import { keepForOffline } from './offline';
 import { AccuracyTarget } from './state/target';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
@@ -37,11 +38,15 @@ export function App() {
   const ready = state !== null;
   useEffect(() => {
     if (!ready) return;
+    const ahead = () => {
+      warmAll();
+      keepForOffline();
+    };
     if (!window.requestIdleCallback) {
-      const timer = setTimeout(warmAll, 1000);
+      const timer = setTimeout(ahead, 1000);
       return () => clearTimeout(timer);
     }
-    const idle = requestIdleCallback(warmAll, { timeout: 3000 });
+    const idle = requestIdleCallback(ahead, { timeout: 3000 });
     return () => cancelIdleCallback(idle);
   }, [ready]);
 

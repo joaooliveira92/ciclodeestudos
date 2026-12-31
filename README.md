@@ -28,6 +28,13 @@ GitHub Actions runs both suites on pull requests and on pushes to `main`.
 
 The parts not needed for the first page are fetched while the browser is idle, unless data saver is on.
 
+## Offline
+
+The build writes `sw.js` (`src/sw.js` plus the list of built files), which keeps a copy of the app so that it opens
+without a connection. The page itself is asked of the network first, so a new deploy shows as soon as it is
+reachable. The previous build's files are kept for tabs still running it. Nothing is stored ahead when data saver
+is on, and the dev server has no service worker.
+
 OPFS needs a secure context (`https:` or `localhost`). If it is unavailable, or another tab holds the database,
 the app shows why and offers to try again instead of opening, so nothing is typed that would not be saved.
 
