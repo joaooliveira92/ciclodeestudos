@@ -3,7 +3,7 @@ import { ChartColumn } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { useTone } from '../state/target';
+import { AccuracyTarget, useTone } from '../state/target';
 import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from '../db/types';
 import { scoresByPoints, subjectRows } from '../domain/analytics';
 import { isActive, weeklyHours } from '../domain/calc';
@@ -100,6 +100,9 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   const topics = focus === null ? questions : questions.filter((t) => t.subject_id === focus);
   const log = focus === null ? studyLog : studyLog.filter((e) => e.subject_id === focus);
   const rows = subjectRows(subjects, questions, today, gaps);
+  const ownTarget = new Map(named.map((s) => [s.id, s.accuracy_target]));
+  // The subject in focus brings its own target to what is about it alone.
+  const inFocus = ownTarget.get(focus!) ?? target;
   const byPoints = scoresByPoints(subjects);
 
   const { dated, undated } = datedPasses(topics, gaps);
@@ -123,7 +126,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   const dayName = (i: number, date: string) => (i === 0 ? 'Hoje' : i === 1 ? 'Amanhã' : shortDate(date));
 
   return (
-    <>
+    <AccuracyTarget.Provider value={inFocus}>
       {named.length > 0 && (
         <div class="flex flex-wrap gap-1.5" role="group" aria-label="Matéria em foco">
           {[{ id: null, name: 'Todas' }, ...named].map((s) => (
@@ -141,7 +144,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         </div>
       )}
       <Verdict rows={rows} byPoints={byPoints} target={target} focus={focus} onFocus={focusOn} />
-      <Diagnosis rows={rows} topics={topics} byPoints={byPoints} target={target} focus={focus} onFocus={focusOn} today={today} gaps={gaps} />
+      <Diagnosis rows={rows} topics={topics} byPoints={byPoints} target={target} focusTarget={inFocus} focus={focus} onFocus={focusOn} today={today} gaps={gaps} />
       <Pressure
         topics={topics}
         today={today}
@@ -254,7 +257,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
                         <td class="num px-2 sm:px-3 py-1.5">{formatDate(b.date)}</td>
                         <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.total)}</td>
                         <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.correct)}</td>
-                        <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(accuracy(b.correct, b.total))}`}>
+                        <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(accuracy(b.correct, b.total), inFocus)}`}>
                           {formatAccuracy(accuracy(b.correct, b.total))}
                         </td>
                       </tr>
@@ -306,13 +309,13 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
                   <td class={`num px-3 py-2 text-right ${row.late ? 'text-danger' : ''}`}><SlidingNumber value={row.late} /></td>
                   <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.total)} /></td>
                   <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.correct)} /></td>
-                  <td class={`num px-3 py-2 text-right ${tone(row.accuracy)}`}><SlidingNumber value={formatAccuracy(row.accuracy)} /></td>
+                  <td class={`num px-3 py-2 text-right ${tone(row.accuracy, ownTarget.get(row.id!) ?? target)}`}><SlidingNumber value={formatAccuracy(row.accuracy)} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       </section>
-    </>
+    </AccuracyTarget.Provider>
   );
 }

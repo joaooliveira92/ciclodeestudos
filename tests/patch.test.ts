@@ -151,7 +151,7 @@ describe('write reconciliation', () => {
       } else {
         const n = ++sent;
         const days = (s: AppState) => s.days.map((d) => (d.day_index === 0 ? { ...d, net_hours: n } : d));
-        const topic = { id: 1 + (n % 2), topic: `t${n}`, priority: null, subject_id: null, rounds: [] };
+        const topic = { id: 1 + (n % 2), topic: `t${n}`, priority: null, subject_id: null, accuracy_target: null, rounds: [] };
         const patch: StatePatch =
           choice === 'day' ? { days: days(initial) } : choice === 'topic' ? { topic } : { removedTopicId: 1 };
         void run(choice === 'day' ? (s) => ({ ...s, days: days(s) }) : null, () => ask<StatePatch>(false, patch));

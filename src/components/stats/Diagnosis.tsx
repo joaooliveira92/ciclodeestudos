@@ -28,6 +28,8 @@ interface Props {
   topics: QuestionTopic[];
   byPoints: boolean;
   target: number;
+  /** The target of the subject in focus, or the general one. */
+  focusTarget: number;
   focus: number | null;
   onFocus: (id: number | null) => void;
   today: string;
@@ -93,7 +95,7 @@ function Effort({ rows, byPoints, focus, onFocus }: Props) {
   );
 }
 
-function Retention({ topics, target, gaps }: Props) {
+function Retention({ topics, focusTarget: target, gaps }: Props) {
   const data = retention(topics, gaps).map((p) => ({
     ...p,
     name: ROUND_LABELS[p.pass],
@@ -158,14 +160,17 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
     now: m.now * 100,
     recent: (m.recent ?? 0) * 100,
     before: (m.before ?? 0) * 100,
-    target,
+    target: m.row.target ?? target,
   }));
+  // With one target for all it is named and drawn across the bars; otherwise each subject shows its own.
+  const shared = data.every((d) => d.target === data[0]?.target) ? (data[0]?.target ?? target) : null;
+  const goal = shared === null ? 'a meta de cada matéria' : `a meta de ${shared}%`;
   const radar = data.length >= RADAR_AXES[0] && data.length <= RADAR_AXES[1];
   const pct = (n: number) => `${whole(n)}%`;
   const tip = tipOf<(typeof data)[number]>((d) => (
     <Tip
       title={d.name}
-      lines={[`${pct(d.now)} no total`, compare && `${pct(d.recent)} nos últimos 30 dias`, compare && `${pct(d.before)} antes`, `meta ${target}%`]}
+      lines={[`${pct(d.now)} no total`, compare && `${pct(d.recent)} nos últimos 30 dias`, compare && `${pct(d.before)} antes`, `meta ${d.target}%`]}
     />
   ));
   const series = compare
@@ -178,11 +183,11 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
     <ChartCard
       class="lg:col-span-4"
       title="Perfil de domínio"
-      question={`Acerto por matéria contra a meta de ${target}%.`}
+      question={`Acerto por matéria contra ${goal}.`}
       empty={data.length === 0 && 'Nenhuma matéria medida ainda.'}
       table={{
-        head: ['Matéria', 'Total', ...(compare ? ['Antes', '30 dias'] : [])],
-        rows: data.map((d) => [d.name, pct(d.now), ...(compare ? [pct(d.before), pct(d.recent)] : [])]),
+        head: ['Matéria', 'Total', ...(compare ? ['Antes', '30 dias'] : []), 'Meta'],
+        rows: data.map((d) => [d.name, pct(d.now), ...(compare ? [pct(d.before), pct(d.recent)] : []), pct(d.target)]),
       }}
     >
       {radar ? (
@@ -214,7 +219,7 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
           <BarChart ref={focusable} accessibilityLayer layout="vertical" data={data} margin={{ top: 0, right: 8, bottom: 0, left: 0 }} barGap={2}>
             <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} />
             <YAxis type="category" dataKey="name" width={120} tickLine={false} axisLine={false} interval={0} />
-            <ReferenceLine x={target} stroke="var(--ok)" strokeDasharray="4 4" />
+            {shared !== null && <ReferenceLine x={shared} stroke="var(--ok)" strokeDasharray="4 4" />}
             <ChartTooltip content={tip} />
             {series.map((s) => (
               <Bar key={s.key} dataKey={s.key} fill={s.color} radius={[0, 3, 3, 0]} isAnimationActive={false} />
@@ -222,7 +227,7 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
           </BarChart>
         </ChartContainer>
       )}
-      <Legend items={[...series.map((s) => [s.color, s.label] as [string, string]), ['var(--ok)', 'meta']]} />
+      <Legend items={[...series.map((s) => [s.color, s.label] as [string, string]), ...(radar || shared !== null ? [['var(--ok)', 'meta'] as [string, string]] : [])]} />
     </ChartCard>
   );
 }

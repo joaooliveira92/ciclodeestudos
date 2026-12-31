@@ -106,6 +106,7 @@ export function App() {
         onExport={actions.exportData}
         onImport={actions.importData}
         onAddSubject={actions.addSubject}
+        onUpdateSubject={actions.updateSubject}
         onAddTopic={actions.addQuestionTopic}
         onUpdateTopic={actions.updateQuestionTopic}
         onDeleteTopic={actions.deleteQuestionTopic}

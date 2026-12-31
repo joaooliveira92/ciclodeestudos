@@ -1,18 +1,21 @@
 import { BookOpen, ListChecks, Plus, Trash2 } from 'lucide-preact';
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import type { QuestionTopic, QuestionTopicInput, Subject } from '../db/types';
+import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
+import type { QuestionTopic, QuestionTopicInput, Subject, SubjectPatch } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
 import { confirm } from '../state/confirm';
+import { AccuracyTarget } from '../state/target';
 import { CommitInput } from './CommitInput';
 import { EmptyState } from './EmptyState';
 import { Field } from './Field';
 import { SelectMenu } from './SelectMenu';
 import { SubjectMark } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
+import { TargetInput } from './TargetInput';
 
 export interface SettingsActions {
   onAddSubject: (name: string) => void;
+  onUpdateSubject: (id: number, patch: SubjectPatch) => void;
   onAddTopic: (input: QuestionTopicInput) => void;
   onUpdateTopic: (id: number, patch: Partial<QuestionTopicInput>) => void;
   onDeleteTopic: (id: number) => void;
@@ -28,13 +31,14 @@ const hasHistory = (topic: QuestionTopic) => topic.rounds.some((r) => r.date !==
 
 const countOf = (n: number) => (n === 1 ? '1 assunto' : `${n} assuntos`);
 
-type TopicsProps = Pick<Props, 'onAddTopic' | 'onUpdateTopic' | 'onDeleteTopic'> & {
+type TopicsProps = Pick<Props, 'onUpdateSubject' | 'onAddTopic' | 'onUpdateTopic' | 'onDeleteTopic'> & {
   subject: Subject;
   topics: QuestionTopic[];
 };
 
-function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: TopicsProps) {
+function Topics({ subject, topics, onUpdateSubject, onAddTopic, onUpdateTopic, onDeleteTopic }: TopicsProps) {
   const [draft, setDraft] = useState('');
+  const target = useContext(AccuracyTarget);
   // Shown beside what was refused: a topic's row, or the new-topic field (null).
   const [error, setError] = useState<{ id: number | null; text: string } | null>(null);
   const errorId = useId();
@@ -90,6 +94,15 @@ function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: T
         </h4>
         <p class="num shrink-0 text-xs text-fg-3">{countOf(topics.length)}</p>
       </header>
+      <div class="flex items-start justify-between gap-3 px-4 pb-3 sm:px-6">
+        <span class="pt-1.5 text-xs text-fg-2">Meta de acerto da matéria</span>
+        <TargetInput
+          label={`Meta de acerto de ${subject.name}`}
+          value={subject.accuracy_target}
+          inherited={target}
+          onSave={(accuracy_target) => onUpdateSubject(subject.id, { accuracy_target })}
+        />
+      </div>
 
       <div class="flex-1 px-4 pb-3 sm:px-6 lg:min-h-0 lg:overflow-y-auto">
         {topics.length === 0 ? (
@@ -116,6 +129,12 @@ function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: T
                       setError(why ? { id: topic.id, text: why } : null);
                       if (!why && name !== topic.topic) onUpdateTopic(topic.id, { topic: name });
                     }}
+                  />
+                  <TargetInput
+                    label={`Meta de acerto do assunto ${topic.topic}`}
+                    value={topic.accuracy_target}
+                    inherited={subject.accuracy_target ?? target}
+                    onSave={(accuracyTarget) => onUpdateTopic(topic.id, { accuracyTarget })}
                   />
                   <button
                     type="button"

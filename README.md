@@ -40,7 +40,9 @@ npm run preview  # serve the build
 four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
 how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
 It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
-target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. Choosing a
+target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. A subject or a
+topic can have its own target, typed under `Matérias e assuntos` (a topic's also in its edit dialog); the topic's wins
+over its subject's, which wins over the general one. Figures about a whole subject use the subject's. Choosing a
 subject narrows the page to it (`#estatisticas/3`). Hours per week come from changes to `CH estudada`, dated the
 day they are typed; time recorded before this log existed has no date and isn't shown there.
 

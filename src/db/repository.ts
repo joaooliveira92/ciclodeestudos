@@ -131,11 +131,15 @@ CREATE TABLE IF NOT EXISTS activities (
 );
 `;
 
+/** A subject's or a topic's own accuracy target; null follows the level above. */
+const OWN_TARGET = `INTEGER CHECK (accuracy_target BETWEEN ${MIN_ACCURACY_TARGET} AND ${MAX_ACCURACY_TARGET})`;
+
 /** Columns added after the first release; `subjects` may already exist without them. */
 const SUBJECT_COLUMNS: Record<string, string> = {
   module_id: 'INTEGER REFERENCES modules(id) ON DELETE SET NULL',
   points: 'REAL CHECK (points IS NULL OR points >= 0)',
   weight: 'REAL CHECK (weight IS NULL OR weight > 0)',
+  accuracy_target: OWN_TARGET,
 };
 
 const CONFIG_COLUMNS: Record<string, string> = {
@@ -149,6 +153,7 @@ const PROFILE_ADDED_COLUMNS: Record<string, string> = {
 
 const TOPIC_COLUMNS: Record<string, string> = {
   subject_id: 'INTEGER REFERENCES subjects(id) ON DELETE SET NULL',
+  accuracy_target: OWN_TARGET,
 };
 
 const ACTIVITY_COLUMNS: Record<string, string> = {
@@ -261,7 +266,7 @@ function rows<T>(db: Database, sql: string): T[] {
 const orderedSubjects = (db: Database) =>
   rows<Subject>(
     db,
-    `SELECT id, name, emphasis, sort_order, module_id, points, weight
+    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
@@ -321,10 +326,17 @@ export function setReviewGaps(db: Database, gaps: number[]) {
   db.exec({ sql: 'UPDATE cycle_config SET review_gaps = ? WHERE id = 1', bind: [gaps.join(',')] });
 }
 
-export function setAccuracyTarget(db: Database, percent: number) {
+/** Null and undefined leave the target to the level above. */
+function checkTarget(percent: number | null | undefined) {
+  if (percent === null || percent === undefined) return;
   if (!Number.isInteger(percent) || percent < MIN_ACCURACY_TARGET || percent > MAX_ACCURACY_TARGET) {
     throw new Error('Meta de acerto inválida.');
   }
+}
+
+export function setAccuracyTarget(db: Database, percent: number) {
+  if (percent === null) throw new Error('Meta de acerto inválida.');
+  checkTarget(percent);
   db.exec({ sql: 'UPDATE cycle_config SET accuracy_target = ? WHERE id = 1', bind: [percent] });
 }
 
@@ -347,6 +359,7 @@ const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
   module_id: 'module_id',
   points: 'points',
   weight: 'weight',
+  accuracy_target: 'accuracy_target',
 };
 
 export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
@@ -356,6 +369,7 @@ export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
     // A name that was already doubled may still be saved again.
     if (current && normalize(current.name) !== normalize(patch.name)) refuseTakenName(subjects, patch.name, id);
   }
+  checkTarget(patch.accuracy_target);
   updateFields(db, 'subjects', 'id', id, EDITABLE_SUBJECT_FIELDS, patch);
 }
 
@@ -580,7 +594,7 @@ function questionTopics(db: Database, id?: number): QuestionTopic[] {
   const byKey = new Map(stored.map(({ topic_id, round, ...rest }) => [`${topic_id}:${round}`, rest]));
   return rows<Omit<QuestionTopic, 'rounds'>>(
     db,
-    `SELECT id, topic, priority, subject_id FROM question_topics ${where('id')} ORDER BY id`,
+    `SELECT id, topic, priority, subject_id, accuracy_target FROM question_topics ${where('id')} ORDER BY id`,
   ).map((topic) => ({
     ...topic,
     rounds: Array.from(
@@ -614,10 +628,11 @@ function writeStudyDate(db: Database, topicId: number, date: string | null) {
 }
 
 export function addQuestionTopic(db: Database, input: QuestionTopicInput): number {
+  checkTarget(input.accuracyTarget);
   return db.transaction(() => {
     db.exec({
-      sql: 'INSERT INTO question_topics (topic, priority, subject_id) VALUES (?, ?, ?)',
-      bind: [input.topic, input.priority, input.subjectId],
+      sql: 'INSERT INTO question_topics (topic, priority, subject_id, accuracy_target) VALUES (?, ?, ?, ?)',
+      bind: [input.topic, input.priority, input.subjectId, input.accuracyTarget ?? null],
     });
     const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
     writeStudyDate(db, id, input.studyDate);
@@ -625,10 +640,11 @@ export function addQuestionTopic(db: Database, input: QuestionTopicInput): numbe
   });
 }
 
-const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', subjectId: 'subject_id' };
+const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', subjectId: 'subject_id', accuracyTarget: 'accuracy_target' };
 
 export function updateQuestionTopic(db: Database, id: number, patch: Partial<QuestionTopicInput>) {
   const { studyDate, ...fields } = patch;
+  checkTarget(fields.accuracyTarget);
   db.transaction(() => {
     updateFields(db, 'question_topics', 'id', id, QUESTION_COLUMNS, fields);
     if (studyDate !== undefined) writeStudyDate(db, id, studyDate);
@@ -643,7 +659,7 @@ export function deleteQuestionTopic(db: Database, id: number): Deleted | undefin
   return db.transaction(() => {
     const topic = rows<Omit<QuestionTopic, 'rounds'>>(
       db,
-      `SELECT id, topic, priority, subject_id FROM question_topics WHERE id = ${Number(id)}`,
+      `SELECT id, topic, priority, subject_id, accuracy_target FROM question_topics WHERE id = ${Number(id)}`,
     )[0];
     if (!topic) return;
     const rounds = rows<Round & { round: number }>(

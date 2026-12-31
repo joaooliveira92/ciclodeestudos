@@ -7,10 +7,10 @@ const TODAY = '2026-03-10';
 const empty: Round = { date: null, total: null, correct: null };
 const done = (total: number, correct: number, date: string | null = null): Round => ({ date, total, correct });
 const topic = (subject_id: number, rounds: Round[], priority: QuestionTopic['priority'] = null): QuestionTopic => ({
-  id: subject_id, topic: 't', priority, subject_id, rounds: Array.from({ length: 11 }, (_, i) => rounds[i] ?? empty),
+  id: subject_id, topic: 't', priority, subject_id, accuracy_target: null, rounds: Array.from({ length: 11 }, (_, i) => rounds[i] ?? empty),
 });
 const subject = (id: number, points: number | null, patch: Partial<Subject> = {}): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points, weight: null, ...patch,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points, weight: null, accuracy_target: null, ...patch,
 });
 const rows = (subjects: Subject[], topics: QuestionTopic[]) => a.subjectRows(subjects, topics, TODAY, GAPS);
 
@@ -108,5 +108,13 @@ describe('pressure', () => {
   it('starts the heat map on a Monday and ends it today', () => {
     const days = a.heatDays([], GAPS, TODAY, 26);
     expect([days[0].date, days.at(-1)!.date, days.length]).toEqual(['2025-09-15', TODAY, 177]);
+  });
+});
+
+describe('a subject with its own target', () => {
+  it('is measured against it instead of the general one', () => {
+    const done = [{ date: '2025-01-01', total: 40, correct: 32 }];
+    const list = a.subjectRows([subject(1, 10, { accuracy_target: 70 }), subject(2, 10)], [topic(1, done), topic(2, done)], '2025-01-02', GAPS);
+    expect(a.ranking(list, 85).map(({ row, stake }) => [row.id, stake!.toFixed(2)])).toEqual([[2, '0.50'], [1, '0.00']]);
   });
 });
