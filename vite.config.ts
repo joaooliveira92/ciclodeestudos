@@ -38,6 +38,28 @@ function contentSecurityPolicy(): Plugin {
 }
 
 /**
+ * Starts the database worker as soon as the page arrives, so that it and SQLite download alongside the app
+ * instead of after it has run. `db/client.ts` picks the worker up. Goes before the policy, which hashes it.
+ */
+function earlyDatabase(): Plugin {
+  return {
+    name: 'early-database',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        const file = Object.keys(bundle!).find((name) => /\/db\.worker-[\w-]+\.js$/.test(name));
+        if (!file) throw new Error('The database worker is missing from the build.');
+        // Kept on the window with any failure, which would otherwise happen before anyone listens.
+        const code = `{const w=new Worker('/${file}',{type:'module'});w.onerror=(e)=>{w.failed=e.message||''};window.__db=w}`;
+        // Ahead of the stylesheet, which an inline script would otherwise wait for.
+        return html.replace('<title>', `<script>${code}</script>\n    <title>`);
+      },
+    },
+  };
+}
+
+/**
  * Writes `sw.js`: `src/sw.js` preceded by the files of this build, so that the app opens without a connection.
  * Read from disk once everything is written, the database worker and `public/` included.
  */
@@ -68,7 +90,7 @@ function serviceWorker(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [preact(), tailwindcss(), contentSecurityPolicy(), serviceWorker()],
+  plugins: [preact(), tailwindcss(), earlyDatabase(), contentSecurityPolicy(), serviceWorker()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     modulePreload: { polyfill: false },

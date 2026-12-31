@@ -20,6 +20,10 @@ const POOL_OPTIONS = {
 
 let db: Database;
 
+// Fetched and compiled at once, not when first asked for. `init` reports a failure.
+const loading = sqlite3InitModule();
+loading.catch(() => {});
+
 function classify(error: unknown): BlockReason {
   const { name, message } = error as Error;
   return name === 'NoModificationAllowedError' || /access ?handle/i.test(message ?? '') && !/missing/i.test(message)
@@ -41,7 +45,7 @@ async function openPersistent(sqlite3: Sqlite3Static): Promise<Database> {
 
 async function init(): Promise<InitResult> {
   if (!db) {
-    const sqlite3 = await sqlite3InitModule();
+    const sqlite3 = await loading;
     let opened: Database;
     try {
       opened = await openPersistent(sqlite3);

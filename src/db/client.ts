@@ -6,11 +6,15 @@ const msg = messages(
   { loadFailed: 'The database could not be loaded.' },
 );
 
+/** Started by the built page itself, see `vite.config.ts`. */
+type EarlyWorker = Worker & { failed?: string };
+
 export function createDbClient() {
-  const worker = new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
+  const early = (window as { __db?: EarlyWorker }).__db;
+  const worker = early ?? new Worker(new URL('./db.worker.ts', import.meta.url), { type: 'module' });
   const pending = new Map<number, { resolve: (value: any) => void; reject: (error: Error) => void }>();
   let nextId = 0;
-  let crashed: Error | null = null;
+  let crashed: Error | null = early?.failed === undefined ? null : new Error(early.failed || msg.loadFailed);
 
   worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
     const response = event.data;
