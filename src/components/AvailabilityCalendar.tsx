@@ -5,12 +5,10 @@ import {
   blockScale,
   dayNumber,
   EVERY_WEEKDAY,
-  hoursOn,
   inSameMonth,
   monthGrid,
   periodTitle,
   shift,
-  shortDate,
   totalHours,
   weekDates,
   weekdayIndex,
@@ -18,6 +16,7 @@ import {
 } from '../domain/calendar';
 import { todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
+import { AvailabilityMonth } from './AvailabilityMonth';
 import { HourBlocks, hoursLabel, HourStepper } from './HourControls';
 
 const VIEWS: [CalendarView, string][] = [
@@ -109,44 +108,6 @@ function DayView({ days, date, onChange }: ViewProps) {
   );
 }
 
-function MonthView({ days, date, today, onOpenDay }: ViewProps & { onOpenDay: (date: string) => void }) {
-  const scale = blockScale(days);
-  return (
-    <div class="flex h-full min-h-0 flex-col overflow-y-auto">
-      <div class="grid grid-cols-7 border-b border-line text-center text-[11px] text-fg-3" aria-hidden="true">
-        {days.map((d) => (
-          <span key={d.day_index} class="py-2">
-            {d.day_label.slice(0, 3)}
-          </span>
-        ))}
-      </div>
-      <div class="grid flex-1 auto-rows-fr grid-cols-7 gap-px bg-line">
-        {monthGrid(date).map((d) => {
-          const hours = hoursOn(days, d);
-          const outside = !inSameMonth(d, date);
-          return (
-            <button
-              key={d}
-              type="button"
-              class={`flex min-h-16 flex-col justify-between gap-1 p-1.5 text-left hover:bg-surface sm:p-2 ${outside ? 'bg-canvas text-fg-3' : 'bg-panel'}`}
-              aria-label={`${shortDate(d)}: ${hoursLabel(hours)}`}
-              onClick={() => onOpenDay(d)}
-            >
-              <span class={`num text-xs ${d === today ? 'self-start rounded-full bg-fg px-1.5 text-canvas' : outside ? '' : 'text-fg-2'}`}>
-                {dayNumber(d)}
-              </span>
-              <span class={`num text-sm font-medium sm:text-lg ${hours === 0 ? 'text-fg-3' : ''}`}>{hoursLabel(hours)}</span>
-              <span class="h-1.5 w-full rounded-full bg-line">
-                <span class={`block h-full rounded-full ${outside ? 'bg-line-strong' : 'bg-fg'}`} style={{ width: `${Math.min(1, hours / scale) * 100}%` }} />
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
 interface Props {
   titleId: string;
   days: Day[];
@@ -215,7 +176,7 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
       <div key={view} class="view-enter min-h-0 flex-1">
         {view === 'week' && <WeekView {...shared} onOpenDay={openDay} />}
         {view === 'day' && <DayView {...shared} />}
-        {view === 'month' && <MonthView {...shared} onOpenDay={openDay} />}
+        {view === 'month' && <AvailabilityMonth days={days} date={date} onOpenDay={openDay} />}
       </div>
 
       <footer class="flex flex-wrap items-baseline justify-between gap-2 border-t border-line px-4 py-3 sm:px-6">
