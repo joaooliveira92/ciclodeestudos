@@ -3,6 +3,7 @@ import { COMMANDS, commandById, keyName, match, PAGE_ORDER, type Command } from 
 import { all, currentRow, focusables, focusRow, moveInRow, moveRow, overlay, typing } from '../keys/dom';
 import { showHints } from '../keys/hints';
 import { send } from '../keys/row';
+import { openSettings } from '../state/settings';
 import { useView, type View } from '../state/useView';
 import { Keys } from './Keys';
 import { ShortcutsHelp } from './ShortcutsHelp';
@@ -24,6 +25,11 @@ const arrow = (key: 'ArrowDown' | 'ArrowUp') => document.activeElement!.dispatch
 
 function run({ id }: Command, count: number, view: View) {
   if (id.startsWith('go-')) location.hash = id.slice(3);
+  else if (id === 'profile') openSettings('perfil');
+  else if (id === 'settings-subjects') openSettings('materias');
+  else if (id === 'settings-gaps') openSettings('revisoes');
+  else if (id === 'settings-target') openSettings('meta');
+  else if (id === 'settings-export' || id === 'settings-import' || id === 'settings-reset') openSettings('dados', id);
   else if (id === 'next-page' || id === 'prev-page') {
     const at = Math.max(0, PAGE_ORDER.indexOf(view));
     location.hash = PAGE_ORDER[(at + (id === 'next-page' ? 1 : PAGE_ORDER.length - 1)) % PAGE_ORDER.length];

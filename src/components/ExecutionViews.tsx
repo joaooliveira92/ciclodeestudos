@@ -11,10 +11,9 @@ import { CheckpointControlList } from './CheckpointControlList';
 import { lazy } from '../lazy';
 import { PageSkeleton } from './PageSkeleton';
 import { ResumeCursorBar } from './ResumeCursorBar';
-import { StudentProfileCard } from './StudentProfileCard';
 import { SubjectProgressTable } from './SubjectProgressTable';
 
-// The charts are by far the largest part of Execução, and the other pages have no use for them.
+// The charts are by far the largest part of these pages, and the other pages have no use for them.
 const QuestionStats = lazy(
   () => import('./QuestionStats').then((m) => m.QuestionStats),
   <PageSkeleton />,
@@ -36,9 +35,6 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, sess
   const progressOf = (id: number) => state.progress.find((p) => p.subject_id === id) ?? emptyProgress(id);
   const progressList = { items: cycle.items, progressOf, onChange: actions.updateSubjectProgress };
 
-  if (view === 'perfil') {
-    return <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />;
-  }
   if (view === 'atividades') return <ActivityCalendar activities={state.activities} />;
   if (view === 'historico') return <ActivityHistory activities={state.activities} />;
   if (view === 'nova-atividade') return <ActivityNew onAdd={actions.addActivity} />;

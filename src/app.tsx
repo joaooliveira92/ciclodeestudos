@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ErrorScreen } from './components/ErrorScreen';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { PageSkeleton } from './components/PageSkeleton';
+import { SectionTabs } from './components/MainNav';
 import { SubjectEditorList } from './components/SubjectEditorList';
 import { TimerBar } from './components/TimerBar';
 import { Catalog } from './state/catalog';
@@ -34,7 +35,6 @@ const PAGE_TITLES: Record<View, string> = {
   acompanhamento: 'Acompanhamento',
   registro: 'Controle de onde parei',
   estatisticas: 'Estatísticas',
-  perfil: 'Perfil do aluno',
 };
 
 export function App() {
@@ -104,6 +104,9 @@ export function App() {
         accuracyTarget={state.config.accuracy_target}
         onSetAccuracyTarget={actions.setAccuracyTarget}
         onReset={actions.resetDefaults}
+        profile={state.profile}
+        weekly={computed!.weekly}
+        onUpdateProfile={actions.updateProfile}
         onExport={actions.exportData}
         onImport={actions.importData}
         onAddSubject={actions.addSubject}
@@ -118,6 +121,7 @@ export function App() {
         {view !== 'ciclo' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
+            <SectionTabs current={view} />
             {view === 'questoes' ? (
               <QuestionControl
                 questions={questions}

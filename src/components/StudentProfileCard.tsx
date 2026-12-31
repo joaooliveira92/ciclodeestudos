@@ -3,7 +3,6 @@ import { formatDecimal } from '../domain/format';
 import { CommitInput } from './CommitInput';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
-import { PanelHeader } from './PanelHeader';
 import { SlidingNumber } from './SlidingNumber';
 
 interface Props {
@@ -14,14 +13,11 @@ interface Props {
 
 export function StudentProfileCard({ profile, weekly, onChange }: Props) {
   return (
-    <section class="panel" aria-labelledby="profile-title">
-      <PanelHeader id="profile-title" eyebrow="Execução" title="Perfil do aluno">
-        <dl class="text-right">
-          <dt class="text-[11px] text-fg-3">CH semanal</dt>
-          <dd class="num text-xl font-medium"><SlidingNumber value={formatDecimal(weekly)} /> h</dd>
-        </dl>
-      </PanelHeader>
-      <div class="grid gap-3 px-5 py-4 sm:grid-cols-6">
+    <>
+      <p class="mb-4 text-xs text-fg-2">
+        CH semanal: <span class="num font-medium text-fg"><SlidingNumber value={formatDecimal(weekly)} /> h</span>
+      </p>
+      <div class="grid gap-3 sm:grid-cols-6">
         <Field label="Nome" class="sm:col-span-3">
           <CommitInput class="field w-full" value={profile.full_name} onCommit={(fullName) => onChange({ fullName })} />
         </Field>
@@ -41,6 +37,6 @@ export function StudentProfileCard({ profile, weekly, onChange }: Props) {
           <CommitInput class="field w-full" value={profile.approvals} onCommit={(approvals) => onChange({ approvals })} />
         </Field>
       </div>
-    </section>
+    </>
   );
 }

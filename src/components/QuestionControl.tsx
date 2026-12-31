@@ -15,7 +15,7 @@ import {
 } from '@tanstack/react-table';
 import { useKeyCommands } from '../keys/row';
 import { useTone } from '../state/target';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
@@ -363,10 +363,6 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
     <section class="panel" aria-labelledby="questions-title">
       <PanelHeader id="questions-title" eyebrow="Prática" title="Controle de Questões">
         <div class="flex flex-wrap gap-2">
-          <a class="btn hover:border-line-strong hover:bg-surface hover:text-fg" href="#estatisticas" data-cmd="go-estatisticas">
-            <ChartColumn size={14} aria-hidden="true" />
-            Estatísticas
-          </a>
           <button type="button" class="btn-primary gap-1.5" disabled={named.length === 0} data-cmd="new-topic" onClick={() => setDialog({ kind: 'add' })}>
             <Plus size={14} aria-hidden="true" />
             Novo assunto

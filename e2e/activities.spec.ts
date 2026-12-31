@@ -84,7 +84,7 @@ test('the history groups by day and filters, and the calendar changes month', as
   await calendar.getByRole('button', { name: 'Próximo mês' }).click();
   await expect(calendar).toContainText('2h 0m neste mês.');
 
-  await page.getByRole('navigation', { name: 'Navegação principal' }).filter({ visible: true }).getByRole('button', { name: 'Atividades' }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).filter({ visible: true }).getByRole('link', { name: 'Atividades' }).click();
   await page.getByRole('link', { name: /^Histórico/ }).click();
   const history = page.getByRole('region', { name: 'Histórico' });
   await expect(history.getByRole('status')).toHaveText('2 atividades, 2h 0m.');

@@ -24,7 +24,7 @@ test('removing what has history is confirmed above the open dialog', async ({ pa
 
   await page.getByRole('button', { name: 'Configurações' }).click();
   await page.getByRole('button', { name: 'Matérias e assuntos' }).click();
-  const settings = page.getByRole('dialog', { name: 'Matérias e assuntos' });
+  const settings = page.getByRole('dialog', { name: 'Configurações' });
   const remove = settings.getByRole('button', { name: 'Remover assunto Roteamento' });
   const question = page.getByRole('alertdialog', { name: 'Excluir assunto?' });
   await remove.click();
@@ -68,7 +68,7 @@ plain('a part missing after a deploy reloads the page once, then says so', async
   const manage = page.getByRole('button', { name: 'Gerenciar disciplinas' });
   await manage.click();
   await expect.poll(() => loads).toBe(2);
-  await expect(page.getByRole('status').filter({ hasText: 'Salvo no OPFS' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
   await manage.click();
   await expect(page.getByRole('alert')).toContainText('Não foi possível carregar esta parte');
   expect(loads).toBe(2);

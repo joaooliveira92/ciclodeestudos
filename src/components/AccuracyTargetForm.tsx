@@ -4,10 +4,9 @@ import { MAX_ACCURACY_TARGET, MIN_ACCURACY_TARGET } from '../db/types';
 interface Props {
   target: number;
   onSave: (percent: number) => void;
-  onCancel: () => void;
 }
 
-export function AccuracyTargetForm({ target, onSave, onCancel }: Props) {
+export function AccuracyTargetForm({ target, onSave }: Props) {
   const [text, setText] = useState(String(target));
   const [error, setError] = useState('');
 
@@ -43,9 +42,6 @@ export function AccuracyTargetForm({ target, onSave, onCancel }: Props) {
         </p>
       )}
       <div class="mt-5 flex justify-end gap-2">
-        <button type="button" class="btn" onClick={onCancel}>
-          Cancelar
-        </button>
         <button type="submit" class="btn-primary">
           Salvar
         </button>

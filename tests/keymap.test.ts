@@ -23,7 +23,7 @@ describe('keymap', () => {
   it('gives a key the meaning of the page', () => {
     expect(match(['o'], 'questoes').command?.id).toBe('new-topic');
     expect(match(['o'], 'historico').command?.id).toBe('new-activity');
-    expect(match(['o'], 'perfil').command).toBeUndefined();
+    expect(match(['o'], 'estatisticas').command).toBeUndefined();
   });
 
   it('makes hint labels that never start one another', () => {

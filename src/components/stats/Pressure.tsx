@@ -1,3 +1,4 @@
+import { openSettings } from '../../state/settings';
 import { useState } from 'preact/hooks';
 import { Area, AreaChart, CartesianGrid, PolarAngleAxis, RadialBar, RadialBarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 import type { QuestionTopic, StudyLogEntry } from '../../db/types';
@@ -87,9 +88,9 @@ function Countdown({ topics, today, gaps, examDate, sessions }: TopicsProps & { 
     <ChartCard class="lg:col-span-2" title="Até a prova" question="Dá tempo de cumprir as metas dos assuntos?">
       {!p ? (
         <p class="py-10 text-center text-fg-3">
-          <a class="text-fg underline" href="#perfil">
+          <button type="button" class="text-fg underline" onClick={() => openSettings('perfil')}>
             Informe a data da prova
-          </a>{' '}
+          </button>{' '}
           no Perfil do aluno.
         </p>
       ) : (
