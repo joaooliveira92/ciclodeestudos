@@ -50,9 +50,9 @@ function Effort({ rows, byPoints, focus, onFocus }: Props) {
       class="lg:col-span-3"
       title="Esforço × prova"
       question={`Fatia das minhas questões menos a fatia ${what}, em pontos percentuais.`}
-      empty={data.length === 0 && 'Registre questões em matérias do ciclo.'}
+      empty={data.length === 0 && 'Registre questões em disciplinas do ciclo.'}
       table={{
-        head: ['Matéria', '% das questões', `% ${what}`, 'Diferença'],
+        head: ['Disciplina', '% das questões', `% ${what}`, 'Diferença'],
         rows: data.map((d) => [d.name, formatAccuracy(d.questions), formatAccuracy(d.value), d.label]),
       }}
     >
@@ -178,10 +178,10 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
     <ChartCard
       class="lg:col-span-4"
       title="Perfil de domínio"
-      question={`Acerto por matéria contra a meta de ${target}%.`}
-      empty={data.length === 0 && 'Nenhuma matéria medida ainda.'}
+      question={`Acerto por disciplina contra a meta de ${target}%.`}
+      empty={data.length === 0 && 'Nenhuma disciplina medida ainda.'}
       table={{
-        head: ['Matéria', 'Total', ...(compare ? ['Antes', '30 dias'] : [])],
+        head: ['Disciplina', 'Total', ...(compare ? ['Antes', '30 dias'] : [])],
         rows: data.map((d) => [d.name, pct(d.now), ...(compare ? [pct(d.before), pct(d.recent)] : [])]),
       }}
     >

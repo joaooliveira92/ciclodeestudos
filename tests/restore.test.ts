@@ -17,6 +17,7 @@ function filled() {
   const topic = repo.addQuestionTopic(db, { topic: 'T', priority: 'alta', subjectId: b.id, studyDate: '2026-01-05' });
   repo.setQuestionRound(db, topic, 1, { date: '2026-01-06', total: 10, correct: 7 });
   repo.addActivity(db, { date: '2026-01-07', subjectId: b.id, topicId: topic, startTime: '09:30', seconds: 1500, mode: 'timer', notes: 'n' });
+  repo.addMockExam(db, { date: '2026-01-08', title: 'S1', total: 20, correct: 12, score: 8.5, notes: '', results: [{ subjectId: b.id, total: 10, correct: 7 }] });
   return { db, module, b, topic };
 }
 
@@ -26,6 +27,7 @@ describe('restore', () => {
     ['a module', (s: ReturnType<typeof filled>) => repo.deleteModule(s.db, s.module.id)],
     ['a topic', (s: ReturnType<typeof filled>) => repo.deleteQuestionTopic(s.db, s.topic)],
     ['an activity', (s: ReturnType<typeof filled>) => repo.deleteActivity(s.db, repo.getState(s.db).activities[0].id)],
+    ['a mock exam', (s: ReturnType<typeof filled>) => repo.deleteMockExam(s.db, repo.getState(s.db).mockExams[0].id)],
   ])('brings %s back exactly', (_, remove) => {
     const setup = filled();
     const before = repo.getState(setup.db);

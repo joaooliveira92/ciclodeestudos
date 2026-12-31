@@ -38,6 +38,9 @@ describe('question ledger', () => {
     const { id } = stored()[0];
     expect(() => repo.setQuestionRound(db, id, 1, { date: null, total: 1, correct: 2 })).toThrow();
     expect(() => repo.setQuestionRound(db, id, 1, { date: null, total: 1, correct: null })).toThrow();
+    for (const [total, correct] of [[10, 2.5], [2.5, 1], [10, -1]]) {
+      expect(() => repo.setQuestionRound(db, id, 1, { date: null, total, correct })).toThrow('números inteiros');
+    }
   });
 
   it('follows the cycle subject, and survives its removal', () => {

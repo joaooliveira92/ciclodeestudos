@@ -57,7 +57,7 @@ test('a right click on a subject of the circle offers its actions', async ({ pag
   await open(page);
   await addSubject(page, 'Redes');
   await addSubject(page, 'Banco de Dados');
-  const circle = page.getByRole('region', { name: 'Matérias e ênfase' });
+  const circle = page.getByRole('region', { name: 'Disciplinas e ênfase' });
   const node = circle.getByRole('button', { name: /^Redes, posição/ });
   const openMenu = () => node.click({ button: 'right' });
 

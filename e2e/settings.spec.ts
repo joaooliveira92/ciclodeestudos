@@ -3,7 +3,7 @@ import { addSubject, choose, expect, open, pickDate, roundButton, test } from '.
 
 async function openSubjects(page: Page) {
   await page.getByRole('button', { name: 'Configurações' }).click();
-  await page.getByRole('button', { name: 'Matérias e assuntos' }).click();
+  await page.getByRole('button', { name: 'Disciplinas e assuntos' }).click();
   return page.getByRole('dialog', { name: 'Configurações' });
 }
 
@@ -11,11 +11,11 @@ test('a subject and its topics are registered in the settings', async ({ page })
   await open(page);
   const dialog = await openSubjects(page);
 
-  const search = dialog.getByRole('combobox', { name: 'Adicionar matéria' });
+  const search = dialog.getByRole('combobox', { name: 'Adicionar disciplina' });
   await search.fill('Língua Portuguesa');
   await search.press('Enter');
   await search.press('Escape');
-  const subjects = dialog.getByRole('navigation', { name: 'Matérias' });
+  const subjects = dialog.getByRole('navigation', { name: 'Disciplinas' });
   await expect(subjects.getByRole('button', { name: 'Língua Portuguesa, 0 assuntos' })).toHaveAttribute('aria-current', 'true');
 
   const input = dialog.getByRole('textbox', { name: 'Novo assunto de Língua Portuguesa' });
@@ -49,13 +49,13 @@ test('on a narrow screen the subject is chosen from a list box', async ({ page }
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
   const dialog = await openSubjects(page);
-  const search = dialog.getByRole('combobox', { name: 'Adicionar matéria' });
+  const search = dialog.getByRole('combobox', { name: 'Adicionar disciplina' });
   for (const name of ['Redes', 'Auditoria']) {
     await search.fill(name);
     await search.press('Enter');
   }
   await search.press('Escape');
-  const choice = dialog.getByRole('combobox', { name: 'Matéria', exact: true });
+  const choice = dialog.getByRole('combobox', { name: 'Disciplina', exact: true });
   await expect(choice).toContainText('Auditoria (0 assuntos)');
   await choose(choice, 'Redes (0 assuntos)');
   await expect(dialog.getByRole('textbox', { name: 'Novo assunto de Redes' })).toBeVisible();

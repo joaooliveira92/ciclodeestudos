@@ -62,13 +62,13 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
         />,
       )}
       {field(
-        'Conteúdo (opcional)',
+        'Assunto (opcional)',
         <SelectMenu
           value={String(topic?.id ?? '')}
-          options={[{ value: '', label: captions ? '—' : 'Conteúdo' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
+          options={[{ value: '', label: captions ? '—' : 'Assunto' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
           actions={[
-            { value: NEW, label: '+ Novo conteúdo…' },
-            ...(editable && topic ? [{ value: EDIT, label: 'Editar conteúdo…' }] : []),
+            { value: NEW, label: '+ Novo assunto…' },
+            ...(editable && topic ? [{ value: EDIT, label: 'Editar assunto…' }] : []),
           ]}
           disabled={!subject}
           onChange={pick('topic', (id) => onChange(subjectId, id))}
@@ -76,7 +76,7 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
       )}
       {naming && (
         <NameDialog
-          title={`${naming.edit ? 'Editar' : naming.what === 'subject' ? 'Nova' : 'Novo'} ${naming.what === 'subject' ? 'disciplina' : 'conteúdo'}`}
+          title={`${naming.edit ? 'Editar' : naming.what === 'subject' ? 'Nova' : 'Novo'} ${naming.what === 'subject' ? 'disciplina' : 'assunto'}`}
           initial={naming.edit ? (naming.what === 'subject' ? subject!.name : topic!.topic) : ''}
           onClose={() => setNaming(null)}
           check={(name) => {
@@ -84,7 +84,7 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
               return isNameTaken(subjects, name, naming.edit ? subject!.id : undefined) ? `Já existe uma disciplina chamada “${name}”.` : '';
             }
             const taken = topics.some((t) => (!naming.edit || t.id !== topic!.id) && normalize(t.topic) === normalize(name));
-            return taken ? `${subject!.name} já tem o conteúdo “${name}”.` : '';
+            return taken ? `${subject!.name} já tem o assunto “${name}”.` : '';
           }}
           onSave={async (name) => {
             setNaming(null);

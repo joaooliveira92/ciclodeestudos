@@ -23,7 +23,7 @@ test('removing what has history is confirmed above the open dialog', async ({ pa
   await add.getByRole('button', { name: 'Adicionar' }).click();
 
   await page.getByRole('button', { name: 'Configurações' }).click();
-  await page.getByRole('button', { name: 'Matérias e assuntos' }).click();
+  await page.getByRole('button', { name: 'Disciplinas e assuntos' }).click();
   const settings = page.getByRole('dialog', { name: 'Configurações' });
   const remove = settings.getByRole('button', { name: 'Remover assunto Roteamento' });
   const question = page.getByRole('alertdialog', { name: 'Excluir assunto?' });

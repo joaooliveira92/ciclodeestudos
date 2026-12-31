@@ -46,9 +46,9 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, registe
       </dl>
       <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
         <div>
-          <label for="target-count">Qtde de matérias do Ciclo</label>
+          <label for="target-count">Qtde de disciplinas do Ciclo</label>
           {config.target_subject_count === null && registered > 0 && (
-            <p class="text-[11px] text-fg-3">Acompanhando as matérias cadastradas</p>
+            <p class="text-[11px] text-fg-3">Acompanhando as disciplinas cadastradas</p>
           )}
         </div>
         <CommitInput
@@ -65,9 +65,9 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, registe
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div>
-          <p class="text-xs text-fg-2">Tempo médio para cada matéria</p>
+          <p class="text-xs text-fg-2">Tempo médio para cada disciplina</p>
           {base === null ? (
-            <p class="mt-2 text-fg-3">Cadastre as matérias ou informe a quantidade</p>
+            <p class="mt-2 text-fg-3">Cadastre as disciplinas ou informe a quantidade</p>
           ) : (
             <p class="num mt-2">
               <span class="text-2xl font-medium"><SlidingNumber value={formatDecimal(base)} /></span> <span class="text-xs text-fg-3">min</span>

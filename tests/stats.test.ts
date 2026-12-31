@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_REVIEW_GAPS as GAPS, ROUND_COUNT, type QuestionTopic, type Round } from '../src/db/types';
-import { bySubject, datedPasses, mondayOf, periodSummary, series, upcomingReviews } from '../src/domain/stats';
+import { byAccuracy, bySubject, datedPasses, mondayOf, periodSummary, series, upcomingReviews } from '../src/domain/stats';
 
 const empty: Round = { date: null, total: null, correct: null };
 const topic = (id: number, subject_id: number | null, ...rounds: Round[]): QuestionTopic => ({
@@ -46,5 +46,15 @@ describe('statistics', () => {
       ['Bancos', 0, 0, 0],
       ['Sem disciplina', 1, 7, 0],
     ]);
+  });
+});
+
+describe('byAccuracy', () => {
+  const list = [null, 0.9, 0, null, 0.5, 0.9].map((ratio, id) => ({ id, ratio }));
+  const ids = (worstFirst: boolean) => byAccuracy(list, (x) => x.ratio, worstFirst).map((x) => x.id);
+
+  it('ranks either way, leaving those without questions last and ties in their order', () => {
+    expect(ids(true)).toEqual([2, 4, 1, 5, 0, 3]);
+    expect(ids(false)).toEqual([1, 5, 4, 2, 0, 3]);
   });
 });

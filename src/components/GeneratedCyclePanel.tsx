@@ -32,7 +32,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice, 
           <Tip text="Quantidade informada em Duração do Ciclo">
             <span class="num inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-[11px] text-fg-2">
               <span class="size-1.5 rounded-full bg-warn" aria-hidden="true" />
-              <SlidingNumber value={items.length} /> de <SlidingNumber value={target} /> matérias preenchidas
+              <SlidingNumber value={items.length} /> de <SlidingNumber value={target} /> disciplinas preenchidas
             </span>
           </Tip>
         )}
@@ -41,7 +41,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice, 
       {/* Only the rows scroll while the panel is pinned: the title and the totals stay in view. */}
       {items.length === 0 ? (
         <EmptyState icon={CalendarClock} title="Seu ciclo está vazio">
-          Cadastre as matérias e elas aparecem aqui, com o tempo de cada uma.
+          Cadastre as disciplinas e elas aparecem aqui, com o tempo de cada uma.
         </EmptyState>
       ) : (
         <ol ref={rows} class="cycle-list scroll-fade space-y-1 p-2 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
@@ -81,7 +81,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice, 
               <dd class={`num ${totals.delta === 0 ? '' : 'text-warn'}`}><SlidingNumber value={formatDelta(totals.delta)} /></dd>
             </div>
           </dl>
-          {totals.hasRoundingGap && <p class="mt-2 text-[11px] text-fg-3">Valores arredondados por matéria</p>}
+          {totals.hasRoundingGap && <p class="mt-2 text-[11px] text-fg-3">Valores arredondados por disciplina</p>}
         </footer>
       )}
     </section>

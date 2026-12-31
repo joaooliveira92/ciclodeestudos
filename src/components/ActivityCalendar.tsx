@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import type { Activity } from '../db/types';
-import { byDay, countLabel, formatMinutes } from '../domain/activity';
+import { byDay, countLabel, dayTotals, formatMinutes } from '../domain/activity';
 import { addMonths, monthGrid } from '../domain/calendar';
 import { formatDate } from '../domain/date';
 import { lazy, loadFailed } from '../lazy';
@@ -116,7 +116,7 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
           open
           onClose={() => setOpen(null)}
           title={formatDate(open)}
-          description={opened!.length ? `${countLabel(opened!.length)}, ${formatMinutes(days.get(open)!.minutes)}` : 'Nenhuma atividade neste dia.'}
+          description={opened!.length ? dayTotals(days.get(open)!) : 'Nenhuma atividade neste dia.'}
         >
           <ul class="-mx-5 mt-4 divide-y divide-line border-t border-line">
             {opened!.map((a) => (
