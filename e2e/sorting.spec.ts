@@ -21,7 +21,7 @@ test('subjects are reordered by keyboard, menu and dragging, and stay so', async
   await expect.poll(() => order(page)).toEqual(['Bancos', 'Redes', 'Zootecnia']);
 
   await node(page, 'Zootecnia').click();
-  await page.getByRole('button', { name: 'Ações de Zootecnia' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ações de Zootecnia' }).click();
   await page.getByRole('menuitem', { name: 'Começar o ciclo por ela' }).click();
   await expect.poll(() => order(page)).toEqual(['Zootecnia', 'Bancos', 'Redes']);
   await page.keyboard.press('Escape');
