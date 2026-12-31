@@ -1,10 +1,10 @@
 import { SkipForward } from 'lucide-preact';
 import type { CursorPatch, StudyCursor } from '../db/types';
 import type { CycleItem } from '../domain/calc';
-import { commitDate, formatDate } from '../domain/date';
 import { blockTime } from '../domain/progress';
 import { commitCounter } from '../domain/parse';
 import { CommitInput } from './CommitInput';
+import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 
@@ -60,16 +60,7 @@ export function ResumeCursorBar({ cursor, items, onChange, onAdvance }: Props) {
           <SubjectSelect value={cursor.next_subject_id} items={items} onSelect={(id) => onChange({ nextSubjectId: id })} />
         </Field>
         <Field label="Data" class="lg:col-span-2">
-          <CommitInput
-            class="field num w-full"
-            inputMode="numeric"
-            placeholder="DD/MM/AAAA"
-            value={formatDate(cursor.updated_on)}
-            onCommit={(raw) => {
-              const updatedOn = commitDate(raw);
-              if (updatedOn !== undefined) onChange({ updatedOn });
-            }}
-          />
+          <DatePicker label="Data" value={cursor.updated_on} onChange={(updatedOn) => onChange({ updatedOn })} />
         </Field>
         <Field label="Tempo decorrido (min)" class="lg:col-span-2">
           <CommitInput

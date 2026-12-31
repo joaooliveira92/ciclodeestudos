@@ -6,17 +6,18 @@ export function formatDate(iso: string | null): string {
   return `${day}/${month}/${year}`;
 }
 
-/** Returns ISO, null for an empty field, or undefined to revert. Accepts `DD/MM/AAAA` or `DDMMAAAA`. */
-export function commitDate(raw: string): string | null | undefined {
-  const text = raw.trim();
-  if (text === '') return null;
-  const match = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text) ?? /^(\d{2})(\d{2})(\d{4})$/.exec(text);
-  if (!match) return undefined;
-  const [day, month, year] = match.slice(1).map(Number);
-  const date = new Date(Date.UTC(year, month - 1, day));
-  const exists = date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
-  if (year < 1900 || !exists) return undefined;
-  return date.toISOString().slice(0, 10);
+/** The oldest date any field accepts. */
+export const MIN_DATE = '1900-01-01';
+
+/** The calendar works in local `Date`s; only the day, month and year are meant. */
+export function dateOf(iso: string): Date {
+  const [year, month, day] = iso.split('-').map(Number);
+  return new Date(year, month - 1, day);
+}
+
+export function isoOf(date: Date): string {
+  const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+  return `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 // Built once: constructing a formatter costs far more than using one.

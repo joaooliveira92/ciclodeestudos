@@ -1,4 +1,4 @@
-import { addSubject, expect, open, test } from './helpers';
+import { addSubject, expect, open, pickDate, test } from './helpers';
 
 /** A write sends back only what it changed, so each kind of change has to reach the screen. */
 test('results, edits and deletions show without a reload', async ({ page }) => {
@@ -39,7 +39,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Roteamento', exact: true })).toBeHidden();
 });
 
-test('typing a year into a custom period does not pass through ancient dates', async ({ page }) => {
+test('a custom period is picked on the calendar', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Redes');
   await open(page, '#questoes');
@@ -50,13 +50,6 @@ test('typing a year into a custom period does not pass through ancient dates', a
 
   await open(page, '#estatisticas');
   await page.getByRole('combobox', { name: 'Período' }).selectOption('custom');
-  const from = page.getByLabel('De', { exact: true });
-  const before = await from.inputValue();
-  await from.focus();
-  // Month and day are kept; only the year is typed, one digit at a time.
-  await from.press('Tab');
-  await from.press('Tab');
-  await from.pressSequentially('2020');
-  await expect(from).toHaveValue(`2020${before.slice(4)}`);
-  await expect(page.getByText(/dias com questões/)).toContainText('/2020 a ');
+  await pickDate(page, 'De', '02/01/2020');
+  await expect(page.getByText(/dias com questões/)).toContainText('02/01/2020 a ');
 });

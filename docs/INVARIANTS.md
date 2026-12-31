@@ -21,13 +21,13 @@ that there are no others. "Proved" says how:
 | H7 | Block time: both sides ≥ 0, one is 0, their difference is block − elapsed | Z3 |
 | H8 | Progress ratio is in [0, 1]; "extra lessons" appear exactly past the total | Z3 |
 | H9 | Segment k is filled iff `100·current ≥ k·total`, for totals ≤ 500,000,000 | Z3; all cases to 3000 |
-| H10 | A formatted date reads back as itself (years 1900–2999) | All cases |
+| H10 | A date survives the trip through the calendar (years 1900–2999) | All cases |
 | H11 | A month grid is whole Monday–Sunday weeks with each day of the month once (1900–2999) | All cases |
 | H12 | `mondayOf` is a Monday at most six days back (1900–2999) | All cases |
 | H13 | "Concluir bloco" visits every named subject in order and wraps | Argument; all cases to 8 |
 | H14 | Period totals equal the sum of the daily columns | Argument; sampled |
 | H15 | Every topic is in exactly one row of "Por disciplina" | Argument; sampled |
-| H16 | What a field accepts, the database accepts (hours, points, weight, counters, dates) | Sampled |
+| H16 | What a field accepts, the database accepts (hours, points, weight, counters) | Sampled |
 | H17 | Catalog suggestions have distinct DOM ids | All cases |
 | H18 | A subject with fewer than 30 answers is left out of the projected score, never counted as zero | Sampled |
 | H19 | What is left to gain is never negative | Sampled |

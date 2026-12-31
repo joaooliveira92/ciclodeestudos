@@ -12,7 +12,7 @@ import { DEFAULT_REVIEW_GAPS as GAPS, type Config, Day, QuestionTopic, Round, Su
 import { buildCycle, isOutOfBand } from '../src/domain/calc';
 import { addMonths, inSameMonth, monthGrid, weekdayIndex } from '../src/domain/calendar';
 import { CATALOG, normalize, searchCatalog } from '../src/domain/catalog';
-import { commitDate, formatDate } from '../src/domain/date';
+import { dateOf, isoOf } from '../src/domain/date';
 import { formatForInput } from '../src/domain/format';
 import { clampHours, commitCounter, commitEmphasis, commitHours, commitPoints, commitWeight, parseDecimal } from '../src/domain/parse';
 import { isSegmentFilled, progressRatio, SEGMENTS } from '../src/domain/progress';
@@ -44,8 +44,8 @@ function* everyDate() {
 }
 
 describe('dates', () => {
-  it('a formatted date is read back as itself', () => {
-    for (const iso of everyDate()) if (commitDate(formatDate(iso)) !== iso) expect.fail(iso);
+  it('a date survives the trip through the calendar', () => {
+    for (const iso of everyDate()) if (isoOf(dateOf(iso)) !== iso) expect.fail(iso);
   }, 120_000);
 
   it('a month grid is whole Monday-to-Sunday weeks holding each day of the month once', () => {
@@ -67,7 +67,7 @@ describe('dates', () => {
   }, 120_000);
 
   it.fails('every accepted date can be moved forward and stay a YYYY-MM-DD date', () => {
-    expect(addDays(commitDate('31/12/9999')!, 1)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(addDays('9999-12-31', 1)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 });
 
@@ -189,8 +189,6 @@ describe('input', () => {
       if (weight !== undefined) repo.updateSubject(db, id, { weight });
       const count = commitCounter(raw);
       if (count !== undefined) repo.updateSubjectProgress(db, id, { studiedMinutes: count });
-      const date = commitDate(raw);
-      if (date !== undefined) repo.updateProfile(db, { birthDate: date });
     }
   }, 120_000);
 

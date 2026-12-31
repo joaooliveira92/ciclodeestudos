@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, test } from './helpers';
+import { addSubject, expect, open, pickDate, test } from './helpers';
 
 /** Adds a topic to the subject and records its first study, done today. */
 async function study(page: Page, subject: string, topic: string, total: number, correct: number) {
@@ -79,9 +79,7 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   await studied.press('Enter');
 
   await open(page, '#perfil');
-  const date = page.getByRole('textbox', { name: 'Data da prova' });
-  await date.fill('31/12/2999');
-  await date.press('Enter');
+  await pickDate(page, 'Data da prova', `31/12/${new Date().getFullYear() + 5}`);
 
   await open(page, '#estatisticas');
   await expect(page.locator('[data-countdown]')).toContainText('dias');

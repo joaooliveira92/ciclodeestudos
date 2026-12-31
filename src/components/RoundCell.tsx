@@ -1,10 +1,10 @@
 import { useRef, useState } from 'preact/hooks';
 import type { QuestionTopic, Round } from '../db/types';
-import { commitDate, formatDate, todayInSaoPaulo } from '../domain/date';
+import { todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
 import { accuracy, checkRound, daysBetween, dueDates, formatAccuracy, passCount, ROUND_LABELS, roundStatus } from '../domain/questions';
 import { useTone } from '../state/target';
-import { CommitInput } from './CommitInput';
+import { DatePicker } from './DatePicker';
 
 const STATUS_STYLE = {
   late: 'border-danger text-danger',
@@ -86,9 +86,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
     if (save({ date, total, correct })) update(null);
   };
 
-  const commitTypedDate = (raw: string) => {
-    const date = commitDate(raw);
-    if (date === undefined) return setError('Data inválida. Use DD/MM/AAAA.');
+  const pickDate = (date: string | null) => {
     if (date !== round.date) save({ ...round, date });
   };
 
@@ -133,12 +131,13 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
         {input('correct', 'acertos', 'certas')}
       </div>
       <div class="flex items-center gap-1 text-[11px]">
-        <CommitInput
-          class="num w-[5.5rem] rounded border border-transparent bg-transparent px-0.5 text-fg-3 placeholder:text-fg-3 hover:border-line-strong focus:border-line-strong focus:text-fg pointer-coarse:min-h-11"
-          aria-label={`${name}: data`}
+        <DatePicker
+          label={`${name}: data`}
+          class="w-[6.5rem] rounded border border-transparent px-0.5 text-fg-3 hover:border-line-strong pointer-coarse:min-h-11"
           placeholder="data"
-          value={formatDate(due)}
-          onCommit={commitTypedDate}
+          value={due}
+          clearable={round.date !== null}
+          onChange={pickDate}
         />
         {ratio !== null ? (
           <span class={`num ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>

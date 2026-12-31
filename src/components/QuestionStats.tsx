@@ -10,6 +10,7 @@ import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
 import { BarChart } from './BarChart';
+import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 import { Diagnosis } from './stats/Diagnosis';
@@ -22,8 +23,6 @@ type Unit = 'day' | 'week';
 
 /** Past this many days, daily columns get too thin to read. */
 const MAX_DAILY = 120;
-/** The oldest date any field accepts, as in `commitDate`. */
-const MIN_DATE = '1900-01-01';
 
 const shortDate = (iso: string) => formatDate(iso).slice(0, 5);
 const whole = (n: number) => formatDecimal(Math.round(n * 10) / 10);
@@ -157,13 +156,12 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
             {period === 'custom' &&
               (['from', 'to'] as const).map((key) => (
                 <Field key={key} label={key === 'from' ? 'De' : 'Até'}>
-                  <input
-                    type="date"
+                  <DatePicker
+                    label={key === 'from' ? 'De' : 'Até'}
                     class="field"
-                    min={MIN_DATE}
+                    clearable={false}
                     value={custom[key]}
-                    // Typing a year passes through 0002 and 0020, which would draw centuries of empty columns.
-                    onChange={(e) => e.currentTarget.value >= MIN_DATE && setCustom({ ...custom, [key]: e.currentTarget.value })}
+                    onChange={(date) => date && setCustom({ ...custom, [key]: date })}
                   />
                 </Field>
               ))}

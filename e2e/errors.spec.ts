@@ -1,5 +1,5 @@
 import { test as plain } from '@playwright/test';
-import { addSubject, expect, open, test } from './helpers';
+import { addSubject, expect, open, pickDate, test } from './helpers';
 
 test('a delete can be undone, from inside the dialog it was made in', async ({ page }) => {
   await open(page);
@@ -19,7 +19,7 @@ test('removing what has history is confirmed above the open dialog', async ({ pa
   await page.getByRole('button', { name: 'Novo assunto' }).first().click();
   const add = page.getByRole('dialog');
   await add.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
-  await add.getByRole('textbox', { name: 'Data do estudo' }).fill('10/03/2020');
+  await pickDate(page, 'Data do estudo', '10/03/2020');
   await add.getByRole('button', { name: 'Adicionar' }).click();
 
   await page.getByRole('button', { name: 'Configurações' }).click();

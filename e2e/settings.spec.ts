@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, test } from './helpers';
+import { addSubject, dateButton, expect, open, pickDate, test } from './helpers';
 
 async function openSubjects(page: Page) {
   await page.getByRole('button', { name: 'Configurações' }).click();
@@ -53,7 +53,7 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await page.getByRole('button', { name: 'Novo assunto' }).first().click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
-  await dialog.getByRole('textbox', { name: 'Data do estudo' }).fill('10/03/2020');
+  await pickDate(page, 'Data do estudo', '10/03/2020');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
   await expect(dialog).toBeHidden();
 
@@ -67,8 +67,8 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(page.getByRole('textbox', { name: 'R1 de Roteamento: data' })).toHaveValue('13/03/2020');
-  await expect(page.getByRole('textbox', { name: 'R3 de Roteamento: data' })).toHaveValue('31/03/2020');
+  await expect(dateButton(page, 'R1 de Roteamento: data')).toContainText('13/03/2020');
+  await expect(dateButton(page, 'R3 de Roteamento: data')).toContainText('31/03/2020');
   await expect(page.getByRole('group', { name: 'R4 de Roteamento' })).toHaveCount(0);
 
   await open(page, '#questoes');
@@ -79,5 +79,5 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await expect(dialog.getByRole('alert')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Dias até R4' }).fill('30');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(page.getByRole('textbox', { name: 'R4 de Roteamento: data' })).toHaveValue('30/04/2020');
+  await expect(dateButton(page, 'R4 de Roteamento: data')).toContainText('30/04/2020');
 });
