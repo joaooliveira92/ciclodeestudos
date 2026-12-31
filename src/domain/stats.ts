@@ -99,6 +99,8 @@ export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: s
     return {
       id,
       name,
+      /** The topics counted here. */
+      members,
       topics: members.length,
       studied: members.filter((m) => m.rounds.some((r) => r.total !== null)).length,
       late: members.filter((m) => topicStatus(m, today, gaps) === 'late').length,
@@ -107,4 +109,13 @@ export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: s
       accuracy: accuracy(correct, total),
     };
   });
+}
+
+/** By share of correct answers, either way round. What has none comes last both ways; ties keep their order. */
+export function byAccuracy<T>(list: T[], accuracyOf: (item: T) => number | null, worstFirst: boolean): T[] {
+  const way = worstFirst ? 1 : -1;
+  return list
+    .map((item) => ({ item, ratio: accuracyOf(item) }))
+    .sort((a, b) => Number(a.ratio === null) - Number(b.ratio === null) || way * ((a.ratio ?? 0) - (b.ratio ?? 0)))
+    .map(({ item }) => item);
 }

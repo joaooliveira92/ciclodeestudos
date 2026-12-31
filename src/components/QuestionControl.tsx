@@ -125,10 +125,16 @@ function Performance({ topic }: { topic: QuestionTopic }) {
     <div class="space-y-1">
       <p class="flex items-baseline justify-between gap-2">
         <span class={`num text-[15px] font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
-          <SlidingNumber value={formatAccuracy(totals.accuracy)} />
+          {totals.accuracy === null ? 'Sem questões' : <SlidingNumber value={formatAccuracy(totals.accuracy)} />}
         </span>
-        <span class="num text-[11px] text-fg-3" title="Questões feitas / meta pela prioridade">
-          <SlidingNumber value={formatDecimal(totals.total)} />/{target}
+        <span class="num text-right text-[11px] text-fg-3">
+          {totals.total > 0 && (
+            <>
+              <SlidingNumber value={formatDecimal(totals.correct)} /> {totals.correct === 1 ? 'acerto' : 'acertos'} em{' '}
+              <SlidingNumber value={formatDecimal(totals.total)} /> ·{' '}
+            </>
+          )}
+          meta {target}
         </span>
       </p>
       <div class="h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">

@@ -19,6 +19,7 @@ import { SelectMenu } from './SelectMenu';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
+import { SubjectRanking } from './SubjectRanking';
 import { useToday } from '../state/useToday';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
@@ -283,36 +284,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         </dl>
       </section>
 
-      <section class="panel" aria-labelledby="areas-title">
-        <PanelHeader id="areas-title" eyebrow="Ciclo Pré" title="Por disciplina" />
-        <div class="overflow-x-auto">
-          <table class="w-full min-w-[36rem] text-[13px]" data-areas>
-            <Head columns={['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Questões', 'Acertos', '% acerto']} />
-            <tbody class="divide-y divide-line">
-              {bySubject(subjects, questions, today, gaps).map((row) => (
-                <tr key={row.id ?? 'none'} class={focus !== null && row.id === focus ? 'bg-surface' : ''}>
-                  <th scope="row" class="px-3 py-2 text-left font-medium">
-                    {row.id === null ? (
-                      row.name
-                    ) : (
-                      <a class="hover:underline" href={`#questoes/${row.id}`}>
-                        <SubjectMark id={row.id} class="mr-2" />
-                        {row.name}
-                      </a>
-                    )}
-                  </th>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={row.topics} /></td>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={row.studied} /></td>
-                  <td class={`num px-3 py-2 text-right ${row.late ? 'text-danger' : ''}`}><SlidingNumber value={row.late} /></td>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.total)} /></td>
-                  <td class="num px-3 py-2 text-right"><SlidingNumber value={formatDecimal(row.correct)} /></td>
-                  <td class={`num px-3 py-2 text-right ${tone(row.accuracy)}`}><SlidingNumber value={formatAccuracy(row.accuracy)} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <SubjectRanking rows={bySubject(subjects, questions, today, gaps)} focus={focus} />
     </>
   );
 }

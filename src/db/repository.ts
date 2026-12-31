@@ -635,7 +635,18 @@ export function updateQuestionTopic(db: Database, id: number, patch: Partial<Que
   });
 }
 
+/** The schema holds the range, but an INTEGER column would take 2.5. */
+function checkResult({ total, correct }: Round) {
+  if (total === null && correct === null) return;
+  if (total === null || correct === null) throw new Error('Informe o total de questões e o número de acertos.');
+  if (![total, correct].every((n) => Number.isSafeInteger(n) && n >= 0)) {
+    throw new Error('Use apenas números inteiros, a partir de zero.');
+  }
+  if (correct > total) throw new Error('Os acertos não podem passar do total de questões.');
+}
+
 export function setQuestionRound(db: Database, id: number, index: number, round: Round) {
+  checkResult(round);
   writeRound(db, id, index, round);
 }
 
