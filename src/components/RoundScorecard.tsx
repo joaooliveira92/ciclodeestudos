@@ -7,6 +7,45 @@ import { accuracy, passCount, ROUND_LABELS } from '../domain/questions';
 import { AccuracyTarget, useTone } from '../state/target';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SubjectMark } from './SubjectMark';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    target: (n: number) => `meta ${n}%`,
+    less: (what: string) => `Menos ${what}`,
+    more: (what: string) => `Mais ${what}`,
+    ask: 'Quantas você acertou?',
+    perfect: 'Gabaritou!',
+    reached: 'Meta batida',
+    missing: (n: number) => `${n === 1 ? 'Falta 1 acerto' : `Faltam ${n} acertos`} para a meta`,
+    same: (pass: string) => `Igual ao ${pass}`,
+    done: 'Feitas',
+    doneLabel: 'questões feitas',
+    right: 'Certas',
+    rightLabel: 'acertos',
+    rightCount: (n: number) => `${n} certas`,
+    wrongCount: (n: number) => `${n} erradas`,
+    keys: '↑ ↓ ajustam · Enter salva · Esc descarta',
+  },
+  {
+    target: (n: number) => `target ${n}%`,
+    less: (what: string) => `Decrease ${what}`,
+    more: (what: string) => `Increase ${what}`,
+    ask: 'How many did you get right?',
+    perfect: 'Perfect score!',
+    reached: 'Target reached',
+    missing: (n: number) => `${n === 1 ? '1 more correct answer' : `${n} more correct answers`} to reach the target`,
+    same: (pass: string) => `Same as ${pass}`,
+    done: 'Done',
+    doneLabel: 'questions done',
+    right: 'Correct',
+    rightLabel: 'correct answers',
+    rightCount: (n: number) => `${n} right`,
+    wrongCount: (n: number) => `${n} wrong`,
+    keys: '↑ ↓ adjust · Enter saves · Esc discards',
+  },
+);
 
 export type Draft = { total: string; correct: string };
 
@@ -50,7 +89,7 @@ function Ring({ ratio, target }: { ratio: number | null; target: number }) {
       </svg>
       <div class="absolute inset-0 flex flex-col items-center justify-center">
         <AccuracyTicker ratio={ratio} class="text-[17px] leading-none font-semibold tracking-tight" />
-        <span class="num mt-1.5 text-[10px] text-fg-3">meta {target}%</span>
+        <span class="num mt-1.5 text-[10px] text-fg-3">{msg.target(target)}</span>
       </div>
     </div>
   );
@@ -132,7 +171,7 @@ export function RoundScorecard({ name, topic, index, gaps, draft, error, totalRe
         {title}
       </span>
       <div class="flex items-center">
-        {stepper(key, -1, `Menos ${label}`)}
+        {stepper(key, -1, msg.less(label))}
         <input
           ref={key === 'total' ? totalRef : undefined}
           type="text"
@@ -153,7 +192,7 @@ export function RoundScorecard({ name, topic, index, gaps, draft, error, totalRe
             }
           }}
         />
-        {stepper(key, 1, `Mais ${label}`)}
+        {stepper(key, 1, msg.more(label))}
       </div>
     </div>
   );
@@ -173,20 +212,20 @@ export function RoundScorecard({ name, topic, index, gaps, draft, error, totalRe
           <Ring ratio={ratio} target={target} />
           <p class="mt-2 flex h-5 items-center gap-1 text-xs font-medium">
             {!valid ? (
-              <span class="font-normal text-fg-3">Quantas você acertou?</span>
+              <span class="font-normal text-fg-3">{msg.ask}</span>
             ) : missing <= 0 ? (
               <>
                 <Sparkles size={13} aria-hidden="true" />
-                {correct === total ? 'Gabaritou!' : 'Meta batida'}
+                {correct === total ? msg.perfect : msg.reached}
               </>
             ) : (
-              `${missing === 1 ? 'Falta 1 acerto' : `Faltam ${missing} acertos`} para a meta`
+              msg.missing(missing)
             )}
           </p>
           <p class="flex h-4 items-center gap-1 text-[11px] text-fg-3">
             {delta !== null &&
               (Math.abs(delta) < 0.05 ? (
-                `Igual ao ${ROUND_LABELS[before]}`
+                msg.same(ROUND_LABELS[before])
               ) : (
                 <>
                   {delta > 0 ? <TrendingUp size={12} class="text-ok" aria-hidden="true" /> : <TrendingDown size={12} class="text-danger" aria-hidden="true" />}
@@ -208,8 +247,8 @@ export function RoundScorecard({ name, topic, index, gaps, draft, error, totalRe
             if (!e.currentTarget.contains(e.relatedTarget as Node | null)) onLeave();
           }}
         >
-          {count('total', 'Feitas', 'questões feitas')}
-          {count('correct', 'Certas', 'acertos')}
+          {count('total', msg.done, msg.doneLabel)}
+          {count('correct', msg.right, msg.rightLabel)}
         </div>
 
         {/* Right against wrong. */}
@@ -222,8 +261,8 @@ export function RoundScorecard({ name, topic, index, gaps, draft, error, totalRe
           )}
         </div>
         <p class="num mt-1 flex justify-between text-[11px] text-fg-3">
-          <span>{valid ? `${correct} certas` : ' '}</span>
-          <span>{valid ? `${total - correct} erradas` : ''}</span>
+          <span>{valid ? msg.rightCount(correct) : ' '}</span>
+          <span>{valid ? msg.wrongCount(total - correct) : ''}</span>
         </p>
 
         {error && (
@@ -237,11 +276,11 @@ export function RoundScorecard({ name, topic, index, gaps, draft, error, totalRe
           {date}
           <button type="button" class="btn-primary h-9! flex-1 gap-1.5" onClick={onEnter}>
             <Check size={14} aria-hidden="true" />
-            Salvar
+            {common.save}
             <CornerDownLeft size={11} class="opacity-50" aria-hidden="true" />
           </button>
         </div>
-        <p class="pb-3 text-center text-[10px] text-fg-3 pointer-coarse:hidden">↑ ↓ ajustam · Enter salva · Esc descarta</p>
+        <p class="pb-3 text-center text-[10px] text-fg-3 pointer-coarse:hidden">{msg.keys}</p>
       </div>
     </>
   );

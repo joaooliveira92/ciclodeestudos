@@ -1,3 +1,5 @@
+import type { Locale } from '../i18n/locale';
+
 export interface Day {
   day_index: number;
   day_label: string;
@@ -303,7 +305,8 @@ export interface EmphasisChange {
 }
 
 export interface Requests {
-  init: { args: []; result: InitResult };
+  /** The language is the page's: the worker can't read where it is kept. */
+  init: { args: [locale: Locale]; result: InitResult };
   getState: { args: []; result: AppState };
   updateDay: { args: [dayIndex: number, netHours: number]; result: StatePatch };
   updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: StatePatch };

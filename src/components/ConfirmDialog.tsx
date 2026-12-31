@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { setConfirmHost, type Pending } from '../state/confirm';
+import { common } from '../i18n/common';
 
 /** A native modal dialog, so that it opens above the other ones and traps the focus. */
 export function ConfirmDialog() {
@@ -50,7 +51,7 @@ export function ConfirmDialog() {
       <div class="mt-5 flex justify-end gap-2">
         {/* First, so that the focus starts on the choice that changes nothing. */}
         <button type="button" class="btn" onClick={() => respond(false)}>
-          Cancelar
+          {common.cancel}
         </button>
         <button
           type="button"

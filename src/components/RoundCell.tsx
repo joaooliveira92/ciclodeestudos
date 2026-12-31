@@ -2,7 +2,7 @@ import { Popover } from '@base-ui/react/popover';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { useRef, useState } from 'preact/hooks';
 import type { QuestionTopic, Round } from '../db/types';
-import { formatDate, todayInSaoPaulo } from '../domain/date';
+import { formatDate, formatDayMonth, todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
 import { accuracy, checkRound, daysBetween, dueDates, formatAccuracy, passCount, ROUND_LABELS, roundStatus } from '../domain/questions';
 import { Plus } from 'lucide-preact';
@@ -11,6 +11,38 @@ import { useTone } from '../state/target';
 import { DatePicker } from './DatePicker';
 import { RoundScorecard, type Draft } from './RoundScorecard';
 import { SlidingNumber } from './SlidingNumber';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    late: 'Atrasado',
+    today: 'Hoje',
+    inDays: (n: number) => `em ${n} d`,
+    name: (pass: string, topic: string) => `${pass} de ${topic}`,
+    integers: 'Use apenas números inteiros, a partir de zero.',
+    missingTotal: 'Falta o total de questões.',
+    missingCorrect: 'Falta o número de acertos.',
+    tooMany: 'Os acertos não podem passar do total de questões.',
+    record: 'Lançar',
+    noDate: 'sem data',
+    score: (correct: number | null, total: number | null) => `${correct} de ${total} acertos`,
+    dateOf: (name: string) => `${name}: data`,
+  },
+  {
+    late: 'Late',
+    today: 'Today',
+    inDays: (n: number) => `in ${n} d`,
+    name: (pass: string, topic: string) => `${pass} of ${topic}`,
+    integers: 'Use whole numbers only, zero or more.',
+    missingTotal: 'The number of questions is missing.',
+    missingCorrect: 'The number of correct answers is missing.',
+    tooMany: 'Correct answers can’t exceed the number of questions.',
+    record: 'Record',
+    noDate: 'no date',
+    score: (correct: number | null, total: number | null) => `${correct} of ${total} correct`,
+    dateOf: (name: string) => `${name}: date`,
+  },
+);
 
 const STATUS_STYLE = {
   late: 'bg-danger/10 font-medium text-danger',
@@ -50,9 +82,9 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   // The first study isn't a review: it is never late.
   const status = index === 0 && round.total === null ? 'unscheduled' : roundStatus(round, due, today);
   const label =
-    status === 'late' ? 'Atrasado' : status === 'today' ? 'Hoje' : status === 'upcoming' ? `em ${daysBetween(today, due!)} d` : '';
+    status === 'late' ? msg.late : status === 'today' ? msg.today : status === 'upcoming' ? msg.inDays(daysBetween(today, due!)) : '';
   const ratio = status === 'done' ? accuracy(round.correct!, round.total!) : null;
-  const name = `${ROUND_LABELS[index]} de ${topic.topic}`;
+  const name = msg.name(ROUND_LABELS[index], topic.topic);
   const next = topic.rounds.reduce((after, r, i) => (r.total === null ? after : i + 1), 0);
   const shown = draft ?? { total: String(round.total ?? ''), correct: String(round.correct ?? '') };
 
@@ -84,9 +116,9 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
     if (typed === null) return true;
     const total = commitOptionalInteger(typed.total, 0);
     const correct = commitOptionalInteger(typed.correct, 0);
-    if (total === undefined || correct === undefined) return refuse('Use apenas números inteiros, a partir de zero.');
-    if ((total === null) !== (correct === null)) return refuse(total === null ? 'Falta o total de questões.' : 'Falta o número de acertos.');
-    if (total !== null && correct! > total) return refuse('Os acertos não podem passar do total de questões.');
+    if (total === undefined || correct === undefined) return refuse(msg.integers);
+    if ((total === null) !== (correct === null)) return refuse(total === null ? msg.missingTotal : msg.missingCorrect);
+    if (total !== null && correct! > total) return refuse(msg.tooMany);
     if (total === round.total && correct === round.correct) {
       update(null);
       setError('');
@@ -107,7 +139,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
     if (date !== round.date) save({ ...round, date });
   };
 
-  const short = due && formatDate(due).slice(0, 5);
+  const short = due && formatDayMonth(due);
   const chip =
     ratio !== null ? (
       <span class={`font-medium ${tone(ratio)}`}><SlidingNumber value={formatAccuracy(ratio)} /></span>
@@ -118,14 +150,14 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
     ) : index === next ? (
       <span class="inline-flex items-center gap-1 font-sans text-fg-2">
         <Plus size={12} aria-hidden="true" />
-        Lançar
+        {msg.record}
       </span>
     ) : (
       <span class="text-fg-3">·</span>
     );
   const details = [
-    due ? formatDate(due) : 'sem data',
-    ratio !== null ? `${round.correct} de ${round.total} acertos (${formatAccuracy(ratio)})` : label.toLowerCase(),
+    due ? formatDate(due) : msg.noDate,
+    ratio !== null ? `${msg.score(round.correct, round.total)} (${formatAccuracy(ratio)})` : label.toLowerCase(),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -181,9 +213,9 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
                 status={label && <span class={`rounded px-1.5 py-0.5 text-[11px] font-medium ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>}
                 date={
                   <DatePicker
-                    label={`${name}: data`}
+                    label={msg.dateOf(name)}
                     class="field h-9! min-w-34"
-                    placeholder="sem data"
+                    placeholder={msg.noDate}
                     value={due}
                     clearable={round.date !== null}
                     onChange={pickDate}

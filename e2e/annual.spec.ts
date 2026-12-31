@@ -40,3 +40,12 @@ test('the year shows what was recorded, and follows edits and deletes', async ({
   // Nothing recorded before this year, so there is no year to go back to.
   await expect(page.getByRole('button', { name: 'Ano anterior' })).toBeDisabled();
 });
+
+test('the year view follows the English language setting', async ({ page }) => {
+  await page.clock.setSystemTime(new Date('2026-07-15T12:00:00-03:00'));
+  await page.addInitScript(() => localStorage.setItem('ciclo-pre-locale', 'en-US'));
+  await page.goto('/#anual');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Year view');
+  await expect(page.getByLabel('Year totals')).toContainText('Pages');
+  await expect(page.getByRole('group', { name: 'Days of 2026' }).getByRole('button', { name: '07/15/2026: no study' })).toBeVisible();
+});

@@ -5,6 +5,40 @@ import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { PanelHeader } from './PanelHeader';
 import { SlidingNumber } from './SlidingNumber';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    step: 'Etapas 2 e 3',
+    title: 'Duração do Ciclo',
+    weekly: 'Horas de estudo por semana',
+    hour: ['hora', 'horas'] as [string, string],
+    total: 'Duração total do Ciclo',
+    divisor: (value: string) => `divisor ${value} fixo`,
+    totalMinutes: 'Duração total em min',
+    minute: ['minuto', 'minutos'] as [string, string],
+    count: 'Qtde de disciplinas do Ciclo',
+    following: 'Acompanhando as disciplinas cadastradas',
+    average: 'Tempo médio para cada disciplina',
+    register: 'Cadastre as disciplinas ou informe a quantidade',
+    ideal: (min: number, max: number) => `Faixa ideal: ${min}–${max} min/ciclo`,
+  },
+  {
+    step: 'Steps 2 and 3',
+    title: 'Cycle length',
+    weekly: 'Study hours per week',
+    hour: ['hour', 'hours'] as [string, string],
+    total: 'Total cycle length',
+    divisor: (value: string) => `fixed divisor ${value}`,
+    totalMinutes: 'Total length in min',
+    minute: ['minute', 'minutes'] as [string, string],
+    count: 'Number of subjects in the cycle',
+    following: 'Following the registered subjects',
+    average: 'Average time per subject',
+    register: 'Add your subjects or enter how many',
+    ideal: (min: number, max: number) => `Ideal range: ${min}–${max} min/cycle`,
+  },
+);
 
 interface Props {
   config: Config;
@@ -33,22 +67,22 @@ function Metric({ label, value, unit, hint }: { label: string; value: number; un
 export function CycleSummaryCard({ config, weekly, hours, minutes, base, registered, onTargetChange }: Props) {
   return (
     <section class="panel" aria-labelledby="cycle-title">
-      <PanelHeader id="cycle-title" eyebrow="Etapas 2 e 3" title="Duração do Ciclo" />
+      <PanelHeader id="cycle-title" eyebrow={msg.step} title={msg.title} />
       <dl class="grid divide-y divide-line border-b border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <Metric label="Horas de estudo por semana" value={weekly} unit={['hora', 'horas']} />
+        <Metric label={msg.weekly} value={weekly} unit={msg.hour} />
         <Metric
-          label="Duração total do Ciclo"
+          label={msg.total}
           value={hours}
-          unit={['hora', 'horas']}
-          hint={`divisor ${formatDecimal(config.cycle_divisor)} fixo`}
+          unit={msg.hour}
+          hint={msg.divisor(formatDecimal(config.cycle_divisor))}
         />
-        <Metric label="Duração total em min" value={minutes} unit={['minuto', 'minutos']} />
+        <Metric label={msg.totalMinutes} value={minutes} unit={msg.minute} />
       </dl>
       <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
         <div>
-          <label for="target-count">Qtde de disciplinas do Ciclo</label>
+          <label for="target-count">{msg.count}</label>
           {config.target_subject_count === null && registered > 0 && (
-            <p class="text-[11px] text-fg-3">Acompanhando as disciplinas cadastradas</p>
+            <p class="text-[11px] text-fg-3">{msg.following}</p>
           )}
         </div>
         <CommitInput
@@ -65,9 +99,9 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, registe
       </div>
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
         <div>
-          <p class="text-xs text-fg-2">Tempo médio para cada disciplina</p>
+          <p class="text-xs text-fg-2">{msg.average}</p>
           {base === null ? (
-            <p class="mt-2 text-fg-3">Cadastre as disciplinas ou informe a quantidade</p>
+            <p class="mt-2 text-fg-3">{msg.register}</p>
           ) : (
             <p class="num mt-2">
               <span class="text-2xl font-medium"><SlidingNumber value={formatDecimal(base)} /></span> <span class="text-xs text-fg-3">min</span>
@@ -78,7 +112,7 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, registe
           {base !== null && (
             <span class={`size-1.5 rounded-full ${isOutOfBand(base, config) ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
           )}
-          Faixa ideal: {config.ideal_min_minutes}–{config.ideal_max_minutes} min/ciclo
+          {msg.ideal(config.ideal_min_minutes, config.ideal_max_minutes)}
         </span>
       </div>
     </section>

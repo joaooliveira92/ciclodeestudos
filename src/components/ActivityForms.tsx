@@ -15,6 +15,57 @@ import { PagesField } from './PagesField';
 import { PanelHeader } from './PanelHeader';
 import { QuestionFields } from './QuestionFields';
 import { SubjectTopicFields } from './SubjectTopicFields';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    startTime: 'Informe o horário de início.',
+    minutes: (max: number) => `Informe o tempo em minutos, de 1 a ${max}.`,
+    future: 'A atividade não pode estar no futuro.',
+    start: 'Início',
+    focus: 'Tempo de foco (min)',
+    focusNote: 'Desconte pausas e distrações: registre só o tempo de estudo de qualidade.',
+    registered: 'Atividade registrada',
+    activities: 'Atividades',
+    mode: 'Modo',
+    manual: 'Manual',
+    timer: 'Cronômetro',
+    busy: 'Há uma sessão no cronômetro, na barra no rodapé. Salve ou descarte antes de iniciar outra.',
+    howTimer: 'O tempo é contado na barra no rodapé. Pause nas interrupções e salve ao terminar.',
+    register: 'Registrar',
+    startTimer: 'Iniciar cronômetro',
+    notFound: 'Atividade não encontrada',
+    see: 'Ver atividades',
+    maybeDeleted: 'Ela pode ter sido excluída.',
+    saved: 'Atividade salva',
+    timed: 'Cronometrada',
+    editTitle: 'Editar atividade',
+  },
+  {
+    startTime: 'Enter the start time.',
+    minutes: (max: number) => `Enter the time in minutes, from 1 to ${max}.`,
+    future: 'The activity can’t be in the future.',
+    start: 'Start',
+    focus: 'Focus time (min)',
+    focusNote: 'Leave out breaks and distractions: log only quality study time.',
+    registered: 'Activity logged',
+    activities: 'Activities',
+    mode: 'Mode',
+    manual: 'Manual',
+    timer: 'Timer',
+    busy: 'There is a session on the timer, in the bar at the bottom. Save or discard it before starting another.',
+    howTimer: 'Time is counted in the bar at the bottom. Pause for interruptions and save when you finish.',
+    register: 'Log',
+    startTimer: 'Start timer',
+    notFound: 'Activity not found',
+    see: 'See activities',
+    maybeDeleted: 'It may have been deleted.',
+    saved: 'Activity saved',
+    timed: 'Timed',
+    editTitle: 'Edit activity',
+  },
+);
 
 type Choice = [subjectId: number | null, topicId: number | null];
 
@@ -44,13 +95,13 @@ function useDraft(initial: Draft) {
     const results = commitQuestions(draft.total, draft.correct);
     const read = commitPages(draft.pages);
     const why = !subjects.some((s) => s.id === subjectId && isActive(s))
-      ? 'Escolha a disciplina.'
+      ? common.chooseSubjectError
       : !draft.time && !timeless
-        ? 'Informe o horário de início.'
+        ? msg.startTime
         : seconds === undefined && (!spent || spent > MAX_ACTIVITY_MINUTES)
-          ? `Informe o tempo em minutos, de 1 a ${MAX_ACTIVITY_MINUTES}.`
+          ? msg.minutes(MAX_ACTIVITY_MINUTES)
           : (draft.date ?? today) > today
-            ? 'A atividade não pode estar no futuro.'
+            ? msg.future
             : 'error' in results
               ? results.error
               : 'error' in read
@@ -77,21 +128,21 @@ function Fields({ draft, set, today }: ReturnType<typeof useDraft>) {
   return (
     <>
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Field label="Data">
-          <DatePicker label="Data" icon={false} value={draft.date ?? today} clearable={false} onChange={(date) => set({ date })} />
+        <Field label={common.date}>
+          <DatePicker label={common.date} icon={false} value={draft.date ?? today} clearable={false} onChange={(date) => set({ date })} />
         </Field>
-        <Field label="Início">
+        <Field label={msg.start}>
           <input class="field num w-full" type="time" value={draft.time} onInput={(e) => set({ time: e.currentTarget.value })} />
         </Field>
-        <Field label="Tempo de foco (min)" class="col-span-2 sm:col-span-1">
+        <Field label={msg.focus} class="col-span-2 sm:col-span-1">
           <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" value={draft.minutes} onInput={(e) => set({ minutes: e.currentTarget.value })} />
         </Field>
       </div>
-      <p class="text-xs text-fg-2">Desconte pausas e distrações: registre só o tempo de estudo de qualidade.</p>
+      <p class="text-xs text-fg-2">{msg.focusNote}</p>
       <QuestionFields total={draft.total} correct={draft.correct} onChange={set} />
       <PagesField value={draft.pages} onChange={(pages) => set({ pages })} />
       <label class="block">
-        <span class="mb-1 block text-xs text-fg-2">Anotações (opcional)</span>
+        <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
         <textarea class="field h-24 w-full py-2" maxLength={MAX_NOTES_LENGTH} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
       </label>
     </>
@@ -118,7 +169,7 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
     e.preventDefault();
     if (mode === 'timer') {
       const [subjectId, topicId] = form.draft.choice;
-      if (!subjects.some((s) => s.id === subjectId)) return setTimerError('Escolha a disciplina.');
+      if (!subjects.some((s) => s.id === subjectId)) return setTimerError(common.chooseSubjectError);
       setTimerError('');
       return startSession(subjectId!, topicId);
     }
@@ -128,18 +179,18 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
     const ok = await onAdd({ ...input, mode: 'manual' });
     setBusy(false);
     if (!ok) return;
-    toast({ title: 'Atividade registrada' });
+    toast({ title: msg.registered });
     location.hash = 'atividades';
   };
 
   return (
     <section class="panel mx-auto max-w-2xl" aria-labelledby="new-title">
-      <PanelHeader id="new-title" eyebrow="Atividades" title="Registrar atividade">
-        <div ref={modes.ref} class="thumbed flex gap-1" role="group" aria-label="Modo">
+      <PanelHeader id="new-title" eyebrow={msg.activities} title={common.registerActivity}>
+        <div ref={modes.ref} class="thumbed flex gap-1" role="group" aria-label={msg.mode}>
           {(
             [
-              ['manual', 'Manual'],
-              ['timer', 'Cronômetro'],
+              ['manual', msg.manual],
+              ['timer', msg.timer],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -166,24 +217,24 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
           <>
             <p class="text-xs text-fg-2">
               {session
-                ? 'Há uma sessão no cronômetro, na barra no rodapé. Salve ou descarte antes de iniciar outra.'
-                : 'O tempo é contado na barra no rodapé. Pause nas interrupções e salve ao terminar.'}
+                ? msg.busy
+                : msg.howTimer}
             </p>
             <Problem error={timerError} />
           </>
         )}
         <div class="flex justify-end gap-2">
           <a class="btn" href="#atividades">
-            Cancelar
+            {common.cancel}
           </a>
           {mode === 'manual' ? (
             <button type="submit" class="btn-primary" disabled={busy}>
-              Registrar
+              {msg.register}
             </button>
           ) : (
             <button type="submit" class="btn-primary gap-1.5" disabled={session !== null}>
               <Play size={14} aria-hidden="true" />
-              Iniciar cronômetro
+              {msg.startTimer}
             </button>
           )}
         </div>
@@ -202,8 +253,8 @@ export function ActivityEdit({ activity, ...props }: EditProps) {
   if (!activity) {
     return (
       <div class="panel">
-        <EmptyState icon={Clock} title="Atividade não encontrada" action={<a class="btn-primary" href="#atividades">Ver atividades</a>}>
-          Ela pode ter sido excluída.
+        <EmptyState icon={Clock} title={msg.notFound} action={<a class="btn-primary" href="#atividades">{msg.see}</a>}>
+          {msg.maybeDeleted}
         </EmptyState>
       </div>
     );
@@ -235,13 +286,13 @@ function EditForm({ activity, onSave, onDelete }: EditProps & { activity: Activi
     const ok = await onSave(activity.id, input);
     setBusy(false);
     if (!ok) return;
-    toast({ title: 'Atividade salva' });
+    toast({ title: msg.saved });
     location.hash = 'atividades';
   };
 
   return (
     <section class="panel mx-auto max-w-2xl" aria-labelledby="edit-title">
-      <PanelHeader id="edit-title" eyebrow={activity.mode === 'timer' ? 'Cronometrada' : 'Manual'} title="Editar atividade" />
+      <PanelHeader id="edit-title" eyebrow={activity.mode === 'timer' ? msg.timed : msg.manual} title={msg.editTitle} />
       <form class="space-y-3 p-5" onSubmit={submit} noValidate>
         <SubjectTopicFields
           editable
@@ -261,14 +312,14 @@ function EditForm({ activity, onSave, onDelete }: EditProps & { activity: Activi
             }}
           >
             <Trash2 size={14} aria-hidden="true" />
-            Excluir
+            {common.delete}
           </button>
           <div class="flex gap-2">
             <a class="btn" href="#atividades">
-              Cancelar
+              {common.cancel}
             </a>
             <button type="submit" class="btn-primary" disabled={busy}>
-              Salvar
+              {common.save}
             </button>
           </div>
         </div>

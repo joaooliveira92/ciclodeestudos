@@ -21,6 +21,105 @@ import { formatAccuracy, ROUND_LABELS } from '../../domain/questions';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './kit';
 import { SlidingNumber } from '../SlidingNumber';
+import { common } from '../../i18n/common';
+import { messages } from '../../i18n/locale';
+
+const msg = messages(
+  {
+    ofPoints: 'dos pontos',
+    ofEmphasis: 'da ênfase',
+    effort: 'Esforço × prova',
+    effortQuestion: (what: string) => `Fatia das minhas questões menos a fatia ${what}, em pontos percentuais.`,
+    effortEmpty: 'Registre questões em disciplinas do ciclo.',
+    shareOfQuestions: '% das questões',
+    share: (what: string) => `% ${what}`,
+    difference: 'Diferença',
+    ofQuestions: (value: string) => `${value} das questões`,
+    valueOf: (value: string, what: string) => `${value} ${what}`,
+    moreEffort: 'mais esforço do que vale',
+    moreValue: 'vale mais do que recebe',
+    retention: 'Curva de retenção',
+    retentionQuestion: 'As revisões estão funcionando? Acerto em cada passagem.',
+    retentionEmpty: 'Poucas questões por passagem para traçar a curva.',
+    pass: 'Passagem',
+    questions: 'Questões',
+    percent: '% acerto',
+    fewQuestions: 'poucas questões',
+    ofAccuracy: (value: string) => `${value} de acerto`,
+    nQuestions: (n: number) => `${n} questões`,
+    target: (n: number) => `meta ${n}%`,
+    eachTarget: 'a meta de cada disciplina',
+    sharedTarget: (n: number) => `a meta de ${n}%`,
+    inTotal: (value: string) => `${value} no total`,
+    recentShare: (value: string) => `${value} nos últimos 30 dias`,
+    beforeShare: (value: string) => `${value} antes`,
+    before: 'antes',
+    recent: 'últimos 30 dias',
+    accuracy: 'acerto',
+    mastery: 'Perfil de domínio',
+    masteryQuestion: (goal: string) => `Acerto por disciplina contra ${goal}.`,
+    masteryEmpty: 'Nenhuma disciplina medida ainda.',
+    total: 'Total',
+    beforeHead: 'Antes',
+    days30: '30 dias',
+    targetHead: 'Meta',
+    targetLegend: 'meta',
+    states: { done: 'Concluídos', ok: 'Em dia', late: 'Com atraso', new: 'Não estudados' },
+    statesTitle: 'Estado dos assuntos',
+    statesQuestion: 'Quanto do conteúdo eu já cobri?',
+    statesEmpty: 'Nenhum assunto cadastrado.',
+    ofTopics: (value: number, total: number) => `${value} de ${total} assuntos`,
+    topic: 'assunto',
+    topics: 'assuntos',
+  },
+  {
+    ofPoints: 'of points',
+    ofEmphasis: 'of emphasis',
+    effort: 'Effort × exam',
+    effortQuestion: (what: string) => `Share of my questions minus share ${what}, in percentage points.`,
+    effortEmpty: 'Record questions in subjects of the cycle.',
+    shareOfQuestions: '% of questions',
+    share: (what: string) => `% ${what}`,
+    difference: 'Difference',
+    ofQuestions: (value: string) => `${value} of the questions`,
+    valueOf: (value: string, what: string) => `${value} ${what}`,
+    moreEffort: 'more effort than it is worth',
+    moreValue: 'worth more than it gets',
+    retention: 'Retention curve',
+    retentionQuestion: 'Are the reviews working? Accuracy on each pass.',
+    retentionEmpty: 'Too few questions per pass to draw the curve.',
+    pass: 'Pass',
+    questions: 'Questions',
+    percent: '% correct',
+    fewQuestions: 'too few questions',
+    ofAccuracy: (value: string) => `${value} correct`,
+    nQuestions: (n: number) => `${n} questions`,
+    target: (n: number) => `target ${n}%`,
+    eachTarget: 'each subject’s target',
+    sharedTarget: (n: number) => `the ${n}% target`,
+    inTotal: (value: string) => `${value} overall`,
+    recentShare: (value: string) => `${value} in the last 30 days`,
+    beforeShare: (value: string) => `${value} before`,
+    before: 'before',
+    recent: 'last 30 days',
+    accuracy: 'accuracy',
+    mastery: 'Mastery profile',
+    masteryQuestion: (goal: string) => `Accuracy by subject against ${goal}.`,
+    masteryEmpty: 'No subject measured yet.',
+    total: 'Total',
+    beforeHead: 'Before',
+    days30: '30 days',
+    targetHead: 'Target',
+    targetLegend: 'target',
+    states: { done: 'Finished', ok: 'Up to date', late: 'Behind', new: 'Not studied' },
+    statesTitle: 'Where the topics stand',
+    statesQuestion: 'How much of the content have I covered?',
+    statesEmpty: 'No topics registered.',
+    ofTopics: (value: number, total: number) => `${value} of ${total} topics`,
+    topic: 'topic',
+    topics: 'topics',
+  },
+);
 
 interface Props {
   rows: SubjectRow[];
@@ -45,16 +144,16 @@ function Effort({ rows, byPoints, focus, onFocus }: Props) {
     name: g.row.name,
     label: `${g.gap > 0 ? '+' : ''}${whole(g.gap)}`,
   }));
-  const what = byPoints ? 'dos pontos' : 'da ênfase';
+  const what = byPoints ? msg.ofPoints : msg.ofEmphasis;
   const reach = Math.max(10, ...data.map((d) => Math.abs(d.gap)));
   return (
     <ChartCard
       class="lg:col-span-3"
-      title="Esforço × prova"
-      question={`Fatia das minhas questões menos a fatia ${what}, em pontos percentuais.`}
-      empty={data.length === 0 && 'Registre questões em disciplinas do ciclo.'}
+      title={msg.effort}
+      question={msg.effortQuestion(what)}
+      empty={data.length === 0 && msg.effortEmpty}
       table={{
-        head: ['Disciplina', '% das questões', `% ${what}`, 'Diferença'],
+        head: [common.subject, msg.shareOfQuestions, msg.share(what), msg.difference],
         rows: data.map((d) => [d.name, formatAccuracy(d.questions), formatAccuracy(d.value), d.label]),
       }}
     >
@@ -65,7 +164,7 @@ function Effort({ rows, byPoints, focus, onFocus }: Props) {
           <ReferenceLine x={0} stroke="var(--line-strong)" />
           <ChartTooltip
             content={tipOf<(typeof data)[number]>((d) => (
-              <Tip title={d.name} lines={[`${formatAccuracy(d.questions)} das questões`, `${formatAccuracy(d.value)} ${what}`]} />
+              <Tip title={d.name} lines={[msg.ofQuestions(formatAccuracy(d.questions)), msg.valueOf(formatAccuracy(d.value), what)]} />
             ))}
           />
           <Bar
@@ -90,7 +189,7 @@ function Effort({ rows, byPoints, focus, onFocus }: Props) {
           />
         </BarChart>
       </ChartContainer>
-      <Legend items={[['var(--series)', 'mais esforço do que vale'], ['var(--series-2)', 'vale mais do que recebe']]} />
+      <Legend items={[['var(--series)', msg.moreEffort], ['var(--series-2)', msg.moreValue]]} />
     </ChartCard>
   );
 }
@@ -104,10 +203,10 @@ function Retention({ topics, focusTarget: target, gaps }: Props) {
   return (
     <ChartCard
       class="lg:col-span-3"
-      title="Curva de retenção"
-      question="As revisões estão funcionando? Acerto em cada passagem."
-      empty={data.every((d) => d.percent === null) && 'Poucas questões por passagem para traçar a curva.'}
-      table={{ head: ['Passagem', 'Questões', '% acerto'], rows: data.map((d) => [d.name, d.total, formatAccuracy(d.accuracy)]) }}
+      title={msg.retention}
+      question={msg.retentionQuestion}
+      empty={data.every((d) => d.percent === null) && msg.retentionEmpty}
+      table={{ head: [msg.pass, msg.questions, msg.percent], rows: data.map((d) => [d.name, d.total, formatAccuracy(d.accuracy)]) }}
     >
       <ChartContainer config={{}} className="aspect-auto h-60 w-full">
         <LineChart ref={focusable} accessibilityLayer data={data} margin={{ top: 20, right: 16, bottom: 0, left: 0 }}>
@@ -117,7 +216,7 @@ function Retention({ topics, focusTarget: target, gaps }: Props) {
           <ReferenceLine y={target} stroke="var(--ok)" strokeDasharray="4 4" />
           <ChartTooltip
             content={tipOf<(typeof data)[number]>((d) => (
-              <Tip title={d.name} lines={[d.accuracy === null ? 'poucas questões' : `${formatAccuracy(d.accuracy)} de acerto`, `${d.total} questões`, `meta ${target}%`]} />
+              <Tip title={d.name} lines={[d.accuracy === null ? msg.fewQuestions : msg.ofAccuracy(formatAccuracy(d.accuracy)), msg.nQuestions(d.total), msg.target(target)]} />
             ))}
           />
           <Line
@@ -164,29 +263,29 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
   }));
   // With one target for all it is named and drawn across the bars; otherwise each subject shows its own.
   const shared = data.every((d) => d.target === data[0]?.target) ? (data[0]?.target ?? target) : null;
-  const goal = shared === null ? 'a meta de cada disciplina' : `a meta de ${shared}%`;
+  const goal = shared === null ? msg.eachTarget : msg.sharedTarget(shared);
   const radar = data.length >= RADAR_AXES[0] && data.length <= RADAR_AXES[1];
   const pct = (n: number) => `${whole(n)}%`;
   const tip = tipOf<(typeof data)[number]>((d) => (
     <Tip
       title={d.name}
-      lines={[`${pct(d.now)} no total`, compare && `${pct(d.recent)} nos últimos 30 dias`, compare && `${pct(d.before)} antes`, `meta ${d.target}%`]}
+      lines={[msg.inTotal(pct(d.now)), compare && msg.recentShare(pct(d.recent)), compare && msg.beforeShare(pct(d.before)), msg.target(d.target)]}
     />
   ));
   const series = compare
     ? [
-        { key: 'before', label: 'antes', color: 'var(--series-2)' },
-        { key: 'recent', label: 'últimos 30 dias', color: 'var(--series)' },
+        { key: 'before', label: msg.before, color: 'var(--series-2)' },
+        { key: 'recent', label: msg.recent, color: 'var(--series)' },
       ]
-    : [{ key: 'now', label: 'acerto', color: 'var(--series)' }];
+    : [{ key: 'now', label: msg.accuracy, color: 'var(--series)' }];
   return (
     <ChartCard
       class="lg:col-span-4"
-      title="Perfil de domínio"
-      question={`Acerto por disciplina contra ${goal}.`}
-      empty={data.length === 0 && 'Nenhuma disciplina medida ainda.'}
+      title={msg.mastery}
+      question={msg.masteryQuestion(goal)}
+      empty={data.length === 0 && msg.masteryEmpty}
       table={{
-        head: ['Disciplina', 'Total', ...(compare ? ['Antes', '30 dias'] : []), 'Meta'],
+        head: [common.subject, msg.total, ...(compare ? [msg.beforeHead, msg.days30] : []), msg.targetHead],
         rows: data.map((d) => [d.name, pct(d.now), ...(compare ? [pct(d.before), pct(d.recent)] : []), pct(d.target)]),
       }}
     >
@@ -227,16 +326,16 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
           </BarChart>
         </ChartContainer>
       )}
-      <Legend items={[...series.map((s) => [s.color, s.label] as [string, string]), ...(radar || shared !== null ? [['var(--ok)', 'meta'] as [string, string]] : [])]} />
+      <Legend items={[...series.map((s) => [s.color, s.label] as [string, string]), ...(radar || shared !== null ? [['var(--ok)', msg.targetLegend] as [string, string]] : [])]} />
     </ChartCard>
   );
 }
 
 const STATES: Record<TopicState, { label: string; color: string }> = {
-  done: { label: 'Concluídos', color: 'var(--series)' },
-  ok: { label: 'Em dia', color: 'var(--ok)' },
-  late: { label: 'Com atraso', color: 'var(--danger)' },
-  new: { label: 'Não estudados', color: 'var(--line-strong)' },
+  done: { label: msg.states.done, color: 'var(--series)' },
+  ok: { label: msg.states.ok, color: 'var(--ok)' },
+  late: { label: msg.states.late, color: 'var(--danger)' },
+  new: { label: msg.states.new, color: 'var(--line-strong)' },
 };
 
 function States({ topics, today, gaps }: Props) {
@@ -245,20 +344,20 @@ function States({ topics, today, gaps }: Props) {
   return (
     <ChartCard
       class="lg:col-span-2"
-      title="Estado dos assuntos"
-      question="Quanto do conteúdo eu já cobri?"
-      empty={topics.length === 0 && 'Nenhum assunto cadastrado.'}
+      title={msg.statesTitle}
+      question={msg.statesQuestion}
+      empty={topics.length === 0 && msg.statesEmpty}
     >
       <div class="relative">
         <ChartContainer config={{}} className="mx-auto aspect-auto h-52 w-full">
           <PieChart ref={focusable} accessibilityLayer>
-            <ChartTooltip content={tipOf<(typeof data)[number]>((d) => <Tip title={d.name} lines={[`${d.value} de ${topics.length} assuntos`]} />)} />
+            <ChartTooltip content={tipOf<(typeof data)[number]>((d) => <Tip title={d.name} lines={[msg.ofTopics(d.value, topics.length)]} />)} />
             <Pie data={data} dataKey="value" nameKey="name" innerRadius="66%" outerRadius="92%" stroke="var(--panel)" strokeWidth={2} isAnimationActive={false} rootTabIndex={-1} />
           </PieChart>
         </ChartContainer>
         <p class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
           <span class="num text-2xl font-semibold"><SlidingNumber value={topics.length} /></span>
-          <span class="text-xs text-fg-2">{topics.length === 1 ? 'assunto' : 'assuntos'}</span>
+          <span class="text-xs text-fg-2">{topics.length === 1 ? msg.topic : msg.topics}</span>
         </p>
       </div>
       <Legend items={data.map((d) => [d.fill, `${d.name} ${d.value}`])} />

@@ -11,6 +11,31 @@ import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 import { SelectMenu } from './SelectMenu';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    filters: 'Filtros',
+    allTopics: 'Todos',
+    from: 'De',
+    to: 'Até',
+    activities: 'Atividades',
+    title: 'Histórico',
+    inverted: 'A data inicial é depois da final.',
+    on: (date: string) => `Atividades de ${date}`,
+  },
+  {
+    filters: 'Filters',
+    allTopics: 'All',
+    from: 'From',
+    to: 'To',
+    activities: 'Activities',
+    title: 'History',
+    inverted: 'The start date is after the end date.',
+    on: (date: string) => `Activities on ${date}`,
+  },
+);
 
 export function ActivityHistory({ activities }: { activities: Activity[] }) {
   const { subjects, questions } = useContext(Catalog);
@@ -38,41 +63,41 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
 
   return (
     <div class="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)] md:items-start">
-      <aside class="panel space-y-3 p-4" aria-label="Filtros">
-        <Field label="Disciplina">
+      <aside class="panel space-y-3 p-4" aria-label={msg.filters}>
+        <Field label={common.subject}>
           <SelectMenu
             value={String(subjectId ?? '')}
-            options={[{ value: '', label: 'Todas' }, ...subjects.filter(isActive).map((s) => ({ value: String(s.id), label: s.name }))]}
+            options={[{ value: '', label: common.all }, ...subjects.filter(isActive).map((s) => ({ value: String(s.id), label: s.name }))]}
             onChange={(value) => {
               setSubject(value);
               setTopic('');
             }}
           />
         </Field>
-        <Field label="Assunto">
+        <Field label={common.topic}>
           <SelectMenu
             value={String(topicId ?? '')}
-            options={[{ value: '', label: 'Todos' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
+            options={[{ value: '', label: msg.allTopics }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
             disabled={topics.length === 0}
             onChange={setTopic}
           />
         </Field>
-        <Field label="De">
-          <DatePicker label="De" value={from} clearable={false} onChange={setFrom} />
+        <Field label={msg.from}>
+          <DatePicker label={msg.from} value={from} clearable={false} onChange={setFrom} />
         </Field>
-        <Field label="Até">
-          <DatePicker label="Até" value={to} clearable={false} onChange={setTo} />
+        <Field label={msg.to}>
+          <DatePicker label={msg.to} value={to} clearable={false} onChange={setTo} />
         </Field>
       </aside>
 
       <section class="panel" aria-labelledby="history-title">
-        <PanelHeader id="history-title" eyebrow="Atividades" title="Histórico">
+        <PanelHeader id="history-title" eyebrow={msg.activities} title={msg.title}>
           <a class="btn" href="#nova-atividade" data-cmd="new-activity">
-            Registrar atividade
+            {common.registerActivity}
           </a>
         </PanelHeader>
         <p class="px-5 py-3 text-xs text-fg-2" role="status">
-          {from > to ? 'A data inicial é depois da final.' : `${countLabel(shown.length)}, ${formatMinutes(total)}.`}
+          {from > to ? msg.inverted : `${countLabel(shown.length)}, ${formatMinutes(total)}.`}
         </p>
         {days.map((day) => (
           <div key={day.date} class="border-t border-line">
@@ -80,7 +105,7 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
               <span class="num">{formatDate(day.date)}</span>
               <span class="text-xs font-normal text-fg-2">{dayTotals(day)}</span>
             </h3>
-            <ul class="divide-y divide-line" aria-label={`Atividades de ${formatDate(day.date)}`}>
+            <ul class="divide-y divide-line" aria-label={msg.on(formatDate(day.date))}>
               {day.activities.map((a) => (
                 <ActivityRow key={a.id} activity={a} />
               ))}

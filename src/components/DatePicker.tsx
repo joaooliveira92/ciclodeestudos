@@ -3,6 +3,12 @@ import { useRef, useState } from 'preact/hooks';
 import { formatDate } from '../domain/date';
 import { loadFailed } from '../lazy';
 import { DatePopup } from '../views';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { placeholder: 'DD/MM/AAAA', noDate: 'sem data' },
+  { placeholder: 'MM/DD/YYYY', noDate: 'no date' },
+);
 
 interface Props {
   /** Names the button, followed by the chosen date. */
@@ -16,7 +22,7 @@ interface Props {
   icon?: boolean;
 }
 
-export function DatePicker({ label, value, onChange, clearable = true, placeholder = 'DD/MM/AAAA', class: className = 'field w-full', icon = true }: Props) {
+export function DatePicker({ label, value, onChange, clearable = true, placeholder = msg.placeholder, class: className = 'field w-full', icon = true }: Props) {
   const anchor = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   // Stays mounted after the first use, so the popover can close itself properly.
@@ -37,7 +43,7 @@ export function DatePicker({ label, value, onChange, clearable = true, placehold
         ref={anchor}
         type="button"
         class={`inline-flex cursor-pointer items-center justify-between gap-2 text-left ${className}`}
-        aria-label={`${label}: ${value === null ? 'sem data' : text}`}
+        aria-label={`${label}: ${value === null ? msg.noDate : text}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={toggle}

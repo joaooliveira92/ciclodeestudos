@@ -3,6 +3,29 @@ import { useRef, useState } from 'preact/hooks';
 import { MAX_REVIEW_GAP, MAX_REVIEWS } from '../db/types';
 import { commitGap } from '../domain/parse';
 import { ROUND_LABELS } from '../domain/questions';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    range: (max: number) => `Use números inteiros de dias, de 1 a ${max}.`,
+    daysUntil: (pass: string) => `Dias até ${pass}`,
+    days: 'dias',
+    remove: (pass: string) => `Remover ${pass}`,
+    add: 'Adicionar revisão',
+    fromStudy: (days: string) => `Dias contados do estudo: ${days}.`,
+    note: 'As revisões pendentes mudam de data. Resultados já registrados e datas escolhidas à mão continuam.',
+  },
+  {
+    range: (max: number) => `Use whole numbers of days, from 1 to ${max}.`,
+    daysUntil: (pass: string) => `Days until ${pass}`,
+    days: 'days',
+    remove: (pass: string) => `Remove ${pass}`,
+    add: 'Add review',
+    fromStudy: (days: string) => `Days counted from the study: ${days}.`,
+    note: 'Pending reviews move to new dates. Recorded results and dates chosen by hand stay.',
+  },
+);
 
 interface Props {
   gaps: number[];
@@ -24,7 +47,7 @@ export function ReviewGapsForm({ gaps, onSave }: Props) {
       class="mt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        if (!valid) return setError(`Use números inteiros de dias, de 1 a ${MAX_REVIEW_GAP}.`);
+        if (!valid) return setError(msg.range(MAX_REVIEW_GAP));
         onSave(days as number[]);
       }}
     >
@@ -36,7 +59,7 @@ export function ReviewGapsForm({ gaps, onSave }: Props) {
               class="field num min-w-0 flex-1 text-right"
               inputMode="numeric"
               autocomplete="off"
-              aria-label={`Dias até ${ROUND_LABELS[i + 1]}`}
+              aria-label={msg.daysUntil(ROUND_LABELS[i + 1])}
               value={row.text}
               onInput={(e) => {
                 const text = e.currentTarget.value;
@@ -44,12 +67,12 @@ export function ReviewGapsForm({ gaps, onSave }: Props) {
                 setError('');
               }}
             />
-            <span class="text-xs text-fg-3">dias</span>
+            <span class="text-xs text-fg-3">{msg.days}</span>
             <button
               type="button"
               class="btn w-8 px-0!"
-              aria-label={`Remover ${ROUND_LABELS[i + 1]}`}
-              title={`Remover ${ROUND_LABELS[i + 1]}`}
+              aria-label={msg.remove(ROUND_LABELS[i + 1])}
+              title={msg.remove(ROUND_LABELS[i + 1])}
               disabled={rows.length === 1}
               onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
             >
@@ -65,11 +88,11 @@ export function ReviewGapsForm({ gaps, onSave }: Props) {
         onClick={() => setRows([...rows, { key: nextKey.current++, text: '' }])}
       >
         <Plus size={14} aria-hidden="true" />
-        Adicionar revisão
+        {msg.add}
       </button>
-      {valid && <p class="num mt-3 text-xs text-fg-2">Dias contados do estudo: {fromStudy.join(', ')}.</p>}
+      {valid && <p class="num mt-3 text-xs text-fg-2">{msg.fromStudy(fromStudy.join(', '))}</p>}
       <p class="mt-1 text-xs text-fg-2">
-        As revisões pendentes mudam de data. Resultados já registrados e datas escolhidas à mão continuam.
+        {msg.note}
       </p>
       {error && (
         <p class="mt-3 text-xs text-danger" role="alert">
@@ -78,7 +101,7 @@ export function ReviewGapsForm({ gaps, onSave }: Props) {
       )}
       <div class="mt-5 flex justify-end gap-2">
         <button type="submit" class="btn-primary">
-          Salvar
+          {common.save}
         </button>
       </div>
     </form>

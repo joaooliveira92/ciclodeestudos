@@ -4,6 +4,13 @@ import { Check, ChevronRight, Flag, MoreHorizontal, Pencil, Trash2 } from 'lucid
 import type { ComponentChildren, VNode } from 'preact';
 import { PRIORITIES, type Priority, type QuestionTopic } from '../db/types';
 import { PRIORITY_LABELS } from '../domain/questions';
+import { common } from '../i18n/common';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  { priority: 'Prioridade', none: 'Nenhuma', actionsOf: (name: string) => `Ações de ${name}` },
+  { priority: 'Priority', none: 'None', actionsOf: (name: string) => `Actions for ${name}` },
+);
 
 export interface RowMenuActions {
   onEdit: () => void;
@@ -22,12 +29,12 @@ function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic
         <Menu.Popup className={POPUP}>
           <Menu.Item className={ITEM} onClick={onEdit}>
             <Pencil size={14} aria-hidden="true" />
-            Editar
+            {common.edit}
           </Menu.Item>
           <Menu.SubmenuRoot>
             <Menu.SubmenuTrigger className={ITEM}>
               <Flag size={14} aria-hidden="true" />
-              Prioridade
+              {msg.priority}
               <ChevronRight size={12} class="ml-auto" aria-hidden="true" />
             </Menu.SubmenuTrigger>
             <Menu.Portal>
@@ -41,7 +48,7 @@ function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic
                             <Check size={14} aria-hidden="true" />
                           </Menu.RadioItemIndicator>
                         </span>
-                        {value ? PRIORITY_LABELS[value as Priority] : 'Nenhuma'}
+                        {value ? PRIORITY_LABELS[value as Priority] : msg.none}
                       </Menu.RadioItem>
                     ))}
                   </Menu.RadioGroup>
@@ -52,7 +59,7 @@ function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic
           <Menu.Separator className="my-1 h-px bg-line" />
           <Menu.Item className={`${ITEM} text-danger`} onClick={onDelete}>
             <Trash2 size={14} aria-hidden="true" />
-            Excluir
+            {common.delete}
           </Menu.Item>
         </Menu.Popup>
       </Menu.Positioner>
@@ -74,7 +81,7 @@ export function RowContextMenu({ row, children, ...props }: RowMenuActions & { t
 export function RowActionsButton({ quiet, ...props }: RowMenuActions & { topic: QuestionTopic; quiet?: boolean }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className={`btn w-8 px-0! ${quiet ? 'border-transparent! data-[popup-open]:border-line-strong!' : ''}`} aria-label={`Ações de ${props.topic.topic}`} data-row-menu>
+      <Menu.Trigger className={`btn w-8 px-0! ${quiet ? 'border-transparent! data-[popup-open]:border-line-strong!' : ''}`} aria-label={msg.actionsOf(props.topic.topic)} data-row-menu>
         <MoreHorizontal size={14} aria-hidden="true" />
       </Menu.Trigger>
       <Items {...props} />

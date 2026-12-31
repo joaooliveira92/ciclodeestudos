@@ -1,6 +1,46 @@
 import { ACTIVITY_FORMS, ACTIVITY_VIEWS, PROGRESS_VIEWS, type View } from '../state/useView';
 import { useThumb } from '../state/useThumb';
 import { preloadView } from '../views';
+import { messages } from '../i18n/locale';
+
+const msg = messages(
+  {
+    calendar: 'Calendário',
+    history: 'Histórico',
+    tracking: 'Acompanhamento',
+    annual: 'Visão anual',
+    resume: 'Retomada e avanço',
+    where: 'Onde parei',
+    cycle: 'Ciclo Pré',
+    questions: 'Questões',
+    questionControl: 'Controle de Questões',
+    topics: 'Assuntos',
+    stats: 'Estatísticas',
+    mocks: 'Simulados',
+    activities: 'Atividades',
+    progress: 'Progresso',
+    mainNav: 'Navegação principal',
+    pagesOf: (section: string) => `Páginas de ${section}`,
+  },
+  {
+    calendar: 'Calendar',
+    history: 'History',
+    tracking: 'Tracking',
+    annual: 'Year view',
+    resume: 'Resume and progress',
+    where: 'Where I stopped',
+    cycle: 'Study Cycle',
+    questions: 'Questions',
+    questionControl: 'Question Tracker',
+    topics: 'Topics',
+    stats: 'Statistics',
+    mocks: 'Mock exams',
+    activities: 'Activities',
+    progress: 'Progress',
+    mainNav: 'Main navigation',
+    pagesOf: (section: string) => `${section} pages`,
+  },
+);
 
 interface Section {
   label: string;
@@ -13,21 +53,21 @@ interface Section {
 }
 
 const TAB_LABELS: Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number], string> = {
-  atividades: 'Calendário',
-  historico: 'Histórico',
-  acompanhamento: 'Acompanhamento',
-  anual: 'Visão anual',
-  execucao: 'Retomada e avanço',
-  registro: 'Onde parei',
+  atividades: msg.calendar,
+  historico: msg.history,
+  acompanhamento: msg.tracking,
+  anual: msg.annual,
+  execucao: msg.resume,
+  registro: msg.where,
 };
 
 const tabsOf = (views: readonly (keyof typeof TAB_LABELS)[]) => views.map((view) => [view, TAB_LABELS[view]] as const);
 
 const SECTIONS: readonly Section[] = [
-  { label: 'Ciclo Pré', tabs: [['ciclo', 'Ciclo Pré']] },
-  { label: 'Questões', name: 'Controle de Questões', tabs: [['questoes', 'Assuntos'], ['estatisticas', 'Estatísticas'], ['simulados', 'Simulados']] },
-  { label: 'Atividades', tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
-  { label: 'Progresso', tabs: tabsOf(PROGRESS_VIEWS) },
+  { label: msg.cycle, tabs: [['ciclo', msg.cycle]] },
+  { label: msg.questions, name: msg.questionControl, tabs: [['questoes', msg.topics], ['estatisticas', msg.stats], ['simulados', msg.mocks]] },
+  { label: msg.activities, tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
+  { label: msg.progress, tabs: tabsOf(PROGRESS_VIEWS) },
 ];
 
 const holds = (section: Section, view: View) =>
@@ -56,7 +96,7 @@ const ITEM =
 export function MainNav({ current, className = '' }: { current: View; className?: string }) {
   const thumb = useThumb<HTMLUListElement>();
   return (
-    <nav aria-label="Navegação principal" class={className}>
+    <nav aria-label={msg.mainNav} class={className}>
       <ul ref={thumb.ref} class="thumbed flex list-none items-center gap-1">
         {SECTIONS.map((section) => {
           const [first] = section.tabs[0];
@@ -85,7 +125,7 @@ export function SectionTabs({ current }: { current: View }) {
   const section = SECTIONS.find((s) => holds(s, current));
   if (!section || section.tabs.length < 2) return null;
   return (
-    <nav aria-label={`Páginas de ${section.label}`} class="-mt-3 overflow-x-auto border-b border-line sm:-mt-6">
+    <nav aria-label={msg.pagesOf(section.label)} class="-mt-3 overflow-x-auto border-b border-line sm:-mt-6">
       <ul class="flex list-none gap-5">
         {section.tabs.map(([view, label]) => (
           <li key={view}>

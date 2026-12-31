@@ -1,4 +1,5 @@
 import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.org/sqlite-wasm';
+import { adoptLocale } from '../i18n/locale';
 import * as repo from './repository';
 import type { BlockReason, InitResult, Requests, StatePatch, WorkerRequest, WorkerResponse } from './types';
 
@@ -60,7 +61,10 @@ async function init(): Promise<InitResult> {
 }
 
 async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['method']]['result']> {
-  if (request.method === 'init') return init();
+  if (request.method === 'init') {
+    adoptLocale(request.args[0]);
+    return init();
+  }
   if (request.method === 'getState') return repo.getState(db);
   if (request.method === 'exportData') return repo.exportData(db);
   const write = repo.WRITES[request.method] as (db: Database, ...args: unknown[]) => StatePatch;

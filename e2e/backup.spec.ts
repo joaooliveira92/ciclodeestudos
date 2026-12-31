@@ -98,5 +98,5 @@ test('the usual topics of a discipline can be added from the suggestions', async
   await expect(topics.getByRole('textbox', { name: 'Nome do assunto Penas' })).toBeVisible();
   await topics.getByRole('button', { name: 'Adicionar todos' }).click();
   await expect(topics.getByText('Sugestões de assuntos')).toBeHidden();
-  await expect(topics.getByRole('textbox')).toHaveCount(13);
+  await expect(topics.getByRole('textbox', { name: /^Nome do assunto / })).toHaveCount(12);
 });
