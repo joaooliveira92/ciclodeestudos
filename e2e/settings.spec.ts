@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, dateButton, expect, open, pickDate, test } from './helpers';
+import { addSubject, expect, open, pickDate, roundButton, test } from './helpers';
 
 async function openSubjects(page: Page) {
   await page.getByRole('button', { name: 'Configurações' }).click();
@@ -67,8 +67,8 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Salvar' }).click();
   await expect(dialog).toBeHidden();
 
-  await expect(dateButton(page, 'R1 de Roteamento: data')).toContainText('13/03/2020');
-  await expect(dateButton(page, 'R3 de Roteamento: data')).toContainText('31/03/2020');
+  await expect(roundButton(page, 'R1 de Roteamento')).toHaveAccessibleName(/13\/03\/2020/);
+  await expect(roundButton(page, 'R3 de Roteamento')).toHaveAccessibleName(/31\/03\/2020/);
   await expect(page.getByRole('group', { name: 'R4 de Roteamento' })).toHaveCount(0);
 
   await open(page, '#questoes');
@@ -79,5 +79,5 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await expect(dialog.getByRole('alert')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Dias até R4' }).fill('30');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(dateButton(page, 'R4 de Roteamento: data')).toContainText('30/04/2020');
+  await expect(roundButton(page, 'R4 de Roteamento')).toHaveAccessibleName(/30\/04\/2020/);
 });

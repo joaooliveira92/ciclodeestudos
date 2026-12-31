@@ -125,8 +125,8 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
         id={listId}
         role="listbox"
         aria-label="Sugestões de matérias"
-        hidden={!open}
-        class="absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-line-strong bg-panel p-1"
+        data-open={open || undefined}
+        class="popup popup-list absolute inset-x-0 top-full z-20 mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-line-strong bg-panel p-1"
       >
         {groups.map((group) => (
           <li key={group.area} role="presentation">

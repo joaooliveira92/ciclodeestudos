@@ -11,7 +11,7 @@ export interface RowMenuActions {
   onPriority: (priority: Priority | null) => void;
 }
 
-const POPUP = 'min-w-48 rounded-lg border border-line-strong bg-panel p-1 text-[13px] outline-none';
+const POPUP = 'floating min-w-48 rounded-lg border border-line-strong bg-panel p-1 text-[13px] outline-none';
 const ITEM = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-surface';
 
 /** Context menus reuse the parts of `Menu`, so one list of items serves both. */
@@ -71,10 +71,10 @@ export function RowContextMenu({ row, children, ...props }: RowMenuActions & { t
 }
 
 /** The same actions behind a visible button, for those who don't think to right click. */
-export function RowActionsButton(props: RowMenuActions & { topic: QuestionTopic }) {
+export function RowActionsButton({ quiet, ...props }: RowMenuActions & { topic: QuestionTopic; quiet?: boolean }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className="btn w-8 px-0!" aria-label={`Ações de ${props.topic.topic}`}>
+      <Menu.Trigger className={`btn w-8 px-0! ${quiet ? 'border-transparent! data-[popup-open]:border-line-strong!' : ''}`} aria-label={`Ações de ${props.topic.topic}`}>
         <MoreHorizontal size={14} aria-hidden="true" />
       </Menu.Trigger>
       <Items {...props} />

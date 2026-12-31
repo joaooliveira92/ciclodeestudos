@@ -14,7 +14,7 @@ import {
   type Row,
 } from '@tanstack/react-table';
 import { useTone } from '../state/target';
-import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
+import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
@@ -43,6 +43,8 @@ import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './Qu
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
 import { SlidingNumber } from './SlidingNumber';
 import { SelectMenu } from './SelectMenu';
+import { Tip } from './Tip';
+import { TopicPreview } from './TopicPreview';
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -135,6 +137,26 @@ function Performance({ topic }: { topic: QuestionTopic }) {
   );
 }
 
+/** The table's cut of `Performance`: the accuracy and the bar; the counts are in the tooltip. */
+function CompactPerformance({ topic }: { topic: QuestionTopic }) {
+  const tone = useTone();
+  const totals = topicTotals(topic);
+  const target = targetFor(topic.priority);
+  const counts = `${formatDecimal(totals.correct)} acertos em ${formatDecimal(totals.total)} questões · meta ${target}`;
+  return (
+    <Tip text={counts}>
+      <button type="button" class="block w-full cursor-default space-y-1 text-left" aria-label={`Desempenho: ${formatAccuracy(totals.accuracy)}, ${counts}`}>
+        <span class={`num block font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
+          <SlidingNumber value={formatAccuracy(totals.accuracy)} />
+        </span>
+        <span class="block h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+          <span class={`block h-full rounded-full ${totals.total >= target ? 'bg-ok' : 'bg-fg-3'}`} style={{ width: `${Math.min(100, (totals.total / target) * 100)}%` }} />
+        </span>
+      </button>
+    </Tip>
+  );
+}
+
 /** Subject and priority, under the topic's name. */
 const TopicMeta = ({ topic, subject }: { topic: QuestionTopic; subject?: string }) => (
   <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-2">
@@ -173,7 +195,7 @@ function TopicCard({ topic, subject, today, gaps, menu, onSetRound }: {
         <RowActionsButton topic={topic} {...menu} />
       </div>
       <Performance topic={topic} />
-      <ul class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">
         {ROUND_LABELS.slice(0, passCount([topic], gaps)).map((label, i) => (
           <li key={label} class="min-w-0 rounded-md border border-line px-2 py-2">
             <span class="mb-1 block text-[11px] font-medium text-fg-2" aria-hidden="true">
@@ -203,21 +225,9 @@ const SORTS = [
   ['accuracy', '% acerto'],
 ];
 
-/** Under a pass's heading: what the listed topics scored on it. */
-function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) {
-  const tone = useTone();
-  return (
-    <span class="num mt-0.5 block text-[11px] font-normal whitespace-nowrap">
-      {total > 0 ? (
-        <>
-          <SlidingNumber value={formatDecimal(correct)} />/<SlidingNumber value={formatDecimal(total)} /> <span class={tone(ratio)}><SlidingNumber value={formatAccuracy(ratio)} /></span>
-        </>
-      ) : (
-        '—'
-      )}
-    </span>
-  );
-}
+/** A pass's tooltip: what the listed topics scored on it. */
+const roundTotal = ({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) =>
+  total > 0 ? `${formatDecimal(correct)} acertos em ${formatDecimal(total)} questões · ${formatAccuracy(ratio)}` : 'Nenhuma questão lançada';
 
 type Props = QuestionActions & {
   questions: QuestionTopic[];
@@ -285,22 +295,24 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
 
   const status = filterOf('index');
   const setStatus = (value: string) => setFilter('index', value);
-  const heading = (id: string, label: string, sub?: ComponentChildren) => {
+  const heading = (id: string, label: string, tip?: string) => {
     const col = table.getColumn(id)!;
     const sorted = col.getIsSorted();
     const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown;
+    const sortButton = (
+      <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={col.getToggleSortingHandler()}>
+        {label}
+        <Icon size={11} class={sorted ? 'text-fg' : 'opacity-0 group-hover:opacity-60'} aria-hidden="true" />
+      </button>
+    );
     return (
       <th
         key={id}
         scope="col"
         aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-        class={`group px-3 py-2 text-left align-top text-xs font-medium text-fg-2 ${id === 'topic' ? PINNED : ''}`}
+        class={`group py-2 text-left text-xs font-medium text-fg-2 px-3 ${id === 'topic' ? PINNED : ''}`}
       >
-        <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={col.getToggleSortingHandler()}>
-          {label}
-          <Icon size={11} class={sorted ? 'text-fg' : 'opacity-0 group-hover:opacity-60'} aria-hidden="true" />
-        </button>
-        {sub}
+        {tip ? <Tip text={tip}>{sortButton}</Tip> : sortButton}
       </th>
     );
   };
@@ -476,12 +488,12 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
             </div>
           ) : (
             <div class="relative scroll-pr-14 scroll-pl-60 overflow-x-auto">
-              <table class="w-full table-fixed border-collapse text-[13px]" style={{ minWidth: `${27 + 9.25 * passes}rem` }}>
+              <table class="w-full table-fixed border-collapse text-[13px]" style={{ minWidth: `${26 + 6.5 * passes}rem` }}>
                 <colgroup>
                   <col />
-                  <col style={{ width: '9rem' }} />
+                  <col style={{ width: '8rem' }} />
                   {ROUND_LABELS.slice(0, passes).map((label) => (
-                    <col key={label} style={{ width: '9.25rem' }} />
+                    <col key={label} style={{ width: '6.5rem' }} />
                   ))}
                   <col style={{ width: '3.5rem' }} />
                 </colgroup>
@@ -489,7 +501,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                   <tr class="border-b border-line-strong bg-panel">
                     {heading('topic', 'Assunto')}
                     {heading('accuracy', 'Desempenho')}
-                    {ROUND_LABELS.slice(0, passes).map((label, i) => heading(`round${i}`, label, <RoundTotal {...totals.byRound[i]} />))}
+                    {ROUND_LABELS.slice(0, passes).map((label, i) => heading(`round${i}`, label, roundTotal(totals.byRound[i])))}
                     <th class="sticky right-0 bg-panel px-3">
                       <span class="sr-only">Ações</span>
                     </th>
@@ -504,24 +516,36 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                         key={row.id}
                         topic={t}
                         {...menu}
-                        row={<tr class="border-b border-line bg-panel align-top last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
+                        row={<tr class="border-b border-line bg-panel align-middle last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
                       >
-                        <td class={`px-3 py-3 ${PINNED}`}>
-                          <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
-                            {t.topic}
-                          </button>
-                          <TopicMeta topic={t} subject={row.getValue<string>('subject')} />
+                        <td class={`px-3 py-2.5 ${PINNED}`}>
+                          <div class="flex items-center gap-1.5">
+                            <TopicPreview topic={t} subject={row.getValue<string>('subject')} gaps={gaps}>
+                              <button type="button" class="min-w-0 text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
+                                {t.topic}
+                              </button>
+                            </TopicPreview>
+                            {t.priority && (
+                              <Tip text={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
+                                <button type="button" class="shrink-0 cursor-default" aria-label={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
+                                  <Flag size={12} class={t.priority === 'alta' ? 'text-warn' : 'text-fg-3'} aria-hidden="true" />
+                                </button>
+                              </Tip>
+                            )}
+                          </div>
+                          {/* Said once by the filter above when a single subject is listed. */}
+                          {selected === null && <p class="mt-0.5 truncate text-xs text-fg-3">{row.getValue<string>('subject') ?? 'Sem disciplina'}</p>}
                         </td>
-                        <td class="px-3 py-3">
-                          <Performance topic={t} />
+                        <td class="px-3 py-2.5">
+                          <CompactPerformance topic={t} />
                         </td>
                         {ROUND_LABELS.slice(0, passes).map((label, i) => (
-                          <td key={label} class="px-3 py-3">
+                          <td key={label} class="px-1 py-2.5">
                             <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
                           </td>
                         ))}
-                        <td class="sticky right-0 bg-inherit px-2 py-3 text-right">
-                          <RowActionsButton topic={t} {...menu} />
+                        <td class="sticky right-0 bg-inherit px-2 py-2.5 text-right">
+                          <RowActionsButton quiet topic={t} {...menu} />
                         </td>
                       </RowContextMenu>
                     );

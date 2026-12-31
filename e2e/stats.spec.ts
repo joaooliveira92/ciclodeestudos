@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, choose, expect, open, pickDate, test } from './helpers';
+import { addSubject, choose, expect, open, openRound, pickDate, roundButton, test } from './helpers';
 
 /** Adds a topic to the subject and records its first study, done today. */
 async function study(page: Page, subject: string, topic: string, total: number, correct: number) {
@@ -9,11 +9,12 @@ async function study(page: Page, subject: string, topic: string, total: number, 
   await dialog.getByRole('textbox', { name: 'Assunto' }).fill(topic);
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
   await expect(dialog).toBeHidden();
+  await openRound(page, `Estudo de ${topic}`);
   await page.getByRole('textbox', { name: `Estudo de ${topic}: questões feitas` }).fill(String(total));
   const right = page.getByRole('textbox', { name: `Estudo de ${topic}: acertos` });
   await right.fill(String(correct));
   await right.press('Enter');
-  await expect(page.getByRole('group', { name: `Estudo de ${topic}` })).toContainText('%');
+  await expect(roundButton(page, `Estudo de ${topic}`)).toContainText('%');
 }
 
 async function setTarget(page: Page, percent: number) {

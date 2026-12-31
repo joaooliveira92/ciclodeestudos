@@ -1,6 +1,7 @@
 import { BookOpen, CalendarClock, Download, RotateCcw, Settings, Target, Upload } from 'lucide-preact';
 import type { RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useThumb } from '../state/useThumb';
 
 interface Props {
   triggerRef: RefObject<HTMLButtonElement | null>;
@@ -14,15 +15,22 @@ interface Props {
   onReset: () => void;
 }
 
-const ITEM = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] hover:bg-surface pointer-coarse:min-h-11';
+const ITEM = 'flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-left text-[13px] pointer-coarse:min-h-11';
 
 /** A disclosure, like the "Execução" menu, so the first script needs no menu library. */
 export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, onAccuracyTarget, onExport, onImport, onReset }: Props) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+  const { ref: list, place } = useThumb<HTMLUListElement>();
+  const mark = (target: EventTarget | null) => {
+    list.current!.querySelector('[data-thumb]')?.removeAttribute('data-thumb');
+    (target as HTMLElement | null)?.closest('button')?.setAttribute('data-thumb', '');
+    place();
+  };
 
   useEffect(() => {
     if (!open) return;
+    mark(null);
     const onPointer = (e: PointerEvent) => {
       if (!root.current!.contains(e.target as Node)) setOpen(false);
     };
@@ -68,8 +76,15 @@ export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, o
         <Settings size={14} aria-hidden="true" />
         <span class="max-sm:hidden">Configurações</span>
       </button>
-      {open && (
-        <ul class="nav-popup absolute top-full right-0 z-30 mt-2 w-56 origin-top-right! rounded-lg border border-line-strong bg-panel p-1">
+      {(
+        <ul
+          ref={list}
+          data-open={open || undefined}
+          inert={!open}
+          onPointerOver={(e) => mark(e.target)}
+          onFocusIn={(e) => mark(e.target)}
+          class="popup thumbed absolute! top-full right-0 z-30 mt-2 w-56 origin-top-right rounded-lg border border-line-strong bg-panel p-1"
+        >
           <li>
             <button type="button" class={ITEM} onClick={choose(onSubjects)}>
               <BookOpen size={14} aria-hidden="true" />

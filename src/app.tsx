@@ -109,6 +109,8 @@ export function App() {
       />
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
+        {/* On two columns the Ciclo Pré result reaches the top bar, the window's edge and the timer bar,
+            so its left column takes the padding and stays in line with the top bar. */}
         {view !== 'ciclo' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
@@ -128,9 +130,9 @@ export function App() {
             )}
           </main>
         ) : (
-          <main class="shell grid gap-6 py-6 sm:py-10 lg:grid-cols-12 lg:items-start">
+          <main class="shell grid gap-6 py-6 sm:py-10 lg:max-w-none lg:grid-cols-12 lg:items-start lg:py-0 lg:pr-0 lg:pl-[max(1.5rem,calc((100%-80rem)/2+1.5rem))]">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
-            <div class="min-w-0 space-y-6 lg:col-span-7">
+            <div class="min-w-0 space-y-6 lg:col-span-7 lg:py-10">
               {cycle.items.length > 0 && (
                 <button
                   type="button"
@@ -166,7 +168,7 @@ export function App() {
                 onTargetChange={actions.setTargetCount}
               />
             </div>
-            <aside id="generated" class="min-w-0 scroll-mt-20 lg:col-span-5 pinned:sticky pinned:top-20 pinned:flex pinned:max-h-[calc(100dvh-6rem-var(--timer-h,0px))] pinned:flex-col">
+            <aside id="generated" class="min-w-0 scroll-mt-20 lg:col-span-5 lg:flex lg:min-h-[calc(100dvh-3.5rem-1px-var(--timer-h,0px))] lg:flex-col lg:self-stretch pinned:sticky pinned:top-[calc(3.5rem+1px)] pinned:h-[calc(100dvh-3.5rem-1px-var(--timer-h,0px))] pinned:self-start">
               <GeneratedCyclePanel
                 items={cycle.items}
                 totals={cycle.totals}

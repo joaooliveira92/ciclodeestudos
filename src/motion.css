@@ -1,0 +1,416 @@
+/*
+ * Micro-interactions, morphing highlights, dropdowns and scroll-driven effects. All of it is
+ * decoration: without support, or with reduced motion, the interface is the same, only still.
+ */
+
+/* ── Buttons ─────────────────────────────────────────────────────────── */
+
+/* Layered, so a utility on a particular button still wins. */
+@layer base {
+  :where(button, a.btn) {
+    transition-property: border-color, background-color, color, opacity, box-shadow, scale;
+  }
+
+  :where(button:not(:disabled)):active {
+    scale: 0.96;
+  }
+
+  /* Wide targets barely move, or their edges would jump. */
+  :where(.thumbed, [role='option'], th, .popup) button:active,
+  button.w-full:active {
+    scale: 0.99;
+  }
+}
+
+.btn svg,
+.btn-primary svg,
+.popup svg {
+  transition:
+    translate 250ms var(--ease-glide),
+    rotate 350ms var(--ease-glide),
+    scale 250ms var(--ease-glide);
+}
+
+@media (hover: hover) {
+  button:enabled:hover > .lucide-plus {
+    rotate: 90deg;
+  }
+  button:enabled:hover > .lucide-chevron-left {
+    translate: -2px 0;
+  }
+  button:enabled:hover > .lucide-chevron-right {
+    translate: 2px 0;
+  }
+  button:enabled:hover > .lucide-settings {
+    rotate: 60deg;
+  }
+  button:enabled:hover > .lucide-download {
+    translate: 0 2px;
+  }
+  button:enabled:hover > .lucide-upload {
+    translate: 0 -2px;
+  }
+  button:enabled:hover > .lucide-rotate-ccw {
+    rotate: -90deg;
+  }
+  button:enabled:hover > :is(.lucide-play, .lucide-save, .lucide-pause) {
+    scale: 1.2;
+  }
+  button:enabled:hover > .lucide-trash-2 {
+    animation: wiggle 420ms ease;
+  }
+
+  /* A sheen crosses the main action once as the pointer arrives. */
+  .btn-primary:enabled:hover {
+    background-image: linear-gradient(105deg, transparent 40%, color-mix(in srgb, var(--canvas) 30%, transparent) 50%, transparent 60%);
+    background-size: 250% 100%;
+    background-repeat: no-repeat;
+    animation: sheen 700ms var(--ease-glide);
+  }
+}
+
+@keyframes wiggle {
+  25% {
+    rotate: -12deg;
+  }
+  60% {
+    rotate: 9deg;
+  }
+}
+
+@keyframes sheen {
+  from {
+    background-position: 130% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+
+/* The theme's icon turns into place when it changes. */
+.icon-swap {
+  animation: icon-swap 450ms var(--ease-glide) backwards;
+}
+
+@keyframes icon-swap {
+  from {
+    opacity: 0;
+    rotate: -90deg;
+    scale: 0.4;
+  }
+}
+
+/* The dot of a running timer breathes. */
+.live-dot {
+  animation: live 1.6s ease-out infinite;
+}
+
+@keyframes live {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ok) 70%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 7px transparent;
+  }
+}
+
+/* ── Morphing highlight (useThumb) ───────────────────────────────────── */
+
+.thumbed {
+  position: relative;
+  isolation: isolate;
+}
+
+.thumbed::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  width: var(--thumb-w, 0);
+  height: var(--thumb-h, 0);
+  translate: var(--thumb-x, 0) var(--thumb-y, 0);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The marked item's own fill would hide the highlight's frame. */
+.thumbed [data-thumb] {
+  background-color: transparent !important;
+}
+
+/* It only glides once it has been somewhere. */
+.thumbed[data-placed]::before {
+  opacity: 1;
+  transition:
+    translate 380ms var(--ease-glide),
+    width 380ms var(--ease-glide),
+    height 380ms var(--ease-glide),
+    opacity 150ms ease;
+}
+
+.thumbed.thumb-solid::before {
+  border-color: var(--fg);
+  border-radius: 4px;
+  background: var(--fg);
+}
+
+/* ── Dropdowns ───────────────────────────────────────────────────────── */
+
+/* Disclosures that stay in the page, so they can animate out as well as in. */
+.popup {
+  display: none;
+  opacity: 0;
+  translate: 0 -6px;
+  scale: 0.96;
+  pointer-events: none;
+  transition:
+    opacity 160ms ease,
+    translate 240ms var(--ease-glide),
+    scale 240ms var(--ease-glide),
+    display 160ms allow-discrete;
+}
+
+.popup[data-open] {
+  display: block;
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  pointer-events: auto;
+}
+
+@starting-style {
+  .popup[data-open] {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.96;
+  }
+}
+
+/* A list of suggestions is measured as it opens, so it only fades and slides. */
+.popup.popup-list,
+.popup.popup-list[data-open] {
+  scale: 1;
+}
+
+/* Entries follow one another in. */
+.popup[data-open] > li {
+  transition:
+    opacity 220ms ease calc(var(--i, 0) * 28ms),
+    translate 320ms var(--ease-glide) calc(var(--i, 0) * 28ms);
+}
+
+@starting-style {
+  .popup[data-open] > li {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+.popup > li:nth-child(2) { --i: 1; }
+.popup > li:nth-child(3) { --i: 2; }
+.popup > li:nth-child(4) { --i: 3; }
+.popup > li:nth-child(5) { --i: 4; }
+.popup > li:nth-child(n + 6) { --i: 5; }
+
+/* Popups that Base UI mounts and unmounts. */
+.floating {
+  transform-origin: var(--transform-origin);
+  transition:
+    opacity 140ms ease,
+    scale 220ms var(--ease-glide),
+    translate 220ms var(--ease-glide);
+}
+
+.floating[data-starting-style],
+.floating[data-ending-style] {
+  opacity: 0;
+  scale: 0.95;
+  translate: 0 -4px;
+}
+
+/* A pass's popover springs out of its cell. */
+.scorecard.floating {
+  transition:
+    opacity 160ms ease,
+    scale 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    translate 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.scorecard.floating[data-starting-style],
+.scorecard.floating[data-ending-style] {
+  scale: 0.82;
+}
+
+/* Lit from above in the colour of the result. */
+.scorecard-glow {
+  background: radial-gradient(120% 75% at 50% 45%, color-mix(in srgb, currentColor 16%, transparent), transparent 70%);
+}
+
+.ring-arc {
+  transition:
+    stroke-dashoffset 600ms var(--ease-glide),
+    color 300ms ease,
+    opacity 200ms ease;
+}
+
+.answer-bar {
+  flex-basis: 0;
+  transition: flex-grow 450ms var(--ease-glide);
+}
+
+/* Once, when the target is reached. */
+.ring-pop {
+  animation: ring-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes ring-pop {
+  40% {
+    scale: 1.08;
+  }
+}
+
+/* ── Morphing layouts ────────────────────────────────────────────────── */
+
+.toast {
+  animation: toast-in 380ms var(--ease-glide) backwards;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 24px 0;
+    scale: 0.94;
+  }
+}
+
+/* ── Scroll-driven ───────────────────────────────────────────────────── */
+
+.scroll-progress {
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--series);
+  transform-origin: left;
+  scale: 0 1;
+  pointer-events: none;
+}
+
+@property --fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-progress {
+      animation: progress linear both;
+      animation-timeline: scroll(root);
+    }
+
+    .top-bar {
+      animation: lift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 64px;
+    }
+
+    /*
+     * Panels settle as they come into view. No forward fill: once in, a panel has no transform
+     * or opacity of its own to trap its dropdowns under the next one.
+     */
+    main .panel:not(aside .panel) {
+      animation: reveal linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0px entry 120px;
+    }
+
+    /* The edges of a scrolling list fade where there is more to see. */
+    .scroll-fade {
+      mask-image: linear-gradient(transparent, #000 var(--fade-top), #000 calc(100% - var(--fade-bottom)), transparent);
+      animation:
+        fade-top linear both,
+        fade-bottom linear both;
+      animation-timeline: scroll(self), scroll(self);
+      animation-range:
+        0 32px,
+        calc(100% - 32px) 100%;
+    }
+  }
+}
+
+@keyframes progress {
+  to {
+    scale: 1 1;
+  }
+}
+
+@keyframes lift {
+  to {
+    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 0.45);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0.25;
+    translate: 0 24px;
+    scale: 0.985;
+  }
+}
+
+@keyframes fade-top {
+  from {
+    --fade-top: 0px;
+  }
+  to {
+    --fade-top: 28px;
+  }
+}
+
+@keyframes fade-bottom {
+  from {
+    --fade-bottom: 28px;
+  }
+  to {
+    --fade-bottom: 0px;
+  }
+}
+
+/* ── Reduced motion ──────────────────────────────────────────────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .btn svg,
+  .btn-primary svg,
+  .popup,
+  .popup svg,
+  .popup[data-open] > li,
+  .floating,
+  .scorecard.floating,
+  .ring-arc,
+  .answer-bar,
+  .thumbed[data-placed]::before {
+    transition: none;
+  }
+
+  button > svg,
+  .btn-primary,
+  .icon-swap,
+  .live-dot,
+  .toast,
+  .ring-pop {
+    animation: none !important;
+  }
+
+  button:active {
+    scale: none !important;
+  }
+}
