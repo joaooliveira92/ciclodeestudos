@@ -60,7 +60,7 @@ export function TimerBar() {
               topicId={topicId}
               onChange={(s, t) => setChosen([s, t])}
             />
-            <button type="button" class="btn-primary ml-auto gap-1.5" disabled={!startable} onClick={() => startSession(subjectId!, topicId)}>
+            <button type="button" class="btn-primary ml-auto gap-1.5" disabled={!startable} data-cmd="timer" onClick={() => startSession(subjectId!, topicId)}>
               <Play size={14} aria-hidden="true" />
               <span class="max-sm:sr-only">Iniciar</span>
             </button>
@@ -79,7 +79,7 @@ export function TimerBar() {
             </p>
             <div key={String(running)} class="rise-in ml-auto flex gap-2">
               {running ? (
-                <button type="button" class="btn" onClick={pauseSession}>
+                <button type="button" class="btn" data-cmd="timer" onClick={pauseSession}>
                   <Pause size={14} aria-hidden="true" />
                   Pausar
                 </button>
@@ -89,7 +89,7 @@ export function TimerBar() {
                     type="button"
                     class="btn w-8 px-0!"
                     aria-label="Descartar sessão"
-                    title="Descartar sessão"
+                    data-cmd="timer-discard"
                     onClick={() =>
                       void confirm({
                         title: 'Descartar sessão?',
@@ -100,11 +100,11 @@ export function TimerBar() {
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
-                  <button type="button" class="btn" onClick={resumeSession}>
+                  <button type="button" class="btn" data-cmd="timer" onClick={resumeSession}>
                     <Play size={14} aria-hidden="true" />
                     Retomar
                   </button>
-                  <button type="button" class="btn-primary gap-1.5" onClick={() => Modal.need().then(() => setSaving(true), loadFailed)}>
+                  <button type="button" class="btn-primary gap-1.5" data-cmd="timer-save" onClick={() => Modal.need().then(() => setSaving(true), loadFailed)}>
                     <Save size={14} aria-hidden="true" />
                     Salvar
                   </button>

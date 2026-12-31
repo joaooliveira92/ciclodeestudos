@@ -1,6 +1,8 @@
 import { BookOpen, Settings2 } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import type { StudyModule, Subject } from '../db/types';
+import { commitEmphasis } from '../domain/parse';
+import { useKeyCommands } from '../keys/row';
 import { lazy, loadFailed } from '../lazy';
 import { CycleTree } from './CycleTree';
 import { EmptyState } from './EmptyState';
@@ -32,10 +34,21 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
     setMode('closing');
   };
 
+  useKeyCommands((command, id, kind) => {
+    const index = subjects.findIndex((s) => s.id === id);
+    if (kind !== 'subject' || index < 0) return;
+    if (command === 'row-move-up' && index > 0) onMove(id, index - 1);
+    if (command === 'row-move-down' && index < subjects.length - 1) onMove(id, index + 1);
+    if (command === 'row-more' || command === 'row-less') {
+      const value = commitEmphasis(String(Math.round((subjects[index].emphasis + (command === 'row-more' ? 0.1 : -0.1)) * 10) / 10));
+      if (value !== undefined) actions.onUpdate(id, { emphasis: value });
+    }
+  });
+
   return (
     <section ref={panel} class="panel" aria-labelledby="subjects-title">
       <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Matérias e ênfase">
-        <button ref={trigger} type="button" class="btn-primary gap-1.5" onClick={open} onPointerEnter={SubjectManager.warm} onFocus={SubjectManager.warm} aria-haspopup="dialog">
+        <button ref={trigger} type="button" class="btn-primary gap-1.5" data-cmd="subjects" onClick={open} onPointerEnter={SubjectManager.warm} onFocus={SubjectManager.warm} aria-haspopup="dialog">
           <Settings2 size={14} aria-hidden="true" />
           Gerenciar disciplinas
         </button>

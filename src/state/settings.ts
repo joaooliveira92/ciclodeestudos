@@ -1,11 +1,16 @@
 export type SettingsSection = 'materias' | 'revisoes' | 'meta' | 'perfil' | 'aparencia' | 'dados';
 
-let listener: ((section: SettingsSection) => void) | null = null;
+/** A button of the data section, pressed as soon as it shows. */
+export type SettingsAction = 'settings-export' | 'settings-import' | 'settings-reset';
+
+type Listener = (section: SettingsSection, action?: SettingsAction) => void;
+
+let listener: Listener | null = null;
 
 /** Opens the settings at a section, from anywhere in the app. The top bar listens. */
-export const openSettings = (section: SettingsSection) => listener?.(section);
+export const openSettings: Listener = (section, action) => listener?.(section, action);
 
-export function onOpenSettings(next: (section: SettingsSection) => void) {
+export function onOpenSettings(next: Listener) {
   listener = next;
   return () => void (listener = null);
 }

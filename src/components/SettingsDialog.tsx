@@ -1,10 +1,10 @@
 import { BookOpen, CalendarClock, Database, Download, RotateCcw, Search, SunMoon, Target, Upload, UserRound, X } from 'lucide-preact';
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { downloadBackup, restoreBackup } from '../backup';
 import type { Backup, ProfilePatch, QuestionTopic, StudentProfile, Subject } from '../db/types';
 import { normalize } from '../domain/catalog';
 import { confirm } from '../state/confirm';
-import type { SettingsSection } from '../state/settings';
+import type { SettingsAction, SettingsSection } from '../state/settings';
 import { useTheme, type ThemeChoice } from '../state/theme';
 import { toast } from '../state/toast';
 import { AccuracyTargetForm } from './AccuracyTargetForm';
@@ -31,6 +31,7 @@ export interface PreferenceProps extends SettingsActions {
 interface Props extends PreferenceProps {
   titleId: string;
   initial: SettingsSection;
+  action?: SettingsAction;
   onClose: () => void;
 }
 
@@ -65,7 +66,8 @@ function Appearance() {
   );
 }
 
-function Action({ title, description, label, Icon, danger = false, onClick }: {
+function Action({ command, title, description, label, Icon, danger = false, onClick }: {
+  command: SettingsAction;
   title: string;
   description: string;
   label: string;
@@ -79,7 +81,7 @@ function Action({ title, description, label, Icon, danger = false, onClick }: {
         <h4 class="text-[13px] font-medium">{title}</h4>
         <p class="mt-0.5 text-xs text-fg-2">{description}</p>
       </div>
-      <button type="button" class={`btn ${danger ? 'text-danger!' : ''}`} onClick={onClick}>
+      <button type="button" class={`btn ${danger ? 'text-danger!' : ''}`} data-cmd={command} onClick={onClick}>
         <Icon size={14} aria-hidden="true" />
         {label}
       </button>
@@ -87,11 +89,17 @@ function Action({ title, description, label, Icon, danger = false, onClick }: {
   );
 }
 
-function Data({ onExport, onImport, onReset }: Pick<Props, 'onExport' | 'onImport' | 'onReset'>) {
+function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'onExport' | 'onImport' | 'onReset'>) {
+  const list = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  // Asked for by its keyboard command.
+  useEffect(() => {
+    if (action) list.current!.querySelector<HTMLElement>(`[data-cmd=${action}]`)!.click();
+  }, []);
   return (
-    <div class="divide-y divide-line">
+    <div ref={list} class="divide-y divide-line">
       <Action
+        command="settings-export"
         title="Exportar"
         description="Baixa um arquivo com todos os seus dados."
         label="Exportar backup"
@@ -99,6 +107,7 @@ function Data({ onExport, onImport, onReset }: Pick<Props, 'onExport' | 'onImpor
         onClick={() => void downloadBackup(onExport)}
       />
       <Action
+        command="settings-import"
         title="Restaurar"
         description="Substitui os dados atuais pelos de um arquivo de backup."
         label="Restaurar backup"
@@ -106,6 +115,7 @@ function Data({ onExport, onImport, onReset }: Pick<Props, 'onExport' | 'onImpor
         onClick={() => file.current!.click()}
       />
       <Action
+        command="settings-reset"
         title="Começar do zero"
         description="Apaga todos os dados deste navegador."
         label="Restaurar padrões"
@@ -239,7 +249,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
                   )}
                   {section.id === 'perfil' && <StudentProfileCard profile={props.profile} weekly={props.weekly} onChange={props.onUpdateProfile} />}
                   {section.id === 'aparencia' && <Appearance />}
-                  {section.id === 'dados' && <Data onExport={props.onExport} onImport={props.onImport} onReset={props.onReset} />}
+                  {section.id === 'dados' && <Data action={props.action} onExport={props.onExport} onImport={props.onImport} onReset={props.onReset} />}
                 </div>
               </div>
             )}

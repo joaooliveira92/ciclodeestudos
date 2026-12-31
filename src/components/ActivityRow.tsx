@@ -11,7 +11,7 @@ export function ActivityRow({ activity, date = false }: { activity: Activity; da
   const name = subjects.find((s) => s.id === activity.subject_id)?.name.trim() || 'Sem nome';
   const topic = questions.find((t) => t.id === activity.topic_id)?.topic;
   return (
-    <li>
+    <li data-row="activity" tabIndex={-1}>
       <a href={`#atividade/${activity.id}`} class="flex items-center gap-3 px-5 py-2.5 hover:bg-surface">
         <span class="num shrink-0 text-xs text-fg-2">
           {date && <span class="block">{formatDate(activity.date)}</span>}

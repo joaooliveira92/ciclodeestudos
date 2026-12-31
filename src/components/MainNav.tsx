@@ -38,6 +38,7 @@ const holds = (section: Section, view: View) =>
  */
 const linkTo = (view: View) => ({
   href: `#${view}`,
+  'data-cmd': `go-${view}`,
   onPointerEnter: () => preloadView(view),
   onFocus: () => preloadView(view),
   onPointerDown: (e: PointerEvent) => {

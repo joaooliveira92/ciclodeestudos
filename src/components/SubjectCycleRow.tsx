@@ -176,7 +176,7 @@ export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis }
   const extra = rounded === null ? null : formatHoursMinutes(rounded);
 
   return (
-    <div class="relative rounded-md px-3 py-2 transition-colors hover:bg-surface">
+    <div data-row="cycle" tabIndex={-1} class="relative rounded-md px-3 py-2 transition-colors hover:bg-surface">
       <div class="flex min-h-5 items-center gap-2 text-xs text-fg-2">
         <SubjectMark id={subject.id} />
         <Emphasis subject={subject} allocated={allocated} onEmphasis={onEmphasis} />
@@ -194,6 +194,7 @@ export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis }
             {/* Stretched over the whole row, which is what is pointed at and clicked. */}
             <HoverCardTrigger
               delay={600}
+              data-primary
               href={`#questoes/${subject.id}`}
               className="outline-none! after:absolute after:inset-0 after:rounded-md after:ring-focus after:ring-inset focus-visible:after:ring-2"
             >

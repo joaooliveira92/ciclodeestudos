@@ -1,7 +1,7 @@
-import { Moon, Settings, Sun } from 'lucide-preact';
+import { Keyboard, Moon, Settings, Sun } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lazy, loadFailed } from '../lazy';
-import { onOpenSettings, type SettingsSection } from '../state/settings';
+import { onOpenSettings, type SettingsAction, type SettingsSection } from '../state/settings';
 import { useTheme } from '../state/theme';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
@@ -26,11 +26,13 @@ interface Props extends PreferenceProps {
 export function TopBar({ view, status, ...preferences }: Props) {
   const [settings, setSettings] = useState<'closed' | 'open' | 'closing'>('closed');
   const [section, setSection] = useState<SettingsSection>('materias');
+  const [action, setAction] = useState<SettingsAction>();
   const settingsButton = useRef<HTMLButtonElement>(null);
   // Loaded before the dialog mounts, which measures its content to animate.
-  const openSettings = (at: SettingsSection) =>
+  const openSettings = (at: SettingsSection, run?: SettingsAction) =>
     SettingsDialog.need().then(() => {
       setSection(at);
+      setAction(run);
       setSettings('open');
     }, loadFailed);
   const closeSettings = () => {
@@ -38,7 +40,7 @@ export function TopBar({ view, status, ...preferences }: Props) {
     (document.activeElement as HTMLElement | null)?.blur();
     setSettings('closing');
   };
-  useEffect(() => onOpenSettings((at) => void openSettings(at)), []);
+  useEffect(() => onOpenSettings((at, run) => void openSettings(at, run)), []);
   const theme = useTheme();
   const themeAction = theme.light ? 'Ativar tema escuro' : 'Ativar tema claro';
 
@@ -54,10 +56,13 @@ export function TopBar({ view, status, ...preferences }: Props) {
             {status === 'error' && <span class="size-1.5 rounded-full bg-danger" aria-hidden="true" />}
             {STATUS[status]}
           </p>
-          <button type="button" class="btn w-8 border-transparent! px-0!" onClick={theme.toggle} aria-label={themeAction} title={themeAction}>
+          <button type="button" class="btn w-8 border-transparent! px-0!" onClick={theme.toggle} aria-label={themeAction} data-cmd="theme">
             <span key={String(theme.light)} class="icon-swap">
               {theme.light ? <Moon size={16} aria-hidden="true" /> : <Sun size={16} aria-hidden="true" />}
             </span>
+          </button>
+          <button type="button" class="btn w-8 border-transparent! px-0! max-sm:hidden pointer-coarse:hidden" aria-label="Atalhos de teclado" data-cmd="help">
+            <Keyboard size={16} aria-hidden="true" />
           </button>
           <button
             ref={settingsButton}
@@ -65,7 +70,7 @@ export function TopBar({ view, status, ...preferences }: Props) {
             class="btn w-8 border-transparent! px-0!"
             aria-label="Configurações"
             aria-haspopup="dialog"
-            title="Configurações"
+            data-tip="settings-subjects settings-gaps settings-target settings-export settings-import settings-reset"
             onClick={() => void openSettings('materias')}
             onPointerEnter={SettingsDialog.warm}
             onFocus={SettingsDialog.warm}
@@ -83,7 +88,7 @@ export function TopBar({ view, status, ...preferences }: Props) {
                 settingsButton.current?.focus({ preventScroll: true });
               }}
             >
-              <SettingsDialog titleId="settings-title" initial={section} onClose={closeSettings} {...preferences} />
+              <SettingsDialog titleId="settings-title" initial={section} action={action} onClose={closeSettings} {...preferences} />
             </ExpandingDialog>
           )}
         </div>

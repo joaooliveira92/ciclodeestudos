@@ -76,6 +76,13 @@ GitHub Actions runs both suites on pull requests and on pushes to `main`.
 
 The parts not needed for the first page are fetched while the browser is idle, unless data saver is on.
 
+## Keyboard
+
+The app can be driven the way Vim is. `?` opens and closes the list of commands, `j` and `k` select rows, `g` goes
+to a page (`gq` for `Controle de Questões`), `,` reaches the settings and `f` labels every control on screen so it can
+be typed. Resting the pointer on a control, or selecting a row, shows its keys. All commands live in
+`src/keys/keymap.ts`, which the key handler, the tooltips and the list read.
+
 ## Motion
 
 `src/motion.css` holds the decorative motion: button feedback, the highlight that slides between navigation

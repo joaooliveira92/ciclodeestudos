@@ -34,7 +34,7 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
   return (
     <>
       <div class="flex justify-end">
-        <a class="btn-primary gap-1.5" href="#nova-atividade">
+        <a class="btn-primary gap-1.5" href="#nova-atividade" data-cmd="new-activity">
           <Plus size={14} aria-hidden="true" />
           Registrar atividade
         </a>
@@ -43,13 +43,13 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
         <section class="panel overflow-hidden" aria-labelledby="calendar-title">
           <PanelHeader id="calendar-title" eyebrow="Atividades" title="Calendário">
             <div class="flex items-center gap-2">
-              <button type="button" class="btn w-8 px-0!" aria-label="Mês anterior" title="Mês anterior" onClick={() => setMonth(addMonths(month, -1))}>
+              <button type="button" class="btn w-8 px-0!" aria-label="Mês anterior" data-cmd="prev-month" onClick={() => setMonth(addMonths(month, -1))}>
                 <ChevronLeft size={14} aria-hidden="true" />
               </button>
               <p class="min-w-36 text-center font-medium first-letter:uppercase" aria-live="polite">
                 {title}
               </p>
-              <button type="button" class="btn w-8 px-0!" aria-label="Próximo mês" title="Próximo mês" onClick={() => setMonth(addMonths(month, 1))}>
+              <button type="button" class="btn w-8 px-0!" aria-label="Próximo mês" data-cmd="next-month" onClick={() => setMonth(addMonths(month, 1))}>
                 <ChevronRight size={14} aria-hidden="true" />
               </button>
             </div>
@@ -96,7 +96,7 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
 
         <section class="panel" aria-labelledby="recent-title">
           <PanelHeader id="recent-title" eyebrow="Atividades" title="Recentes">
-            <a class="btn" href="#historico">
+            <a class="btn" href="#historico" data-cmd="go-historico">
               Ver histórico
             </a>
           </PanelHeader>

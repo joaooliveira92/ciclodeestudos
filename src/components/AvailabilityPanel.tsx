@@ -39,7 +39,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
             <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(weeklyHours(days))} /></span>{' '}
             <span class="text-xs text-fg-3">líquidas</span>
           </p>
-          <button ref={trigger} type="button" class="btn" onClick={open} onPointerEnter={AvailabilityCalendar.warm} onFocus={AvailabilityCalendar.warm} aria-haspopup="dialog">
+          <button ref={trigger} type="button" class="btn" data-cmd="availability" onClick={open} onPointerEnter={AvailabilityCalendar.warm} onFocus={AvailabilityCalendar.warm} aria-haspopup="dialog">
             <Maximize2 size={14} aria-hidden="true" />
             Calendário
           </button>
