@@ -318,6 +318,24 @@ describe('questions of an activity', () => {
     expect(stored()).toEqual([[null, null]]);
   });
 
+  it('keep their type only along with the counts', () => {
+    const base = input();
+    const types = () => repo.getState(db).activities.map((a) => a.question_type);
+    repo.addActivity(db, { ...base, questions: { total: 10, correct: 7 }, questionType: 'right_wrong' });
+    const [{ id }] = repo.getState(db).activities;
+    repo.restore(db, repo.deleteActivity(db, id)!);
+    repo.importData(db, JSON.parse(JSON.stringify(repo.exportData(db))));
+    expect(types()).toEqual(['right_wrong']);
+    repo.updateActivity(db, id, { ...base, questions: null, questionType: 'multiple_choice' });
+    expect(types()).toEqual([null]);
+    expect(() => db.exec("UPDATE activities SET question_type = 'multiple_choice'")).toThrow();
+    repo.updateActivity(db, id, { ...base, questions: { total: 1, correct: 1 } });
+    expect(() => db.exec("UPDATE activities SET question_type = 'other'")).toThrow();
+    db.exec('ALTER TABLE activities DROP COLUMN question_type');
+    repo.migrate(db);
+    expect(types()).toEqual([null]);
+  });
+
   it('are refused out of range or in halves, by the write and by the schema', () => {
     const base = input();
     for (const [total, correct] of [[10, 11], [10, 2.5], [-1, 0]]) {

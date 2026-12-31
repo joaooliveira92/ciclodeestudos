@@ -1,7 +1,7 @@
 import { Clock, Play, Trash2 } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
 import { useThumb } from '../state/useThumb';
-import { MAX_ACTIVITY_MINUTES, MAX_NOTES_LENGTH, type Activity, type ActivityInput } from '../db/types';
+import { MAX_ACTIVITY_MINUTES, MAX_NOTES_LENGTH, type Activity, type ActivityInput, type QuestionType } from '../db/types';
 import { isActive } from '../domain/calc';
 import { commitCounter, commitPages, commitQuestions } from '../domain/parse';
 import { Catalog } from '../state/catalog';
@@ -77,6 +77,7 @@ interface Draft {
   notes: string;
   total: string;
   correct: string;
+  type: QuestionType | '';
   pages: string;
 }
 
@@ -117,6 +118,7 @@ function useDraft(initial: Draft) {
       seconds: seconds ?? spent! * 60,
       notes: draft.notes.trim(),
       questions: results.questions,
+      questionType: draft.type || null,
       pages: read.pages,
     };
   };
@@ -139,7 +141,7 @@ function Fields({ draft, set, today }: ReturnType<typeof useDraft>) {
         </Field>
       </div>
       <p class="text-xs text-fg-2">{msg.focusNote}</p>
-      <QuestionFields total={draft.total} correct={draft.correct} onChange={set} />
+      <QuestionFields total={draft.total} correct={draft.correct} type={draft.type} onChange={set} />
       <PagesField value={draft.pages} onChange={(pages) => set({ pages })} />
       <label class="block">
         <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
@@ -157,7 +159,7 @@ const Problem = ({ error }: { error: string }) =>
   ) : null;
 
 export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promise<boolean> }) {
-  const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '', total: '', correct: '', pages: '' });
+  const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '', total: '', correct: '', type: '', pages: '' });
   const [mode, setMode] = useState<'manual' | 'timer'>('manual');
   const modes = useThumb<HTMLDivElement>();
   const [busy, setBusy] = useState(false);
@@ -272,6 +274,7 @@ function EditForm({ activity, onSave, onDelete }: EditProps & { activity: Activi
     notes: activity.notes,
     total: String(activity.questions_total ?? ''),
     correct: String(activity.questions_correct ?? ''),
+    type: activity.question_type ?? '',
     pages: String(activity.pages_read ?? ''),
   });
   const [busy, setBusy] = useState(false);

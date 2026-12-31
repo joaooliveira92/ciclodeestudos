@@ -4,6 +4,7 @@ import { efficiency, formatMinutes, formatPauses } from '../domain/activity';
 import { formatDate } from '../domain/date';
 import { accuracy, formatAccuracy } from '../domain/questions';
 import { Catalog } from '../state/catalog';
+import { QUESTION_TYPE_LABELS } from './QuestionFields';
 import { SubjectMark } from './SubjectMark';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
@@ -51,6 +52,7 @@ export function ActivityRow({ activity, date = false }: { activity: Activity; da
             <span class="num block text-xs text-fg-3">
               {msg.done}: {activity.questions_total} · {msg.correct}: {activity.questions_correct}
               {activity.questions_total > 0 && ` (${formatAccuracy(accuracy(activity.questions_correct!, activity.questions_total))})`}
+              {activity.question_type && ` · ${QUESTION_TYPE_LABELS[activity.question_type]}`}
             </span>
           )}
           {activity.pages_read !== null && <span class="num block text-xs text-fg-3">{msg.pages}: {activity.pages_read}</span>}

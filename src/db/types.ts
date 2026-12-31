@@ -94,9 +94,14 @@ export interface Activity {
   /** Both null when none were recorded with the session. */
   questions_total: number | null;
   questions_correct: number | null;
+  /** Null when not said, and always without counts. */
+  question_type: QuestionType | null;
   /** Null when not recorded. */
   pages_read: number | null;
 }
+
+export const QUESTION_TYPES = ['multiple_choice', 'right_wrong'] as const;
+export type QuestionType = (typeof QUESTION_TYPES)[number];
 
 export interface Results {
   total: number;
@@ -120,6 +125,8 @@ export interface ActivityInput {
   pause?: Pause | null;
   /** Questions answered in the session, apart from the ledger's passes. */
   questions?: Results | null;
+  /** Kept only along with `questions`. */
+  questionType?: QuestionType | null;
   pages?: number | null;
 }
 
