@@ -1,5 +1,5 @@
 import { Calculator, Ellipsis, Plus, Trash2, X } from 'lucide-preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,8 +17,10 @@ import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatForInput } from '../domain/format';
 import { commitPoints, commitWeight } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
+import { COLOR_SLOTS } from '../domain/subjectColor';
 import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
+import { SubjectColors } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
 import { common } from '../i18n/common';
@@ -34,6 +36,11 @@ const msg = messages(
     weightOf: (name: string) => `Peso de ${name}`,
     actionsOf: (name: string) => `Ações de ${name}`,
     moveTo: 'Mover para',
+    colorOf: (name: string) => `Cor de ${name}`,
+    color: 'Cor',
+    colors: ['Azul', 'Laranja', 'Verde-água', 'Amarelo', 'Rosa', 'Verde', 'Roxo', 'Vermelho'],
+    automatic: 'Automática',
+    noColor: 'Sem cor',
     noModule: 'Sem módulo',
     unnamedModule: 'Módulo sem nome',
     removeQuestion: 'Remover disciplina?',
@@ -71,6 +78,11 @@ const msg = messages(
     weightOf: (name: string) => `Weight of ${name}`,
     actionsOf: (name: string) => `Actions for ${name}`,
     moveTo: 'Move to',
+    colorOf: (name: string) => `Colour of ${name}`,
+    color: 'Colour',
+    colors: ['Blue', 'Orange', 'Teal', 'Yellow', 'Pink', 'Green', 'Purple', 'Red'],
+    automatic: 'Automatic',
+    noColor: 'No colour',
     noModule: 'No module',
     unnamedModule: 'Unnamed module',
     removeQuestion: 'Remove subject?',
@@ -107,6 +119,7 @@ export interface ManagerActions {
   onDelete: (id: number) => void;
   onAddModule: (name: string) => void;
   onRenameModule: (id: number, name: string) => void;
+  onModuleColor: (id: number, color: number | null) => void;
   onDeleteModule: (id: number) => void;
   onSetEmphases: (changes: EmphasisChange[]) => void;
   onTargetChange: (target: number | null) => void;
@@ -134,6 +147,60 @@ type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'
   /** Saves the name, unless another subject has it. */
   onRename: (id: number, name: string) => void;
 };
+
+interface ColorMenuProps {
+  label: string;
+  /** What was chosen, if anything. */
+  value: number | null;
+  /** The colour shown, which may be an automatic one. */
+  slot: number | undefined;
+  /** What choosing nothing is called. */
+  none: string;
+  onChange: (color: number | null) => void;
+}
+
+function ColorMenu({ label, value, slot, none, onChange }: ColorMenuProps) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
+
+  return (
+    <DropdownMenu onOpenChange={(open: boolean) => open && setContainer(trigger.current?.closest('dialog') ?? undefined)}>
+      <DropdownMenuTrigger ref={trigger} className={`${ICON} shrink-0 data-[popup-open]:border-line-strong`} aria-label={label} title={label}>
+        <span
+          class={`size-3 rounded-full ${slot === undefined ? 'border border-dashed border-fg-3' : ''}`}
+          style={slot === undefined ? undefined : { background: `var(--cat-${slot})` }}
+          data-subject-color={slot}
+        />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent container={container} align="start" className="w-44">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>{msg.color}</DropdownMenuLabel>
+          <DropdownMenuRadioGroup value={String(value ?? '')} onValueChange={(next: string) => onChange(next === '' ? null : Number(next))}>
+            <div class="grid grid-cols-4 gap-1 pb-1">
+              {Array.from({ length: COLOR_SLOTS }, (_, i) => (
+                <DropdownMenuRadioItem
+                  key={i}
+                  value={String(i + 1)}
+                  closeOnClick
+                  aria-label={msg.colors[i]}
+                  title={msg.colors[i]}
+                  // The tick, which comes first, sits over the swatch.
+                  className="size-9 justify-center p-0! *:data-[slot=dropdown-menu-radio-item-indicator]:right-2.5 *:data-[slot=dropdown-menu-radio-item-indicator]:z-10 *:data-[slot=dropdown-menu-radio-item-indicator]:text-white!"
+                >
+                  <span class="absolute inset-1.5 rounded-full" style={{ background: `var(--cat-${i + 1})` }} />
+                </DropdownMenuRadioItem>
+              ))}
+            </div>
+            <DropdownMenuSeparator />
+            <DropdownMenuRadioItem value="" closeOnClick>
+              {none}
+            </DropdownMenuRadioItem>
+          </DropdownMenuRadioGroup>
+        </DropdownMenuGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
 
 /** Moving and removing, the two things done rarely, share one menu per subject. */
 function RowMenu({ subject, modules, withProgress, onUpdate, onDelete }: Omit<RowProps, 'onRename'>) {
@@ -188,6 +255,7 @@ function RowMenu({ subject, modules, withProgress, onUpdate, onDelete }: Omit<Ro
 function Row(props: RowProps) {
   const { subject, onUpdate, onRename } = props;
   const name = subject.name.trim() || common.noNameLower;
+  const slot = useContext(SubjectColors).get(subject.id);
   const number = (label: string, aria: string, value: number | null, onCommit: (raw: string) => void) => (
     <span class="row-start-2 flex items-center gap-2 pl-3 sm:row-start-auto sm:pl-0">
       <Caption>{label}</Caption>
@@ -204,13 +272,23 @@ function Row(props: RowProps) {
 
   return (
     <li class={`${ROW} px-2 py-1.5`} data-subject={name}>
-      <CommitInput
-        class={`${QUIET} col-span-2 sm:col-span-1`}
-        aria-label={msg.nameOf(name)}
-        placeholder={msg.namePlaceholder}
-        value={subject.name}
-        onCommit={(next) => onRename(subject.id, next)}
-      />
+      <span class="col-span-2 flex min-w-0 items-center gap-1 sm:col-span-1">
+        {/* The subject's colour, which follows it to the cycle, the tables and the charts. */}
+        <ColorMenu
+          label={msg.colorOf(name)}
+          value={subject.color}
+          slot={slot}
+          none={msg.automatic}
+          onChange={(color) => onUpdate(subject.id, { color })}
+        />
+        <CommitInput
+          class={`${QUIET} flex-1`}
+          aria-label={msg.nameOf(name)}
+          placeholder={msg.namePlaceholder}
+          value={subject.name}
+          onCommit={(next) => onRename(subject.id, next)}
+        />
+      </span>
       {number(msg.points, msg.pointsOf(name), subject.points, (raw) => {
         const points = commitPoints(raw);
         if (points !== undefined) onUpdate(subject.id, { points });
@@ -278,7 +356,7 @@ export function SubjectManager(props: Props) {
         <div ref={list} class="mx-auto max-w-3xl space-y-4">
           {subjects.length > 0 && (
             <div class={`hidden! px-[calc(0.5rem+1px)] text-xs text-fg-3 sm:grid! ${ROW}`} aria-hidden="true">
-              <span class="pl-3">{common.subject}</span>
+              <span class="pl-12">{common.subject}</span>
               <span class="pr-3 text-right">{msg.points}</span>
               <span class="pr-3 text-right">{msg.weight}</span>
             </div>
@@ -292,7 +370,16 @@ export function SubjectManager(props: Props) {
               <section key={id ?? 'none'} class="rounded-lg border border-line" aria-label={modules.length > 0 ? title : common.subject}>
                 {/* Without modules there is nothing to tell apart, so the list has no heading. */}
                 {modules.length > 0 && (
-                  <header class="flex items-center gap-2 rounded-t-lg border-b border-line bg-surface px-2 py-1.5">
+                  <header class="flex items-center gap-1 rounded-t-lg border-b border-line bg-surface px-2 py-1.5">
+                    {module && (
+                      <ColorMenu
+                        label={msg.colorOf(title)}
+                        value={module.color}
+                        slot={module.color ?? undefined}
+                        none={msg.noColor}
+                        onChange={(color) => props.onModuleColor(module.id, color)}
+                      />
+                    )}
                     {module ? (
                       <CommitInput
                         class={`${QUIET} flex-1 font-medium`}

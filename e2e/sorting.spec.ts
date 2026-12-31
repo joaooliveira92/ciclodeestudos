@@ -13,6 +13,26 @@ async function start(page: Page) {
   await node(page, 'Redes').scrollIntoViewIfNeeded();
 }
 
+test('a subject keeps the colour chosen for it', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
+  const dialog = page.getByRole('dialog');
+  const trigger = dialog.getByRole('button', { name: 'Cor de Redes' });
+  await trigger.click();
+  await dialog.getByRole('menuitemradio', { name: 'Rosa' }).click();
+  await expect(trigger.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '5');
+  await dialog.getByRole('button', { name: 'Novo módulo' }).click();
+  const module = dialog.getByRole('button', { name: 'Cor de Módulo 1' });
+  await module.click();
+  await dialog.getByRole('menuitemradio', { name: 'Verde', exact: true }).click();
+  await expect(module.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '6');
+  await open(page);
+  await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
+  await expect(trigger.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '5');
+  await expect(module.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '6');
+});
+
 test('subjects are reordered by keyboard, menu and dragging, and stay so', async ({ page }) => {
   await start(page);
 

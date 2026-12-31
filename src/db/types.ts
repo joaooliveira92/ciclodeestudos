@@ -29,6 +29,8 @@ export interface Subject {
   weight: number | null;
   /** Its own accuracy target, in whole percent; null follows the one of the settings. */
   accuracy_target: number | null;
+  /** The `--cat-n` slot chosen for it; null takes the automatic one. */
+  color: number | null;
 }
 
 /** A block of subjects, such as "Conhecimentos Gerais (Módulo I)". */
@@ -36,6 +38,8 @@ export interface StudyModule {
   id: number;
   name: string;
   sort_order: number;
+  /** A `--cat-n` slot; null leaves the module unmarked. */
+  color: number | null;
 }
 
 export interface StudentProfile {
@@ -297,7 +301,7 @@ export type BlockReason = 'unsupported' | 'locked_other_tab' | 'upgrade_failed';
 /** Without persistent storage there is no state: nothing may be edited that a reload would discard. */
 export type InitResult = { blocked: null; state: AppState } | { blocked: BlockReason };
 
-export type SubjectPatch = Partial<Pick<Subject, 'name' | 'emphasis' | 'module_id' | 'points' | 'weight' | 'accuracy_target'>>;
+export type SubjectPatch = Partial<Pick<Subject, 'name' | 'emphasis' | 'module_id' | 'points' | 'weight' | 'accuracy_target' | 'color'>>;
 
 export interface EmphasisChange {
   id: number;
@@ -316,6 +320,7 @@ export interface Requests {
   setEmphases: { args: [changes: EmphasisChange[]]; result: StatePatch };
   addModule: { args: [name: string]; result: StatePatch };
   renameModule: { args: [id: number, name: string]; result: StatePatch };
+  setModuleColor: { args: [id: number, color: number | null]; result: StatePatch };
   deleteModule: { args: [id: number]; result: StatePatch };
   updateSubject: { args: [id: number, patch: SubjectPatch]; result: StatePatch };
   moveSubject: { args: [id: number, to: number]; result: StatePatch };

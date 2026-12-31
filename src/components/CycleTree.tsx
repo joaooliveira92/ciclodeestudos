@@ -468,7 +468,10 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                       <PreviewCard.Positioner className="z-30" sideOffset={8} collisionPadding={8}>
                         <PreviewCard.Popup className={`${POPUP} w-52 p-3`}>
                           <p class="font-semibold break-words">{subject.name.trim() || common.noName}</p>
-                          <p class="text-[11px] text-fg-3">{module?.name || msg.noModule}</p>
+                          <p class="flex items-center gap-1.5 text-[11px] text-fg-3">
+                            {module?.color && <span class="size-1.5 shrink-0 rounded-full" style={{ background: `var(--cat-${module.color})` }} data-module-color={module.color} />}
+                            {module?.name || msg.noModule}
+                          </p>
                           <dl class="num mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-xs">
                             <dt class="text-fg-3">{msg.order}</dt>
                             <dd>{msg.ordinal(index + 1, count)}</dd>

@@ -212,6 +212,7 @@ export function App() {
                 onDelete={actions.deleteSubject}
                 onAddModule={actions.addModule}
                 onRenameModule={actions.renameModule}
+                onModuleColor={actions.setModuleColor}
                 onDeleteModule={actions.deleteModule}
                 onSetEmphases={actions.setEmphases}
                 onTargetChange={actions.setTargetCount}
