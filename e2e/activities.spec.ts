@@ -248,3 +248,32 @@ test('time with the app closed is counted only if the student says so', async ({
   await expect(bar.getByRole('timer')).toHaveText(/^00:10:0/);
   await expect(bar.getByRole('button', { name: 'Pausar' })).toBeVisible();
 });
+
+test('an alarm not yet silenced sounds again after a reload, on the first click', async ({ page }) => {
+  await page.addInitScript(() => {
+    const create = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      (window as { beeps?: number }).beeps = ((window as { beeps?: number }).beeps ?? 0) + 1;
+      return create.call(this);
+    };
+  });
+  const beeps = () => page.evaluate(() => (window as { beeps?: number }).beeps ?? 0);
+  await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
+  await open(page);
+  await addSubject(page, 'Disciplina A');
+  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
+  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), 'Disciplina A');
+  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('1');
+  await bar.getByRole('button', { name: 'Iniciar' }).click();
+  await page.clock.runFor('01:05');
+  await expect(bar.getByRole('alert')).toContainText('Bloco concluído');
+
+  await open(page);
+  await expect(bar.getByRole('alert')).toContainText('Bloco concluído');
+  // Longer than the alarm lasts: the time it could not be heard does not count.
+  await page.clock.runFor('02:00');
+  expect(await beeps()).toBe(0);
+  await page.mouse.click(5, 300);
+  await expect.poll(async () => (await page.clock.runFor('00:02'), beeps())).toBeGreaterThan(0);
+  await bar.getByRole('button', { name: 'Silenciar' }).click();
+});

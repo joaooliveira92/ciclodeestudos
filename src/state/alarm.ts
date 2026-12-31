@@ -11,9 +11,9 @@ export function unlockAlarm() {
   }
 }
 
-/** Three short beeps. */
+/** Three short beeps. False while the browser doesn't let sound play. */
 function beep() {
-  if (!context) return;
+  if (context?.state !== 'running') return false;
   for (const at of [0, 0.3, 0.6]) {
     const start = context.currentTime + at;
     const tone = context.createOscillator();
@@ -25,14 +25,14 @@ function beep() {
     tone.start(start);
     tone.stop(start + 0.2);
   }
+  return true;
 }
 
-/** Beeps every two seconds, for a minute at most. Returns what stops it. */
+/** Beeps every two seconds, for a minute of sound at most. Returns what stops it. */
 export function ring() {
   let left = 30;
   const once = () => {
-    beep();
-    if (--left === 0) clearInterval(timer);
+    if (beep() && --left === 0) clearInterval(timer);
   };
   const timer = setInterval(once, 2000);
   once();

@@ -42,7 +42,8 @@ const msg = messages(
     stepsQuestion: 'A fila acima, transformada em trabalho.',
     allDone: 'Na meta e sem atrasos. Mantenha as revisões.',
     doLate: (n: number) => `faça ${n === 1 ? 'a revisão atrasada' : `as ${n} revisões atrasadas`}`,
-    solve: (n: number) => `resolva mais ${n} questões para medir`,
+    solve: (n: number) => `resolva mais ${n === 1 ? '1 questão' : `${n} questões`} para medir`,
+    setPoints: 'informe os pontos da disciplina para medir',
     block: 'faça um bloco de 30 questões',
     upTo: 'até',
     openOf: (name: string) => `Abrir questões de ${name}`,
@@ -80,7 +81,8 @@ const msg = messages(
     stepsQuestion: 'The queue above, turned into work.',
     allDone: 'On target with nothing late. Keep up the reviews.',
     doLate: (n: number) => `do ${n === 1 ? 'the late review' : `the ${n} late reviews`}`,
-    solve: (n: number) => `answer ${n} more questions to measure`,
+    solve: (n: number) => `answer ${n} more ${n === 1 ? 'question' : 'questions'} to measure`,
+    setPoints: 'enter the subject’s points to measure it',
     block: 'do a block of 30 questions',
     upTo: 'up to',
     openOf: (name: string) => `Open the questions of ${name}`,
@@ -221,9 +223,11 @@ function Steps({ rows, byPoints, target, focus }: VerdictProps) {
             <span class="text-fg-2">
               {kind === 'late'
                 ? msg.doLate(row.late)
-                : kind === 'measure'
-                  ? msg.solve(MIN_SAMPLE - row.total)
-                  : msg.block}
+                : kind === 'points'
+                  ? msg.setPoints
+                  : kind === 'measure'
+                    ? msg.solve(MIN_SAMPLE - row.total)
+                    : msg.block}
             </span>
             {!!stake && (
               <span class="num rounded border border-line-strong px-1.5 text-[11px] text-fg-2">
