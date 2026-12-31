@@ -1,0 +1,10 @@
+import { Field } from './Field';
+
+/** The pages read during a session, optional. */
+export function PagesField({ value, onChange }: { value: string; onChange: (pages: string) => void }) {
+  return (
+    <Field label="Páginas lidas (opcional)">
+      <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" value={value} onInput={(e) => onChange(e.currentTarget.value)} />
+    </Field>
+  );
+}

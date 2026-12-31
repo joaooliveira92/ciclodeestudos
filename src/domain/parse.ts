@@ -1,4 +1,4 @@
-import { MAX_REVIEW_GAP } from '../db/types';
+import { MAX_ACTIVITY_PAGES, MAX_REVIEW_GAP } from '../db/types';
 
 export const EMPHASIS_MIN = 0.5;
 export const EMPHASIS_MAX = 2.0;
@@ -85,4 +85,12 @@ export function commitQuestions(total: string, correct: string): { questions: { 
   if (right === null) return { error: 'Falta o número de acertos.' };
   if (right > done) return { error: 'Os acertos não podem passar dos exercícios feitos.' };
   return { questions: { total: done, correct: right } };
+}
+
+/** Pages read in a session: empty means not recorded. */
+export function commitPages(raw: string): { pages: number | null } | { error: string } {
+  const pages = commitOptionalInteger(raw, 0);
+  return pages === undefined || (pages ?? 0) > MAX_ACTIVITY_PAGES
+    ? { error: `As páginas lidas vão de 0 a ${MAX_ACTIVITY_PAGES}.` }
+    : { pages };
 }

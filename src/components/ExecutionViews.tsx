@@ -1,6 +1,7 @@
 import type { AppState } from '../db/types';
 import type { buildCycle } from '../domain/calc';
 import type { PracticeResult } from '../domain/practice';
+import { datedPasses } from '../domain/stats';
 import { emptyProgress } from '../domain/progress';
 import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
@@ -20,6 +21,8 @@ const QuestionStats = lazy(
 );
 
 const MockExams = lazy(() => import('./MockExams').then((m) => m.MockExams), <PageSkeleton />);
+
+const AnnualOverview = lazy(() => import('./AnnualOverview').then((m) => m.AnnualOverview), <PageSkeleton />);
 
 const Tracking = lazy(() => import('./Tracking').then((m) => m.Tracking), <PageSkeleton />);
 
@@ -62,6 +65,16 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
     );
   }
   if (view === 'acompanhamento') return <Tracking subjects={state.subjects} studyLog={state.studyLog} />;
+  if (view === 'anual') {
+    return (
+      <AnnualOverview
+        subjects={state.subjects}
+        studyLog={state.studyLog}
+        activities={state.activities}
+        passes={datedPasses(state.questions, state.config.review_gaps, extra).dated}
+      />
+    );
+  }
   if (view === 'registro') return <CheckpointControlList {...progressList} />;
   if (view === 'estatisticas') {
     return (

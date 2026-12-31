@@ -35,6 +35,7 @@ import {
   DEFAULT_ACCURACY_TARGET,
   MAX_ACCURACY_TARGET,
   MAX_ACTIVITY_MINUTES,
+  MAX_ACTIVITY_PAGES,
   MAX_ACTIVITY_SECONDS,
   MAX_NOTES_LENGTH,
   MAX_REVIEW_GAP,
@@ -191,6 +192,7 @@ const ACTIVITY_COLUMNS: Record<string, string> = {
   questions_total: "INTEGER CHECK (questions_total IS NULL OR (typeof(questions_total) = 'integer' AND questions_total >= 0))",
   questions_correct: `INTEGER CHECK ((questions_correct IS NULL) = (questions_total IS NULL) AND
     (questions_correct IS NULL OR (typeof(questions_correct) = 'integer' AND questions_correct BETWEEN 0 AND questions_total)))`,
+  pages_read: `INTEGER CHECK (pages_read IS NULL OR (typeof(pages_read) = 'integer' AND pages_read BETWEEN 0 AND ${MAX_ACTIVITY_PAGES}))`,
 };
 
 /** For activities recorded before durations were kept in seconds, in the file or in a backup. */
@@ -329,7 +331,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     rows<Activity>(
       db,
       `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count,
-              questions_total, questions_correct
+              questions_total, questions_correct, pages_read
        FROM activities ORDER BY date, start_time, id`,
     ),
   mockExams: (db) => {
@@ -748,7 +750,7 @@ function discountActivity(db: Database, { subject_id, date, minutes }: Counted) 
 const isStartTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** The stored fields of what a screen sent, or the reason it can't be stored. */
-function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions }: Omit<ActivityInput, 'mode' | 'pause'>) {
+function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions, pages = null }: Omit<ActivityInput, 'mode' | 'pause'>) {
   if (!isDay(date)) throw new Error('Informe a data da atividade.');
   if (startTime !== null && !isStartTime(startTime)) throw new Error('Informe o horário de início.');
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_ACTIVITY_SECONDS) {
@@ -758,6 +760,9 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
   if (!orderedSubjects(db).some((s) => s.id === subjectId)) throw new Error('Escolha a disciplina.');
   if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
     throw new Error('O assunto não é desta disciplina.');
+  }
+  if (pages !== null && !(Number.isInteger(pages) && pages >= 0 && pages <= MAX_ACTIVITY_PAGES)) {
+    throw new Error(`As páginas lidas vão de 0 a ${MAX_ACTIVITY_PAGES}.`);
   }
   const results = questions ?? { total: null, correct: null };
   checkResult(results);
@@ -771,6 +776,7 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
     notes,
     questions_total: results.total,
     questions_correct: results.correct,
+    pages_read: pages,
   };
 }
 

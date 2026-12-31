@@ -32,6 +32,7 @@ export function ActivityRow({ activity, date = false }: { activity: Activity; da
               {activity.questions_total > 0 && ` (${formatAccuracy(accuracy(activity.questions_correct!, activity.questions_total))})`}
             </span>
           )}
+          {activity.pages_read !== null && <span class="num block text-xs text-fg-3">Páginas lidas: {activity.pages_read}</span>}
           {activity.notes && <span class="block truncate text-xs text-fg-3">{activity.notes}</span>}
         </span>
         <span class="shrink-0 text-right">

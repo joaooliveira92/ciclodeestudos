@@ -34,6 +34,7 @@ const PAGE_TITLES: Record<View, string> = {
   'nova-atividade': 'Registrar atividade',
   atividade: 'Editar atividade',
   acompanhamento: 'Acompanhamento',
+  anual: 'Visão anual',
   registro: 'Controle de onde parei',
   estatisticas: 'Estatísticas',
   simulados: 'Simulados',

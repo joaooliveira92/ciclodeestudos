@@ -16,6 +16,7 @@ const TAB_LABELS: Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number]
   atividades: 'Calendário',
   historico: 'Histórico',
   acompanhamento: 'Acompanhamento',
+  anual: 'Visão anual',
   execucao: 'Retomada e avanço',
   registro: 'Onde parei',
 };

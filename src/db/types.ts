@@ -88,6 +88,8 @@ export interface Activity {
   /** Both null when none were recorded with the session. */
   questions_total: number | null;
   questions_correct: number | null;
+  /** Null when not recorded. */
+  pages_read: number | null;
 }
 
 export interface Results {
@@ -112,12 +114,14 @@ export interface ActivityInput {
   pause?: Pause | null;
   /** Questions answered in the session, apart from the ledger's passes. */
   questions?: Results | null;
+  pages?: number | null;
 }
 
 /** A day has no more seconds than this. */
 export const MAX_ACTIVITY_SECONDS = 24 * 60 * 60;
 export const MAX_ACTIVITY_MINUTES = 24 * 60;
 export const MAX_NOTES_LENGTH = 4000;
+export const MAX_ACTIVITY_PAGES = 10000;
 
 /** One subject's share of a mock exam. */
 export interface MockResult {
