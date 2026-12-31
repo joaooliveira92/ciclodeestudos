@@ -116,3 +116,41 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   await hours.getByRole('button', { name: 'Tabela' }).click();
   await expect(hours.getByRole('cell', { name: '1,5' })).toBeVisible();
 });
+
+test('a subject and a topic can have their own accuracy target', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await open(page, '#questoes');
+  await study(page, 'Redes', 'Roteamento', 40, 30);
+  const accuracy = page.getByRole('row', { name: /Roteamento/ }).getByRole('button', { name: /^Desempenho/ }).locator('span').first();
+  // 75% against the general 85%.
+  await expect(accuracy).toHaveClass(/text-caution/);
+
+  const settings = page.getByRole('dialog', { name: 'Configurações' });
+  const inSettings = async (label: string, value: string) => {
+    await page.getByRole('button', { name: 'Configurações' }).click();
+    await page.getByRole('button', { name: 'Disciplinas e assuntos' }).click();
+    const field = settings.getByRole('textbox', { name: label });
+    await field.fill(value);
+    await field.press('Tab');
+    await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+    await settings.getByRole('button', { name: 'Fechar' }).first().click();
+    await expect(settings).toBeHidden();
+  };
+
+  await inSettings('Meta de acerto de Redes', '70');
+  await expect(accuracy).toHaveClass(/text-ok/);
+  await inSettings('Meta de acerto do assunto Roteamento', '95');
+  await expect(accuracy).toHaveClass(/text-danger/);
+
+  // The topic's edit dialog shows the same value, and emptying it goes back to the subject's.
+  await open(page, '#questoes');
+  await page.getByRole('row', { name: /Roteamento/ }).getByRole('button', { name: 'Roteamento', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Editar assunto' });
+  const own = dialog.getByRole('textbox', { name: 'Meta de acerto (%)' });
+  await expect(own).toHaveValue('95');
+  await own.fill('');
+  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(accuracy).toHaveClass(/text-ok/);
+});

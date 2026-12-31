@@ -25,6 +25,8 @@ export interface Subject {
   points: number | null;
   /** The student's own weighting. */
   weight: number | null;
+  /** Its own accuracy target, in whole percent; null follows the one of the settings. */
+  accuracy_target: number | null;
 }
 
 /** A block of subjects, such as "Conhecimentos Gerais (Módulo I)". */
@@ -172,6 +174,8 @@ export interface QuestionTopic {
   priority: Priority | null;
   /** The subject of the cycle it belongs to; null once that subject is deleted. */
   subject_id: number | null;
+  /** Its own accuracy target, in whole percent; null follows its subject's. */
+  accuracy_target: number | null;
   /** Always `ROUND_COUNT` entries, the first study first. */
   rounds: Round[];
   /** What sessions added to this topic. Never stored: `withSessions` fills it in for the screens. */
@@ -193,6 +197,8 @@ export interface QuestionTopicInput {
   priority: Priority | null;
   subjectId: number | null;
   studyDate: string | null;
+  /** Left out or null, it follows the subject's. */
+  accuracyTarget?: number | null;
 }
 
 export interface AppState {
@@ -247,7 +253,7 @@ export type Deleted =
   | { kind: 'module'; module: StudyModule; subjectIds: number[] }
   | {
       kind: 'topic';
-      topic: Pick<QuestionTopic, 'id' | 'topic' | 'priority' | 'subject_id'>;
+      topic: Pick<QuestionTopic, 'id' | 'topic' | 'priority' | 'subject_id' | 'accuracy_target'>;
       rounds: (Round & { round: number })[];
       /** The activities that named it as their content. */
       activityIds: number[];
@@ -285,7 +291,7 @@ export type BlockReason = 'unsupported' | 'locked_other_tab' | 'upgrade_failed';
 /** Without persistent storage there is no state: nothing may be edited that a reload would discard. */
 export type InitResult = { blocked: null; state: AppState } | { blocked: BlockReason };
 
-export type SubjectPatch = Partial<Pick<Subject, 'name' | 'emphasis' | 'module_id' | 'points' | 'weight'>>;
+export type SubjectPatch = Partial<Pick<Subject, 'name' | 'emphasis' | 'module_id' | 'points' | 'weight' | 'accuracy_target'>>;
 
 export interface EmphasisChange {
   id: number;

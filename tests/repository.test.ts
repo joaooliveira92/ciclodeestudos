@@ -221,6 +221,50 @@ describe('activities', () => {
   });
 });
 
+describe('own accuracy targets', () => {
+  const state = () => repo.getState(db);
+  const added = () => {
+    addNamed('Redes');
+    const subjectId = state().subjects[0].id;
+    repo.addQuestionTopic(db, { topic: 'T', priority: null, subjectId, studyDate: null });
+    return { subjectId, topicId: state().questions[0].id };
+  };
+
+  it('are kept for a subject and a topic, and cleared again', () => {
+    const { subjectId, topicId } = added();
+    repo.updateSubject(db, subjectId, { accuracy_target: 70 });
+    repo.updateQuestionTopic(db, topicId, { accuracyTarget: 95 });
+    expect([state().subjects[0].accuracy_target, state().questions[0].accuracy_target]).toEqual([70, 95]);
+    repo.updateSubject(db, subjectId, { accuracy_target: null });
+    repo.updateQuestionTopic(db, topicId, { accuracyTarget: null });
+    expect([state().subjects[0].accuracy_target, state().questions[0].accuracy_target]).toEqual([null, null]);
+  });
+
+  it('refuse what the general target refuses', () => {
+    const { subjectId, topicId } = added();
+    for (const bad of [49, 101, 70.5]) {
+      expect(() => repo.updateSubject(db, subjectId, { accuracy_target: bad })).toThrow('Meta de acerto');
+      expect(() => repo.updateQuestionTopic(db, topicId, { accuracyTarget: bad })).toThrow('Meta de acerto');
+    }
+  });
+
+  it('come back with an undone delete', () => {
+    const { subjectId, topicId } = added();
+    repo.updateSubject(db, subjectId, { accuracy_target: 70 });
+    repo.updateQuestionTopic(db, topicId, { accuracyTarget: 95 });
+    repo.restore(db, repo.deleteQuestionTopic(db, topicId)!);
+    repo.restore(db, repo.deleteSubject(db, subjectId)!);
+    expect([state().subjects[0].accuracy_target, state().questions[0].accuracy_target]).toEqual([70, 95]);
+  });
+
+  it('are added to a database made before them', () => {
+    added();
+    db.exec('ALTER TABLE subjects DROP COLUMN accuracy_target; ALTER TABLE question_topics DROP COLUMN accuracy_target');
+    repo.migrate(db);
+    expect([state().subjects[0].accuracy_target, state().questions[0].accuracy_target]).toEqual([null, null]);
+  });
+});
+
 describe('pauses of an activity', () => {
   const timed = () => {
     repo.addSubject(db, 'Redes');

@@ -91,7 +91,7 @@ describe('review schedule', () => {
     const studied = rounds('2025-03-07');
     expect(dueDates(studied, [3, 6, 12]).slice(0, 5)).toEqual(['2025-03-07', '2025-03-10', '2025-03-16', '2025-03-28', null]);
     studied[4] = { date: '2025-05-01', total: 10, correct: 8 };
-    const topic = { id: 1, topic: 'ITIL v4', priority: null, subject_id: null, rounds: studied };
+    const topic = { id: 1, topic: 'ITIL v4', priority: null, subject_id: null, accuracy_target: null, rounds: studied };
     expect(passCount([topic], [3, 6, 12])).toBe(5);
     expect(passCount([topic], [2, 5, 20, 30, 40, 50])).toBe(7);
     expect(dueDates(studied, [3])[4]).toBe('2025-05-01');
@@ -128,11 +128,11 @@ describe('review schedule', () => {
     expect(roundStatus(empty, '2025-03-08', '2025-03-08')).toBe('today');
     expect(roundStatus(empty, '2025-03-09', '2025-03-08')).toBe('upcoming');
     expect(roundStatus({ date: null, total: 5, correct: 5 }, '2025-03-07', '2025-03-08')).toBe('done');
-    expect(topicStatus({ id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, rounds: rounds('2025-03-07') }, '2025-03-08', GAPS)).toBe('today');
+    expect(topicStatus({ id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, accuracy_target: null, rounds: rounds('2025-03-07') }, '2025-03-08', GAPS)).toBe('today');
   });
 
   it('sums every pass, in pt-BR and in the spreadsheet colours', () => {
-    const topic = { id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, rounds: rounds('2025-03-07') };
+    const topic = { id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, accuracy_target: null, rounds: rounds('2025-03-07') };
     topic.rounds[0] = { date: '2025-03-07', total: 3190, correct: 2476 };
     topic.rounds[1] = { date: null, total: 569, correct: 465 };
     const totals = summarize([topic], '2025-03-08', GAPS);

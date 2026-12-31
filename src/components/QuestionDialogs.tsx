@@ -1,5 +1,5 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { useState } from 'preact/hooks';
+import { useContext, useState } from 'preact/hooks';
 import {
   PRIORITIES,
   type Priority,
@@ -10,10 +10,12 @@ import {
 } from '../db/types';
 import { todayInSaoPaulo } from '../domain/date';
 import { checkRound, PRIORITY_LABELS, targetFor } from '../domain/questions';
+import { AccuracyTarget } from '../state/target';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { Modal } from './Modal';
 import { SelectMenu } from './SelectMenu';
+import { parseTarget, TARGET_RANGE } from './TargetInput';
 
 const Footer = ({ error, submit }: { error: string; submit: string }) => (
   <>
@@ -45,10 +47,13 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
   const [draft, setDraft] = useState({
     topic: topic?.topic ?? '',
     priority: topic?.priority ?? '',
+    target: String(topic?.accuracy_target ?? ''),
     subject: String((topic ? topic.subject_id : (subjectId ?? (subjects.length === 1 ? subjects[0].id : null))) ?? ''),
   });
   const [studyDate, setStudyDate] = useState(topic?.rounds[0].date ?? null);
   const [error, setError] = useState('');
+  const general = useContext(AccuracyTarget);
+  const inherited = subjects.find((s) => String(s.id) === draft.subject)?.accuracy_target ?? general;
 
   const bind = (key: keyof typeof draft) => ({
     value: draft[key],
@@ -71,7 +76,10 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
           const checked = checkRound(topic.rounds, 0, { ...topic.rounds[0], date: studyDate }, todayInSaoPaulo(), gaps);
           if ('error' in checked) return setError(checked.error);
         }
+        const accuracyTarget = parseTarget(draft.target);
+        if (accuracyTarget === undefined) return setError(TARGET_RANGE);
         onSave({
+          accuracyTarget,
           topic: draft.topic.trim(),
           priority: (draft.priority || null) as Priority | null,
           subjectId: draft.subject ? Number(draft.subject) : null,
@@ -97,6 +105,9 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
         </Field>
         <Field label="Data do estudo">
           <DatePicker label="Data do estudo" value={studyDate} onChange={setStudyDate} />
+        </Field>
+        <Field label="Meta de acerto (%)">
+          <input class="field num w-full" inputMode="numeric" autocomplete="off" placeholder={String(inherited)} {...bind('target')} />
         </Field>
       </div>
       <p class="num mt-2 text-xs text-fg-2">Meta pela prioridade: {targetFor((draft.priority || null) as Priority | null)} questões.</p>

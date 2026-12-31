@@ -14,6 +14,7 @@ const topic = (id: number, subject_id: number | null, first: Round = empty): Que
   subject_id,
   topic: `T${id}`,
   priority: null,
+  accuracy_target: null,
   rounds: [first, ...Array.from({ length: 10 }, () => empty)],
 });
 const activity = (subject_id: number, topic_id: number | null, total: number | null, correct: number | null) =>

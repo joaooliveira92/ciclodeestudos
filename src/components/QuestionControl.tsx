@@ -14,10 +14,10 @@ import {
   type Row,
 } from '@tanstack/react-table';
 import { useKeyCommands } from '../keys/row';
-import { useTone } from '../state/target';
+import { AccuracyTarget, useTone } from '../state/target';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
@@ -251,6 +251,7 @@ const showSubject = (id: number | null) => {
 
 export function QuestionControl({ questions, subjects, subjectId, gaps, ...actions }: Props) {
   const tone = useTone();
+  const general = useContext(AccuracyTarget);
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
   const today = useToday();
   // Tailwind's `md`: the table from there up, stacked cards below.
@@ -264,6 +265,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   // Rows remember their cell values; a new schedule or a new day has to start them over.
   const data = useMemo(() => questions.slice(), [questions, gaps, today]);
   const selected = named.some((s) => s.id === subjectId) ? subjectId : null;
+  const targets = useMemo(() => new Map(named.map((s) => [s.id, s.accuracy_target])), [named]);
+  const subjectTarget = (id: number | null) => targets.get(id!) ?? general;
+  const topicTarget = (topic: QuestionTopic) => topic.accuracy_target ?? subjectTarget(topic.subject_id);
   const table = useTable({
     features,
     data,
@@ -431,7 +435,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               <span class="text-xs font-normal text-fg-3"><SlidingNumber value={formatDecimal(totals.correct)} /> acertos</span>
             </Stat>
             <Stat label="% de acerto">
-              <span class={tone(totals.accuracy)}><SlidingNumber value={formatAccuracy(totals.accuracy, 2)} /></span>
+              <span class={tone(totals.accuracy, subjectTarget(selected))}><SlidingNumber value={formatAccuracy(totals.accuracy, 2)} /></span>
             </Stat>
             <Stat label="Revisões">
               {reviewCount('late', totals.late, totals.late === 1 ? 'atrasada' : 'atrasadas', 'text-danger')}
@@ -491,15 +495,16 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
             <div>
               <ul class="divide-y divide-line">
                 {table.getRowModel().rows.map((row) => (
-                  <TopicCard
-                    key={row.id}
-                    topic={row.original}
-                    subject={row.getValue<string>('subject')}
-                    today={today}
-                    gaps={gaps}
-                    menu={menuFor(row.original)}
-                    onSetRound={actions.onSetRound}
-                  />
+                  <AccuracyTarget.Provider key={row.id} value={topicTarget(row.original)}>
+                    <TopicCard
+                      topic={row.original}
+                      subject={row.getValue<string>('subject')}
+                      today={today}
+                      gaps={gaps}
+                      menu={menuFor(row.original)}
+                      onSetRound={actions.onSetRound}
+                    />
+                  </AccuracyTarget.Provider>
                 ))}
               </ul>
               {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto aqui. Ajuste os filtros ou adicione um.</p>}
@@ -530,42 +535,43 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                     const t = row.original;
                     const menu = menuFor(t);
                     return (
-                      <RowContextMenu
-                        key={row.id}
-                        topic={t}
-                        {...menu}
-                        row={<tr data-row="topic" data-id={t.id} tabIndex={-1} class="border-b border-line bg-panel align-middle last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
-                      >
-                        <td class={`px-3 py-2.5 ${PINNED}`}>
-                          <div class="flex items-center gap-1.5">
-                            <TopicPreview topic={t} subject={row.getValue<string>('subject')} gaps={gaps}>
-                              <button type="button" class="min-w-0 text-left font-medium break-words hover:underline" data-primary onClick={menu.onEdit}>
-                                {t.topic}
-                              </button>
-                            </TopicPreview>
-                            {t.priority && (
-                              <Tip text={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
-                                <button type="button" class="shrink-0 cursor-default" aria-label={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
-                                  <Flag size={12} class={t.priority === 'alta' ? 'text-warn' : 'text-fg-3'} aria-hidden="true" />
+                      <AccuracyTarget.Provider key={row.id} value={topicTarget(t)}>
+                        <RowContextMenu
+                          topic={t}
+                          {...menu}
+                          row={<tr data-row="topic" data-id={t.id} tabIndex={-1} class="border-b border-line bg-panel align-middle last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
+                        >
+                          <td class={`px-3 py-2.5 ${PINNED}`}>
+                            <div class="flex items-center gap-1.5">
+                              <TopicPreview topic={t} subject={row.getValue<string>('subject')} gaps={gaps}>
+                                <button type="button" class="min-w-0 text-left font-medium break-words hover:underline" data-primary onClick={menu.onEdit}>
+                                  {t.topic}
                                 </button>
-                              </Tip>
-                            )}
-                          </div>
-                          {/* Said once by the filter above when a single subject is listed. */}
-                          {selected === null && <p class="mt-0.5 truncate text-xs text-fg-3">{row.getValue<string>('subject') ?? 'Sem disciplina'}</p>}
-                        </td>
-                        <td class="px-3 py-2.5">
-                          <CompactPerformance topic={t} />
-                        </td>
-                        {ROUND_LABELS.slice(0, passes).map((label, i) => (
-                          <td key={label} class="px-1 py-2.5">
-                            <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
+                              </TopicPreview>
+                              {t.priority && (
+                                <Tip text={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
+                                  <button type="button" class="shrink-0 cursor-default" aria-label={`Prioridade ${PRIORITY_LABELS[t.priority].toLowerCase()}`}>
+                                    <Flag size={12} class={t.priority === 'alta' ? 'text-warn' : 'text-fg-3'} aria-hidden="true" />
+                                  </button>
+                                </Tip>
+                              )}
+                            </div>
+                            {/* Said once by the filter above when a single subject is listed. */}
+                            {selected === null && <p class="mt-0.5 truncate text-xs text-fg-3">{row.getValue<string>('subject') ?? 'Sem disciplina'}</p>}
                           </td>
-                        ))}
-                        <td class="sticky right-0 bg-inherit px-2 py-2.5 text-right">
-                          <RowActionsButton quiet topic={t} {...menu} />
-                        </td>
-                      </RowContextMenu>
+                          <td class="px-3 py-2.5">
+                            <CompactPerformance topic={t} />
+                          </td>
+                          {ROUND_LABELS.slice(0, passes).map((label, i) => (
+                            <td key={label} class="px-1 py-2.5">
+                              <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
+                            </td>
+                          ))}
+                          <td class="sticky right-0 bg-inherit px-2 py-2.5 text-right">
+                            <RowActionsButton quiet topic={t} {...menu} />
+                          </td>
+                        </RowContextMenu>
+                      </AccuracyTarget.Provider>
                     );
                   })}
                   {filtered.length === 0 && (

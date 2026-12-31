@@ -14,10 +14,10 @@ const CELL = 'num px-2 py-2 text-right sm:px-3';
 /** A phone has no room for these beside the results. */
 const WIDE = 'max-sm:hidden';
 
-function Share({ ratio }: { ratio: number | null }) {
+function Share({ ratio, target }: { ratio: number | null; target: number }) {
   const tone = useTone();
   return (
-    <td class={`${CELL} sm:whitespace-nowrap ${ratio === null ? 'text-fg-3' : tone(ratio)}`}>
+    <td class={`${CELL} sm:whitespace-nowrap ${ratio === null ? 'text-fg-3' : tone(ratio, target)}`}>
       {ratio === null ? 'Sem questões' : <SlidingNumber value={formatAccuracy(ratio)} />}
     </td>
   );
@@ -30,7 +30,14 @@ const Count = ({ value, class: className = '' }: { value: number; class?: string
 );
 
 /** The subjects ranked by share of correct answers, each opening onto its topics, the weakest first. */
-export function SubjectRanking({ rows, focus }: { rows: ReturnType<typeof bySubject>; focus: number | null }) {
+type Props = {
+  rows: ReturnType<typeof bySubject>;
+  focus: number | null;
+  /** A subject's target, which also serves those of its topics that have none. */
+  targetOf: (id: number | null) => number;
+};
+
+export function SubjectRanking({ rows, focus, targetOf }: Props) {
   const [worstFirst, setWorstFirst] = useState(true);
   const [open, setOpen] = useState<ReadonlySet<number | null>>(new Set());
   const toggle = (id: number | null) => {
@@ -81,17 +88,17 @@ export function SubjectRanking({ rows, focus }: { rows: ReturnType<typeof bySubj
                   <Count value={row.late} class={`${WIDE} ${row.late ? 'text-danger' : ''}`} />
                   <Count value={row.total} />
                   <Count value={row.correct} />
-                  <Share ratio={row.accuracy} />
+                  <Share ratio={row.accuracy} target={targetOf(row.id)} />
                 </tr>
                 {expanded &&
                   byAccuracy(
                     [
-                      ...row.members.map((topic) => ({ key: String(topic.id), name: topic.topic, ...topicTotals(topic) })),
-                      ...(row.loose.total > 0 ? [{ key: 'loose', name: 'Sem assunto', ...row.loose }] : []),
+                      ...row.members.map((topic) => ({ key: String(topic.id), name: topic.topic, target: topic.accuracy_target, ...topicTotals(topic) })),
+                      ...(row.loose.total > 0 ? [{ key: 'loose', name: 'Sem assunto', target: null, ...row.loose }] : []),
                     ],
                     (t) => t.accuracy,
                     true,
-                  ).map(({ key, name, total, correct, accuracy }) => (
+                  ).map(({ key, name, target, total, correct, accuracy }) => (
                     <tr key={key} class="bg-surface/60 text-fg-2" data-topic>
                       <th scope="row" class="py-1.5 pr-2 pl-9 text-left font-normal break-words">
                         {name}
@@ -101,7 +108,7 @@ export function SubjectRanking({ rows, focus }: { rows: ReturnType<typeof bySubj
                       <td class={WIDE} />
                       <Count value={total} />
                       <Count value={correct} />
-                      <Share ratio={accuracy} />
+                      <Share ratio={accuracy} target={target ?? targetOf(row.id)} />
                     </tr>
                   ))}
                 {expanded && (

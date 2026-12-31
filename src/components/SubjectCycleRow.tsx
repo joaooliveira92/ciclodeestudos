@@ -262,8 +262,7 @@ function Preview({ subject, allocated, done }: Pick<Props, 'subject' | 'allocate
   );
 }
 
-/** One subject of the cycle. The row opens its questions, a right click its actions; the controls on it sit above that link. */
-export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
+function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
   const tone = useTone();
   const slot = useContext(SubjectColors).get(subject.id);
   const [preview, setPreview] = useState(false);
@@ -347,5 +346,15 @@ export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis, 
         <MenuItems {...actions} />
       </ContextMenuContent>
     </ContextMenu>
+  );
+}
+
+/** One subject of the cycle. The row opens its questions, a right click its actions; the controls on it sit above that link. */
+export function SubjectCycleRow(props: Props) {
+  const general = useContext(AccuracyTarget);
+  return (
+    <AccuracyTarget.Provider value={props.subject.accuracy_target ?? general}>
+      <Row {...props} />
+    </AccuracyTarget.Provider>
   );
 }

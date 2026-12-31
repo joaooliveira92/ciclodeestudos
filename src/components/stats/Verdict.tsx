@@ -75,7 +75,7 @@ function Stake({ rows, byPoints, target, focus, onFocus }: VerdictProps) {
     <ChartCard
       class="lg:col-span-4"
       title={byPoints ? 'Pontos em jogo' : 'Ênfase em jogo'}
-      question={`Onde há mais a ganhar? Valor × distância até ${target}% de acerto.`}
+      question={`Onde há mais a ganhar? Valor × distância até ${rows.some((r) => r.target !== null) ? 'a meta de cada disciplina' : `${target}% de acerto`}.`}
       empty={rows.length === 0 && 'Cadastre as disciplinas do ciclo.'}
       table={{
         head: ['Disciplina', 'Questões', '% acerto', 'Em jogo'],
@@ -93,6 +93,7 @@ function Stake({ rows, byPoints, target, focus, onFocus }: VerdictProps) {
                 lines={[
                   `${formatAccuracy(row.accuracy)} · ${row.correct} de ${row.total} questões`,
                   row.value === null ? 'sem pontos cadastrados' : `vale ${one(row.value)}${byPoints ? ' pontos' : ' de ênfase'}`,
+                  `meta ${row.target ?? target}%`,
                   `em jogo: ${label}`,
                 ]}
               />
