@@ -21,13 +21,13 @@ Applies the `vercel-react-best-practices` skill in small batches. Each batch run
 
 - `npm test`: 183 passed, 4 expected failures.
 - Main chunk: 263.69 kB (91.12 kB gzip). Chart chunk: 333.93 kB (99.56 kB gzip).
-- `npm run test:e2e` has not been run yet.
+- `npm run test:e2e`: not run before batch 1; all 77 tests pass after it.
 
 ## Batches
 
 | # | Batch | Rules | Source | Result |
 |---|---|---|---|---|
-| 1 | App shell, loading and global events | `bundle-*, async-*, client-*, advanced-*` | 126 kB | pending |
+| 1 | App shell, loading and global events | `bundle-*, async-*, client-*, advanced-*` | 126 kB | done, see below |
 | 2 | Domain logic and database | `js-*, async-parallel, async-defer-await` | 166 kB | pending |
 | 3 | Cycle planning screen | `rerender-*, rendering-*` | 147 kB | pending |
 | 4 | Questions, activities and settings | `rerender-*, rendering-*, bundle-conditional` | 137 kB | pending |
@@ -35,6 +35,13 @@ Applies the `vercel-react-best-practices` skill in small batches. Each batch run
 | 6 | Shared UI pieces | `rendering-hoist-jsx, rerender-no-inline-components, rerender-memo-*` | 54 kB | pending |
 
 ### 1. App shell, loading and global events
+
+Result:
+
+- Fixed: the Statistics, Mock exams, Year view and Tracking code was only requested after `ExecutionViews` had loaded and rendered, and link hover and the idle warm-up missed it. These parts now live in `views.tsx` and load alongside it (`async-*`, `bundle-preload`). The idle warm-up now includes the chart chunk.
+- Main chunk: 264.56 kB (91.47 kB gzip), 0.87 kB more.
+- Left as is: lazy loading for the finish-session dialog, shortcuts panel and hints (a few kB); versioned `localStorage` keys (renaming them would lose stored choices).
+- Seen, outside these rules: `TimerBar` renders four times a second while a session runs. It fits the `rerender-*` rules, and no later batch lists it.
 
 - `src/app.tsx`
 - `src/chunkReload.ts`

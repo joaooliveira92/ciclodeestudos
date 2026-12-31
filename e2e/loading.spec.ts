@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, open, test } from './helpers';
 
 /** Parts that are not needed to show the first page. */
-const PARTS = ['QuestionControl', 'ExecutionViews', 'SubjectManager', 'AvailabilityCalendar', 'Modal', 'SettingsDialog', 'DatePopup'];
+const PARTS = ['QuestionControl', 'ExecutionViews', 'SubjectManager', 'AvailabilityCalendar', 'Modal', 'SettingsDialog', 'DatePopup', 'QuestionStats', 'MockExams', 'AnnualOverview', 'Tracking'];
 
 const watchParts = (page: Page) => {
   const parts = new Set<string>();
@@ -26,6 +26,18 @@ test('nothing is fetched ahead when the visitor saves data', async ({ page }) =>
   // Longer than the app waits for an idle moment.
   await page.waitForTimeout(3500);
   expect([...parts]).toEqual([]);
+});
+
+test('a page and its part are fetched together', async ({ page }) => {
+  // Saving data, so that only the link itself fetches ahead.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
+  const parts = watchParts(page);
+  await open(page);
+  await page.getByRole('link', { name: 'Controle de Questões' }).hover();
+  await page.getByRole('link', { name: 'Controle de Questões' }).click();
+  await page.getByRole('link', { name: 'Estatísticas' }).hover();
+  // Hovering is enough: the page is not opened.
+  await expect.poll(() => [...parts]).toContain('QuestionStats');
 });
 
 test('a link opens when the mouse button goes down', async ({ page }) => {
