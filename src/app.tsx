@@ -203,7 +203,7 @@ export function App() {
           </main>
         )}
       </ErrorBoundary>
-      <TimerBar />
+      <TimerBar cursor={state.cursor} items={cycle.items} />
     </Catalog.Provider>
     </SubjectColors.Provider>
     </AccuracyTarget.Provider>

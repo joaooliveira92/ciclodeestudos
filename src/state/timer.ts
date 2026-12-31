@@ -16,7 +16,19 @@ export interface Session {
   /** Milliseconds paused and then resumed from. Null, as `pauses`, for a session begun before pauses were kept. */
   pausedMs: number | null;
   pauses: number | null;
+  /** Net study time the countdown ends at; null for a stopwatch, and once the countdown has ended. */
+  target: number | null;
+  /** The countdown ended and its alarm was not silenced yet. */
+  ringing: boolean;
+  /** The last time the app was seen running this session. */
+  seen: number;
+  /** Time the app was closed or suspended during a run, waiting for the student to keep or drop it. */
+  away: number;
 }
+
+/** Longer than any throttling of a background tab: past it, the app was not running. */
+export const AWAY_MS = 5 * 60_000;
+const SEEN_EVERY_MS = 5000;
 
 const KEY = 'ciclo-pre.timer';
 
@@ -27,7 +39,14 @@ function load(): Session | null {
       stored && [stored.subjectId, stored.startedAt, stored.elapsed].every(Number.isFinite) && (stored.since === null || Number.isFinite(stored.since));
     if (!valid) return null;
     const known = [stored.pausedMs, stored.pauses].every(Number.isFinite) && (stored.pausedAt === null || Number.isFinite(stored.pausedAt));
-    return known ? stored : { ...stored, pausedAt: null, pausedMs: null, pauses: null };
+    const whole: Session = {
+      ...stored,
+      target: Number.isFinite(stored.target) ? stored.target : null,
+      ringing: stored.ringing === true,
+      seen: Number.isFinite(stored.seen) ? stored.seen : (stored.since ?? Date.now()),
+      away: Number.isFinite(stored.away) ? stored.away : 0,
+    };
+    return known ? whole : { ...whole, pausedAt: null, pausedMs: null, pauses: null };
   } catch {
     return null;
   }
@@ -47,17 +66,52 @@ function set(next: Session | null) {
   listeners.forEach((listener) => listener());
 }
 
-export const elapsedSeconds = ({ elapsed, since }: Session, now = Date.now()) =>
-  Math.floor((elapsed + (since === null ? 0 : Math.max(0, now - since))) / 1000);
+const elapsedMs = ({ elapsed, since }: Session, now: number) => elapsed + (since === null ? 0 : Math.max(0, now - since));
 
-export function startSession(subjectId: number, topicId: number | null) {
+/** Time still waiting for an answer is left out. */
+export const elapsedSeconds = (current: Session, now = Date.now()) => Math.floor(Math.max(0, elapsedMs(current, now) - current.away) / 1000);
+
+/** What is left of the countdown, or null without one. */
+export const remainingSeconds = (current: Session, now = Date.now()) =>
+  current.target === null ? null : Math.ceil(Math.max(0, current.target - Math.max(0, elapsedMs(current, now) - current.away)) / 1000);
+
+/**
+ * Called often while a session runs. Notices that the app was not running, and ends a countdown that
+ * reached zero: the session pauses at exactly its length. `keep` also stores the time of this call.
+ */
+export function beat(keep = false) {
+  if (!session || session.since === null) return;
+  const now = Date.now();
+  const gap = now - Math.max(session.seen, session.since);
+  if (gap > AWAY_MS) return set({ ...session, away: session.away + gap, seen: now });
+  const { target, away } = session;
+  const over = target === null || away > 0 ? -1 : elapsedMs(session, now) - target;
+  if (over >= 0) set({ ...session, elapsed: target!, since: null, pausedAt: now - over, target: null, ringing: true, seen: now });
+  else if (keep || now - session.seen >= SEEN_EVERY_MS) set({ ...session, seen: now });
+}
+
+/** Answers for the time the app was not running: it counts as study, or it is left out. */
+export function settleAway(count: boolean) {
+  if (!session?.away) return;
+  set({ ...session, elapsed: count ? session.elapsed : session.elapsed - session.away, away: 0, seen: Date.now() });
+  beat();
+}
+
+export function silenceAlarm() {
+  if (session?.ringing) set({ ...session, ringing: false });
+}
+
+/** With `minutes`, the session counts down and rings at the end. */
+export function startSession(subjectId: number, topicId: number | null, minutes: number | null = null) {
   if (session) return;
   const now = Date.now();
-  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now, pausedAt: null, pausedMs: 0, pauses: 0 });
+  const target = minutes === null ? null : minutes * 60_000;
+  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now, pausedAt: null, pausedMs: 0, pauses: 0, target, ringing: false, seen: now, away: 0 });
 }
 
 export function pauseSession() {
-  if (session?.since == null) return;
+  beat();
+  if (session?.since == null || session.away > 0) return;
   const now = Date.now();
   set({ ...session, elapsed: session.elapsed + Math.max(0, now - session.since), since: null, pausedAt: now });
 }
@@ -68,7 +122,7 @@ export function resumeSession() {
   const { pausedAt, pausedMs, pauses } = session;
   const counted =
     pausedAt === null || pausedMs === null || pauses === null ? {} : { pausedMs: pausedMs + Math.max(0, now - pausedAt), pauses: pauses + 1 };
-  set({ ...session, ...counted, since: now, pausedAt: null });
+  set({ ...session, ...counted, since: now, pausedAt: null, ringing: false, seen: now });
 }
 
 /** The pauses the student came back from: the one that ends a session isn't one. Null when unknown. */
