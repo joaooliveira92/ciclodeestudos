@@ -26,10 +26,21 @@ test('pages, subjects and topics without the mouse', async ({ page }) => {
 
   // J moves the selected subject down, + raises its ênfase.
   await page.keyboard.press('j');
+  const node = page.locator('[data-subject-node="Redes"]');
+  await expect(node).toBeFocused();
   await page.keyboard.press('J');
-  await expect(page.locator('[data-row=subject] [data-subject-name]').first()).toHaveText('Bancos');
+  await expect(node).toHaveAccessibleName(/posição 2 de 2/);
+  // The node keeps the keys after moving.
+  await expect(node).toBeFocused();
   await page.keyboard.press('+');
-  await expect(page.getByRole('textbox', { name: 'Valor da ênfase de Redes' })).toHaveValue('1,1');
+  await expect(node).toHaveAccessibleName(/ênfase 1,1/);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'Redes' })).toBeVisible();
+  // The first Esc may only dismiss the tooltip of the button the popover focuses.
+  await expect(async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 500 });
+  }).toPass();
 
   await page.keyboard.press('g');
   await expect(page.getByRole('status').filter({ hasText: 'Controle de Questões' })).toBeVisible();

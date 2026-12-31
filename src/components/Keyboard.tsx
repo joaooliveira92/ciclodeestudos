@@ -46,7 +46,8 @@ function run({ id }: Command, count: number, view: View) {
   } else if (id === 'open') {
     const row = currentRow();
     if (!row) return;
-    const target = row.querySelector<HTMLElement>('[data-primary]') ?? focusables(row)[0];
+    // The row can be the control itself, as a subject's node in the circle is.
+    const target = row.matches('button') ? row : (row.querySelector<HTMLElement>('[data-primary]') ?? focusables(row)[0]);
     target?.focus();
     if (target && !typing(target)) target.click();
   } else if (id === 'row-record') currentRow()?.querySelector<HTMLElement>('[data-next-round]')?.click();

@@ -1,60 +1,79 @@
 import { addSubject, expect, open, test } from './helpers';
+import type { Page } from '@playwright/test';
 
-test('subjects are reordered by keyboard and by dragging, and stay so', async ({ page }) => {
-  // Tall enough for the whole list above the timer bar: a pointer cannot drag below the window,
-  // and a page that scrolls itself during the drag loses the drop.
+/** The names in cycle order: the nodes of the circle. */
+const nodes = (page: Page) => page.locator('[data-subject-node]');
+const order = (page: Page) => nodes(page).evaluateAll((all) => all.map((n) => n.getAttribute('data-subject-node')));
+const node = (page: Page, name: string) => page.locator(`[data-subject-node="${name}"]`);
+
+async function start(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1300 });
   await open(page);
   for (const name of ['Redes', 'Bancos', 'Zootecnia']) await addSubject(page, name);
-  const names = page.locator('[data-subject-name]');
-  const handle = page.getByRole('button', { name: 'Reordenar Redes' });
-  const announced = page.getByRole('status').filter({ hasText: /Redes/ });
+  await node(page, 'Redes').scrollIntoViewIfNeeded();
+}
 
-  await handle.focus();
-  await page.keyboard.press('Space');
-  await expect(announced).toContainText('posição 1 de 3');
-  // The library starts listening a moment after the pickup and says nothing when it does,
-  // so an arrow can go unheard: press again until the row has moved.
-  await expect(async () => {
-    await page.keyboard.press('ArrowDown');
-    await expect(announced).toContainText('posição 2 de 3', { timeout: 1000 });
-  }).toPass();
-  await page.keyboard.press('Space');
-  await expect(names).toHaveText(['Bancos', 'Redes', 'Zootecnia']);
-  await expect(handle).toBeFocused();
+test('subjects are reordered by keyboard, menu and dragging, and stay so', async ({ page }) => {
+  await start(page);
 
-  const from = (await handle.boundingBox())!;
-  const to = (await page.getByRole('button', { name: 'Reordenar Zootecnia' }).boundingBox())!;
-  await page.mouse.move(from.x + 10, from.y + 10);
+  await node(page, 'Redes').focus();
+  await page.keyboard.press('Alt+ArrowRight');
+  await expect.poll(() => order(page)).toEqual(['Bancos', 'Redes', 'Zootecnia']);
+
+  await node(page, 'Zootecnia').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ações de Zootecnia' }).click();
+  await page.getByRole('menuitem', { name: 'Começar o ciclo por ela' }).click();
+  await expect.poll(() => order(page)).toEqual(['Zootecnia', 'Bancos', 'Redes']);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(600); // the nodes glide into place
+
+  // Drag the first node onto the place of the second.
+  const from = (await node(page, 'Zootecnia').boundingBox())!;
+  const to = (await node(page, 'Bancos').boundingBox())!;
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
-  await page.mouse.move(to.x + 10, to.y + 30, { steps: 15 });
-  await expect(announced).toContainText('posição 3 de 3');
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 15 });
   await page.mouse.up();
-  await expect(names).toHaveText(['Bancos', 'Zootecnia', 'Redes']);
+  await expect.poll(() => order(page)).toEqual(['Bancos', 'Zootecnia', 'Redes']);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.reload();
-  await expect(names).toHaveText(['Bancos', 'Zootecnia', 'Redes']);
+  await expect.poll(() => order(page)).toEqual(['Bancos', 'Zootecnia', 'Redes']);
 });
 
-test('a drop applies after the drag has scrolled the list out from under the pointer', async ({ page }) => {
+test('emphasis is set in a node popover and changes its share', async ({ page }) => {
+  await start(page);
+  await node(page, 'Redes').click();
+  const popover = page.getByRole('dialog', { name: 'Redes' });
+  const value = popover.getByRole('textbox', { name: 'Valor da ênfase de Redes' });
+  await value.fill('2');
+  await value.press('Enter');
+  await expect(popover).toContainText('50% do ciclo');
+  await popover.getByRole('button', { name: 'Menos ênfase em Redes' }).click();
+  await expect(value).toHaveValue('1,9');
+});
+
+test('a full cycle of 20 subjects keeps its nodes apart on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await open(page);
-  for (const name of ['Redes', 'Bancos', 'Zootecnia']) await addSubject(page, name);
-  // Short enough that reaching the end of the list takes an auto-scroll.
-  await page.setViewportSize({ width: 1280, height: 600 });
-  const handle = page.getByRole('button', { name: 'Reordenar Redes' });
-  await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
-  const from = (await handle.boundingBox())!;
-
-  await page.mouse.move(from.x + 10, from.y + 10);
-  await page.mouse.down();
-  await page.mouse.move(from.x + 10, 590, { steps: 15 });
-  // Held at the edge until the page stops scrolling, with every row now above the pointer.
-  await expect
-    .poll(() => page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight))
-    .toBe(true);
-  const last = (await page.locator('ul > li').filter({ hasText: 'Zootecnia' }).boundingBox())!;
-  expect(last.y + last.height).toBeLessThan(590 - 10); // the top of the dragged copy
-  await page.mouse.up();
-
-  await expect(page.locator('[data-subject-name]')).toHaveText(['Bancos', 'Zootecnia', 'Redes']);
+  // All in one visit to the manager: reopening it for each would outlast the test's time.
+  await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
+  const dialog = page.getByRole('dialog');
+  const search = dialog.getByRole('combobox', { name: /Adicionar disciplina/ });
+  for (let i = 1; i <= 20; i++) {
+    await search.fill(`Materia ${i}`);
+    await search.press('Enter');
+    await expect(dialog.getByRole('textbox', { name: `Nome de Materia ${i}`, exact: true })).toBeVisible();
+  }
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(nodes(page)).toHaveCount(20);
+  await page.waitForTimeout(600); // the nodes glide into place
+  const boxes = await nodes(page).evaluateAll((all) => all.map((n) => n.getBoundingClientRect().toJSON()));
+  for (const [i, a] of boxes.entries()) {
+    const b = boxes[(i + 1) % boxes.length];
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(a.width / 2 + b.width / 2);
+  }
+  await expect(page.getByRole('list', { name: 'Legenda do ciclo' }).getByRole('button')).toHaveCount(20);
 });

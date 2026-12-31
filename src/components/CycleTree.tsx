@@ -1,0 +1,449 @@
+import { Menu } from '@base-ui/react/menu';
+import { Popover } from '@base-ui/react/popover';
+import { PreviewCard } from '@base-ui/react/preview-card';
+import { ArrowUpToLine, ChevronLeft, ChevronRight, Equal, Minus, MoreHorizontal, Plus, Trash2 } from 'lucide-preact';
+import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import type { StudyModule, Subject, SubjectPatch } from '../db/types';
+import { isActive } from '../domain/calc';
+import { angleOf, arcPath, branchPath, CYCLE_MAX, CYCLE_MIN, indexAt, pointAt, slices } from '../domain/circle';
+import { formatDecimal, formatEmphasis } from '../domain/format';
+import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
+import { confirm } from '../state/confirm';
+import { CommitInput } from './CommitInput';
+import { SubjectColors } from './SubjectMark';
+import { Tip } from './Tip';
+
+interface Props {
+  subjects: Subject[];
+  modules: StudyModule[];
+  withProgress: Set<number>;
+  onUpdate: (id: number, patch: SubjectPatch) => void;
+  onMove: (id: number, to: number) => void;
+  onDelete: (id: number) => void;
+  /** Opens the manager, where subjects are added. */
+  onManage: () => void;
+}
+
+/** Narrower than this, names don't fit around the circle and are listed below it. */
+const LABELS_FROM = 480;
+const HUB_RING = 190;
+const POPUP = 'floating rounded-lg border border-line-strong bg-panel text-[13px] shadow-lg outline-none';
+const ITEM = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-surface data-[disabled]:opacity-35';
+
+const nameOf = (subject: Subject, index: number) => subject.name.trim() || `matéria ${index + 1}`;
+const percent = (share: number) => `${formatDecimal(Math.round(share * 1000) / 10)}%`;
+
+function useWidth() {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(ref.current!);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/**
+ * The subjects as a tree bent into a circle: the cycle at the root, a ring sliced by each subject's
+ * share of it, and a branch from each slice to its node. Read clockwise from the top, it is the order
+ * of study.
+ */
+export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, onDelete, onManage }: Props) {
+  const colors = useContext(SubjectColors);
+  const [box, width] = useWidth();
+  const [openId, setOpenId] = useState<number | null>(null);
+  const [activeId, setActiveId] = useState<number | null>(null);
+  const [focusId, setFocusId] = useState<number | null>(null);
+  const [preview, setPreview] = useState<{ id: number; emphasis: number } | null>(null);
+  const [drag, setDrag] = useState<{ id: number; x: number; y: number; to: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; moved: boolean; to?: number } | null>(null);
+  const nodes = useRef(new Map<number, HTMLButtonElement>());
+
+  const count = subjects.length;
+  const wide = width >= LABELS_FROM;
+  const radius = wide ? 290 : 420;
+  // Lengths given in pixels, turned into units of the 1000-wide drawing.
+  const px = (n: number) => (n * 1000) / (width || 600);
+
+  const emphasisOf = (s: Subject) => (preview?.id === s.id ? preview.emphasis : s.emphasis);
+  const parts = slices(subjects.map((s) => (isActive(s) ? emphasisOf(s) : 0)));
+  const colorOf = (s: Subject) => `var(--cat-${colors.get(s.id) ?? 1})`;
+
+  // Where each subject sits while one of them is being dragged to another place.
+  const order = subjects.map((s) => s.id);
+  if (drag) order.splice(drag.to, 0, ...order.splice(order.indexOf(drag.id), 1));
+
+  const shownId = openId ?? activeId ?? focusId;
+  const shown = subjects.findIndex((s) => s.id === shownId);
+  const tabStop = subjects.some((s) => s.id === focusId) ? focusId : subjects[0]?.id;
+
+  // A node never wider than its share of the ring.
+  const gap = count > 1 ? (2 * Math.PI * radius * ((width || 600) / 1000)) / count : 100;
+  const sizeOf = (s: Subject) => {
+    const scale = (emphasisOf(s) - EMPHASIS_MIN) / (EMPHASIS_MAX - EMPHASIS_MIN);
+    return Math.max(24, Math.min(gap - 3, 30 + scale * 14));
+  };
+
+  const move = (id: number, to: number) => {
+    onMove(id, (to + count) % count);
+    setFocusId(id);
+  };
+
+  const remove = async (subject: Subject, name: string) => {
+    const yes =
+      !withProgress.has(subject.id) ||
+      (await confirm({ title: 'Remover disciplina?', description: `O avanço registrado em “${name}” será apagado.`, confirmLabel: 'Remover' }));
+    if (!yes) return;
+    setOpenId(null);
+    onDelete(subject.id);
+  };
+
+  const endDrag = (commit: boolean) => {
+    // From the ref: the release can arrive before the last movement has been rendered.
+    const held = press.current;
+    if (commit && held?.to !== undefined) onMove(held.id, held.to);
+    setDrag(null);
+  };
+
+  const onKeyDown = (event: KeyboardEvent, index: number) => {
+    if (event.key === 'Escape' && drag) {
+      press.current = null;
+      endDrag(false);
+      return;
+    }
+    const step = event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    if (event.altKey) move(subjects[index].id, index + step);
+    else nodes.current.get(subjects[(index + step + count) % count].id)?.focus();
+  };
+
+  return (
+    <div class="px-3 py-4 sm:px-5">
+      <div ref={box} class="cycle-tree relative mx-auto aspect-square w-full max-w-[40rem]" data-cycle>
+        <svg viewBox="0 0 1000 1000" class="absolute inset-0 size-full overflow-visible" aria-hidden="true">
+          {/* The way round: an arc from each place to the next, with its direction. */}
+          {count > 1 &&
+            subjects.map((_, i) => {
+              const step = 360 / count;
+              const clear = ((px(22) / radius) * 180) / Math.PI;
+              const middle = angleOf(i, count) + step / 2;
+              const [x, y] = pointAt(middle, radius);
+              return (
+                <g key={i} class="text-line-strong">
+                  {step > clear * 2 && <path d={arcPath(radius, angleOf(i, count) + clear, angleOf(i, count) + step - clear)} fill="none" stroke="currentColor" stroke-width={px(1)} />}
+                  <path d="M-3 -4 L3 0 L-3 4" transform={`translate(${x} ${y}) rotate(${middle}) scale(${px(1)})`} fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+                </g>
+              );
+            })}
+
+          {subjects.map((subject, i) => {
+            const part = parts[i];
+            if (!part.share) return null;
+            const lit = subject.id === shownId;
+            const inset = Math.min(0.8, (part.to - part.from) / 4);
+            const middle = (part.from + part.to) / 2;
+            const to = angleOf(order.indexOf(subject.id), count);
+            // The short way round from the slice to the node.
+            const turn = ((((to - middle) % 360) + 540) % 360) - 180;
+            const end = radius - px(sizeOf(subject) / 2);
+            const d = branchPath(middle, HUB_RING + 18, middle + turn, end);
+            return (
+              <g key={subject.id} style={{ color: colorOf(subject) }}>
+                <path
+                  class="cycle-slice"
+                  d={arcPath(HUB_RING, part.from + inset, Math.min(part.to - inset, part.from + 359.9))}
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width={lit ? 34 : 24}
+                  opacity={shownId === null || lit ? 0.9 : 0.35}
+                />
+                <path d={d} fill="none" stroke="currentColor" stroke-width={px(1.5)} opacity={lit ? 0 : shownId === null ? 0.4 : 0.15} />
+                {lit && <path class="cycle-branch" d={d} pathLength={1} fill="none" stroke="currentColor" stroke-width={px(2.5)} stroke-linecap="round" />}
+              </g>
+            );
+          })}
+
+          {wide &&
+            subjects.map((subject) => {
+              const at = order.indexOf(subject.id);
+              const angle = angleOf(at, count);
+              const flip = angle > 180;
+              const start = radius + px(sizeOf(subject) / 2 + 8);
+              const fits = Math.floor((500 - start) / px(6.6)) + 2;
+              const name = subject.name.trim() || 'Sem nome';
+              const [x, y] = pointAt(angle, start);
+              return (
+                <text
+                  key={subject.id}
+                  transform={`translate(${x} ${y}) rotate(${flip ? angle + 90 : angle - 90})`}
+                  text-anchor={flip ? 'end' : 'start'}
+                  dominant-baseline="central"
+                  font-size={px(12)}
+                  fill={subject.id === shownId ? 'var(--fg)' : 'var(--fg-2)'}
+                  font-weight={subject.id === shownId ? 600 : 400}
+                  class="cursor-pointer select-none"
+                  onClick={() => setOpenId(subject.id)}
+                >
+                  {name.length > fits ? `${name.slice(0, fits - 1).trimEnd()}…` : name}
+                </text>
+              );
+            })}
+        </svg>
+
+        {/* The root of the tree: the cycle, or the subject being looked at. */}
+        <div class="pointer-events-none absolute inset-[34%] flex flex-col items-center justify-center text-center" data-cycle-hub>
+          {shown >= 0 ? (
+            <>
+              <p class="line-clamp-2 text-xs font-semibold break-words sm:text-sm">{subjects[shown].name.trim() || 'Sem nome'}</p>
+              <p class="num text-lg font-semibold sm:text-2xl" style={{ color: colorOf(subjects[shown]) }}>
+                {percent(parts[shown].share)}
+              </p>
+              <p class="num text-[11px] text-fg-3">ênfase {formatEmphasis(emphasisOf(subjects[shown]))}</p>
+            </>
+          ) : (
+            <>
+              <p class="text-[10px] font-medium tracking-wider text-fg-3 uppercase sm:text-[11px]">Ciclo de estudos</p>
+              <p class="num text-2xl font-semibold sm:text-3xl">{count}</p>
+              <p class="text-[11px] text-fg-3">{count === 1 ? 'matéria' : 'matérias'}</p>
+              <Tip text="Adicionar disciplina">
+                <button type="button" class="btn pointer-events-auto mt-1 w-8 rounded-full px-0!" aria-label="Adicionar disciplina ao ciclo" onClick={onManage}>
+                  <Plus size={14} aria-hidden="true" />
+                </button>
+              </Tip>
+            </>
+          )}
+        </div>
+
+        <ol class="contents">
+          {subjects.map((subject, index) => {
+            const name = nameOf(subject, index);
+            const module = modules.find((m) => m.id === subject.module_id);
+            const emphasis = emphasisOf(subject);
+            const size = sizeOf(subject);
+            const dragged = drag?.id === subject.id;
+            const [x, y] = dragged ? [drag.x, drag.y] : pointAt(angleOf(order.indexOf(subject.id), count), radius);
+            const lit = subject.id === shownId;
+            const setEmphasis = (value: number) => onUpdate(subject.id, { emphasis: Math.round(Math.min(EMPHASIS_MAX, Math.max(EMPHASIS_MIN, value)) * 100) / 100 });
+            return (
+              <li
+                key={subject.id}
+                class={`absolute list-none ${dragged ? 'z-10' : 'cycle-node'}`}
+                style={{ left: `${x / 10}%`, top: `${y / 10}%`, translate: '-50% -50%' }}
+              >
+                <PreviewCard.Root
+                  open={activeId === subject.id && openId === null && !drag}
+                  onOpenChange={(open: boolean) => setActiveId((id) => (open ? subject.id : id === subject.id ? null : id))}
+                >
+                  <Popover.Root
+                    open={openId === subject.id}
+                    onOpenChange={(open: boolean) => {
+                      setPreview(null);
+                      setOpenId(open ? subject.id : null);
+                    }}
+                  >
+                    <PreviewCard.Trigger
+                      delay={150}
+                      closeDelay={50}
+                      render={
+                        <Popover.Trigger
+                          ref={(el: HTMLElement | null) => {
+                            if (el) nodes.current.set(subject.id, el as HTMLButtonElement);
+                            else nodes.current.delete(subject.id);
+                          }}
+                          className="num grid touch-none place-items-center rounded-full border-2 text-xs font-semibold text-fg select-none"
+                          style={{
+                            width: size,
+                            height: size,
+                            borderColor: colorOf(subject),
+                            background: `color-mix(in srgb, ${colorOf(subject)} ${lit ? 45 : 16}%, var(--panel))`,
+                            boxShadow: lit ? `0 0 0 4px color-mix(in srgb, ${colorOf(subject)} 25%, transparent)` : undefined,
+                            cursor: dragged ? 'grabbing' : 'pointer',
+                          }}
+                          tabIndex={subject.id === tabStop ? 0 : -1}
+                          aria-label={`${name}, posição ${index + 1} de ${count}, ênfase ${formatEmphasis(emphasis)}`}
+                          data-subject-node={name}
+                          data-row="subject"
+                          data-id={subject.id}
+                          onFocus={() => setFocusId(subject.id)}
+                          onBlur={(e: FocusEvent) => {
+                            // Focus moving into this node's popover keeps the hub on it.
+                            if (!(e.relatedTarget as Element | null)?.closest('[data-cycle-popup]')) setFocusId(null);
+                          }}
+                          onKeyDown={(e: KeyboardEvent) => onKeyDown(e, index)}
+                          onPointerDown={(e: PointerEvent) => {
+                            if (e.button !== 0) return;
+                            press.current = { id: subject.id, x: e.clientX, y: e.clientY, moved: false };
+                            (e.currentTarget as Element).setPointerCapture(e.pointerId);
+                          }}
+                          onPointerMove={(e: PointerEvent) => {
+                            const start = press.current;
+                            if (!start || start.id !== subject.id || count < 2) return;
+                            if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
+                            start.moved = true;
+                            const rect = box.current!.getBoundingClientRect();
+                            const dx = ((e.clientX - rect.left) / rect.width) * 1000;
+                            const dy = ((e.clientY - rect.top) / rect.height) * 1000;
+                            start.to = indexAt(dx - 500, dy - 500, count);
+                            setDrag({ id: subject.id, x: dx, y: dy, to: start.to });
+                          }}
+                          onPointerUp={() => endDrag(true)}
+                          onPointerCancel={() => endDrag(false)}
+                          onClick={(e: MouseEvent & { preventBaseUIHandler?: () => void }) => {
+                            // The click that ends a drag opens nothing.
+                            if (press.current?.moved) e.preventBaseUIHandler?.();
+                            press.current = null;
+                          }}
+                        >
+                          {index + 1}
+                        </Popover.Trigger>
+                      }
+                    />
+
+                    <PreviewCard.Portal>
+                      <PreviewCard.Positioner className="z-30" sideOffset={8} collisionPadding={8}>
+                        <PreviewCard.Popup className={`${POPUP} w-52 p-3`}>
+                          <p class="font-semibold break-words">{subject.name.trim() || 'Sem nome'}</p>
+                          <p class="text-[11px] text-fg-3">{module?.name || 'Sem módulo'}</p>
+                          <dl class="num mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 text-xs">
+                            <dt class="text-fg-3">Ordem</dt>
+                            <dd>
+                              {index + 1}º de {count}
+                            </dd>
+                            <dt class="text-fg-3">Fatia do ciclo</dt>
+                            <dd>{percent(parts[index].share)}</dd>
+                            <dt class="text-fg-3">Ênfase</dt>
+                            <dd>{formatEmphasis(emphasis)}</dd>
+                            {subject.points !== null && (
+                              <>
+                                <dt class="text-fg-3">Pontos</dt>
+                                <dd>{formatDecimal(subject.points)}</dd>
+                              </>
+                            )}
+                          </dl>
+                        </PreviewCard.Popup>
+                      </PreviewCard.Positioner>
+                    </PreviewCard.Portal>
+
+                    <Popover.Portal>
+                      <Popover.Positioner className="z-30" sideOffset={8} collisionPadding={8}>
+                        <Popover.Popup className={`${POPUP} w-64 space-y-3 p-3`} data-cycle-popup>
+                          <div class="flex items-start gap-2">
+                            <div class="min-w-0 flex-1">
+                              <Popover.Title className="font-semibold break-words">{subject.name.trim() || 'Sem nome'}</Popover.Title>
+                              <p class="num text-[11px] text-fg-3">
+                                {index + 1}º de {count}, {percent(parts[index].share)} do ciclo
+                              </p>
+                            </div>
+                            <Menu.Root>
+                              <Tip text="Mais ações">
+                                <Menu.Trigger className="btn w-8 px-0!" aria-label={`Ações de ${name}`}>
+                                  <MoreHorizontal size={14} aria-hidden="true" />
+                                </Menu.Trigger>
+                              </Tip>
+                              <Menu.Portal>
+                                <Menu.Positioner className="z-40" sideOffset={4} align="end" collisionPadding={8}>
+                                  <Menu.Popup className={`${POPUP} min-w-52 p-1`} data-cycle-popup>
+                                    <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index - 1)}>
+                                      <ChevronLeft size={14} aria-hidden="true" />
+                                      Estudar antes
+                                    </Menu.Item>
+                                    <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index + 1)}>
+                                      <ChevronRight size={14} aria-hidden="true" />
+                                      Estudar depois
+                                    </Menu.Item>
+                                    <Menu.Item className={ITEM} disabled={index === 0} onClick={() => move(subject.id, 0)}>
+                                      <ArrowUpToLine size={14} aria-hidden="true" />
+                                      Começar o ciclo por ela
+                                    </Menu.Item>
+                                    <Menu.Item className={ITEM} disabled={subject.emphasis === 1} onClick={() => setEmphasis(1)}>
+                                      <Equal size={14} aria-hidden="true" />
+                                      Ênfase normal (1,0)
+                                    </Menu.Item>
+                                    <Menu.Separator className="my-1 h-px bg-line" />
+                                    <Menu.Item className={`${ITEM} text-danger`} onClick={() => remove(subject, name)}>
+                                      <Trash2 size={14} aria-hidden="true" />
+                                      Remover
+                                    </Menu.Item>
+                                  </Menu.Popup>
+                                </Menu.Positioner>
+                              </Menu.Portal>
+                            </Menu.Root>
+                          </div>
+
+                          <div>
+                            <p class="mb-1 text-[11px] font-medium tracking-wider text-fg-3">ÊNFASE</p>
+                            <input
+                              type="range"
+                              class="range"
+                              min={EMPHASIS_MIN}
+                              max={EMPHASIS_MAX}
+                              step="0.1"
+                              aria-label={`Ênfase de ${name}`}
+                              value={emphasis}
+                              onInput={(e) => setPreview({ id: subject.id, emphasis: Number(e.currentTarget.value) })}
+                              onChange={(e) => {
+                                setPreview(null);
+                                setEmphasis(Number(e.currentTarget.value));
+                              }}
+                            />
+                            <div class="flex items-center justify-center gap-1">
+                              <Tip text="Menos ênfase">
+                                <button type="button" class="btn w-8 px-0!" disabled={subject.emphasis <= EMPHASIS_MIN} aria-label={`Menos ênfase em ${name}`} onClick={() => setEmphasis(subject.emphasis - 0.1)}>
+                                  <Minus size={14} aria-hidden="true" />
+                                </button>
+                              </Tip>
+                              <CommitInput
+                                class="field num w-16 text-center"
+                                inputMode="decimal"
+                                aria-label={`Valor da ênfase de ${name}`}
+                                value={formatEmphasis(emphasis)}
+                                onCommit={(raw) => {
+                                  const value = commitEmphasis(raw);
+                                  if (value !== undefined) onUpdate(subject.id, { emphasis: value });
+                                }}
+                              />
+                              <Tip text="Mais ênfase">
+                                <button type="button" class="btn w-8 px-0!" disabled={subject.emphasis >= EMPHASIS_MAX} aria-label={`Mais ênfase em ${name}`} onClick={() => setEmphasis(subject.emphasis + 0.1)}>
+                                  <Plus size={14} aria-hidden="true" />
+                                </button>
+                              </Tip>
+                            </div>
+                          </div>
+                        </Popover.Popup>
+                      </Popover.Positioner>
+                    </Popover.Portal>
+                  </Popover.Root>
+                </PreviewCard.Root>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+
+      {width > 0 && !wide && (
+        <ul class="mt-3 flex flex-wrap justify-center gap-1.5" aria-label="Legenda do ciclo">
+          {subjects.map((subject, index) => (
+            <li key={subject.id}>
+              <button type="button" class="btn max-w-44" onClick={() => setOpenId(subject.id)}>
+                <span class="num text-[11px]" style={{ color: colorOf(subject) }}>
+                  {index + 1}
+                </span>
+                <span class="truncate">{subject.name.trim() || 'Sem nome'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <p class="mt-3 text-center text-[11px] text-balance text-fg-3">
+        {count < CYCLE_MIN
+          ? `Um ciclo pede ao menos ${CYCLE_MIN} matérias.`
+          : count > CYCLE_MAX
+            ? `Com mais de ${CYCLE_MAX} matérias o círculo fica apertado e cada uma demora a voltar.`
+            : 'Siga no sentido horário. Clique numa matéria para ajustá-la e arraste para mudar a ordem.'}
+      </p>
+    </div>
+  );
+}
