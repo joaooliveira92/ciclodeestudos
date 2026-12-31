@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, pickDate, roundButton, test } from './helpers';
+import { addSubject, choose, expect, open, pickDate, roundButton, test } from './helpers';
 
 async function openSubjects(page: Page) {
   await page.getByRole('button', { name: 'Configurações' }).click();
@@ -15,7 +15,8 @@ test('a subject and its topics are registered in the settings', async ({ page })
   await search.fill('Língua Portuguesa');
   await search.press('Enter');
   await search.press('Escape');
-  await expect(dialog.getByRole('combobox', { name: 'Matéria', exact: true })).toContainText('Língua Portuguesa');
+  const subjects = dialog.getByRole('navigation', { name: 'Matérias' });
+  await expect(subjects.getByRole('button', { name: 'Língua Portuguesa, 0 assuntos' })).toHaveAttribute('aria-current', 'true');
 
   const input = dialog.getByRole('textbox', { name: 'Novo assunto de Língua Portuguesa' });
   for (const topic of ['Gramática', 'Leitura e Interpretação de Textos']) {
@@ -26,6 +27,11 @@ test('a subject and its topics are registered in the settings', async ({ page })
   await input.fill('gramatica');
   await input.press('Enter');
   await expect(dialog.getByRole('alert')).toContainText('já tem o assunto');
+  // Esc clears the field first, and the dialog stays.
+  await input.press('Escape');
+  await expect(input).toHaveValue('');
+  await expect(dialog.getByRole('alert')).toHaveCount(0);
+  await expect(subjects.getByRole('button', { name: 'Língua Portuguesa, 2 assuntos' })).toBeVisible();
   await dialog.getByRole('button', { name: 'Fechar' }).click();
   await expect(dialog).toBeHidden();
 
@@ -36,6 +42,23 @@ test('a subject and its topics are registered in the settings', async ({ page })
   const again = await openSubjects(page);
   await again.getByRole('button', { name: 'Remover assunto Gramática' }).click();
   await expect(again.getByRole('textbox', { name: 'Nome do assunto Gramática' })).toHaveCount(0);
+  await expect(again.getByRole('button', { name: 'Remover assunto Leitura e Interpretação de Textos' })).toBeFocused();
+});
+
+test('on a narrow screen the subject is chosen from a list box', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  const dialog = await openSubjects(page);
+  const search = dialog.getByRole('combobox', { name: 'Adicionar matéria' });
+  for (const name of ['Redes', 'Auditoria']) {
+    await search.fill(name);
+    await search.press('Enter');
+  }
+  await search.press('Escape');
+  const choice = dialog.getByRole('combobox', { name: 'Matéria', exact: true });
+  await expect(choice).toContainText('Auditoria (0 assuntos)');
+  await choose(choice, 'Redes (0 assuntos)');
+  await expect(dialog.getByRole('textbox', { name: 'Novo assunto de Redes' })).toBeVisible();
 });
 
 test('the defaults are restored from the settings', async ({ page }) => {

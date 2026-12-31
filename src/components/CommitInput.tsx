@@ -9,7 +9,10 @@ interface Props {
   class?: string;
   inputMode?: 'decimal' | 'numeric';
   placeholder?: string;
+  title?: string;
   'aria-label'?: string;
+  'aria-invalid'?: boolean;
+  'aria-describedby'?: string;
 }
 
 export function CommitInput({ value, onCommit, ...rest }: Props) {
