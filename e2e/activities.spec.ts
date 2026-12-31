@@ -216,6 +216,12 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   const left = bar.getByRole('timer', { name: 'Tempo restante' });
   await page.clock.runFor('01:00');
   await expect(left).toHaveText(/^00:0(1:00|0:5\d)$/);
+  // The clock can show the time studied instead, also after a reload.
+  await bar.getByRole('button', { name: 'Mostrar tempo decorrido' }).click();
+  await expect(bar.getByRole('timer', { name: 'Tempo de estudo' })).toHaveText(/^00:0(1:0\d|0:5\d)$/);
+  await open(page);
+  await expect(bar.getByRole('timer', { name: 'Tempo de estudo' })).toBeVisible();
+  await bar.getByRole('button', { name: 'Mostrar tempo restante' }).click();
   await page.clock.runFor('02:00');
   await expect(bar.getByRole('alert')).toContainText('Bloco concluído');
   await expect(bar.getByRole('timer')).toHaveText('00:02:00');

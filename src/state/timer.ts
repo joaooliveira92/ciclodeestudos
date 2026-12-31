@@ -154,6 +154,28 @@ export function keepSessionAcross(before: Named, after: Named): (() => void) | n
   return () => set(previous);
 }
 
+const VIEW_KEY = 'ciclo-pre.timer-view';
+
+/** Whether a countdown shows the time studied instead of the time left. Kept for the sessions to come. */
+export function useShowElapsed() {
+  const [showElapsed, setShowElapsed] = useState(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'elapsed';
+    } catch {
+      return false;
+    }
+  });
+  const choose = (next: boolean) => {
+    setShowElapsed(next);
+    try {
+      localStorage.setItem(VIEW_KEY, next ? 'elapsed' : 'remaining');
+    } catch {
+      // Without storage the choice lasts until a reload.
+    }
+  };
+  return [showElapsed, choose] as const;
+}
+
 export function useSession() {
   const [current, setCurrent] = useState(session);
   useEffect(() => {
