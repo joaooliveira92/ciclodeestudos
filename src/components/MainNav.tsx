@@ -1,3 +1,4 @@
+import { CalendarDays, CircleQuestionMark, RefreshCw, TrendingUp, type LucideIcon } from 'lucide-preact';
 import { ACTIVITY_FORMS, ACTIVITY_VIEWS, PROGRESS_VIEWS, type View } from '../state/useView';
 import { useThumb } from '../state/useThumb';
 import { preloadView } from '../views';
@@ -44,6 +45,7 @@ const msg = messages(
 
 interface Section {
   label: string;
+  icon: LucideIcon;
   /** Read out in place of `label`, where the short one needs context. */
   name?: string;
   /** The pages shown as tabs; the first is where the section opens. */
@@ -64,10 +66,10 @@ const TAB_LABELS: Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number]
 const tabsOf = (views: readonly (keyof typeof TAB_LABELS)[]) => views.map((view) => [view, TAB_LABELS[view]] as const);
 
 const SECTIONS: readonly Section[] = [
-  { label: msg.cycle, tabs: [['ciclo', msg.cycle]] },
-  { label: msg.questions, name: msg.questionControl, tabs: [['questoes', msg.topics], ['estatisticas', msg.stats], ['simulados', msg.mocks]] },
-  { label: msg.activities, tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
-  { label: msg.progress, tabs: tabsOf(PROGRESS_VIEWS) },
+  { label: msg.cycle, icon: RefreshCw, tabs: [['ciclo', msg.cycle]] },
+  { label: msg.questions, icon: CircleQuestionMark, name: msg.questionControl, tabs: [['questoes', msg.topics], ['estatisticas', msg.stats], ['simulados', msg.mocks]] },
+  { label: msg.activities, icon: CalendarDays, tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
+  { label: msg.progress, icon: TrendingUp, tabs: tabsOf(PROGRESS_VIEWS) },
 ];
 
 const holds = (section: Section, view: View) =>
@@ -90,7 +92,7 @@ const linkTo = (view: View) => ({
 });
 
 const ITEM =
-  'inline-flex h-8 pointer-coarse:h-11 items-center rounded-md border border-transparent px-3 max-sm:px-2.5 text-[13px] whitespace-nowrap hover:text-fg';
+  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap hover:text-fg max-sm:h-12 max-sm:pointer-coarse:h-12 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-2 max-sm:text-[11px]';
 
 /** The top bar's links: one per section, none of which opens a menu. */
 export function MainNav({ current, className = '' }: { current: View; className?: string }) {
@@ -110,6 +112,7 @@ export function MainNav({ current, className = '' }: { current: View; className?
                 aria-current={current === first ? 'page' : inside ? 'true' : undefined}
                 data-thumb={inside || undefined}
               >
+                <section.icon size={15} class="shrink-0" aria-hidden="true" />
                 {section.label}
               </a>
             </li>
