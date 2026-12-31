@@ -52,3 +52,32 @@ test('a right click on a row offers the same actions, emphasis and order', async
   await page.getByRole('menuitemradio', { name: /^1,5x/ }).click();
   await expect(cycle.getByRole('button', { name: 'Peso de Redes: 1,5x' })).toBeVisible();
 });
+
+test('a right click on a subject of the circle offers its actions', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await addSubject(page, 'Banco de Dados');
+  const circle = page.getByRole('region', { name: 'Matérias e ênfase' });
+  const node = circle.getByRole('button', { name: /^Redes, posição/ });
+  const openMenu = () => node.click({ button: 'right' });
+
+  await openMenu();
+  await page.getByRole('menuitem', { name: 'Estudar depois' }).click();
+  await expect(node).toHaveAccessibleName(/posição 2 de 2/);
+
+  await openMenu();
+  await page.getByRole('menuitem', { name: 'Ajustar ênfase' }).click();
+  const value = page.getByRole('textbox', { name: 'Valor da ênfase de Redes', exact: true });
+  await expect(value).toBeVisible();
+  await value.fill('1,5');
+  await value.press('Enter');
+  await expect(node).toHaveAccessibleName(/ênfase 1,5/);
+  await page.keyboard.press('Escape');
+  await expect(value).toBeHidden();
+
+  // The keyboard reaches it too.
+  await node.focus();
+  await page.keyboard.press('Shift+F10');
+  await page.getByRole('menuitem', { name: 'Remover' }).click();
+  await expect(node).toHaveCount(0);
+});
