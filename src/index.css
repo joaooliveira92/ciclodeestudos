@@ -95,6 +95,9 @@
   --color-ring: #0070f3;
 }
 
+/* Two columns, on a window tall enough to hold a side panel still. */
+@custom-variant pinned (@media (min-width: 64rem) and (min-height: 36rem));
+
 /* `dark:` follows the app's theme switch, not the system's. */
 @custom-variant dark (&:where(:root:not(.light) *));
 
