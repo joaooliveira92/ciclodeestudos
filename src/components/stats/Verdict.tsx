@@ -4,6 +4,7 @@ import { formatDecimal } from '../../domain/format';
 import { formatAccuracy } from '../../domain/questions';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Tip, tipOf } from './kit';
+import { SlidingNumber } from '../SlidingNumber';
 
 export interface VerdictProps {
   rows: SubjectRow[];
@@ -48,12 +49,12 @@ function Gauge({ rows, byPoints, focus }: VerdictProps) {
               {arc([p.low, p.high - p.low, 1 - p.high], ['transparent', 'var(--tier-1)', 'transparent'], '134%', '140%')}
             </PieChart>
           </ChartContainer>
-          <p class="num -mt-9 text-center text-3xl font-semibold">{formatAccuracy(p.score)}</p>
+          <p class="num -mt-9 text-center text-3xl font-semibold"><SlidingNumber value={formatAccuracy(p.score)} /></p>
           <p class="num mt-2 text-center text-xs text-fg-2">
-            faixa de {formatAccuracy(p.low)} a {formatAccuracy(p.high)}
+            faixa de <SlidingNumber value={formatAccuracy(p.low)} /> a <SlidingNumber value={formatAccuracy(p.high)} />
           </p>
           <p class="num text-center text-xs text-fg-3">
-            {one(p.measuredValue)} de {one(p.totalValue)} {unit} medidos
+            <SlidingNumber value={one(p.measuredValue)} /> de <SlidingNumber value={one(p.totalValue)} /> {unit} medidos
           </p>
         </div>
       )}

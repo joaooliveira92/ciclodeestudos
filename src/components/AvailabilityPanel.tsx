@@ -11,6 +11,7 @@ import { ExpandingDialog } from './ExpandingDialog';
 import { HourBlocks, hoursLabel } from './HourControls';
 import { PanelHeader } from './PanelHeader';
 import { useToday } from '../state/useToday';
+import { SlidingNumber } from './SlidingNumber';
 
 const AvailabilityCalendar = lazy(() => import('./AvailabilityCalendar').then((m) => m.AvailabilityCalendar));
 
@@ -35,7 +36,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
       <PanelHeader id="availability-title" eyebrow="Etapa 1" title="Disponibilidade semanal">
         <div class="flex items-center gap-4">
           <p>
-            <span class="num text-2xl font-semibold">{hoursLabel(weeklyHours(days))}</span>{' '}
+            <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(weeklyHours(days))} /></span>{' '}
             <span class="text-xs text-fg-3">líquidas</span>
           </p>
           <button ref={trigger} type="button" class="btn" onClick={open} onPointerEnter={AvailabilityCalendar.warm} onFocus={AvailabilityCalendar.warm} aria-haspopup="dialog">

@@ -6,6 +6,7 @@ import { formatDate } from '../../domain/date';
 import { formatDecimal } from '../../domain/format';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './kit';
+import { SlidingNumber } from '../SlidingNumber';
 
 const HORIZON = 30;
 const shortDate = (iso: string) => formatDate(iso).slice(0, 5);
@@ -100,12 +101,12 @@ function Countdown({ topics, today, gaps, examDate }: TopicsProps & { examDate: 
               </RadialBarChart>
             </ChartContainer>
             <p class="absolute inset-0 flex flex-col items-center justify-center">
-              <span class="num text-2xl font-semibold">{Math.max(0, p.daysLeft)}</span>
+              <span class="num text-2xl font-semibold"><SlidingNumber value={Math.max(0, p.daysLeft)} /></span>
               <span class="text-xs text-fg-2">{p.daysLeft === 1 ? 'dia' : 'dias'}</span>
             </p>
           </div>
           <p class="num mt-2 text-center text-xs text-fg-2">
-            {formatDecimal(p.done)} de {formatDecimal(p.goal)} questões das metas
+            <SlidingNumber value={formatDecimal(p.done)} /> de <SlidingNumber value={formatDecimal(p.goal)} /> questões das metas
           </p>
           <p class="mt-2 text-center text-[13px]">
             {p.daysLeft < 0

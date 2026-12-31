@@ -9,6 +9,7 @@ import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
 import { SubjectSearch } from './SubjectSearch';
+import { SlidingNumber } from './SlidingNumber';
 
 export interface ManagerActions {
   onAdd: (name: string, moduleId: number | null) => void;
@@ -140,8 +141,8 @@ export function SubjectManager(props: Props) {
             Disciplinas e módulos
           </h2>
           <p class="num mt-0.5 text-xs text-fg-2">
-            {named} {named === 1 ? 'disciplina' : 'disciplinas'}
-            {points > 0 && `, ${formatDecimal(points)} pontos`}
+            <SlidingNumber value={named} /> {named === 1 ? 'disciplina' : 'disciplinas'}
+            {points > 0 && <SlidingNumber value={`, ${formatDecimal(points)} pontos`} />}
           </p>
         </div>
         <div class="flex items-center gap-2">
@@ -175,7 +176,7 @@ export function SubjectManager(props: Props) {
                 ) : (
                   <h3 class="flex-1 px-3 py-2 font-semibold">{title}</h3>
                 )}
-                {subtotal > 0 && <span class="num text-xs whitespace-nowrap text-fg-2">{formatDecimal(subtotal)} pontos</span>}
+                {subtotal > 0 && <span class="num text-xs whitespace-nowrap text-fg-2"><SlidingNumber value={formatDecimal(subtotal)} /> pontos</span>}
                 {module && (
                   <button
                     type="button"

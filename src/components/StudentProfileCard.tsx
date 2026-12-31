@@ -4,6 +4,7 @@ import { CommitInput } from './CommitInput';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
+import { SlidingNumber } from './SlidingNumber';
 
 interface Props {
   profile: StudentProfile;
@@ -17,7 +18,7 @@ export function StudentProfileCard({ profile, weekly, onChange }: Props) {
       <PanelHeader id="profile-title" eyebrow="Execução" title="Perfil do aluno">
         <dl class="text-right">
           <dt class="text-[11px] text-fg-3">CH semanal</dt>
-          <dd class="num text-xl font-medium">{formatDecimal(weekly)} h</dd>
+          <dd class="num text-xl font-medium"><SlidingNumber value={formatDecimal(weekly)} /> h</dd>
         </dl>
       </PanelHeader>
       <div class="grid gap-3 px-5 py-4 sm:grid-cols-6">

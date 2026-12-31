@@ -40,6 +40,7 @@ import { confirm } from '../state/confirm';
 import { RoundCell } from './RoundCell';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
+import { SlidingNumber } from './SlidingNumber';
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -119,10 +120,10 @@ function Performance({ topic }: { topic: QuestionTopic }) {
     <div class="space-y-1">
       <p class="flex items-baseline justify-between gap-2">
         <span class={`num text-[15px] font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
-          {formatAccuracy(totals.accuracy)}
+          <SlidingNumber value={formatAccuracy(totals.accuracy)} />
         </span>
         <span class="num text-[11px] text-fg-3" title="Questões feitas / meta pela prioridade">
-          {formatDecimal(totals.total)}/{target}
+          <SlidingNumber value={formatDecimal(totals.total)} />/{target}
         </span>
       </p>
       <div class="h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
@@ -207,7 +208,7 @@ function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correc
     <span class="num mt-0.5 block text-[11px] font-normal whitespace-nowrap">
       {total > 0 ? (
         <>
-          {formatDecimal(correct)}/{formatDecimal(total)} <span class={tone(ratio)}>{formatAccuracy(ratio)}</span>
+          <SlidingNumber value={formatDecimal(correct)} />/<SlidingNumber value={formatDecimal(total)} /> <span class={tone(ratio)}><SlidingNumber value={formatAccuracy(ratio)} /></span>
         </>
       ) : (
         '—'
@@ -308,7 +309,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
       aria-pressed={status === value}
       onClick={() => setStatus(status === value ? '' : value)}
     >
-      {count} <span class="font-sans text-xs font-normal">{label}</span>
+      <SlidingNumber value={count} /> <span class="font-sans text-xs font-normal">{label}</span>
     </button>
   );
 
@@ -359,7 +360,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 onClick={() => showSubject(row.id)}
               >
                 {row.name}
-                <span class="num text-[11px] text-fg-3">{row.topics}</span>
+                <span class="num text-[11px] text-fg-3"><SlidingNumber value={row.topics} /></span>
                 {row.late > 0 && <span class="size-1.5 rounded-full bg-danger" title={`${row.late} com revisão atrasada`} />}
               </button>
             ),
@@ -390,15 +391,15 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
           {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
           <dl class="grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4" data-summary>
             <Stat label="Assuntos estudados">
-              {totals.studied}
-              <span class="text-xs font-normal text-fg-3">de {totals.topics}</span>
+              <SlidingNumber value={totals.studied} />
+              <span class="text-xs font-normal text-fg-3">de <SlidingNumber value={totals.topics} /></span>
             </Stat>
             <Stat label="Questões">
-              {formatDecimal(totals.total)}
-              <span class="text-xs font-normal text-fg-3">{formatDecimal(totals.correct)} acertos</span>
+              <SlidingNumber value={formatDecimal(totals.total)} />
+              <span class="text-xs font-normal text-fg-3"><SlidingNumber value={formatDecimal(totals.correct)} /> acertos</span>
             </Stat>
             <Stat label="% de acerto">
-              <span class={tone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
+              <span class={tone(totals.accuracy)}><SlidingNumber value={formatAccuracy(totals.accuracy, 2)} /></span>
             </Stat>
             <Stat label="Revisões">
               {reviewCount('late', totals.late, totals.late === 1 ? 'atrasada' : 'atrasadas', 'text-danger')}

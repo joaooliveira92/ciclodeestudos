@@ -8,6 +8,7 @@ import { formatDecimal, formatDelta, formatEmphasis, formatHoursMinutes } from '
 import { formatAccuracy } from '../domain/questions';
 import type { bySubject } from '../domain/stats';
 import { PanelHeader } from './PanelHeader';
+import { SlidingNumber } from './SlidingNumber';
 
 type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'> & {
   config: Config;
@@ -26,7 +27,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
         {target !== null && target !== items.length && (
           <span class="num inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-[11px] text-fg-2">
             <span class="size-1.5 rounded-full bg-warn" aria-hidden="true" />
-            {items.length} de {target} matérias preenchidas
+            <SlidingNumber value={items.length} /> de <SlidingNumber value={target} /> matérias preenchidas
           </span>
         )}
       </PanelHeader>
@@ -52,12 +53,12 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
                   <span class="min-w-0 flex-1 break-words">
                     {subject.name}{' '}
                     <span class="num ml-1 inline-block rounded-full border border-line px-2 text-[11px] text-fg-2">
-                      {formatEmphasis(subject.emphasis)}x
+                      <SlidingNumber value={formatEmphasis(subject.emphasis)} />x
                     </span>
                   </span>
                   <span class="num w-20 text-right">
-                    {rounded === null ? <span class="text-fg-3">—</span> : `${formatDecimal(rounded)} min`}
-                    {extra && <span class="block text-[11px] text-fg-3">{extra}</span>}
+                    {rounded === null ? <span class="text-fg-3">—</span> : <SlidingNumber value={`${formatDecimal(rounded)} min`} />}
+                    {extra && <span class="block text-[11px] text-fg-3"><SlidingNumber value={extra} /></span>}
                   </span>
                 </div>
                 {allocated !== null && (
@@ -79,10 +80,10 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
                   ) : (
                     <>
                       <span class="num">
-                        {done.topics} {done.topics === 1 ? 'assunto' : 'assuntos'} · {formatDecimal(done.total)} questões
+                        <SlidingNumber value={done.topics} /> {done.topics === 1 ? 'assunto' : 'assuntos'} · <SlidingNumber value={formatDecimal(done.total)} /> questões
                       </span>
-                      {done.accuracy !== null && <span class={`num ${tone(done.accuracy)}`}>{formatAccuracy(done.accuracy)}</span>}
-                      {done.late > 0 && <span class="text-danger">{done.late} com atraso</span>}
+                      {done.accuracy !== null && <span class={`num ${tone(done.accuracy)}`}><SlidingNumber value={formatAccuracy(done.accuracy)} /></span>}
+                      {done.late > 0 && <span class="text-danger"><SlidingNumber value={done.late} /> com atraso</span>}
                       <span aria-hidden="true">→</span>
                     </>
                   )}
@@ -98,15 +99,15 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
           <dl class="space-y-1.5">
             <div class="flex justify-between">
               <dt class="text-fg-2">Total alocado</dt>
-              <dd class="num">{formatDecimal(totals.total)} min</dd>
+              <dd class="num"><SlidingNumber value={formatDecimal(totals.total)} /> min</dd>
             </div>
             <div class="flex justify-between">
               <dt class="text-fg-2">Duração do Ciclo</dt>
-              <dd class="num">{formatDecimal(Math.round(minutes))} min</dd>
+              <dd class="num"><SlidingNumber value={formatDecimal(Math.round(minutes))} /> min</dd>
             </div>
             <div class="flex justify-between border-t border-line pt-1.5">
               <dt class="text-fg-2">Diferença</dt>
-              <dd class={`num ${totals.delta === 0 ? '' : 'text-warn'}`}>{formatDelta(totals.delta)}</dd>
+              <dd class={`num ${totals.delta === 0 ? '' : 'text-warn'}`}><SlidingNumber value={formatDelta(totals.delta)} /></dd>
             </div>
           </dl>
           {totals.hasRoundingGap && <p class="mt-2 text-[11px] text-fg-3">Valores arredondados por matéria</p>}

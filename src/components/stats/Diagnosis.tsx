@@ -20,6 +20,7 @@ import { effortGap, mastery, retention, TOPIC_STATES, topicStates, type SubjectR
 import { formatAccuracy, ROUND_LABELS } from '../../domain/questions';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './kit';
+import { SlidingNumber } from '../SlidingNumber';
 
 interface Props {
   rows: SubjectRow[];
@@ -251,7 +252,7 @@ function States({ topics, today, gaps }: Props) {
           </PieChart>
         </ChartContainer>
         <p class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <span class="num text-2xl font-semibold">{topics.length}</span>
+          <span class="num text-2xl font-semibold"><SlidingNumber value={topics.length} /></span>
           <span class="text-xs text-fg-2">{topics.length === 1 ? 'assunto' : 'assuntos'}</span>
         </p>
       </div>
