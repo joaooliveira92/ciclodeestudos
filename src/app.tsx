@@ -175,6 +175,7 @@ export function App() {
                 minutes={cycle.minutes}
                 config={state.config}
                 practice={practice}
+                onEmphasis={(id, emphasis) => actions.updateSubject(id, { emphasis })}
               />
             </aside>
           </main>

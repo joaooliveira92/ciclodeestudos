@@ -90,6 +90,8 @@
   --color-border: var(--line-strong);
   --color-primary: var(--fg);
   --color-primary-foreground: var(--canvas);
+  --color-accent: var(--surface);
+  --color-accent-foreground: var(--fg);
   --color-popover: var(--panel);
   --color-popover-foreground: var(--fg);
   --color-destructive: var(--danger);
