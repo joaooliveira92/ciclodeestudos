@@ -357,6 +357,17 @@ const orderedSubjects = (db: Database) =>
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
+const selectActivities = (db: Database, where = '') =>
+  rows<Activity>(
+    db,
+    `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count,
+            questions_total, questions_correct, pages_read
+     FROM activities ${where} ORDER BY date, start_time, id`,
+  );
+
+/** Without reading the rest of the history, which grows without bound. */
+const activityById = (db: Database, id: number): Activity | undefined => selectActivities(db, `WHERE id = ${Number(id)}`)[0];
+
 /** One reader per slice of the state, so a write can re-read only what it touched. */
 const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   days: (db) => rows<Day>(db, 'SELECT day_index, day_label, net_hours FROM daily_availability ORDER BY day_index'),
@@ -383,13 +394,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     )[0],
   questions: (db) => questionTopics(db),
   studyLog: (db) => rows<StudyLogEntry>(db, 'SELECT date, subject_id, minutes FROM study_log ORDER BY date, subject_id'),
-  activities: (db) =>
-    rows<Activity>(
-      db,
-      `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count,
-              questions_total, questions_correct, pages_read
-       FROM activities ORDER BY date, start_time, id`,
-    ),
+  activities: (db) => selectActivities(db),
   mockExams: (db) => {
     const results = rows<MockResult & { exam_id: number }>(db, 'SELECT * FROM mock_exam_results ORDER BY id');
     return rows<Omit<MockExam, 'results'>>(
@@ -800,7 +805,10 @@ function countActivity(db: Database, { subject_id, date, minutes }: Counted) {
 
 /** The topic, if it still is a content of that subject. */
 const contentOf = (db: Database, topicId: number | null, subjectId: number) =>
-  questionTopics(db).some((t) => t.id === topicId && t.subject_id === subjectId) ? topicId : null;
+  topicId !== null &&
+  rows(db, `SELECT 1 FROM question_topics WHERE id = ${Number(topicId)} AND subject_id = ${Number(subjectId)}`).length > 0
+    ? topicId
+    : null;
 
 /** Takes an activity's time back off its subject's total and its day. */
 function discountActivity(db: Database, { subject_id, date, minutes }: Counted) {
@@ -858,7 +866,7 @@ export function addActivity(db: Database, input: ActivityInput) {
 /** The way it was registered and its pauses stay; everything else can be corrected. */
 export function updateActivity(db: Database, id: number, input: Omit<ActivityInput, 'mode' | 'pause'>) {
   db.transaction(() => {
-    const previous = SLICES.activities(db).find((a) => a.id === id);
+    const previous = activityById(db, id);
     if (!previous) throw new Error(msg.goneActivity);
     const row = activityRow(db, input);
     discountActivity(db, previous);
@@ -872,7 +880,7 @@ export function updateActivity(db: Database, id: number, input: Omit<ActivityInp
 
 export function deleteActivity(db: Database, id: number): Deleted | undefined {
   return db.transaction(() => {
-    const activity = SLICES.activities(db).find((a) => a.id === id);
+    const activity = activityById(db, id);
     if (!activity) return;
     db.exec({ sql: 'DELETE FROM activities WHERE id = ?', bind: [id] });
     discountActivity(db, activity);
