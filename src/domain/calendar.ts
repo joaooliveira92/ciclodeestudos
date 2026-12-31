@@ -77,19 +77,22 @@ export function shift(view: CalendarView, iso: string, direction: -1 | 1): strin
   return addDays(iso, direction * (view === 'week' ? 7 : 1));
 }
 
-const format = (iso: string, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }).format(toDate(iso));
+// Built once: constructing a formatter costs far more than using one.
+const titleFormat = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+const monthTitle = titleFormat({ month: 'long', year: 'numeric' });
+const dayTitle = titleFormat({ weekday: 'long', day: 'numeric', month: 'long' });
 
 export const dayNumber = (iso: string) => Number(iso.slice(8));
 export const shortDate = (iso: string) => formatDayMonth(iso);
 
+function weekTitle(iso: string) {
+  const dates = weekDates(iso);
+  return msg.week(shortDate(dates[0]), shortDate(dates[6]), dates[6].slice(0, 4));
+}
+
 export function periodTitle(view: CalendarView, iso: string): string {
   const title =
-    view === 'month'
-      ? format(iso, { month: 'long', year: 'numeric' })
-      : view === 'day'
-        ? format(iso, { weekday: 'long', day: 'numeric', month: 'long' })
-        : msg.week(shortDate(weekDates(iso)[0]), shortDate(weekDates(iso)[6]), weekDates(iso)[6].slice(0, 4));
+    view === 'month' ? monthTitle.format(toDate(iso)) : view === 'day' ? dayTitle.format(toDate(iso)) : weekTitle(iso);
   return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
