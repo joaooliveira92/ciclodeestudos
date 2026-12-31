@@ -51,7 +51,7 @@ export function App() {
   }, [ready]);
 
   useEffect(() => {
-    document.title = `${PAGE_TITLES[view]} · ProfDiogoMoreira.com.br`;
+    document.title = `${PAGE_TITLES[view]} · OCE`;
   }, [view]);
 
   const computed = useMemo(
