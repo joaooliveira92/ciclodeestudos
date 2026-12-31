@@ -217,11 +217,17 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   await page.clock.runFor('01:00');
   await expect(left).toHaveText(/^00:0(1:00|0:5\d)$/);
   // The clock can show the time studied instead, also after a reload.
-  await bar.getByRole('button', { name: 'Mostrar tempo decorrido' }).click();
+  await left.dblclick();
   await expect(bar.getByRole('timer', { name: 'Tempo de estudo' })).toHaveText(/^00:0(1:0\d|0:5\d)$/);
   await open(page);
   await expect(bar.getByRole('timer', { name: 'Tempo de estudo' })).toBeVisible();
-  await bar.getByRole('button', { name: 'Mostrar tempo restante' }).click();
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  const settings = page.getByRole('dialog', { name: 'Configurações' });
+  await settings.getByRole('button', { name: 'Cronômetro' }).click();
+  await expect(settings.getByRole('radio', { name: 'Tempo decorrido' })).toBeChecked();
+  await settings.getByRole('radio', { name: 'Tempo restante' }).check();
+  await settings.getByRole('button', { name: 'Fechar' }).click();
+  await expect(left).toBeVisible();
   await page.clock.runFor('02:00');
   await expect(bar.getByRole('alert')).toContainText('Bloco concluído');
   await expect(bar.getByRole('timer')).toHaveText('00:02:00');
@@ -282,4 +288,21 @@ test('an alarm not yet silenced sounds again after a reload, on the first click'
   await page.mouse.click(5, 300);
   await expect.poll(async () => (await page.clock.runFor('00:02'), beeps())).toBeGreaterThan(0);
   await bar.getByRole('button', { name: 'Silenciar' }).click();
+});
+
+test('the subject of the timer is found by typing part of its name', async ({ page }) => {
+  await open(page);
+  for (const name of ['Língua Portuguesa', 'Direito Administrativo']) await addSubject(page, name);
+  const box = page.getByRole('contentinfo', { name: 'Cronômetro' }).getByRole('combobox', { name: 'Disciplina' });
+  // Tab accepts the suggestion, Enter the highlighted one (accents aside), and Esc keeps what was chosen.
+  await box.click();
+  await box.pressSequentially('dir');
+  await box.press('Tab');
+  await expect(box).toHaveValue('Direito Administrativo');
+  await box.fill('lingua');
+  await box.press('Enter');
+  await expect(box).toHaveValue('Língua Portuguesa');
+  await box.fill('zzz');
+  await box.press('Escape');
+  await expect(box).toHaveValue('Língua Portuguesa');
 });

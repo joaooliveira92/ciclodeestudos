@@ -13,6 +13,15 @@ export const test = base.extend<{ failures: string[] }>({
       page.on('response', (response) => {
         if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`);
       });
+      // A panel slides up as it scrolls into view. On a busy machine it can still be moving between the press
+      // and the release of a click, which then misses its button.
+      await page.addInitScript(() =>
+        addEventListener('DOMContentLoaded', () => {
+          const style = document.createElement('style');
+          style.textContent = 'main .panel { animation: none !important }';
+          document.head.append(style);
+        }),
+      );
       await use(failures);
       expect(failures).toEqual([]);
     },

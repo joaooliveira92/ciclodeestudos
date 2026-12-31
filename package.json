@@ -22,6 +22,7 @@
     "cn": "^0.5.2",
     "date-fns": "^4.4.0",
     "lucide-preact": "^1.97.0",
+    "motion": "^15.1.0",
     "preact": "^11.3.0",
     "react": "npm:@preact/compat@^18.3.2",
     "react-day-picker": "^10.0.3",
