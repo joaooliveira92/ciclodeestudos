@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import type { QuestionTopic, QuestionTopicInput, Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
+import { suggestedTopics } from '../domain/topics';
 import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
 import { EmptyState } from './EmptyState';
@@ -74,6 +75,9 @@ function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: T
     onDeleteTopic(topic.id);
   };
 
+  const suggestions = suggestedTopics(subject.name).filter((name) => !topics.some((t) => normalize(t.topic) === normalize(name)));
+  const add = (name: string) => onAddTopic({ topic: name, priority: null, subjectId: subject.id, studyDate: null });
+
   const message = (id: number | null) =>
     error?.id === id && (
       <p id={errorId} class="px-3 pt-1 pb-1.5 text-xs break-words text-danger" role="alert">
@@ -133,6 +137,27 @@ function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: T
             ))}
           </ul>
         )}
+        {suggestions.length > 0 && (
+          <details class="mt-3">
+            <summary class="cursor-pointer py-1 text-[13px] text-fg-2 hover:text-fg pointer-coarse:min-h-11">
+              Sugestões de assuntos <span class="num text-fg-3">({suggestions.length})</span>
+            </summary>
+            <p class="mt-1 text-xs text-fg-3">Tópicos comuns em editais. Confira com o edital da sua prova.</p>
+            <ul class="mt-2 flex flex-wrap gap-1.5">
+              {suggestions.map((name) => (
+                <li key={name} class="min-w-0">
+                  <button type="button" class="btn h-auto! min-h-8 gap-1 py-1 text-left whitespace-normal!" aria-label={`Adicionar o assunto ${name}`} onClick={() => add(name)}>
+                    <Plus size={12} class="shrink-0" aria-hidden="true" />
+                    {name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" class="mt-2 text-xs text-fg underline pointer-coarse:min-h-11" onClick={() => suggestions.forEach(add)}>
+              Adicionar todos
+            </button>
+          </details>
+        )}
       </div>
 
       <form
@@ -145,7 +170,7 @@ function Topics({ subject, topics, onAddTopic, onUpdateTopic, onDeleteTopic }: T
           input.current?.focus();
           if (why) return;
           added.current = true;
-          onAddTopic({ topic: name, priority: null, subjectId: subject.id, studyDate: null });
+          add(name);
           setDraft('');
         }}
       >
