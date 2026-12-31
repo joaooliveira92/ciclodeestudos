@@ -1,7 +1,9 @@
+import { ContextMenu } from '@base-ui/react/context-menu';
 import { Menu } from '@base-ui/react/menu';
 import { Popover } from '@base-ui/react/popover';
 import { PreviewCard } from '@base-ui/react/preview-card';
-import { ArrowUpToLine, ChevronLeft, ChevronRight, Equal, Minus, MoreHorizontal, Plus, Trash2 } from 'lucide-preact';
+import { ArrowUpToLine, BarChart3, ChevronLeft, ChevronRight, Equal, ListChecks, Minus, MoreHorizontal, Plus, Scale, Trash2 } from 'lucide-preact';
+import type { VNode } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import type { StudyModule, Subject, SubjectPatch } from '../db/types';
 import { isActive } from '../domain/calc';
@@ -36,6 +38,9 @@ const msg = messages(
     ofCycle: 'do ciclo',
     moreActions: 'Mais ações',
     actionsOf: (name: string) => `Ações de ${name}`,
+    adjust: 'Ajustar ênfase',
+    seeQuestions: 'Ver questões',
+    seeStats: 'Ver estatísticas',
     before: 'Estudar antes',
     after: 'Estudar depois',
     first: 'Começar o ciclo por ela',
@@ -50,7 +55,7 @@ const msg = messages(
     legend: 'Legenda do ciclo',
     tooFew: (min: number) => `Um ciclo pede ao menos ${min} disciplinas.`,
     tooMany: (max: number) => `Com mais de ${max} disciplinas o círculo fica apertado e cada uma demora a voltar.`,
-    howTo: 'Siga no sentido horário. Clique numa disciplina para ajustá-la e arraste para mudar a ordem.',
+    howTo: 'Siga no sentido horário. Clique numa disciplina para ajustá-la, clique com o botão direito para ver as ações e arraste para mudar a ordem.',
   },
   {
     unnamedSubject: (n: number) => `subject ${n}`,
@@ -72,6 +77,9 @@ const msg = messages(
     ofCycle: 'of the cycle',
     moreActions: 'More actions',
     actionsOf: (name: string) => `Actions for ${name}`,
+    adjust: 'Adjust emphasis',
+    seeQuestions: 'See questions',
+    seeStats: 'See statistics',
     before: 'Study earlier',
     after: 'Study later',
     first: 'Start the cycle with it',
@@ -86,7 +94,7 @@ const msg = messages(
     legend: 'Cycle legend',
     tooFew: (min: number) => `A cycle needs at least ${min} subjects.`,
     tooMany: (max: number) => `With more than ${max} subjects the circle gets crowded and each takes long to come round.`,
-    howTo: 'Go clockwise. Click a subject to adjust it and drag to change the order.',
+    howTo: 'Go clockwise. Click a subject to adjust it, right-click to see its actions and drag to change the order.',
   },
 );
 
@@ -134,7 +142,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
   const [focusId, setFocusId] = useState<number | null>(null);
   const [preview, setPreview] = useState<{ id: number; emphasis: number } | null>(null);
   const [drag, setDrag] = useState<{ id: number; x: number; y: number; to: number } | null>(null);
-  const press = useRef<{ id: number; x: number; y: number; moved: boolean; to?: number } | null>(null);
+  const press = useRef<{ id: number; x: number; y: number; moved: boolean; to?: number; held?: boolean } | null>(null);
   const nodes = useRef(new Map<number, HTMLButtonElement>());
 
   const count = subjects.length;
@@ -175,6 +183,73 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
     setOpenId(null);
     onDelete(subject.id);
   };
+
+  /** What both menus of a subject offer; Base UI's context menu takes the same items as its menu. */
+  const items = (subject: Subject, index: number) => (
+    <>
+      <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index - 1)}>
+        <ChevronLeft size={14} aria-hidden="true" />
+        {msg.before}
+      </Menu.Item>
+      <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index + 1)}>
+        <ChevronRight size={14} aria-hidden="true" />
+        {msg.after}
+      </Menu.Item>
+      <Menu.Item className={ITEM} disabled={index === 0} onClick={() => move(subject.id, 0)}>
+        <ArrowUpToLine size={14} aria-hidden="true" />
+        {msg.first}
+      </Menu.Item>
+      <Menu.Item className={ITEM} disabled={subject.emphasis === 1} onClick={() => onUpdate(subject.id, { emphasis: 1 })}>
+        <Equal size={14} aria-hidden="true" />
+        {msg.normal}
+      </Menu.Item>
+      <Menu.Separator className="my-1 h-px bg-line" />
+      <Menu.Item className={`${ITEM} text-danger`} onClick={() => remove(subject, nameOf(subject, index))}>
+        <Trash2 size={14} aria-hidden="true" />
+        {common.remove}
+      </Menu.Item>
+    </>
+  );
+
+  /** A right click, a long press or the menu key on anything that stands for a subject. */
+  const withMenu = (subject: Subject, index: number, trigger: VNode<any>) => (
+    <ContextMenu.Root
+      key={subject.id}
+      onOpenChange={(open: boolean) => {
+        if (!open) return;
+        setOpenId(null);
+        setActiveId(null);
+        // A long press is still down: it neither drags nor opens the node when released.
+        if (press.current) press.current.held = true;
+      }}
+    >
+      <ContextMenu.Trigger render={trigger} />
+      <ContextMenu.Portal>
+        <ContextMenu.Positioner className="z-40" collisionPadding={8}>
+          <ContextMenu.Popup className={`${POPUP} min-w-52 p-1`}>
+            <Menu.Group>
+              <Menu.GroupLabel className="max-w-60 truncate px-2.5 py-1.5 font-semibold">{subject.name.trim() || common.noName}</Menu.GroupLabel>
+            </Menu.Group>
+            <Menu.Separator className="my-1 h-px bg-line" />
+            <Menu.Item className={ITEM} onClick={() => setOpenId(subject.id)}>
+              <Scale size={14} aria-hidden="true" />
+              {msg.adjust}
+            </Menu.Item>
+            <Menu.Item className={ITEM} onClick={() => (location.hash = `questoes/${subject.id}`)}>
+              <ListChecks size={14} aria-hidden="true" />
+              {msg.seeQuestions}
+            </Menu.Item>
+            <Menu.Item className={ITEM} onClick={() => (location.hash = `estatisticas/${subject.id}`)}>
+              <BarChart3 size={14} aria-hidden="true" />
+              {msg.seeStats}
+            </Menu.Item>
+            <Menu.Separator className="my-1 h-px bg-line" />
+            {items(subject, index)}
+          </ContextMenu.Popup>
+        </ContextMenu.Positioner>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
 
   const endDrag = (commit: boolean) => {
     // From the ref: the release can arrive before the last movement has been rendered.
@@ -243,7 +318,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
           })}
 
           {wide &&
-            subjects.map((subject) => {
+            subjects.map((subject, index) => {
               const at = order.indexOf(subject.id);
               const angle = angleOf(at, count);
               const flip = angle > 180;
@@ -251,9 +326,10 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
               const fits = Math.floor((500 - start) / px(6.6)) + 2;
               const name = subject.name.trim() || common.noName;
               const [x, y] = pointAt(angle, start);
-              return (
+              return withMenu(
+                subject,
+                index,
                 <text
-                  key={subject.id}
                   transform={`translate(${x} ${y}) rotate(${flip ? angle + 90 : angle - 90})`}
                   text-anchor={flip ? 'end' : 'start'}
                   dominant-baseline="central"
@@ -264,7 +340,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                   onClick={() => setOpenId(subject.id)}
                 >
                   {name.length > fits ? `${name.slice(0, fits - 1).trimEnd()}…` : name}
-                </text>
+                </text>,
               );
             })}
         </svg>
@@ -303,9 +379,10 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
             const [x, y] = dragged ? [drag.x, drag.y] : pointAt(angleOf(order.indexOf(subject.id), count), radius);
             const lit = subject.id === shownId;
             const setEmphasis = (value: number) => onUpdate(subject.id, { emphasis: Math.round(Math.min(EMPHASIS_MAX, Math.max(EMPHASIS_MIN, value)) * 100) / 100 });
-            return (
+            return withMenu(
+              subject,
+              index,
               <li
-                key={subject.id}
                 class={`absolute list-none ${dragged ? 'z-10' : 'cycle-node'}`}
                 style={{ left: `${x / 10}%`, top: `${y / 10}%`, translate: '-50% -50%' }}
               >
@@ -356,7 +433,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                           }}
                           onPointerMove={(e: PointerEvent) => {
                             const start = press.current;
-                            if (!start || start.id !== subject.id || count < 2) return;
+                            if (!start || start.held || start.id !== subject.id || count < 2) return;
                             if (!start.moved && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 8) return;
                             start.moved = true;
                             const rect = box.current!.getBoundingClientRect();
@@ -369,7 +446,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                           onPointerCancel={() => endDrag(false)}
                           onClick={(e: MouseEvent & { preventBaseUIHandler?: () => void }) => {
                             // The click that ends a drag opens nothing.
-                            if (press.current?.moved) e.preventBaseUIHandler?.();
+                            if (press.current?.moved || press.current?.held) e.preventBaseUIHandler?.();
                             press.current = null;
                           }}
                         >
@@ -420,27 +497,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                               <Menu.Portal>
                                 <Menu.Positioner className="z-40" sideOffset={4} align="end" collisionPadding={8}>
                                   <Menu.Popup className={`${POPUP} min-w-52 p-1`} data-cycle-popup>
-                                    <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index - 1)}>
-                                      <ChevronLeft size={14} aria-hidden="true" />
-                                      {msg.before}
-                                    </Menu.Item>
-                                    <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index + 1)}>
-                                      <ChevronRight size={14} aria-hidden="true" />
-                                      {msg.after}
-                                    </Menu.Item>
-                                    <Menu.Item className={ITEM} disabled={index === 0} onClick={() => move(subject.id, 0)}>
-                                      <ArrowUpToLine size={14} aria-hidden="true" />
-                                      {msg.first}
-                                    </Menu.Item>
-                                    <Menu.Item className={ITEM} disabled={subject.emphasis === 1} onClick={() => setEmphasis(1)}>
-                                      <Equal size={14} aria-hidden="true" />
-                                      {msg.normal}
-                                    </Menu.Item>
-                                    <Menu.Separator className="my-1 h-px bg-line" />
-                                    <Menu.Item className={`${ITEM} text-danger`} onClick={() => remove(subject, name)}>
-                                      <Trash2 size={14} aria-hidden="true" />
-                                      {common.remove}
-                                    </Menu.Item>
+                                    {items(subject, index)}
                                   </Menu.Popup>
                                 </Menu.Positioner>
                               </Menu.Portal>
@@ -491,7 +548,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
                     </Popover.Portal>
                   </Popover.Root>
                 </PreviewCard.Root>
-              </li>
+              </li>,
             );
           })}
         </ol>
@@ -501,12 +558,16 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
         <ul class="mt-3 flex flex-wrap justify-center gap-1.5" aria-label={msg.legend}>
           {subjects.map((subject, index) => (
             <li key={subject.id}>
-              <button type="button" class="btn max-w-44" onClick={() => setOpenId(subject.id)}>
+              {withMenu(
+                subject,
+                index,
+                <button type="button" class="btn max-w-44" onClick={() => setOpenId(subject.id)}>
                 <span class="num text-[11px]" style={{ color: colorOf(subject) }}>
                   {index + 1}
                 </span>
                 <span class="truncate">{subject.name.trim() || common.noName}</span>
-              </button>
+                </button>,
+              )}
             </li>
           ))}
         </ul>
