@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 
-export const EXECUTION_VIEWS = ['execucao', 'registro', 'estatisticas', 'perfil'] as const;
+export const EXECUTION_VIEWS = ['execucao', 'atividades', 'acompanhamento', 'registro', 'estatisticas', 'perfil'] as const;
 
 export type View = 'ciclo' | 'questoes' | (typeof EXECUTION_VIEWS)[number];
 

@@ -1,10 +1,12 @@
-import { BookmarkCheck, CalendarClock, ChartColumn, ChevronDown, ListChecks, Table2, UserRound } from 'lucide-preact';
+import { BookmarkCheck, CalendarClock, ChartColumn, ChartColumnStacked, Clock, ChevronDown, ListChecks, Table2, UserRound } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { EXECUTION_VIEWS, type View } from '../state/useView';
 import { preloadView } from '../views';
 
 const ENTRIES = {
   execucao: { title: 'Retomada e avanço', description: 'Onde continuar e quanto falta em cada matéria.', Icon: ListChecks },
+  atividades: { title: 'Atividades', description: 'O tempo dedicado a cada matéria e conteúdo.', Icon: Clock },
+  acompanhamento: { title: 'Acompanhamento', description: 'Tempo de estudo e linha do tempo.', Icon: ChartColumnStacked },
   registro: { title: 'Controle de onde parei', description: 'Aula, páginas, questões e data por matéria.', Icon: BookmarkCheck },
   estatisticas: { title: 'Estatísticas', description: 'Questões por dia, próximas revisões e áreas.', Icon: ChartColumn },
   perfil: { title: 'Perfil do aluno', description: 'Seus dados, a próxima prova e a CH semanal.', Icon: UserRound },

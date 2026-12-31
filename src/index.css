@@ -17,6 +17,16 @@
   --tier-1: #9cc8f8;
   --tier-2: #338ced;
   --tier-3: #22619f;
+  /* The colours of subjects, in an order that stays apart for colour-blind readers. */
+  --cat-1: #338ced;
+  --cat-2: #e76624;
+  --cat-3: #00a888;
+  --cat-4: #d28e05;
+  --cat-5: #e24d8b;
+  --cat-6: #0aac23;
+  --cat-7: #9887ef;
+  --cat-8: #eb6263;
+  --cat-other: #6b6b6b;
   --ok: #10b981;
   --warn: #f5a623;
   --caution: #ff9900;
@@ -38,6 +48,15 @@
   --tier-1: #14528f;
   --tier-2: #257de0;
   --tier-3: #8fbdf0;
+  --cat-1: #257de0;
+  --cat-2: #f47230;
+  --cat-3: #00b894;
+  --cat-4: #f2a600;
+  --cat-5: #ee7fac;
+  --cat-6: #008a17;
+  --cat-7: #6a4ce2;
+  --cat-8: #ec4647;
+  --cat-other: #a3a3a3;
   --ok: #047857;
   --warn: #8a5a00;
   --caution: #a84b00;

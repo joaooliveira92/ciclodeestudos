@@ -1,3 +1,4 @@
+import { SubjectMark } from './SubjectMark';
 import { BookOpen } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import { GripVertical, Settings2 } from 'lucide-preact';
@@ -81,6 +82,7 @@ function SubjectItem({ value, subject, module, index, onUpdate }: ItemProps) {
         <span class="num w-6 text-xs text-fg-3">{index + 1}</span>
         <div class="min-w-0 flex-1 basis-40">
           <p class={`font-medium break-words ${subject.name.trim() ? '' : 'text-fg-3'}`} data-subject-name>
+            <SubjectMark id={subject.id} class="mr-2" />
             {subject.name.trim() || 'Sem nome'}
           </p>
           {(module || subject.points !== null) && (

@@ -1,3 +1,4 @@
+import { SubjectMark } from './SubjectMark';
 import { Table2 } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import {
@@ -359,6 +360,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 aria-pressed={selected === row.id}
                 onClick={() => showSubject(row.id)}
               >
+                {row.id !== null && <SubjectMark id={row.id} />}
                 {row.name}
                 <span class="num text-[11px] text-fg-3"><SlidingNumber value={row.topics} /></span>
                 {row.late > 0 && <span class="size-1.5 rounded-full bg-danger" title={`${row.late} com revisão atrasada`} />}

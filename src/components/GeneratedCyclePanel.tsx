@@ -1,3 +1,4 @@
+import { SubjectMark } from './SubjectMark';
 import { CalendarClock } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import { useMemo } from 'preact/hooks';
@@ -51,6 +52,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
                   )}
                   {/* The emphasis follows the name, leaving it the whole row's width on phones. */}
                   <span class="min-w-0 flex-1 break-words">
+                    <SubjectMark id={subject.id} class="mr-2" />
                     {subject.name}{' '}
                     <span class="num ml-1 inline-block rounded-full border border-line px-2 text-[11px] text-fg-2">
                       <SlidingNumber value={formatEmphasis(subject.emphasis)} />x

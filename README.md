@@ -44,6 +44,15 @@ target set in `Configurações` > `Meta de acerto` (85% by default), and simulat
 subject narrows the page to it (`#estatisticas/3`). Hours per week come from changes to `CH estudada`, dated the
 day they are typed; time recorded before this log existed has no date and isn't shown there.
 
+`Atividades` records time dedicated to a subject: its date, the minutes and, if wanted, the content (a topic of
+`Controle de Questões`). The time is added to `CH estudada` and to the daily log; deleting an activity takes it back,
+and `CH estudada` can't be typed below what a subject's activities add up to. `Acompanhamento` charts that log:
+`Tempo de estudo` totals each subject over a period, and `Linha do tempo` stacks them by day, week or month. In
+the timeline the eight most studied subjects have their own series; the rest share `Outras`.
+
+Each subject has a colour, shown as a small mark beside its name and in the charts of `Acompanhamento`. It follows the order
+of registration, and repeats past eight subjects.
+
 Subjects and their topics can also be registered under `Configurações` in the top bar, which holds
 `Restaurar padrões` too. A topic added there is a row of `Controle de Questões`, not yet studied.
 

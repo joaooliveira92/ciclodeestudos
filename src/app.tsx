@@ -7,9 +7,11 @@ import { ErrorScreen } from './components/ErrorScreen';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { PageSkeleton } from './components/PageSkeleton';
 import { SubjectEditorList } from './components/SubjectEditorList';
+import { SubjectColors } from './components/SubjectMark';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
 import { bySubject } from './domain/stats';
+import { colorSlots } from './domain/subjectColor';
 import { warmAll } from './lazy';
 import { keepForOffline } from './offline';
 import { AccuracyTarget } from './state/target';
@@ -22,6 +24,8 @@ const PAGE_TITLES: Record<View, string> = {
   ciclo: 'Ciclo Pré',
   questoes: 'Controle de Questões',
   execucao: 'Retomada e avanço',
+  atividades: 'Atividades',
+  acompanhamento: 'Acompanhamento',
   registro: 'Controle de onde parei',
   estatisticas: 'Estatísticas',
   perfil: 'Perfil do aluno',
@@ -66,6 +70,8 @@ export function App() {
     [state?.subjects, state?.questions, state?.config.review_gaps, today],
   );
 
+  const colors = useMemo(() => colorSlots(state?.subjects ?? []), [state?.subjects]);
+
   if (blocked) return <BlockedNotice reason={blocked} />;
 
   if (!state) {
@@ -77,6 +83,7 @@ export function App() {
 
   return (
     <AccuracyTarget.Provider value={state.config.accuracy_target}>
+    <SubjectColors.Provider value={colors}>
       <TopBar
         view={view}
         status={status}
@@ -165,6 +172,7 @@ export function App() {
           </main>
         )}
       </ErrorBoundary>
+    </SubjectColors.Provider>
     </AccuracyTarget.Provider>
   );
 }

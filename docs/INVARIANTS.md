@@ -31,6 +31,7 @@ that there are no others. "Proved" says how:
 | H17 | Catalog suggestions have distinct DOM ids | All cases |
 | H18 | A subject with fewer than 30 answers is left out of the projected score, never counted as zero | Sampled |
 | H19 | What is left to gain is never negative | Sampled |
+| H21 | Each day of the log holds at least the minutes of that day's activities, and so does a subject's total | Argument: `logStudy` takes back only typed time, and a lower total is refused; `tests/repository.test.ts`. A hand-edited backup can break it |
 | H20 | No element children inside a Recharts series: its store freezes them, and Preact writes on its elements | The browser tests fail on the script error |
 
 ### H2: answers are complete
@@ -39,9 +40,10 @@ A write changes the tables it names, plus those its foreign keys act on. From th
 
 | Deleting from | also changes | answered with |
 |---|---|---|
-| `subjects` | `subject_progress` and `study_log` (cascade), `study_cursor` and `question_topics` (set null) | `subjects`, `progress`, `cursor`, `questions`, `studyLog` |
+| `subjects` | `subject_progress`, `study_log` and `activities` (cascade), `study_cursor` and `question_topics` (set null) | `subjects`, `progress`, `cursor`, `questions`, `studyLog`, `activities` |
 | `modules` | `subjects.module_id` (set null) | `modules`, `subjects` |
-| `question_topics` | `question_rounds` (cascade) | the removed id |
+| `question_topics` | `question_rounds` (cascade), `activities.topic_id` (set null) | the removed id, `activities` |
+| `activities` | nothing; its write also takes the time off `subject_progress` and `study_log` | `progress`, `studyLog`, `activities` |
 
 No other write deletes, and there are no triggers. `resetDefaults` answers with everything. `restore` puts a
 delete back under the same ids, and answers with the slices that delete could change. `importData` replaces

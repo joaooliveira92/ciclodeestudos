@@ -164,3 +164,38 @@ describe('accuracy target', () => {
     expect([state.config.accuracy_target, state.profile.exam_date, state.studyLog]).toEqual([85, null, []]);
   });
 });
+
+describe('activities', () => {
+  const state = () => repo.getState(db);
+  const totals = () => [state().progress[0]?.studied_minutes, state().studyLog.map((e) => [e.date, e.minutes])];
+  const add = (minutes: number, date = '2026-03-01', topicId: number | null = null) =>
+    repo.addActivity(db, { date, subjectId: state().subjects[0].id, topicId, minutes });
+
+  beforeEach(() => addNamed('A'));
+
+  it('count towards the total and the day, until deleted', () => {
+    add(30);
+    add(45);
+    expect(totals()).toEqual([75, [['2026-03-01', 75]]]);
+    repo.deleteActivity(db, state().activities[0].id);
+    expect(totals()).toEqual([45, [['2026-03-01', 45]]]);
+  });
+
+  it('are kept when the total is lowered by hand', () => {
+    const { id } = state().subjects[0];
+    add(30);
+    repo.updateSubjectProgress(db, id, { studiedMinutes: 100 }, '2026-03-02');
+    expect(() => repo.updateSubjectProgress(db, id, { studiedMinutes: 29 }, '2026-03-02')).toThrow('somam 30 min');
+    repo.updateSubjectProgress(db, id, { studiedMinutes: 30 }, '2026-03-02');
+    expect(totals()).toEqual([30, [['2026-03-01', 30]]]);
+  });
+
+  it('refuse wrong times, dates and contents of another subject', () => {
+    addNamed('B');
+    const topic = repo.addQuestionTopic(db, { topic: 'T', priority: null, subjectId: state().subjects[1].id, studyDate: null });
+    for (const minutes of [0, 1.5, 1441]) expect(() => add(minutes)).toThrow();
+    expect(() => add(10, '2026-02-30')).toThrow();
+    expect(() => add(10, '2026-03-01', topic)).toThrow('não é desta disciplina');
+    expect(state().activities).toEqual([]);
+  });
+});
