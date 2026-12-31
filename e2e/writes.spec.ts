@@ -1,4 +1,4 @@
-import { addSubject, expect, open, pickDate, test } from './helpers';
+import { addSubject, expect, open, openRound, pickDate, roundButton, test } from './helpers';
 
 /** A write sends back only what it changed, so each kind of change has to reach the screen. */
 test('results, edits and deletions show without a reload', async ({ page }) => {
@@ -11,7 +11,8 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
 
-  // Typed straight into the table: nothing is stored until the focus leaves the pair.
+  // Typed into the pass's popover: nothing is stored until the focus leaves the pair.
+  await openRound(page, 'Estudo de Roteamento');
   const total = page.getByRole('textbox', { name: 'Estudo de Roteamento: questões feitas' });
   const correct = page.getByRole('textbox', { name: 'Estudo de Roteamento: acertos' });
   await total.fill('20');
@@ -22,7 +23,10 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await correct.press('Enter');
   await expect(page.getByRole('alert')).toContainText('não podem passar do total');
   await correct.fill('15');
-  await correct.press('Tab');
+  // Closing the popover by clicking away saves too.
+  await page.mouse.click(5, 300);
+  await expect(correct).toBeHidden();
+  await expect(roundButton(page, 'Estudo de Roteamento')).toContainText('75,0%');
   await expect(page.locator('[data-summary]')).toContainText('75,00%');
 
   // Deleting the subject reaches the ledger through the database's foreign key.
