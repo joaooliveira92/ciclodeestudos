@@ -1,6 +1,6 @@
 import { Check, CornerDownLeft, Minus, Plus, Sparkles, TrendingDown, TrendingUp } from 'lucide-preact';
 import type { ComponentChildren, RefObject } from 'preact';
-import { useContext } from 'preact/hooks';
+import { useContext, useRef, useState } from 'preact/hooks';
 import type { QuestionTopic } from '../db/types';
 import { formatDecimal } from '../domain/format';
 import { accuracy, passCount, ROUND_LABELS } from '../domain/questions';
@@ -64,12 +64,19 @@ function step(draft: Draft, key: keyof Draft, by: 1 | -1): Draft {
   return next;
 }
 
-/** The accuracy as an arc, with a notch where the target is. */
+/**
+ * The accuracy as an arc, with a notch where the target is. It pops once when the typed result first
+ * reaches the target; one that was already saved as reaching it does not.
+ */
 function Ring({ ratio, target }: { ratio: number | null; target: number }) {
   const tone = useTone();
   const reached = ratio !== null && ratio * 100 + 1e-9 >= target;
+  const [reachedBefore] = useState(reached);
+  // The class stays once added: taking it off and putting it back would play the animation again.
+  const popped = useRef(false);
+  popped.current ||= reached && !reachedBefore;
   return (
-    <div class={`relative size-36 [@media(max-height:52rem)]:size-28 ${reached ? 'ring-pop' : ''}`}>
+    <div class={`relative size-36 [@media(max-height:52rem)]:size-28 ${popped.current ? 'ring-pop' : ''}`}>
       <svg viewBox="0 0 120 120" class="size-full -rotate-90" aria-hidden="true">
         <circle cx="60" cy="60" r="52" fill="none" stroke="var(--line)" stroke-width="9" />
         <circle

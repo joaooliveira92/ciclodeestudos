@@ -57,3 +57,33 @@ test('a custom period is picked on the calendar', async ({ page }) => {
   await pickDate(page, 'De', '02/01/2020');
   await expect(page.getByText(/dias com questões/)).toContainText('02/01/2020 a ');
 });
+
+test('the scorecard pops when a result first reaches the target, and not for a saved one', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await open(page, '#questoes');
+  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
+  await dialog.getByRole('button', { name: 'Adicionar' }).click();
+
+  const popover = await openRound(page, 'Estudo de Roteamento');
+  const total = popover.getByRole('textbox', { name: 'Estudo de Roteamento: questões feitas' });
+  const correct = popover.getByRole('textbox', { name: 'Estudo de Roteamento: acertos' });
+  const pop = popover.locator('.ring-pop');
+  await total.fill('20');
+  await correct.fill('10');
+  await expect(pop).toHaveCount(0);
+  await correct.fill('19');
+  await expect(pop).toHaveCount(1);
+  // Going below the target and back does not take the class off, so nothing replays.
+  await correct.fill('10');
+  await expect(pop).toHaveCount(1);
+  await correct.fill('19');
+  await correct.press('Enter');
+  await expect(popover).toBeHidden();
+
+  await openRound(page, 'Estudo de Roteamento');
+  await expect(popover).toContainText('Meta batida');
+  await expect(pop).toHaveCount(0);
+});

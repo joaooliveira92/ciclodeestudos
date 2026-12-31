@@ -128,15 +128,19 @@ function useTicking(session: Session | null, tick: () => void) {
     const worker = new Worker(new URL('../state/alarm.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = () => beat();
     worker.postMessage(remainingSeconds(session!)! * 1000);
-    // After a reload there was no click yet to allow the sound: the next one does.
+    return () => worker.terminate();
+  }, [counting, session?.since, session?.target]);
+
+  // After a reload there was no click yet to allow the sound: the next one does, also once it is ringing.
+  useEffect(() => {
+    if (!counting && !ringing) return;
     addEventListener('pointerdown', unlockAlarm);
     addEventListener('keydown', unlockAlarm);
     return () => {
-      worker.terminate();
       removeEventListener('pointerdown', unlockAlarm);
       removeEventListener('keydown', unlockAlarm);
     };
-  }, [counting, session?.since, session?.target]);
+  }, [counting, ringing]);
 
   useEffect(() => (ringing ? ring() : undefined), [ringing]);
 }
