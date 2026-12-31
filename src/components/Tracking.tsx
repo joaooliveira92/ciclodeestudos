@@ -1,13 +1,12 @@
 import { SubjectColors, SubjectMark } from './SubjectMark';
-import { ChartColumnStacked } from 'lucide-preact';
+import { ChartColumnStacked, ChevronLeft, ChevronRight } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { StudyLogEntry, Subject } from '../db/types';
 import { formatDate } from '../domain/date';
 import { formatDecimal, formatHoursMinutes } from '../domain/format';
-import { addDays } from '../domain/questions';
 import { chartSlots } from '../domain/subjectColor';
-import { coloured, studyTime, timeline, type Unit } from '../domain/tracking';
+import { coloured, customPeriod, periodOf, stepPeriod, studyTime, timeline, unitFor, type Grain, type Unit } from '../domain/tracking';
 import { useToday } from '../state/useToday';
 import { DatePicker } from './DatePicker';
 import { EmptyState } from './EmptyState';
@@ -15,17 +14,6 @@ import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './stats/kit';
 import { ChartContainer, ChartTooltip } from './ui/chart';
-
-type Range = '7' | '30' | '90' | 'all' | 'custom';
-
-/** Past this many days, daily columns get too thin to read; past five times it, weekly ones do. */
-const MAX_DAILY = 120;
-
-const UNITS: [unit: Unit, label: string, per: string][] = [
-  ['day', 'Dia', 'dia'],
-  ['week', 'Semana', 'semana'],
-  ['month', 'Mês', 'mês'],
-];
 
 /** Steps of the hour axis, in minutes. */
 const STEPS = [15, 30, 60, 120, 180, 300, 600, 1200, 3000, 6000, 12000, 30000];
@@ -39,6 +27,156 @@ function ticksTo(max: number) {
 const time = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} min`;
 const hours = (minutes: number) => (minutes && minutes < 60 ? `${minutes}min` : `${formatDecimal(minutes / 60)}h`);
 
+const MONTH = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const WEEKDAY = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'UTC' });
+const weekday = (date: string) => WEEKDAY.format(new Date(`${date}T00:00:00Z`)).replace('.', '');
+const dayMonth = (date: string) => formatDate(date).slice(0, 5);
+const range = (from: string, to: string) => (from === to ? formatDate(from) : `${formatDate(from)} a ${formatDate(to)}`);
+
+type Preset = Grain | 'all';
+type View = 'time' | 'timeline';
+
+const VIEWS: [View, string][] = [
+  ['time', 'Tempo de estudo'],
+  ['timeline', 'Linha do tempo'],
+];
+const TIME_PRESETS: [Preset, string][] = [
+  ['day', 'Por dia'],
+  ['week', 'Por semana'],
+  ['month', 'Por mês'],
+  ['year', 'Por ano'],
+  ['all', 'Total'],
+];
+const TIMELINE_PRESETS: [Preset, string][] = [
+  ['week', 'Por semana'],
+  ['month', 'Por mês'],
+];
+
+interface Dates {
+  from: string | null;
+  to: string | null;
+}
+
+/** The period one view shows: a preset around a day, or dates chosen by hand. */
+function usePeriod(initial: Preset, studyLog: StudyLogEntry[], today: string) {
+  const [preset, setPreset] = useState<Preset>(initial);
+  // Null follows today past midnight.
+  const [anchor, setAnchor] = useState<string | null>(null);
+  const [custom, setCustom] = useState<Dates | null>(null);
+  const day = anchor ?? today;
+  const [from, to] = custom
+    ? customPeriod(studyLog, today, custom.from, custom.to)
+    : preset === 'all'
+      ? customPeriod(studyLog, today, null, null)
+      : periodOf(preset, day);
+  const stepped = custom || preset === 'all' ? null : preset;
+  const label =
+    from > to
+      ? 'A data inicial é depois da final.'
+      : stepped === 'day'
+        ? `${weekday(from)}, ${formatDate(from)}`
+        : stepped === 'month'
+          ? MONTH.format(new Date(`${from}T00:00:00Z`))
+          : stepped === 'year'
+            ? from.slice(0, 4)
+            : range(from, to);
+
+  return {
+    from,
+    to,
+    label,
+    custom,
+    /** The preset in force, none while the dates were chosen by hand. */
+    preset: custom ? null : preset,
+    step:
+      stepped &&
+      ((by: 1 | -1) => {
+        const next = stepPeriod(stepped, day, by);
+        const [start, end] = periodOf(stepped, next);
+        // Back on the current period it is today again, so that the other presets open around today.
+        setAnchor(today >= start && today <= end ? null : next);
+      }),
+    choose: (next: Preset) => {
+      setPreset(next);
+      setCustom(null);
+    },
+    apply: setCustom,
+  };
+}
+
+type Period = ReturnType<typeof usePeriod>;
+
+function PeriodNav({ period, total }: { period: Period; total: number }) {
+  return (
+    <div class="flex items-center justify-between gap-3">
+      <button type="button" class="btn size-8 shrink-0 px-0!" aria-label="Período anterior" disabled={!period.step} onClick={() => period.step?.(-1)}>
+        <ChevronLeft size={14} aria-hidden="true" />
+      </button>
+      <p class="min-w-0 text-center" aria-live="polite">
+        <span class="num block font-semibold first-letter:uppercase">{period.label}</span>
+        <span class="num block text-xs text-fg-2">{time(total)} no total</span>
+      </p>
+      <button type="button" class="btn size-8 shrink-0 px-0!" aria-label="Próximo período" disabled={!period.step} onClick={() => period.step?.(1)}>
+        <ChevronRight size={14} aria-hidden="true" />
+      </button>
+    </div>
+  );
+}
+
+const pressed = (on: boolean) => `btn ${on ? 'border-line-strong! bg-surface text-fg!' : ''}`;
+
+/** The presets under a chart, and the form for other dates. */
+function PeriodButtons({ period, presets }: { period: Period; presets: [Preset, string][] }) {
+  const [open, setOpen] = useState(period.custom !== null);
+  const [draft, setDraft] = useState<Dates>(period.custom ?? { from: null, to: null });
+  return (
+    <div class="space-y-3">
+      <div class="flex flex-wrap justify-center gap-1" role="group" aria-label="Intervalo">
+        {presets.map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            class={pressed(period.preset === value)}
+            aria-pressed={period.preset === value}
+            onClick={() => {
+              period.choose(value);
+              setOpen(false);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+        <button type="button" class={pressed(period.custom !== null)} aria-expanded={open} onClick={() => setOpen(!open)}>
+          Customizar
+        </button>
+      </div>
+      {open && (
+        <form
+          class="flex flex-wrap items-end justify-center gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            period.apply(draft);
+          }}
+        >
+          {(['from', 'to'] as const).map((key) => (
+            <Field key={key} label={key === 'from' ? 'Data inicial' : 'Data final'}>
+              <DatePicker
+                label={key === 'from' ? 'Data inicial' : 'Data final'}
+                class="field"
+                value={draft[key]}
+                onChange={(date) => setDraft((d) => ({ ...d, [key]: date }))}
+              />
+            </Field>
+          ))}
+          <button type="submit" class="btn-primary">
+            Atualizar
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}
+
 interface Datum {
   date: string;
   total: number;
@@ -48,9 +186,10 @@ interface Datum {
 export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog: StudyLogEntry[] }) {
   const today = useToday();
   const colors = useContext(SubjectColors);
-  const [range, setRange] = useState<Range>('30');
-  const [custom, setCustom] = useState({ from: addDays(today, -29), to: today });
-  const [chosenUnit, setUnit] = useState<Unit>('day');
+  const [view, setView] = useState<View>('time');
+  // Each view keeps its own period while the other is showing.
+  const timePeriod = usePeriod('month', studyLog, today);
+  const timelinePeriod = usePeriod('week', studyLog, today);
 
   if (studyLog.length === 0) {
     return (
@@ -62,24 +201,27 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
     );
   }
 
-  const [from, to] =
-    range === 'custom'
-      ? [custom.from, custom.to]
-      : range === 'all'
-        ? // The log is ordered by date.
-          [studyLog[0].date, studyLog.at(-1)!.date > today ? studyLog.at(-1)!.date : today]
-        : [addDays(today, 1 - Number(range)), today];
-
+  const period = view === 'time' ? timePeriod : timelinePeriod;
+  const { from, to } = period;
   const totals = studyTime(subjects, studyLog, from, to);
   const sum = totals.reduce((n, s) => n + s.minutes, 0);
   const longest = totals[0]?.minutes ?? 0;
 
-  const span = from <= to ? (Date.parse(to) - Date.parse(from)) / 86_400_000 + 1 : 0;
-  const allowed = (unit: Unit) => (unit === 'day' ? span <= MAX_DAILY : unit === 'week' ? span <= MAX_DAILY * 5 : true);
-  const unit = allowed(chosenUnit) ? chosenUnit : allowed('week') ? 'week' : 'month';
-  const per = UNITS.find(([u]) => u === unit)![2];
-  const tick = (date: string) => (unit === 'month' ? `${date.slice(5, 7)}/${date.slice(2, 4)}` : formatDate(date).slice(0, 5));
-  const when = (date: string) => (unit === 'day' ? formatDate(date) : unit === 'week' ? `Semana de ${formatDate(date)}` : formatDate(date).slice(3));
+  const unit: Unit = period.preset === 'week' ? 'day' : period.preset === 'month' ? 'week' : unitFor(from, to);
+  const per = unit === 'day' ? 'dia' : unit === 'week' ? 'semana' : 'mês';
+  // The first and last weeks or months are cut at the ends of the period.
+  const span = (date: string): [string, string] => {
+    const [start, end] = periodOf(unit, date);
+    return [start < from ? from : start, end > to ? to : end];
+  };
+  const tick = (date: string) =>
+    unit === 'month'
+      ? `${date.slice(5, 7)}/${date.slice(2, 4)}`
+      : period.preset === 'week'
+        ? `${weekday(date)} ${date.slice(8)}`
+        : dayMonth(span(date)[0]);
+  const when = (date: string) =>
+    unit === 'day' ? `${weekday(date)}, ${formatDate(date)}` : unit === 'week' ? range(...span(date)) : MONTH.format(new Date(`${date}T00:00:00Z`));
 
   const slots = coloured(subjects, studyLog);
   const slotOf = chartSlots(slots, colors);
@@ -104,87 +246,70 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   const studied = data.filter((d) => d.total > 0).reverse();
   const linesOf = (d: Datum) => [`Total: ${time(d.total)}`, ...series.map((s) => !!d[s.key] && `${s.name}: ${time(d[s.key] as number)}`)];
 
+  const nothing = totals.length === 0 && 'Nenhum tempo registrado neste período.';
+
   return (
     <>
-      <section class="panel" aria-labelledby="time-title">
-        <PanelHeader id="time-title" eyebrow="Acompanhamento" title="Tempo de estudo">
-          <div class="flex flex-wrap items-end gap-2">
-            <select class="field" aria-label="Período" value={range} onChange={(e) => setRange(e.currentTarget.value as Range)}>
-              <option value="7">Últimos 7 dias</option>
-              <option value="30">Últimos 30 dias</option>
-              <option value="90">Últimos 90 dias</option>
-              <option value="all">Desde o início</option>
-              <option value="custom">Escolher datas</option>
-            </select>
-            {range === 'custom' &&
-              (['from', 'to'] as const).map((key) => (
-                <Field key={key} label={key === 'from' ? 'De' : 'Até'}>
-                  <DatePicker
-                    label={key === 'from' ? 'De' : 'Até'}
-                    class="field"
-                    clearable={false}
-                    value={custom[key]}
-                    onChange={(date) => date && setCustom({ ...custom, [key]: date })}
-                  />
-                </Field>
-              ))}
-          </div>
-        </PanelHeader>
-        <div class="space-y-4 p-5">
-          <p class="text-xs text-fg-2">
-            {from > to ? 'A data inicial é depois da final.' : `${formatDate(from)} a ${formatDate(to)}: ${time(sum)} no total.`}
-          </p>
-          {totals.length === 0 ? (
-            <p class="py-6 text-center text-fg-3">Nenhum tempo registrado neste período.</p>
-          ) : (
-            <ul class="space-y-3" aria-label="Tempo por matéria">
-              {totals.map((s) => (
-                <li key={s.id}>
-                  <div class="flex items-baseline justify-between gap-3">
-                    <span class="min-w-0 font-medium break-words">
-                      <SubjectMark id={s.id} class="mr-2" />
-                      {s.name}
-                    </span>
-                    <span class="num shrink-0 text-xs text-fg-2">
-                      {time(s.minutes)} · {Math.round((s.minutes / sum) * 100)}%
-                    </span>
-                  </div>
-                  <div class="mt-1 h-2" aria-hidden="true">
-                    <div
-                      class="meter h-full min-w-0.5 rounded-r-[4px]"
-                      style={{ width: `${(s.minutes / longest) * 100}%`, background: `var(--cat-${colors.get(s.id)})` }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </section>
+      <div class="mb-3 flex flex-wrap gap-1" role="group" aria-label="Visualização">
+        {VIEWS.map(([value, label]) => (
+          <button key={value} type="button" class={pressed(view === value)} aria-pressed={view === value} onClick={() => setView(value)}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-      <div class="space-y-2">
-        <div class="flex flex-wrap justify-end gap-1" role="group" aria-label="Agrupar por">
-          {UNITS.map(([value, label]) => (
-            <button
-              key={value}
-              type="button"
-              class={`btn ${unit === value ? 'border-line-strong! bg-surface text-fg!' : ''}`}
-              aria-pressed={unit === value}
-              disabled={!allowed(value)}
-              onClick={() => setUnit(value)}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+      {view === 'time' ? (
+        <section class="panel" aria-labelledby="time-title">
+          <PanelHeader id="time-title" eyebrow="Acompanhamento" title="Tempo de estudo" />
+          <div class="space-y-4 p-5">
+            <PeriodNav period={period} total={sum} />
+            {nothing ? (
+              <p class="py-6 text-center text-fg-3">{nothing}</p>
+            ) : (
+              <ul class="space-y-3" aria-label="Tempo por matéria">
+                {totals.map((s) => (
+                  <li key={s.id}>
+                    <div class="flex items-baseline justify-between gap-3">
+                      <span class="min-w-0 font-medium break-words">
+                        <SubjectMark id={s.id} class="mr-2" />
+                        {s.name}
+                      </span>
+                      <span class="num shrink-0 text-xs text-fg-2">
+                        {time(s.minutes)} · {Math.round((s.minutes / sum) * 100)}%
+                      </span>
+                    </div>
+                    <div class="mt-1 h-2" aria-hidden="true">
+                      <div
+                        class="meter h-full min-w-0.5 rounded-r-[4px]"
+                        style={{ width: `${(s.minutes / longest) * 100}%`, background: `var(--cat-${colors.get(s.id)})` }}
+                      />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <PeriodButtons key="time" period={period} presets={TIME_PRESETS} />
+          </div>
+        </section>
+      ) : (
         <ChartCard
           title="Linha do tempo"
           question={`Quanto se estudou de cada matéria por ${per}?`}
-          empty={totals.length === 0 && 'Nenhum tempo registrado neste período.'}
+          empty={nothing}
           table={{
-            head: [UNITS.find(([u]) => u === unit)![1], 'Total', ...series.map((s) => s.name)],
+            head: [unit === 'day' ? 'Dia' : unit === 'week' ? 'Semana' : 'Mês', 'Total', ...series.map((s) => s.name)],
             rows: studied.map((d) => [when(d.date), time(d.total), ...series.map((s) => (d[s.key] ? time(d[s.key] as number) : '—'))]),
           }}
+          above={
+            <div class="mt-4">
+              <PeriodNav period={period} total={sum} />
+            </div>
+          }
+          below={
+            <div class="mt-4">
+              <PeriodButtons key="timeline" period={period} presets={TIMELINE_PRESETS} />
+            </div>
+          }
         >
           <ChartContainer config={{}} className="aspect-auto h-64 w-full">
             <BarChart ref={focusable} accessibilityLayer data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }} barCategoryGap={1}>
@@ -199,7 +324,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
           </ChartContainer>
           <Legend items={series.map((s) => [s.color, s.name])} />
         </ChartCard>
-      </div>
+      )}
     </>
   );
 }
