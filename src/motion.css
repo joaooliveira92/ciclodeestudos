@@ -414,3 +414,49 @@
     scale: none !important;
   }
 }
+
+/* ── Study cycle circle ──────────────────────────────────────────────── */
+
+.cycle-node {
+  transition:
+    left 400ms var(--ease-glide),
+    top 400ms var(--ease-glide);
+}
+
+.cycle-tree button[data-subject-node] {
+  transition:
+    width 200ms var(--ease-glide),
+    height 200ms var(--ease-glide),
+    background-color 150ms ease,
+    box-shadow 200ms ease,
+    scale 200ms var(--ease-glide);
+}
+
+.cycle-slice {
+  transition:
+    stroke-width 200ms var(--ease-glide),
+    opacity 200ms ease;
+}
+
+/* The lit way from the cycle to a subject draws itself. */
+.cycle-branch {
+  stroke-dasharray: 1;
+  animation: branch 350ms var(--ease-glide);
+}
+
+@keyframes branch {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cycle-node,
+  .cycle-tree button[data-subject-node],
+  .cycle-slice {
+    transition: none;
+  }
+  .cycle-branch {
+    animation: none;
+  }
+}
