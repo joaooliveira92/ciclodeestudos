@@ -23,6 +23,13 @@ The data shown is made up.
 
 ![Projected score, points at stake and retention curve](docs/screenshots/estatisticas.png)
 
+## Study timer
+
+The bar at the foot of every page times a session for one subject, with pauses kept apart. Given a number
+of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zero and sounds an alarm. If
+the app was closed or the computer asleep for over 5 minutes during a run, it asks whether that time counts.
+Saving a session can update `Onde continuar`.
+
 ## Getting started
 
 ```bash

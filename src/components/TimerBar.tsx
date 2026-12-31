@@ -1,15 +1,30 @@
-import { Pause, Play, Save, Trash2 } from 'lucide-preact';
+import { BellOff, Pause, Play, Save, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH } from '../db/types';
-import { isActive } from '../domain/calc';
+import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor } from '../db/types';
+import { isActive, type CycleItem } from '../domain/calc';
 import { efficiency, formatClock, formatPauses } from '../domain/activity';
 import { timeInSaoPaulo, todayInSaoPaulo } from '../domain/date';
 import { commitPages, commitQuestions } from '../domain/parse';
+import { blockMinutes, cursorAfterSession } from '../domain/progress';
 import { formatAccuracy } from '../domain/questions';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { confirm } from '../state/confirm';
-import { discardSession, elapsedSeconds, pauseSession, resumeSession, sessionPause, startSession, useSession, type Session } from '../state/timer';
+import { ring, unlockAlarm } from '../state/alarm';
+import {
+  beat,
+  discardSession,
+  elapsedSeconds,
+  pauseSession,
+  remainingSeconds,
+  resumeSession,
+  sessionPause,
+  settleAway,
+  silenceAlarm,
+  startSession,
+  useSession,
+  type Session,
+} from '../state/timer';
 import { toast } from '../state/toast';
 import { PagesField } from './PagesField';
 import { QuestionFields } from './QuestionFields';
@@ -38,6 +53,17 @@ const msg = messages(
     efficiency: 'Eficiência',
     notesPlaceholder: 'Reflexões, um breve resumo ou dicas para depois',
     saveActivity: 'Salvar atividade',
+    timeLeft: 'Tempo restante',
+    countdown: 'Regressiva',
+    countdownLabel: 'Contagem regressiva em minutos (opcional)',
+    block: (minutes: number) => `Bloco: ${minutes} min`,
+    blockDone: 'Bloco concluído: hora de parar ou revisar.',
+    silence: 'Silenciar',
+    away: (time: string) => `O app ficou fechado ou suspenso por ${time}. Contar esse tempo como estudo?`,
+    count: 'Contar',
+    dontCount: 'Não contar',
+    overADay: 'A sessão passou de 24 horas: só 24 horas serão registradas.',
+    updateResume: 'Atualizar “Onde continuar”',
   },
   {
     timer: 'Timer',
@@ -58,26 +84,81 @@ const msg = messages(
     efficiency: 'Efficiency',
     notesPlaceholder: 'Thoughts, a short summary or tips for later',
     saveActivity: 'Save activity',
+    timeLeft: 'Time left',
+    countdown: 'Countdown',
+    countdownLabel: 'Countdown in minutes (optional)',
+    block: (minutes: number) => `Block: ${minutes} min`,
+    blockDone: 'Block finished: time to stop or review.',
+    silence: 'Silence',
+    away: (time: string) => `The app was closed or suspended for ${time}. Count that time as study?`,
+    count: 'Count it',
+    dontCount: 'Don’t count it',
+    overADay: 'The session is over 24 hours: only 24 hours will be logged.',
+    updateResume: 'Update “Where to continue”',
   },
 );
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 
+/** Keeps the running session honest: what it missed, the end of its countdown and the alarm. */
+function useTicking(session: Session | null, tick: () => void) {
+  const running = session !== null && session.since !== null;
+  const counting = running && session.target !== null && !session.away;
+  const ringing = session?.ringing === true;
+
+  useEffect(() => {
+    if (!running) return;
+    const check = () => {
+      beat();
+      tick();
+    };
+    const leave = () => beat(true);
+    check();
+    const timer = setInterval(check, 250);
+    addEventListener('pagehide', leave);
+    document.addEventListener('visibilitychange', leave);
+    return () => {
+      clearInterval(timer);
+      removeEventListener('pagehide', leave);
+      document.removeEventListener('visibilitychange', leave);
+    };
+  }, [running]);
+
+  useEffect(() => {
+    if (!counting) return;
+    const worker = new Worker(new URL('../state/alarm.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = () => beat();
+    worker.postMessage(remainingSeconds(session!)! * 1000);
+    // After a reload there was no click yet to allow the sound: the next one does.
+    addEventListener('pointerdown', unlockAlarm);
+    addEventListener('keydown', unlockAlarm);
+    return () => {
+      worker.terminate();
+      removeEventListener('pointerdown', unlockAlarm);
+      removeEventListener('keydown', unlockAlarm);
+    };
+  }, [counting, session?.since, session?.target]);
+
+  useEffect(() => (ringing ? ring() : undefined), [ringing]);
+}
+
+interface Props {
+  cursor: StudyCursor;
+  items: CycleItem[];
+}
+
 /** The study timer, at the foot of every page. */
-export function TimerBar() {
+export function TimerBar({ cursor, items }: Props) {
   const { subjects, questions } = useContext(Catalog);
   const session = useSession();
-  const [chosen, setChosen] = useState<[number | null, number | null]>([null, null]);
+  const [picked, setPicked] = useState<[number | null, number | null] | null>(null);
+  const [duration, setDuration] = useState('');
   const [saving, setSaving] = useState(false);
   const [, tick] = useState(0);
   const bar = useRef<HTMLElement>(null);
   const running = session !== null && session.since !== null;
 
-  useEffect(() => {
-    if (!running) return;
-    const timer = setInterval(() => tick((n) => n + 1), 250);
-    return () => clearInterval(timer);
-  }, [running]);
+  useTicking(session, () => tick((n) => n + 1));
 
   // The page keeps as much room below as the bar takes.
   useLayoutEffect(() => {
@@ -92,8 +173,14 @@ export function TimerBar() {
     };
   }, []);
 
-  const [subjectId, topicId] = chosen;
-  const startable = subjects.some((s) => s.id === subjectId && isActive(s));
+  // Until something is picked, the subject where the student stopped.
+  const [subjectId, topicId] = picked ?? [cursor.stopped_subject_id, null];
+  const minutes = duration.trim() === '' ? null : Number(duration);
+  const validMinutes = minutes === null || (Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_ACTIVITY_MINUTES);
+  const startable = validMinutes && subjects.some((s) => s.id === subjectId && isActive(s));
+  const item = items.find((i) => i.subject.id === subjectId);
+  const block = item ? blockMinutes(item.allocated, cursor, item.subject.id) : null;
+  const remaining = session && remainingSeconds(session);
   const subject = subjects.find((s) => s.id === session?.subjectId);
   const topic = questions.find((t) => t.id === session?.topicId);
 
@@ -103,13 +190,39 @@ export function TimerBar() {
         {session === null ? (
           <>
             <SubjectTopicFields
-              class="flex-1 sm:max-w-xl"
+              class="w-full sm:w-auto sm:max-w-xl sm:flex-1"
               captions={false}
               subjectId={subjectId}
               topicId={topicId}
-              onChange={(s, t) => setChosen([s, t])}
+              onChange={(s, t) => setPicked([s, t])}
             />
-            <button type="button" class="btn-primary ml-auto gap-1.5" disabled={!startable} data-cmd="timer" onClick={() => startSession(subjectId!, topicId)}>
+            <label class="flex items-center gap-2 text-xs text-fg-2">
+              <span class="max-sm:sr-only">{msg.countdown}</span>
+              <input
+                class={`field num w-20 text-right ${validMinutes ? '' : 'border-danger!'}`}
+                inputMode="numeric"
+                placeholder="min"
+                aria-label={msg.countdownLabel}
+                aria-invalid={!validMinutes}
+                value={duration}
+                onInput={(e) => setDuration(e.currentTarget.value)}
+              />
+            </label>
+            {block !== null && (
+              <button type="button" class="btn" onClick={() => setDuration(String(block))}>
+                {msg.block(block)}
+              </button>
+            )}
+            <button
+              type="button"
+              class="btn-primary ml-auto gap-1.5"
+              disabled={!startable}
+              data-cmd="timer"
+              onClick={() => {
+                if (minutes !== null) unlockAlarm();
+                startSession(subjectId!, topicId, minutes);
+              }}
+            >
               <Play size={14} aria-hidden="true" />
               <span class="max-sm:sr-only">{msg.start}</span>
             </button>
@@ -117,17 +230,40 @@ export function TimerBar() {
         ) : (
           <>
             <span class={`size-2 rounded-full ${running ? 'live-dot bg-ok' : 'bg-warn'}`} aria-hidden="true" />
-            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={msg.studyTime}>
-              {formatClock(elapsedSeconds(session))}
+            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={remaining === null ? msg.studyTime : msg.timeLeft}>
+              {formatClock(remaining ?? elapsedSeconds(session))}
             </p>
             <p class="rise-in min-w-0 flex-1 truncate" style={{ '--i': 1 }}>
               <SubjectMark id={session.subjectId} class="mr-2" />
               <span class="font-medium">{subject?.name || common.noSubject}</span>
               {topic && <span class="ml-2 text-xs text-fg-2">{topic.topic}</span>}
-              {!running && <span class="ml-2 text-xs text-warn">{msg.paused}</span>}
+              {!running && !session.ringing && <span class="ml-2 text-xs text-warn">{msg.paused}</span>}
             </p>
+            {session.ringing && (
+              <p class="flex items-center gap-2 text-sm font-medium text-warn" role="alert">
+                {msg.blockDone}
+                <button type="button" class="btn gap-1.5" onClick={silenceAlarm}>
+                  <BellOff size={14} aria-hidden="true" />
+                  {msg.silence}
+                </button>
+              </p>
+            )}
+            {session.away > 0 && (
+              <p class="w-full text-sm text-warn" role="alert">
+                {msg.away(formatClock(Math.round(session.away / 1000)))}
+              </p>
+            )}
             <div key={String(running)} class="rise-in ml-auto flex gap-2">
-              {running ? (
+              {session.away > 0 ? (
+                <>
+                  <button type="button" class="btn" onClick={() => settleAway(true)}>
+                    {msg.count}
+                  </button>
+                  <button type="button" class="btn-primary" onClick={() => settleAway(false)}>
+                    {msg.dontCount}
+                  </button>
+                </>
+              ) : running ? (
                 <button type="button" class="btn" data-cmd="timer" onClick={pauseSession}>
                   <Pause size={14} aria-hidden="true" />
                   {msg.pause}
@@ -149,11 +285,22 @@ export function TimerBar() {
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
-                  <button type="button" class="btn" data-cmd="timer" onClick={resumeSession}>
+                  <button
+                    type="button"
+                    class="btn"
+                    data-cmd="timer"
+                    onClick={() => {
+                      unlockAlarm();
+                      resumeSession();
+                    }}
+                  >
                     <Play size={14} aria-hidden="true" />
                     {msg.resume}
                   </button>
-                  <button type="button" class="btn-primary gap-1.5" data-cmd="timer-save" onClick={() => Modal.need().then(() => setSaving(true), loadFailed)}>
+                  <button type="button" class="btn-primary gap-1.5" data-cmd="timer-save" onClick={() => {
+                    silenceAlarm();
+                    void Modal.need().then(() => setSaving(true), loadFailed);
+                  }}>
                     <Save size={14} aria-hidden="true" />
                     {common.save}
                   </button>
@@ -163,19 +310,22 @@ export function TimerBar() {
           </>
         )}
       </div>
-      {saving && session && <FinishDialog session={session} onClose={() => setSaving(false)} />}
+      {saving && session && (
+        <FinishDialog session={session} cursor={cursor} items={items} onClose={() => setSaving(false)} onSaved={() => setPicked(null)} />
+      )}
     </footer>
   );
 }
 
 /** Asks how the session went before it is stored. */
-function FinishDialog({ session, onClose }: { session: Session; onClose: () => void }) {
+function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { session: Session; onClose: () => void; onSaved: () => void }) {
   const { subjects, actions } = useContext(Catalog);
   // The subject may have been deleted while the timer ran, so it can still be changed here.
   const [chosen, setChosen] = useState<[number | null, number | null]>([session.subjectId, session.topicId]);
   const [notes, setNotes] = useState('');
   const [counts, setCounts] = useState({ total: '', correct: '' });
   const [pages, setPages] = useState('');
+  const [resume, setResume] = useState(true);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const seconds = Math.min(MAX_ACTIVITY_SECONDS, elapsedSeconds(session));
@@ -206,6 +356,9 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
     });
     setBusy(false);
     if (!ok) return;
+    const ids = items.map((i) => i.subject.id);
+    if (resume) void actions.updateCursor(cursorAfterSession(cursor, ids, subjectId!, Math.max(1, Math.round(seconds / 60)), todayInSaoPaulo()));
+    onSaved();
     discardSession();
     onClose();
     toast({ title: msg.registered });
@@ -228,6 +381,11 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
             </div>
           ))}
         </dl>
+        {elapsedSeconds(session) > MAX_ACTIVITY_SECONDS && (
+          <p class="text-xs text-warn" role="alert">
+            {msg.overADay}
+          </p>
+        )}
         <SubjectTopicFields subjectId={chosen[0]} topicId={chosen[1]} onChange={(s, t) => setChosen([s, t])} />
         <QuestionFields {...counts} onChange={(patch) => setCounts((c) => ({ ...c, ...patch }))} />
         <PagesField value={pages} onChange={setPages} />
@@ -240,6 +398,10 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
             value={notes}
             onInput={(e) => setNotes(e.currentTarget.value)}
           />
+        </label>
+        <label class="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={resume} onChange={(e) => setResume(e.currentTarget.checked)} />
+          {msg.updateResume}
         </label>
         {error && (
           <p class="text-xs text-danger" role="alert">

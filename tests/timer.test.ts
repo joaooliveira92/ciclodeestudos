@@ -27,11 +27,11 @@ describe('pauses of a session', () => {
   it('counts the ones resumed from, not the one that ends it', async () => {
     const timer = await load();
     timer.startSession(1, null);
-    minutes(10);
+    open(timer, 10);
     timer.pauseSession();
     minutes(5);
     timer.resumeSession();
-    minutes(2);
+    open(timer, 2);
     timer.pauseSession();
     minutes(30);
     expect(timer.sessionPause(stored())).toEqual({ seconds: 300, count: 1 });
@@ -64,5 +64,69 @@ describe('efficiency', () => {
       ({ duration_seconds, pause_seconds, pause_count: pause_seconds === null ? null : 1 }) as Activity;
     expect(pauseSummary([activity(900, 300), activity(3600, null)])).toEqual({ count: 1, seconds: 300, efficiency: 0.75 });
     expect(pauseSummary([activity(3600, null)])).toEqual({ count: null, seconds: null, efficiency: null });
+  });
+});
+
+/** The app open for `n` minutes: it looks at the session as it goes. */
+const open = (timer: Awaited<ReturnType<typeof load>>, n: number) => {
+  for (let i = 0; i < n * 60; i++) {
+    vi.advanceTimersByTime(1000);
+    timer.beat();
+  }
+};
+
+describe('a countdown', () => {
+  it('pauses at exactly its length and rings', async () => {
+    const timer = await load();
+    timer.startSession(1, null, 10);
+    open(timer, 4);
+    expect(timer.remainingSeconds(stored())).toBe(360);
+    open(timer, 7);
+    expect(stored()).toMatchObject({ since: null, target: null, ringing: true });
+    expect(timer.elapsedSeconds(stored())).toBe(600);
+    timer.resumeSession();
+    open(timer, 1);
+    expect(stored().ringing).toBe(false);
+    expect(timer.elapsedSeconds(stored())).toBe(660);
+  });
+
+  it('does not run on while paused', async () => {
+    const timer = await load();
+    timer.startSession(1, null, 10);
+    open(timer, 4);
+    timer.pauseSession();
+    minutes(60);
+    timer.beat();
+    expect(timer.remainingSeconds(stored())).toBe(360);
+  });
+});
+
+describe('time with the app not running', () => {
+  it('is left out until answered, then dropped or counted', async () => {
+    for (const [count, seconds] of [[false, 720], [true, 4320]] as const) {
+      localStorage.removeItem('ciclo-pre.timer');
+      const timer = await load();
+      timer.startSession(1, null);
+      open(timer, 10);
+      minutes(60);
+      const reopened = await load();
+      reopened.beat();
+      expect(reopened.elapsedSeconds(stored())).toBe(600);
+      reopened.settleAway(count);
+      open(reopened, 2);
+      expect(reopened.elapsedSeconds(stored())).toBe(seconds);
+    }
+  });
+
+  it('ends a countdown only if it is counted', async () => {
+    const timer = await load();
+    timer.startSession(1, null, 30);
+    open(timer, 10);
+    minutes(60);
+    timer.beat();
+    expect(stored().ringing).toBe(false);
+    timer.settleAway(true);
+    expect(stored()).toMatchObject({ ringing: true, since: null });
+    expect(timer.elapsedSeconds(stored())).toBe(1800);
   });
 });
