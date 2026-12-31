@@ -57,7 +57,17 @@ test('emphasis is set in a node popover and changes its share', async ({ page })
 test('a full cycle of 20 subjects keeps its nodes apart on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   await open(page);
-  for (let i = 1; i <= 20; i++) await addSubject(page, `Materia ${i}`);
+  // All in one visit to the manager: reopening it for each would outlast the test's time.
+  await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
+  const dialog = page.getByRole('dialog');
+  const search = dialog.getByRole('combobox', { name: /Adicionar disciplina/ });
+  for (let i = 1; i <= 20; i++) {
+    await search.fill(`Materia ${i}`);
+    await search.press('Enter');
+    await expect(dialog.getByRole('textbox', { name: `Nome de Materia ${i}`, exact: true })).toBeVisible();
+  }
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await expect(dialog).toBeHidden();
   await expect(nodes(page)).toHaveCount(20);
   await page.waitForTimeout(600); // the nodes glide into place
   const boxes = await nodes(page).evaluateAll((all) => all.map((n) => n.getBoundingClientRect().toJSON()));
