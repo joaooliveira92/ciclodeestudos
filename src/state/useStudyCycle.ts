@@ -191,6 +191,7 @@ export function useStudyCycle() {
       setEmphases: (changes: EmphasisChange[]) => mutate(null, 'setEmphases', changes),
       addModule: (name: string) => mutate(null, 'addModule', name),
       renameModule: (id: number, name: string) => mutate(null, 'renameModule', id, name),
+      setModuleColor: (id: number, color: number | null) => mutate(null, 'setModuleColor', id, color),
       deleteModule: (id: number) => mutateThen(offerUndo, 'deleteModule', id),
       updateSubject: (id: number, patch: SubjectPatch) =>
         mutate(

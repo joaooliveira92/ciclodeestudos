@@ -282,7 +282,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
     unit === 'day' ? `${weekday(date)}, ${formatDate(date)}` : unit === 'week' ? range(...span(date)) : MONTH.format(new Date(`${date}T00:00:00Z`));
 
   const slots = coloured(subjects, studyLog);
-  const slotOf = chartSlots(slots, colors);
+  const slotOf = chartSlots(slots, colors, new Set(subjects.filter((s) => s.color !== null).map((s) => s.id)));
   const nameOf = new Map(subjects.map((s) => [s.id, s.name.trim() || common.noName]));
   const inPeriod = new Set(totals.map((s) => s.id));
   const others = totals.some((s) => !slots.includes(s.id));

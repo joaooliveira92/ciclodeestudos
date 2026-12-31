@@ -1,4 +1,5 @@
 import type { Database } from '@sqlite.org/sqlite-wasm';
+import { COLOR_SLOTS } from '../domain/subjectColor';
 import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { mockProblem } from '../domain/mock';
@@ -213,6 +214,11 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   points: 'REAL CHECK (points IS NULL OR points >= 0)',
   weight: 'REAL CHECK (weight IS NULL OR weight > 0)',
   accuracy_target: OWN_TARGET,
+  color: `INTEGER CHECK (color BETWEEN 1 AND ${COLOR_SLOTS})`,
+};
+
+const MODULE_COLUMNS: Record<string, string> = {
+  color: `INTEGER CHECK (color BETWEEN 1 AND ${COLOR_SLOTS})`,
 };
 
 const CONFIG_COLUMNS: Record<string, string> = {
@@ -252,6 +258,7 @@ function completeActivities(db: Database) {
 function addMissingColumns(db: Database) {
   for (const [table, columns] of [
     ['subjects', SUBJECT_COLUMNS],
+    ['modules', MODULE_COLUMNS],
     ['question_topics', TOPIC_COLUMNS],
     ['cycle_config', CONFIG_COLUMNS],
     ['student_profile', PROFILE_ADDED_COLUMNS],
@@ -346,7 +353,7 @@ function rows<T>(db: Database, sql: string): T[] {
 const orderedSubjects = (db: Database) =>
   rows<Subject>(
     db,
-    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target
+    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
@@ -362,7 +369,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     return { ...config, review_gaps: review_gaps.split(',').map(Number) };
   },
   subjects: orderedSubjects,
-  modules: (db) => rows<StudyModule>(db, 'SELECT id, name, sort_order FROM modules ORDER BY sort_order ASC, id ASC'),
+  modules: (db) => rows<StudyModule>(db, 'SELECT id, name, sort_order, color FROM modules ORDER BY sort_order ASC, id ASC'),
   profile: (db) =>
     rows<StudentProfile>(
       db,
@@ -451,6 +458,7 @@ const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
   points: 'points',
   weight: 'weight',
   accuracy_target: 'accuracy_target',
+  color: 'color',
 };
 
 export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
@@ -479,6 +487,10 @@ export function addModule(db: Database, name: string) {
 
 export function renameModule(db: Database, id: number, name: string) {
   db.exec({ sql: 'UPDATE modules SET name = ? WHERE id = ?', bind: [name, id] });
+}
+
+export function setModuleColor(db: Database, id: number, color: number | null) {
+  db.exec({ sql: 'UPDATE modules SET color = ? WHERE id = ?', bind: [color, id] });
 }
 
 /** Its subjects stay in the cycle, just without a module. */
@@ -1091,6 +1103,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   },
   addModule: (db, name) => (addModule(db, name), read(db, 'modules')),
   renameModule: (db, ...args) => (renameModule(db, ...args), read(db, 'modules')),
+  setModuleColor: (db, ...args) => (setModuleColor(db, ...args), read(db, 'modules')),
   deleteModule: (db, id) => {
     const deleted = deleteModule(db, id);
     return { ...read(db, 'modules', 'subjects'), deleted };
