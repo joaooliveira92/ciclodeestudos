@@ -61,7 +61,7 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
     <header class="sticky top-0 z-10 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
       <div class="shell flex h-14 items-center justify-between gap-2 sm:gap-4">
         <div class="flex min-w-0 items-center gap-2.5">
-          <span class="truncate font-semibold">ProfDiogoMoreira.com.br</span>
+          <abbr class="truncate font-semibold no-underline" title="Outro Ciclo de Estudos">OCE</abbr>
           <span class="hidden text-fg-3 lg:inline" aria-hidden="true">
             /
           </span>
