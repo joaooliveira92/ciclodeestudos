@@ -3,6 +3,28 @@
 Client-side study cycle planner with `Ciclo Pré` (planning) and `Execução` (profile, progress per
 subject, where to resume and a question-practice ledger): Vite, TypeScript, Preact, Tailwind CSS and SQLite Wasm persisted to OPFS.
 
+## Screenshots
+
+The data shown is made up.
+
+### Ciclo Pré
+
+![Weekly availability, cycle duration and the generated study cycle](docs/screenshots/ciclo-pre.png)
+
+### Controle de Questões
+
+![Ledger of topics with the first study and each review](docs/screenshots/questoes.png)
+
+### Execução
+
+![Where to resume and progress per subject](docs/screenshots/execucao.png)
+
+### Estatísticas
+
+![Projected score, points at stake and retention curve](docs/screenshots/estatisticas.png)
+
+## Getting started
+
 ```bash
 npm install
 npm run dev      # development server
@@ -11,6 +33,8 @@ npm run test:e2e # builds the app and runs it in a real browser
 npm run build    # type check and production build in dist/
 npm run preview  # serve the build
 ```
+
+## Features
 
 `Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and its reviews, by default
 four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
@@ -70,3 +94,7 @@ other hosts need the same in their own config, plus Brotli or gzip for `.js`, `.
 
 `preserveOnInitFailure` in `src/db/db.worker.ts` must stay on: without it, `opfs-sahpool` tries to delete the
 stored pool when it fails to start.
+
+## License
+
+[MIT](LICENSE)
