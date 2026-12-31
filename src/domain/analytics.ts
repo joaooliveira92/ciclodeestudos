@@ -1,7 +1,7 @@
 /** Everything the statistics page concludes from the data, as pure functions. */
 import type { Priority, QuestionTopic, StudyLogEntry, Subject } from '../db/types';
 import { isActive } from './calc';
-import type { SessionResult } from './practice';
+import type { PracticeResult } from './practice';
 import { accuracy, addDays, daysBetween, dueDates, roundStatus, targetFor, topicTotals } from './questions';
 import { datedPasses, mondayOf, periodSummary, series } from './stats';
 
@@ -23,7 +23,7 @@ export interface SubjectRow {
   late: number;
   topics: QuestionTopic[];
   /** Its session results, with a topic or not. */
-  sessions: SessionResult[];
+  extra: PracticeResult[];
 }
 
 /** Points are what the exam notice says; without any, the ênfase of the cycle stands in. */
@@ -34,7 +34,7 @@ export function subjectRows(
   topics: QuestionTopic[],
   today: string,
   gaps: number[],
-  sessions: SessionResult[] = [],
+  extra: PracticeResult[] = [],
 ): SubjectRow[] {
   const byPoints = scoresByPoints(subjects);
   const members = new Map(subjects.filter(isActive).map((s) => [s.id, [] as QuestionTopic[]]));
@@ -44,7 +44,7 @@ export function subjectRows(
     let total = 0;
     let correct = 0;
     let late = 0;
-    const answered = sessions.filter((r) => r.subjectId === s.id);
+    const answered = extra.filter((r) => r.subjectId === s.id);
     for (const result of answered) {
       // One with a topic is already in that topic's totals.
       if (result.topicId !== null) continue;
@@ -68,7 +68,7 @@ export function subjectRows(
       accuracy: accuracy(correct, total),
       late,
       topics: own,
-      sessions: answered,
+      extra: answered,
     };
   });
 }
@@ -165,7 +165,7 @@ export function mastery(rows: SubjectRow[], today: string, gaps: number[]) {
   const since = addDays(today, -30);
   return rows.filter(isMeasured).map((row) => {
     const sums = [0, 0, 0, 0];
-    for (const pass of datedPasses(row.topics, gaps, row.sessions).dated) {
+    for (const pass of datedPasses(row.topics, gaps, row.extra).dated) {
       const at = pass.date >= since ? 0 : 2;
       sums[at] += pass.correct;
       sums[at + 1] += pass.total;
@@ -234,8 +234,8 @@ export function reviewForecast(
 }
 
 /** Questions of every day from the Monday `weeks - 1` weeks ago to today. */
-export function heatDays(topics: QuestionTopic[], gaps: number[], today: string, weeks = 26, sessions: SessionResult[] = []) {
-  return series(datedPasses(topics, gaps, sessions).dated, addDays(mondayOf(today), -7 * (weeks - 1)), today, 'day');
+export function heatDays(topics: QuestionTopic[], gaps: number[], today: string, weeks = 26, extra: PracticeResult[] = []) {
+  return series(datedPasses(topics, gaps, extra).dated, addDays(mondayOf(today), -7 * (weeks - 1)), today, 'day');
 }
 
 /** Minutes studied in each of the last `weeks` weeks, this one included. */
@@ -253,7 +253,7 @@ export function studyWeeks(log: StudyLogEntry[], today: string, weeks = 12) {
  * How far the question targets of the topics are met, and what it takes to meet them by the exam.
  * Questions past a topic's target don't make up for another's.
  */
-export function pace(topics: QuestionTopic[], gaps: number[], today: string, examDate: string, sessions: SessionResult[] = []) {
+export function pace(topics: QuestionTopic[], gaps: number[], today: string, examDate: string, extra: PracticeResult[] = []) {
   let goal = 0;
   let done = 0;
   for (const topic of topics) {
@@ -262,7 +262,7 @@ export function pace(topics: QuestionTopic[], gaps: number[], today: string, exa
     done += Math.min(target, topicTotals(topic).total);
   }
   const daysLeft = daysBetween(today, examDate);
-  const recent = periodSummary(datedPasses(topics, gaps, sessions).dated, addDays(today, -29), today);
+  const recent = periodSummary(datedPasses(topics, gaps, extra).dated, addDays(today, -29), today);
   return {
     daysLeft,
     goal,

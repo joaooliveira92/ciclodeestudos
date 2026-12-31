@@ -10,6 +10,7 @@ const PAGES = [
   ['#acompanhamento', 'Acompanhamento'],
   ['#registro', 'Controle de onde parei'],
   ['#estatisticas', 'Estatísticas'],
+  ['#simulados', 'Simulados'],
 ];
 
 for (const [hash, title] of PAGES) {

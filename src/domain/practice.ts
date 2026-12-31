@@ -4,14 +4,15 @@
  */
 import type { Activity, QuestionTopic, Results } from '../db/types';
 
-export interface SessionResult extends Results {
+/** Questions answered outside the ledger's passes. */
+export interface PracticeResult extends Results {
   date: string;
   subjectId: number | null;
   /** Null when the session named no topic, or it was deleted. */
   topicId: number | null;
 }
 
-export function sessionResults(activities: Activity[], topics: QuestionTopic[]): SessionResult[] {
+export function sessionResults(activities: Activity[], topics: QuestionTopic[]): PracticeResult[] {
   const byId = new Map(topics.map((t) => [t.id, t]));
   return activities.flatMap(({ date, subject_id, topic_id, questions_total: total, questions_correct: correct }) => {
     if (!total) return [];
@@ -21,7 +22,7 @@ export function sessionResults(activities: Activity[], topics: QuestionTopic[]):
 }
 
 /** The ledger with each topic's session results on it. Topics without any keep their identity. */
-export function withSessions(topics: QuestionTopic[], results: SessionResult[]): QuestionTopic[] {
+export function withSessions(topics: QuestionTopic[], results: PracticeResult[]): QuestionTopic[] {
   const sums = new Map<number, Results>();
   for (const { topicId, total, correct } of results) {
     if (topicId === null) continue;

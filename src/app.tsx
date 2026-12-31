@@ -13,6 +13,7 @@ import { Catalog } from './state/catalog';
 import { SubjectColors } from './components/SubjectMark';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
+import { mockResults } from './domain/mock';
 import { sessionResults, withSessions } from './domain/practice';
 import { bySubject } from './domain/stats';
 import { colorSlots } from './domain/subjectColor';
@@ -35,6 +36,7 @@ const PAGE_TITLES: Record<View, string> = {
   acompanhamento: 'Acompanhamento',
   registro: 'Controle de onde parei',
   estatisticas: 'Estatísticas',
+  simulados: 'Simulados',
 };
 
 export function App() {
@@ -74,9 +76,11 @@ export function App() {
   const sessions = useMemo(() => (state ? sessionResults(state.activities, state.questions) : []), [state?.activities, state?.questions]);
   // The ledger as the screens count it: each topic with what sessions added to it.
   const questions = useMemo(() => (state ? withSessions(state.questions, sessions) : []), [state?.questions, sessions]);
+  // Every result from outside the ledger's passes.
+  const extra = useMemo(() => [...sessions, ...mockResults(state?.mockExams ?? [])], [sessions, state?.mockExams]);
   const practice = useMemo(
-    () => (state ? bySubject(state.subjects, questions, today, state.config.review_gaps, sessions) : []),
-    [state?.subjects, questions, sessions, state?.config.review_gaps, today],
+    () => (state ? bySubject(state.subjects, questions, today, state.config.review_gaps, extra) : []),
+    [state?.subjects, questions, extra, state?.config.review_gaps, today],
   );
 
   const colors = useMemo(() => colorSlots(state?.subjects ?? []), [state?.subjects]);
@@ -139,7 +143,7 @@ export function App() {
                 subjectId={subjectId}
                 activityId={activityId}
                 state={{ ...state, questions }}
-                sessions={sessions}
+                extra={extra}
                 cycle={cycle}
                 actions={actions}
               />

@@ -17,7 +17,7 @@ export interface Command {
 }
 
 /** `gt` and `gT` walk the pages in this order. */
-export const PAGE_ORDER: View[] = ['ciclo', 'questoes', 'atividades', 'historico', 'execucao', 'acompanhamento', 'registro', 'estatisticas'];
+export const PAGE_ORDER: View[] = ['ciclo', 'questoes', 'atividades', 'historico', 'execucao', 'acompanhamento', 'registro', 'estatisticas', 'simulados'];
 
 const command = (id: string, keys: string, label: string, group: Command['group'], views?: readonly View[]): Command => ({
   id,
@@ -58,6 +58,7 @@ export const COMMANDS: Command[] = [
   command('go-acompanhamento', 'g l', 'Acompanhamento (linha do tempo)', 'Ir para'),
   command('go-registro', 'g o', 'Controle de onde parei', 'Ir para'),
   command('go-estatisticas', 'g s', 'Estatísticas', 'Ir para'),
+  command('go-simulados', 'g m', 'Simulados', 'Ir para'),
   command('profile', 'g p', 'Perfil do aluno', 'Ir para'),
   command('next-page', 'g t', 'Próxima página', 'Ir para'),
   command('prev-page', 'g T', 'Página anterior', 'Ir para'),

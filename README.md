@@ -47,7 +47,11 @@ answers, worst or best first, and each opens onto its topics, the weakest first.
 A session can also record the questions answered in it, when saved by the timer, typed by hand or edited. They
 count in the subject's totals, the charts and the topic's goal on its date, but not in the passes, the review
 schedule or the retention curve. Those of a session with no topic show as `Sem assunto`, and are not in
-`Controle de Questões`. A set typed in both places counts twice. Hours per week come from changes to `CH estudada`, dated the
+`Controle de Questões`. A set typed in both places counts twice.
+
+`Simulados` records mock exams: date, title, questions, right answers, an optional score and notes, and if wanted each
+subject's share. It lists them with the change from the one before and charts the share of correct answers. The
+subjects' shares count in their accuracy like a session's results; what a breakdown leaves over belongs to no subject. Hours per week come from changes to `CH estudada`, dated the
 day they are typed; time recorded before this log existed has no date and isn't shown there.
 
 `Atividades` records net study time for a subject and, if wanted, one of its contents (a topic of `Controle de

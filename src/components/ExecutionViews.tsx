@@ -1,6 +1,6 @@
 import type { AppState } from '../db/types';
 import type { buildCycle } from '../domain/calc';
-import type { SessionResult } from '../domain/practice';
+import type { PracticeResult } from '../domain/practice';
 import { emptyProgress } from '../domain/progress';
 import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
@@ -19,6 +19,8 @@ const QuestionStats = lazy(
   <PageSkeleton />,
 );
 
+const MockExams = lazy(() => import('./MockExams').then((m) => m.MockExams), <PageSkeleton />);
+
 const Tracking = lazy(() => import('./Tracking').then((m) => m.Tracking), <PageSkeleton />);
 
 interface Props {
@@ -27,11 +29,11 @@ interface Props {
   view: Exclude<View, 'ciclo' | 'questoes'>;
   state: AppState;
   cycle: ReturnType<typeof buildCycle>;
-  sessions: SessionResult[];
+  extra: PracticeResult[];
   actions: StudyCycleActions;
 }
 
-export function ExecutionViews({ view, subjectId, activityId, state, cycle, sessions, actions }: Props) {
+export function ExecutionViews({ view, subjectId, activityId, state, cycle, extra, actions }: Props) {
   const progressOf = (id: number) => state.progress.find((p) => p.subject_id === id) ?? emptyProgress(id);
   const progressList = { items: cycle.items, progressOf, onChange: actions.updateSubjectProgress };
 
@@ -48,6 +50,17 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, sess
       />
     );
   }
+  if (view === 'simulados') {
+    return (
+      <MockExams
+        exams={state.mockExams}
+        target={state.config.accuracy_target}
+        onAdd={actions.addMockExam}
+        onUpdate={actions.updateMockExam}
+        onDelete={actions.deleteMockExam}
+      />
+    );
+  }
   if (view === 'acompanhamento') return <Tracking subjects={state.subjects} studyLog={state.studyLog} />;
   if (view === 'registro') return <CheckpointControlList {...progressList} />;
   if (view === 'estatisticas') {
@@ -60,7 +73,7 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, sess
         days={state.days}
         profile={state.profile}
         studyLog={state.studyLog}
-        sessions={sessions}
+        extra={extra}
         subjectId={subjectId}
       />
     );

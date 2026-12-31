@@ -1,6 +1,7 @@
 import type { Database } from '@sqlite.org/sqlite-wasm';
 import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
+import { mockProblem } from '../domain/mock';
 import { HOURS_MAX } from '../domain/parse';
 import type {
   Activity,
@@ -12,6 +13,9 @@ import type {
   Day,
   Deleted,
   EmphasisChange,
+  MockExam,
+  MockExamInput,
+  MockResult,
   ProfilePatch,
   ProgressPatch,
   QuestionTopic,
@@ -128,6 +132,25 @@ CREATE TABLE IF NOT EXISTS activities (
   subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
   topic_id INTEGER REFERENCES question_topics(id) ON DELETE SET NULL,
   minutes INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND ${MAX_ACTIVITY_MINUTES})
+);
+
+CREATE TABLE IF NOT EXISTS mock_exams (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  title TEXT NOT NULL CHECK (trim(title) <> ''),
+  total INTEGER NOT NULL CHECK (typeof(total) = 'integer' AND total >= 1),
+  correct INTEGER NOT NULL CHECK (typeof(correct) = 'integer' AND correct BETWEEN 0 AND total),
+  score REAL,
+  notes TEXT NOT NULL DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS mock_exam_results (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  exam_id INTEGER NOT NULL REFERENCES mock_exams(id) ON DELETE CASCADE,
+  subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
+  total INTEGER NOT NULL CHECK (typeof(total) = 'integer' AND total >= 1),
+  correct INTEGER NOT NULL CHECK (typeof(correct) = 'integer' AND correct BETWEEN 0 AND total),
+  UNIQUE (exam_id, subject_id)
 );
 `;
 
@@ -304,6 +327,16 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
               questions_total, questions_correct
        FROM activities ORDER BY date, start_time, id`,
     ),
+  mockExams: (db) => {
+    const results = rows<MockResult & { exam_id: number }>(db, 'SELECT * FROM mock_exam_results ORDER BY id');
+    return rows<Omit<MockExam, 'results'>>(
+      db,
+      'SELECT id, date, title, total, correct, score, notes FROM mock_exams ORDER BY date, id',
+    ).map((exam) => ({
+      ...exam,
+      results: results.filter((r) => r.exam_id === exam.id).map(({ exam_id: _, ...result }) => result),
+    }));
+  },
 };
 
 const ALL_SLICES = Object.keys(SLICES) as (keyof AppState)[];
@@ -425,6 +458,7 @@ export function deleteSubject(db: Database, id: number): Deleted | undefined {
       next: cursor.next_subject_id === id,
       topicIds: questionTopics(db).filter((t) => t.subject_id === id).map((t) => t.id),
       activities: SLICES.activities(db).filter((a) => a.subject_id === id),
+      mockResultIds: SLICES.mockExams(db).flatMap((e) => e.results.filter((r) => r.subject_id === id).map((r) => r.id)),
     };
     db.exec({ sql: 'DELETE FROM subjects WHERE id = ?', bind: [id] });
     writeOrder(db, orderedSubjects(db).map((s) => s.id));
@@ -445,6 +479,7 @@ export function resetDefaults(db: Database) {
       DELETE FROM question_topics;
       DELETE FROM study_log;
       DELETE FROM activities;
+      DELETE FROM mock_exams;
     `);
     seedDefaults(db);
   });
@@ -762,6 +797,53 @@ export function deleteActivity(db: Database, id: number): Deleted | undefined {
   });
 }
 
+/** The stored columns of an exam, or the reason it can't be stored. */
+function mockRow(db: Database, input: MockExamInput) {
+  if (!isDay(input.date)) throw new Error('Informe a data do simulado.');
+  const why = mockProblem(input);
+  if (why) throw new Error(why);
+  const known = new Set(orderedSubjects(db).map((s) => s.id));
+  if (input.results.some((r) => r.subjectId !== null && !known.has(r.subjectId))) throw new Error('Escolha a disciplina.');
+  const { date, title, total, correct, score, notes } = input;
+  return { date, title: title.trim(), total, correct, score, notes };
+}
+
+function writeMockResults(db: Database, examId: number, results: MockExamInput['results']) {
+  db.exec({ sql: 'DELETE FROM mock_exam_results WHERE exam_id = ?', bind: [examId] });
+  for (const { subjectId, total, correct } of results) {
+    insert(db, 'mock_exam_results', { exam_id: examId, subject_id: subjectId, total, correct });
+  }
+}
+
+export function addMockExam(db: Database, input: MockExamInput) {
+  db.transaction(() => {
+    insert(db, 'mock_exams', mockRow(db, input));
+    const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
+    writeMockResults(db, id, input.results);
+  });
+}
+
+export function updateMockExam(db: Database, id: number, input: MockExamInput) {
+  db.transaction(() => {
+    if (!SLICES.mockExams(db).some((e) => e.id === id)) throw new Error('Este simulado não existe mais.');
+    const row = mockRow(db, input);
+    db.exec({
+      sql: `UPDATE mock_exams SET ${Object.keys(row).map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
+      bind: [...Object.values(row), id],
+    });
+    writeMockResults(db, id, input.results);
+  });
+}
+
+export function deleteMockExam(db: Database, id: number): Deleted | undefined {
+  return db.transaction(() => {
+    const exam = SLICES.mockExams(db).find((e) => e.id === id);
+    if (!exam) return;
+    db.exec({ sql: 'DELETE FROM mock_exams WHERE id = ?', bind: [id] });
+    return { kind: 'mock' as const, exam };
+  });
+}
+
 /** Inserts `row` under the column names it carries, which all come from this file's own SELECTs. */
 function insert(db: Database, table: string, row: object) {
   const columns = Object.keys(row);
@@ -781,6 +863,14 @@ export function restore(db: Database, deleted: Deleted) {
       insert(db, 'modules', deleted.module);
       for (const id of deleted.subjectIds) {
         db.exec({ sql: 'UPDATE subjects SET module_id = ? WHERE id = ? AND module_id IS NULL', bind: [deleted.module.id, id] });
+      }
+    } else if (deleted.kind === 'mock') {
+      const { results, ...exam } = deleted.exam;
+      insert(db, 'mock_exams', exam);
+      const known = new Set(orderedSubjects(db).map((s) => s.id));
+      for (const result of results) {
+        const subject_id = known.has(result.subject_id!) ? result.subject_id : null;
+        insert(db, 'mock_exam_results', { ...result, subject_id, exam_id: exam.id });
       }
     } else if (deleted.kind === 'activity') {
       const { activity } = deleted;
@@ -819,6 +909,9 @@ export function restore(db: Database, deleted: Deleted) {
       ] as const) {
         if (pointed) db.exec({ sql: `UPDATE study_cursor SET ${column} = ? WHERE ${column} IS NULL`, bind: [subject.id] });
       }
+      for (const id of deleted.mockResultIds) {
+        db.exec({ sql: 'UPDATE mock_exam_results SET subject_id = ? WHERE id = ? AND subject_id IS NULL', bind: [subject.id, id] });
+      }
       for (const id of topicIds) {
         db.exec({ sql: 'UPDATE question_topics SET subject_id = ? WHERE id = ? AND subject_id IS NULL', bind: [subject.id, id] });
       }
@@ -839,10 +932,12 @@ const TABLES = [
   'question_rounds',
   'study_log',
   'activities',
+  'mock_exams',
+  'mock_exam_results',
 ];
 
 /** Tables a backup made before they existed doesn't have. */
-const ADDED_TABLES = new Set(['activities']);
+const ADDED_TABLES = new Set(['activities', 'mock_exams', 'mock_exam_results']);
 
 export function exportData(db: Database): Backup {
   const tables = Object.fromEntries(TABLES.map((t) => [t, rows<Backup['tables'][string][number]>(db, `SELECT * FROM ${t}`)]));
@@ -924,7 +1019,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   moveSubject: (db, ...args) => (moveSubject(db, ...args), read(db, 'subjects')),
   deleteSubject: (db, id) => {
     const deleted = deleteSubject(db, id);
-    return { ...read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog', 'activities'), deleted };
+    return { ...read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams'), deleted };
   },
   addModule: (db, name) => (addModule(db, name), read(db, 'modules')),
   renameModule: (db, ...args) => (renameModule(db, ...args), read(db, 'modules')),
@@ -950,11 +1045,18 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     const deleted = deleteActivity(db, id);
     return { ...read(db, 'progress', 'studyLog', 'activities'), deleted };
   },
+  addMockExam: (db, input) => (addMockExam(db, input), read(db, 'mockExams')),
+  updateMockExam: (db, id, input) => (updateMockExam(db, id, input), read(db, 'mockExams')),
+  deleteMockExam: (db, id) => {
+    const deleted = deleteMockExam(db, id);
+    return { ...read(db, 'mockExams'), deleted };
+  },
   importData: (db, data) => (importData(db, data), getState(db)),
   restore: (db, deleted) => {
     restore(db, deleted);
     if (deleted.kind === 'topic') return { ...topicPatch(db, deleted.topic.id), ...read(db, 'activities') };
     if (deleted.kind === 'activity') return read(db, 'progress', 'studyLog', 'activities');
-    return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities');
+    if (deleted.kind === 'mock') return read(db, 'mockExams');
+    return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams');
   },
 };

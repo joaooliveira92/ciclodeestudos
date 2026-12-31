@@ -1,6 +1,6 @@
 import type { QuestionTopic, Subject } from '../db/types';
 import { isActive } from './calc';
-import type { SessionResult } from './practice';
+import type { PracticeResult } from './practice';
 import { accuracy, addDays, daysBetween, dueDates, topicStatus, topicTotals } from './questions';
 
 export interface Bucket {
@@ -14,8 +14,8 @@ export interface Bucket {
  * Every pass with results, and every session's, on its date. Passes of topics that have no date come
  * out as `undated`.
  */
-export function datedPasses(topics: QuestionTopic[], gaps: number[], sessions: SessionResult[] = []) {
-  const dated: Bucket[] = sessions.map(({ date, total, correct }) => ({ date, total, correct }));
+export function datedPasses(topics: QuestionTopic[], gaps: number[], extra: PracticeResult[] = []) {
+  const dated: Bucket[] = extra.map(({ date, total, correct }) => ({ date, total, correct }));
   let undated = 0;
   topics.forEach((topic) => {
     const dates = dueDates(topic.rounds, gaps);
@@ -86,7 +86,7 @@ export function upcomingReviews(topics: QuestionTopic[], today: string, days: nu
 }
 
 /** One entry per subject of the cycle, in its order, then the topics without one. */
-export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string, gaps: number[], sessions: SessionResult[] = []) {
+export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string, gaps: number[], extra: PracticeResult[] = []) {
   const named = subjects.filter(isActive);
   // One pass over the ledger, not one per subject.
   const membersOf = new Map(named.map((s) => [s.id, [] as QuestionTopic[]]));
@@ -94,7 +94,7 @@ export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: s
   for (const topic of topics) (membersOf.get(topic.subject_id!) ?? orphans).push(topic);
   // Session results that name no topic.
   const looseOf = new Map<number | null, { total: number; correct: number }>();
-  for (const { topicId, subjectId, total, correct } of sessions) {
+  for (const { topicId, subjectId, total, correct } of extra) {
     if (topicId !== null) continue;
     const id = membersOf.has(subjectId!) ? subjectId : null;
     const sum = looseOf.get(id) ?? { total: 0, correct: 0 };

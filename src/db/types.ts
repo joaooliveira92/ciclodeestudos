@@ -117,6 +117,34 @@ export const MAX_ACTIVITY_SECONDS = 24 * 60 * 60;
 export const MAX_ACTIVITY_MINUTES = 24 * 60;
 export const MAX_NOTES_LENGTH = 4000;
 
+/** One subject's share of a mock exam. */
+export interface MockResult {
+  id: number;
+  /** Null once that subject is deleted. */
+  subject_id: number | null;
+  total: number;
+  correct: number;
+}
+
+export interface MockExam {
+  id: number;
+  date: string;
+  title: string;
+  total: number;
+  correct: number;
+  /** As the exam scores it, which may take points off for wrong answers. */
+  score: number | null;
+  notes: string;
+  /** Need not add up to the exam: what is left belongs to no subject. */
+  results: MockResult[];
+}
+
+export type MockExamInput = Pick<MockExam, 'date' | 'title' | 'total' | 'correct' | 'score' | 'notes'> & {
+  results: { subjectId: number | null; total: number; correct: number }[];
+};
+
+export const MAX_TITLE_LENGTH = 200;
+
 export interface StudyCursor {
   stopped_subject_id: number | null;
   next_subject_id: number | null;
@@ -181,6 +209,8 @@ export interface AppState {
   studyLog: StudyLogEntry[];
   /** Ordered by date. Their minutes are part of `studyLog` and of each subject's total. */
   activities: Activity[];
+  /** Ordered by date. */
+  mockExams: MockExam[];
 }
 
 /**
@@ -209,8 +239,11 @@ export type Deleted =
       next: boolean;
       topicIds: number[];
       activities: Activity[];
+      /** The mock exam results that named it. */
+      mockResultIds: number[];
     }
   | { kind: 'activity'; activity: Activity }
+  | { kind: 'mock'; exam: MockExam }
   | { kind: 'module'; module: StudyModule; subjectIds: number[] }
   | {
       kind: 'topic';
@@ -286,6 +319,9 @@ export interface Requests {
   addActivity: { args: [input: ActivityInput]; result: StatePatch };
   updateActivity: { args: [id: number, input: Omit<ActivityInput, 'mode' | 'pause'>]; result: StatePatch };
   deleteActivity: { args: [id: number]; result: StatePatch };
+  addMockExam: { args: [input: MockExamInput]; result: StatePatch };
+  updateMockExam: { args: [id: number, input: MockExamInput]; result: StatePatch };
+  deleteMockExam: { args: [id: number]; result: StatePatch };
   restore: { args: [deleted: Deleted]; result: StatePatch };
   exportData: { args: []; result: Backup };
   /** Takes what a file held, so it is checked before anything is replaced. */
