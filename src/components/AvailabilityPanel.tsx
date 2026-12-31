@@ -1,4 +1,4 @@
-import { CalendarRange, Coffee, CopyCheck, Eraser, Maximize2 } from 'lucide-preact';
+import { CalendarRange, Coffee, CopyCheck, Eraser, Maximize2, MoreHorizontal } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import {
   ContextMenu,
@@ -7,19 +7,25 @@ import {
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuSeparator,
-  ContextMenuShortcut,
+  ContextMenuSub,
+  ContextMenuSubContent,
+  ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from '@/components/ui/context-menu';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Day } from '../db/types';
 import { blockScale, weekdayIndex } from '../domain/calendar';
 import { weeklyHours } from '../domain/calc';
 import { formatForInput } from '../domain/format';
 import { commitHours } from '../domain/parse';
 import { lazy, loadFailed } from '../lazy';
+import { useKeyCommands } from '../keys/row';
 import { toast } from '../state/toast';
 import { CommitInput } from './CommitInput';
 import { ExpandingDialog } from './ExpandingDialog';
 import { HourBlocks, hoursLabel } from './HourControls';
+import { MenuKeys } from './Keys';
 import { PanelHeader } from './PanelHeader';
 import { useToday } from '../state/useToday';
 import { SlidingNumber } from './SlidingNumber';
@@ -27,6 +33,7 @@ import { SlidingNumber } from './SlidingNumber';
 const AvailabilityCalendar = lazy(() => import('./AvailabilityCalendar').then((m) => m.AvailabilityCalendar));
 
 const ITEM = 'cursor-pointer gap-2 px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11';
+const FLOATING = 'floating border border-line-strong bg-panel shadow-lg';
 
 export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (dayIndex: number, hours: number) => void }) {
   const [mode, setMode] = useState<'compact' | 'open' | 'closing'>('compact');
@@ -52,6 +59,86 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   };
   const weekdays = days.filter((d) => d.day_index < 5);
   const same = (targets: Day[], hours: number) => targets.every((d) => d.net_hours === hours);
+  const clearWeek = () => setDays(days, 0, 'Semana zerada');
+
+  useKeyCommands((command) => {
+    if (command === 'week-clear' && !same(days, 0)) clearWeek();
+  });
+
+  /** What can be done with one day, under its name or in its submenu. */
+  const dayItems = (from: Day) => (
+    <>
+      <ContextMenuItem
+        className={ITEM}
+        data-menu-cmd="menu-weekdays"
+        disabled={same(weekdays, from.net_hours)}
+        onClick={() => setDays(weekdays, from.net_hours, `${hoursLabel(from.net_hours)} de segunda a sexta`)}
+      >
+        <CalendarRange aria-hidden="true" />
+        Copiar para dias úteis
+        <MenuKeys id="menu-weekdays" />
+      </ContextMenuItem>
+      <ContextMenuItem
+        className={ITEM}
+        data-menu-cmd="menu-all-days"
+        disabled={same(days, from.net_hours)}
+        onClick={() => setDays(days, from.net_hours, `${hoursLabel(from.net_hours)} em todos os dias`)}
+      >
+        <CopyCheck aria-hidden="true" />
+        Copiar para todos os dias
+        <MenuKeys id="menu-all-days" />
+      </ContextMenuItem>
+      <ContextMenuItem className={ITEM} data-menu-cmd="menu-rest" disabled={from.net_hours === 0} onClick={() => setDays([from], 0, `${from.day_label} sem estudo`)}>
+        <Coffee aria-hidden="true" />
+        Dia de descanso
+        <MenuKeys id="menu-rest" />
+      </ContextMenuItem>
+    </>
+  );
+
+  /** One list for the button and the right click. Away from a day, each day has a submenu. */
+  const menuItems = (from?: Day) => (
+    <>
+      {from && (
+        <>
+          <ContextMenuGroup>
+            <ContextMenuLabel className="flex items-center gap-2 px-2.5 py-1.5">
+              <span class="min-w-0 flex-1 truncate text-fg">{from.day_label}</span>
+              <span class="num font-normal">{hoursLabel(from.net_hours)}</span>
+            </ContextMenuLabel>
+          </ContextMenuGroup>
+          <ContextMenuSeparator />
+          {dayItems(from)}
+          <ContextMenuSeparator />
+        </>
+      )}
+      <ContextMenuItem className={ITEM} data-menu-cmd="availability" onClick={open}>
+        <Maximize2 aria-hidden="true" />
+        Abrir calendário
+        <MenuKeys id="availability" />
+      </ContextMenuItem>
+      <ContextMenuItem className={ITEM} data-menu-cmd="week-clear" disabled={same(days, 0)} onClick={clearWeek}>
+        <Eraser aria-hidden="true" />
+        Zerar semana
+        <MenuKeys id="week-clear" />
+      </ContextMenuItem>
+      {!from && (
+        <>
+          <ContextMenuSeparator />
+          {days.map((d) => (
+            <ContextMenuSub key={d.day_index}>
+              <ContextMenuSubTrigger className={ITEM} data-menu-cmd={`menu-day-${d.day_index}`}>
+                <span class="w-16">{d.day_label}</span>
+                <span class="num text-fg-3">{hoursLabel(d.net_hours)}</span>
+                <MenuKeys id={`menu-day-${d.day_index}`} />
+              </ContextMenuSubTrigger>
+              <ContextMenuSubContent className={`${FLOATING} w-64`}>{dayItems(d)}</ContextMenuSubContent>
+            </ContextMenuSub>
+          ))}
+        </>
+      )}
+    </>
+  );
 
   // Loaded before the dialog mounts, which measures its content to animate.
   const open = () => AvailabilityCalendar.need().then(() => setMode('open'), loadFailed);
@@ -76,6 +163,21 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
               <Maximize2 size={14} aria-hidden="true" />
               Calendário
             </button>
+            <DropdownMenu>
+              <Tooltip>
+                <DropdownMenuTrigger
+                  render={<TooltipTrigger delay={300} />}
+                  className="btn -ml-2 w-8 border-transparent! px-0! data-[popup-open]:border-line-strong!"
+                  aria-label="Ações da disponibilidade"
+                >
+                  <MoreHorizontal size={14} aria-hidden="true" />
+                </DropdownMenuTrigger>
+                <TooltipContent>Ações</TooltipContent>
+              </Tooltip>
+              <DropdownMenuContent align="end" className={`${FLOATING} w-64`}>
+                {menuItems()}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </PanelHeader>
         <ul class="grid grid-cols-7 gap-1 px-3 py-4 sm:gap-2 sm:px-5">
@@ -106,49 +208,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
           ))}
         </ul>
         </ContextMenuTrigger>
-        <ContextMenuContent className="floating w-64 border border-line-strong bg-panel shadow-lg">
-          {day && (
-            <>
-              <ContextMenuGroup>
-                <ContextMenuLabel className="flex items-center gap-2 px-2.5 py-1.5">
-                  <span class="min-w-0 flex-1 truncate text-fg">{day.day_label}</span>
-                  <span class="num font-normal">{hoursLabel(day.net_hours)}</span>
-                </ContextMenuLabel>
-              </ContextMenuGroup>
-              <ContextMenuSeparator />
-              <ContextMenuItem
-                className={ITEM}
-                disabled={same(weekdays, day.net_hours)}
-                onClick={() => setDays(weekdays, day.net_hours, `${hoursLabel(day.net_hours)} de segunda a sexta`)}
-              >
-                <CalendarRange aria-hidden="true" />
-                Copiar para dias úteis
-              </ContextMenuItem>
-              <ContextMenuItem
-                className={ITEM}
-                disabled={same(days, day.net_hours)}
-                onClick={() => setDays(days, day.net_hours, `${hoursLabel(day.net_hours)} em todos os dias`)}
-              >
-                <CopyCheck aria-hidden="true" />
-                Copiar para todos os dias
-              </ContextMenuItem>
-              <ContextMenuItem className={ITEM} disabled={day.net_hours === 0} onClick={() => setDays([day], 0, `${day.day_label} sem estudo`)}>
-                <Coffee aria-hidden="true" />
-                Dia de descanso
-              </ContextMenuItem>
-              <ContextMenuSeparator />
-            </>
-          )}
-          <ContextMenuItem className={ITEM} onClick={open}>
-            <Maximize2 aria-hidden="true" />
-            Abrir calendário
-            <ContextMenuShortcut>C</ContextMenuShortcut>
-          </ContextMenuItem>
-          <ContextMenuItem className={ITEM} disabled={same(days, 0)} onClick={() => setDays(days, 0, 'Semana zerada')}>
-            <Eraser aria-hidden="true" />
-            Zerar semana
-          </ContextMenuItem>
-        </ContextMenuContent>
+        <ContextMenuContent className={`${FLOATING} w-64`}>{menuItems(day)}</ContextMenuContent>
       </ContextMenu>
 
       {mode !== 'compact' && (

@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { COMMANDS, commandById, keyName, match, PAGE_ORDER, type Command } from '../keys/keymap';
+import { COMMANDS, commandById, keyName, match, matchMenu, PAGE_ORDER, type Command } from '../keys/keymap';
 import { all, currentRow, focusables, focusRow, moveInRow, moveRow, overlay, typing } from '../keys/dom';
 import { showHints } from '../keys/hints';
 import { send } from '../keys/row';
@@ -58,7 +58,7 @@ function run({ id }: Command, count: number, view: View) {
     if (target && !typing(target)) target.click();
   } else if (id === 'row-record') currentRow()?.querySelector<HTMLElement>('[data-next-round]')?.click();
   else if (id === 'row-menu') currentRow()?.querySelector<HTMLElement>('[data-row-menu]')?.click();
-  else if (id.startsWith('row-') || id === 'filter-clear') send(id, currentRow());
+  else if (id.startsWith('row-') || id === 'filter-clear' || id === 'week-clear') send(id, currentRow());
   else if (id === 'filter') all('[data-cmd~=filter]')[0]?.focus();
   else if (id === 'prev-subject' || id === 'next-subject') {
     const chips = all('[data-subjects] button');
@@ -232,6 +232,39 @@ export function Keyboard() {
       removeEventListener('hashchange', hide);
     };
   }, [view]);
+
+  // Inside an open menu, the keys written beside its entries. Seen on the way down, before the menu's
+  // own search by first letter.
+  useEffect(() => {
+    let typed: string[] = [];
+    let timer: ReturnType<typeof setTimeout>;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.key === 'Shift' || document.querySelector('.hint-layer')) return;
+      const menu = overlay();
+      if (!menu?.matches('[role=menu]')) return;
+      const entries = all('[data-menu-cmd]:not([data-disabled])', menu);
+      const ids = entries.map((entry) => entry.dataset.menuCmd!);
+      let found = matchMenu((typed = [...typed, e.key]), ids);
+      if (!found.more) found = matchMenu((typed = [e.key]), ids);
+      clearTimeout(timer);
+      if (!found.more) return void (typed = []);
+      e.preventDefault();
+      e.stopPropagation();
+      if (!found.id) return void (timer = setTimeout(() => (typed = []), PENDING_MS));
+      typed = [];
+      const entry = entries[ids.indexOf(found.id)];
+      // A submenu opens to the side, and takes the focus with it, on the right arrow.
+      if (entry.getAttribute('aria-haspopup')) {
+        entry.focus();
+        entry.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      } else entry.click();
+    };
+    addEventListener('keydown', onKey, true);
+    return () => {
+      clearTimeout(timer);
+      removeEventListener('keydown', onKey, true);
+    };
+  }, []);
 
   // The button in the top bar.
   useEffect(() => {

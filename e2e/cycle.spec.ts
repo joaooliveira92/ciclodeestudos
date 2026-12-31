@@ -52,3 +52,22 @@ test('a right click on a row offers the same actions, emphasis and order', async
   await page.getByRole('menuitemradio', { name: /^1,5x/ }).click();
   await expect(cycle.getByRole('button', { name: 'Peso de Redes: 1,5x' })).toBeVisible();
 });
+
+test('the keys beside the entries of a row’s menu work while it is open', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  const cycle = page.getByRole('region', { name: 'Seu ciclo' });
+  const button = cycle.getByRole('button', { name: 'Ações de Redes' });
+
+  await button.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(page.getByRole('menuitemradio').first()).toBeVisible();
+  await page.keyboard.press('5');
+  await expect(cycle.getByRole('button', { name: 'Peso de Redes: 1,5x' })).toBeVisible();
+
+  await button.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('q');
+  await expect(page).toHaveURL(/#questoes\/\d+$/);
+});

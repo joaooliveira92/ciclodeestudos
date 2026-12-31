@@ -4,7 +4,7 @@
  */
 import type { View } from '../state/useView';
 
-export const GROUPS = ['Geral', 'Movimento', 'Ir para', 'Linha selecionada', 'Ciclo Pré', 'Controle de Questões', 'Atividades', 'Cronômetro', 'Configurações'] as const;
+export const GROUPS = ['Geral', 'Movimento', 'Ir para', 'Linha selecionada', 'Ciclo Pré', 'Controle de Questões', 'Atividades', 'Cronômetro', 'Configurações', 'Dentro de um menu'] as const;
 
 export interface Command {
   id: string;
@@ -75,6 +75,7 @@ export const COMMANDS: Command[] = [
 
   command('subjects', 'a', 'Gerenciar disciplinas', 'Ciclo Pré', CICLO),
   command('availability', 'c', 'Calendário de disponibilidade', 'Ciclo Pré', CICLO),
+  command('week-clear', 'z s', 'Zerar a semana', 'Ciclo Pré', CICLO),
 
   command('filter', '/', 'Filtrar por assunto', 'Controle de Questões', QUESTOES),
   command('new-topic', 'o', 'Novo assunto', 'Controle de Questões', QUESTOES),
@@ -101,6 +102,19 @@ export const COMMANDS: Command[] = [
   command('settings-export', ', e', 'Exportar backup', 'Configurações'),
   command('settings-import', ', i', 'Restaurar backup', 'Configurações'),
   command('settings-reset', ', X', 'Restaurar padrões (pede confirmação)', 'Configurações'),
+
+  command('menu-weekdays', 'u', 'Copiar o dia para os dias úteis', 'Dentro de um menu'),
+  command('menu-all-days', 't', 'Copiar o dia para todos os dias', 'Dentro de um menu'),
+  command('menu-rest', '0', 'Dia de descanso', 'Dentro de um menu'),
+  ...['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'].map((day, i) =>
+    command(`menu-day-${i}`, `${i + 1}`, `Ações de ${day}`, 'Dentro de um menu'),
+  ),
+  command('menu-timer', 's', 'Iniciar o cronômetro da disciplina', 'Dentro de um menu'),
+  command('menu-questions', 'q', 'Ver as questões da disciplina', 'Dentro de um menu'),
+  command('menu-stats', 'v', 'Ver as estatísticas da disciplina', 'Dentro de um menu'),
+  command('menu-emphasis', 'e', 'Escolher a ênfase', 'Dentro de um menu'),
+  ...[1, 2, 3, 4, 5, 6].map((n) => command(`menu-emphasis-${n}`, `${n}`, `${n}ª ênfase da lista`, 'Dentro de um menu')),
+  ...['Nenhuma', 'Alta', 'Média', 'Baixa'].map((name, i) => command(`menu-priority-${i}`, `${i}`, `Prioridade: ${name.toLowerCase()}`, 'Dentro de um menu')),
 ];
 
 const BY_ID = new Map(COMMANDS.map((c) => [c.id, c]));
@@ -108,6 +122,12 @@ export const commandById = (id: string) => BY_ID.get(id);
 
 const NAMES: Record<string, string> = { Escape: 'Esc', Enter: '↵' };
 export const keyName = (key: string) => NAMES[key] ?? key.replace('Ctrl+', 'Ctrl ');
+
+/** The command a menu entry's keys complete, among the entries given, and whether they could still. */
+export function matchMenu(typed: readonly string[], ids: readonly string[]) {
+  const starts = ids.filter((id) => typed.every((key, i) => BY_ID.get(id)?.keys[i] === key));
+  return { id: starts.find((id) => BY_ID.get(id)!.keys.length === typed.length), more: starts.length > 0 };
+}
 
 /** Commands handled by the browser or a component, listed only so that people know them. */
 const NATIVE = new Set(['escape']);
@@ -118,7 +138,7 @@ const NATIVE = new Set(['escape']);
  */
 export function match(typed: readonly string[], view: View) {
   const starts = COMMANDS.filter(
-    (c) => !NATIVE.has(c.id) && (!c.views || c.views.includes(view)) && typed.every((key, i) => c.keys[i] === key),
+    (c) => !NATIVE.has(c.id) && c.group !== 'Dentro de um menu' && (!c.views || c.views.includes(view)) && typed.every((key, i) => c.keys[i] === key),
   );
   return {
     command: starts.find((c) => c.keys.length === typed.length),
