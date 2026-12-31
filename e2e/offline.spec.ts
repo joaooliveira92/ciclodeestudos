@@ -18,7 +18,7 @@ test('the app opens and saves without a connection', async ({ page, context }) =
     await open(page, hash);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-    await expect(page.getByRole('status').filter({ hasText: 'Salvo no OPFS' })).toBeAttached();
+    await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
   }
   await open(page);
   await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toBeVisible();

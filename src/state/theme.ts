@@ -2,44 +2,58 @@ import { useEffect, useState } from 'preact/hooks';
 
 const KEY = 'ciclo-pre-theme';
 
-const stored = () => {
+export type ThemeChoice = 'system' | 'light' | 'dark';
+
+/** What the visitor picked, kept here so the choice holds when storage is blocked. */
+let choice: ThemeChoice = read();
+const listeners = new Set<() => void>();
+
+function read(): ThemeChoice {
   try {
-    return localStorage.getItem(KEY);
+    const stored = localStorage.getItem(KEY);
+    return stored === 'light' || stored === 'dark' ? stored : 'system';
   } catch {
-    return null;
+    return 'system';
   }
-};
+}
+
+const system = () => matchMedia('(prefers-color-scheme: light)');
+const isLight = () => (choice === 'system' ? system().matches : choice === 'light');
 
 /** Also colours the browser's own bar. `index.html` does the same before the first paint. */
-function paint(light: boolean) {
+function paint() {
+  const light = isLight();
   document.documentElement.classList.toggle('light', light);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#fafafa' : '#000000');
+  listeners.forEach((listener) => listener());
+}
+
+function choose(next: ThemeChoice) {
+  choice = next;
+  try {
+    if (next === 'system') localStorage.removeItem(KEY);
+    else localStorage.setItem(KEY, next);
+  } catch {
+    // The choice simply isn't remembered when storage is blocked.
+  }
+  paint();
 }
 
 /** Follows the system until the visitor picks a theme. */
 export function useTheme() {
-  const [light, setLight] = useState(() => document.documentElement.classList.contains('light'));
+  const [, render] = useState(0);
 
   useEffect(() => {
-    const system = matchMedia('(prefers-color-scheme: light)');
-    const follow = () => {
-      if (stored()) return;
-      paint(system.matches);
-      setLight(system.matches);
+    const listener = () => render((n) => n + 1);
+    const media = system();
+    listeners.add(listener);
+    media.addEventListener('change', paint);
+    return () => {
+      listeners.delete(listener);
+      media.removeEventListener('change', paint);
     };
-    system.addEventListener('change', follow);
-    return () => system.removeEventListener('change', follow);
   }, []);
 
-  const toggle = () => {
-    const next = !light;
-    paint(next);
-    try {
-      localStorage.setItem(KEY, next ? 'light' : 'dark');
-    } catch {
-      // The choice simply isn't remembered when storage is blocked.
-    }
-    setLight(next);
-  };
-  return { light, toggle };
+  const light = isLight();
+  return { light, choice, choose, toggle: () => choose(light ? 'dark' : 'light') };
 }

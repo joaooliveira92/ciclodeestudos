@@ -25,7 +25,7 @@ export { expect };
 /** Opens a page and waits for the database. */
 export async function open(page: Page, hash = '') {
   await page.goto(`/${hash}`);
-  await expect(page.getByRole('status').filter({ hasText: 'Salvo no OPFS' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
 }
 
 export async function addSubject(page: Page, name: string) {

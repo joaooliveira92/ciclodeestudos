@@ -4,7 +4,7 @@ import { addSubject, choose, expect, open, pickDate, roundButton, test } from '.
 async function openSubjects(page: Page) {
   await page.getByRole('button', { name: 'Configurações' }).click();
   await page.getByRole('button', { name: 'Matérias e assuntos' }).click();
-  return page.getByRole('dialog', { name: 'Matérias e assuntos' });
+  return page.getByRole('dialog', { name: 'Configurações' });
 }
 
 test('a subject and its topics are registered in the settings', async ({ page }) => {
@@ -64,6 +64,7 @@ test('on a narrow screen the subject is chosen from a list box', async ({ page }
 test('the defaults are restored from the settings', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Configurações' }).click();
+  await page.getByRole('button', { name: 'Dados e backup' }).click();
   await page.getByRole('button', { name: 'Restaurar padrões' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar tudo' }).click();
   await expect(page.getByRole('alertdialog')).toBeHidden();
@@ -88,6 +89,7 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Remover R4' }).click();
   for (const [i, days] of ['3', '6', '12'].entries()) await dialog.getByRole('textbox', { name: `Dias até R${i + 1}` }).fill(days);
   await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await dialog.getByRole('button', { name: 'Fechar' }).first().click();
   await expect(dialog).toBeHidden();
 
   await expect(roundButton(page, 'R1 de Roteamento')).toHaveAccessibleName(/13\/03\/2020/);
@@ -102,5 +104,6 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await expect(dialog.getByRole('alert')).toBeVisible();
   await dialog.getByRole('textbox', { name: 'Dias até R4' }).fill('30');
   await dialog.getByRole('button', { name: 'Salvar' }).click();
+  await dialog.getByRole('button', { name: 'Fechar' }).first().click();
   await expect(roundButton(page, 'R4 de Roteamento')).toHaveAccessibleName(/30\/04\/2020/);
 });
