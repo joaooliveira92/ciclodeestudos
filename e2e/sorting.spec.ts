@@ -35,3 +35,26 @@ test('subjects are reordered by keyboard and by dragging, and stay so', async ({
   await page.reload();
   await expect(names).toHaveText(['Bancos', 'Zootecnia', 'Redes']);
 });
+
+test('a drop applies after the drag has scrolled the list out from under the pointer', async ({ page }) => {
+  await open(page);
+  for (const name of ['Redes', 'Bancos', 'Zootecnia']) await addSubject(page, name);
+  // Short enough that reaching the end of the list takes an auto-scroll.
+  await page.setViewportSize({ width: 1280, height: 600 });
+  const handle = page.getByRole('button', { name: 'Reordenar Redes' });
+  await handle.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const from = (await handle.boundingBox())!;
+
+  await page.mouse.move(from.x + 10, from.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 10, 590, { steps: 15 });
+  // Held at the edge until the page stops scrolling, with every row now above the pointer.
+  await expect
+    .poll(() => page.evaluate(() => Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight))
+    .toBe(true);
+  const last = (await page.locator('ul > li').filter({ hasText: 'Zootecnia' }).boundingBox())!;
+  expect(last.y + last.height).toBeLessThan(590 - 10); // the top of the dragged copy
+  await page.mouse.up();
+
+  await expect(page.locator('[data-subject-name]')).toHaveText(['Bancos', 'Zootecnia', 'Redes']);
+});

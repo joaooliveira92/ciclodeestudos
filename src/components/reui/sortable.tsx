@@ -23,6 +23,7 @@ import type {
   UniqueIdentifier,
 } from "@dnd-kit/core"
 import {
+  closestCenter,
   defaultDropAnimationSideEffects,
   DndContext,
   DragOverlay,
@@ -284,6 +285,8 @@ function Sortable<T>({
       <DndContext
         id={useId()}
         sensors={sensors}
+        // The default needs an overlap, which an auto-scroll can take away: the drop would be lost.
+        collisionDetection={closestCenter}
         modifiers={modifiers}
         accessibility={accessibility}
         measuring={MEASURING_CONFIG}
