@@ -9,7 +9,6 @@ import { PageSkeleton } from './components/PageSkeleton';
 import { SubjectEditorList } from './components/SubjectEditorList';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
-import { todayInSaoPaulo } from './domain/date';
 import { bySubject } from './domain/stats';
 import { warmAll } from './lazy';
 import { keepForOffline } from './offline';
@@ -17,6 +16,7 @@ import { AccuracyTarget } from './state/target';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
 import { ExecutionViews, preloadView, QuestionControl } from './views';
+import { useToday } from './state/useToday';
 
 const PAGE_TITLES: Record<View, string> = {
   ciclo: 'Ciclo Pré',
@@ -60,7 +60,7 @@ export function App() {
   );
 
   // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
-  const today = todayInSaoPaulo();
+  const today = useToday();
   const practice = useMemo(
     () => (state ? bySubject(state.subjects, state.questions, today, state.config.review_gaps) : []),
     [state?.subjects, state?.questions, state?.config.review_gaps, today],
@@ -118,6 +118,15 @@ export function App() {
           <main class="shell grid gap-6 py-6 sm:py-10 lg:grid-cols-12 lg:items-start">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
             <div class="min-w-0 space-y-6 lg:col-span-7">
+              {cycle.items.length > 0 && (
+                <button
+                  type="button"
+                  class="btn w-full justify-center lg:hidden"
+                  onClick={() => document.getElementById('generated')!.scrollIntoView({ block: 'start' })}
+                >
+                  Ver seu ciclo ↓
+                </button>
+              )}
               <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
               <CycleSummaryCard
                 config={state.config}
@@ -125,6 +134,7 @@ export function App() {
                 hours={cycle.hours}
                 minutes={cycle.minutes}
                 base={cycle.base}
+                registered={cycle.items.length}
                 onTargetChange={actions.setTargetCount}
               />
               <SubjectEditorList
@@ -143,7 +153,7 @@ export function App() {
                 onTargetChange={actions.setTargetCount}
               />
             </div>
-            <aside class="min-w-0 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+            <aside id="generated" class="min-w-0 scroll-mt-20 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
               <GeneratedCyclePanel
                 items={cycle.items}
                 totals={cycle.totals}

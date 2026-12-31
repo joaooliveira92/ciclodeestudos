@@ -22,7 +22,7 @@ const Caption = ({ children }: { children: string }) => <span class="mb-1 block 
 export function SubjectProgressTable({ items, progressOf, onChange }: ProgressListProps) {
   return (
     <section class="panel" aria-labelledby="progress-title">
-      <PanelHeader id="progress-title" eyebrow="Etapa 2" title="Avanço por matéria" />
+      <PanelHeader id="progress-title" eyebrow="Execução" title="Avanço por matéria" />
       {items.length === 0 ? (
         <EmptyState icon={ListChecks} title="Nenhuma matéria com nome" action={<a class="btn-primary" href="#ciclo">
             Ir para o Ciclo Pré

@@ -41,14 +41,20 @@ async function openPersistent(sqlite3: Sqlite3Static): Promise<Database> {
 async function init(): Promise<InitResult> {
   if (!db) {
     const sqlite3 = await sqlite3InitModule();
+    let opened: Database;
     try {
-      const opened = await openPersistent(sqlite3);
-      repo.migrate(opened);
-      db = opened;
+      opened = await openPersistent(sqlite3);
     } catch (error) {
       console.warn('The persistent database could not be opened.', error);
       return { blocked: classify(error) };
     }
+    try {
+      repo.migrate(opened);
+    } catch (error) {
+      console.warn('The saved data could not be upgraded.', error);
+      return { blocked: 'upgrade_failed' };
+    }
+    db = opened;
   }
   return { blocked: null, state: repo.getState(db) };
 }

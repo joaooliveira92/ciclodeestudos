@@ -8,12 +8,11 @@ In order. Items come from gaps noted in pull requests, `INVARIANTS.md` and a rev
 
 ## Next
 
-- [ ] **"Revisar hoje" after midnight** (F14): the filter keeps the day it was chosen on.
-- [ ] **A failed database upgrade** (F15) should say so, not open an empty app.
-- [ ] **First run:** "Seu ciclo" shows only dashes until the number of subjects is typed. Consider defaulting to
-      the number registered.
-- [ ] **Step labels:** make the "Etapa" numbering consistent across pages.
-- [ ] **Phones:** check where "Seu ciclo" sits on `Ciclo Pré`; it was at the bottom of the page.
+- [x] **"Revisar hoje" after midnight** (F14): the filter keeps the day it was chosen on.
+- [x] **A failed database upgrade** (F15) should say so, not open an empty app.
+- [x] **First run:** until a number of subjects is typed, "Seu ciclo" uses the number registered.
+- [x] **Step labels:** "Etapa" numbers only the `Ciclo Pré` sequence; the Execução cards say "Execução".
+- [x] **Phones:** "Seu ciclo" stays below the steps, with a "Ver seu ciclo" button above them.
 - [ ] **Other browsers:** check Safari, Firefox and real phones.
 
 ## Later, needs a decision

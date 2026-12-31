@@ -185,7 +185,7 @@ export interface CursorPatch {
   updatedOn?: string | null;
 }
 
-export type BlockReason = 'unsupported' | 'locked_other_tab';
+export type BlockReason = 'unsupported' | 'locked_other_tab' | 'upgrade_failed';
 
 /** Without persistent storage there is no state: nothing may be edited that a reload would discard. */
 export type InitResult = { blocked: null; state: AppState } | { blocked: BlockReason };

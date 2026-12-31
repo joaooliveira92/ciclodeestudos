@@ -3,7 +3,6 @@ import { useRef, useState } from 'preact/hooks';
 import type { Day } from '../db/types';
 import { blockScale, weekdayIndex } from '../domain/calendar';
 import { weeklyHours } from '../domain/calc';
-import { todayInSaoPaulo } from '../domain/date';
 import { formatForInput } from '../domain/format';
 import { commitHours } from '../domain/parse';
 import { lazy, loadFailed } from '../lazy';
@@ -11,6 +10,7 @@ import { CommitInput } from './CommitInput';
 import { ExpandingDialog } from './ExpandingDialog';
 import { HourBlocks, hoursLabel } from './HourControls';
 import { PanelHeader } from './PanelHeader';
+import { useToday } from '../state/useToday';
 
 const AvailabilityCalendar = lazy(() => import('./AvailabilityCalendar').then((m) => m.AvailabilityCalendar));
 
@@ -19,7 +19,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   const panel = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const scale = blockScale(days);
-  const today = weekdayIndex(todayInSaoPaulo());
+  const today = weekdayIndex(useToday());
 
   // Loaded before the dialog mounts, which measures its content to animate.
   const open = () => AvailabilityCalendar.need().then(() => setMode('open'), loadFailed);

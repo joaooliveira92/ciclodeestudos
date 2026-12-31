@@ -11,6 +11,8 @@ interface Props {
   hours: number;
   minutes: number;
   base: number | null;
+  /** Subjects registered, which stand in for the number until one is typed. */
+  registered: number;
   onTargetChange: (target: number | null) => void;
 }
 
@@ -27,7 +29,7 @@ function Metric({ label, value, unit, hint }: { label: string; value: number; un
   );
 }
 
-export function CycleSummaryCard({ config, weekly, hours, minutes, base, onTargetChange }: Props) {
+export function CycleSummaryCard({ config, weekly, hours, minutes, base, registered, onTargetChange }: Props) {
   return (
     <section class="panel" aria-labelledby="cycle-title">
       <PanelHeader id="cycle-title" eyebrow="Etapas 2 e 3" title="Duração do Ciclo" />
@@ -42,12 +44,17 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, onTarge
         <Metric label="Duração total em min" value={minutes} unit={['minuto', 'minutos']} />
       </dl>
       <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
-        <label for="target-count">Qtde de matérias do Ciclo</label>
+        <div>
+          <label for="target-count">Qtde de matérias do Ciclo</label>
+          {config.target_subject_count === null && registered > 0 && (
+            <p class="text-[11px] text-fg-3">Acompanhando as matérias cadastradas</p>
+          )}
+        </div>
         <CommitInput
           id="target-count"
           class="field num w-24 text-right"
           inputMode="numeric"
-          placeholder="—"
+          placeholder={registered > 0 ? String(registered) : '—'}
           value={config.target_subject_count === null ? '' : String(config.target_subject_count)}
           onCommit={(raw) => {
             const target = commitSubjectCount(raw);
@@ -59,7 +66,7 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, onTarge
         <div>
           <p class="text-xs text-fg-2">Tempo médio para cada matéria</p>
           {base === null ? (
-            <p class="mt-2 text-fg-3">Informe a quantidade de matérias</p>
+            <p class="mt-2 text-fg-3">Cadastre as matérias ou informe a quantidade</p>
           ) : (
             <p class="num mt-2">
               <span class="text-2xl font-medium">{formatDecimal(base)}</span> <span class="text-xs text-fg-3">min</span>

@@ -19,7 +19,6 @@ import { useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
-import { todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import {
   dueDates,
@@ -35,6 +34,7 @@ import {
 } from '../domain/questions';
 import { bySubject } from '../domain/stats';
 import { useMediaQuery } from '../state/useMediaQuery';
+import { useToday } from '../state/useToday';
 import { PanelHeader } from './PanelHeader';
 import { confirm } from '../state/confirm';
 import { RoundCell } from './RoundCell';
@@ -64,18 +64,15 @@ const numeric = { sortFn: byNumber, sortUndefined: 'last', sortDescFirst: true }
 const reviewIndexes = (passes: number) => Array.from({ length: passes - 1 }, (_, i) => i + 1);
 
 /** Topics point at subjects by id, so the columns need their names. */
-const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, gaps: number[], passes: number) => column.columns([
+const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, gaps: number[], passes: number, today: string) => column.columns([
   // The position in the ledger, which stays put when the table is sorted or filtered.
-  // It also carries the status filter, which has no column of its own; the day rides in the value.
+  // It also carries the status filter, which has no column of its own.
   column.accessor((_, index) => index + 1, {
     id: 'index',
     header: '#',
     ...numeric,
     sortDescFirst: false,
-    filterFn: (row, _, filter) => {
-      const [status, today] = String(filter).split('@');
-      return topicStatus(row.original, today, gaps) === status;
-    },
+    filterFn: (row, _, status) => topicStatus(row.original, today, gaps) === status,
   }),
   column.accessor('topic', {
     header: 'Assunto',
@@ -235,17 +232,17 @@ const showSubject = (id: number | null) => {
 export function QuestionControl({ questions, subjects, subjectId, gaps, ...actions }: Props) {
   const tone = useTone();
   const [dialog, setDialog] = useState<QuestionDialog | null>(null);
-  const today = todayInSaoPaulo();
+  const today = useToday();
   // Tailwind's `md`: the table from there up, stacked cards below.
   const wide = useMediaQuery('(min-width: 48rem)');
   const named = useMemo(() => subjects.filter(isActive), [subjects]);
   const passes = useMemo(() => passCount(questions, gaps), [questions, gaps]);
   const columns = useMemo(() => {
     const names = new Map(named.map((s) => [s.id, s.name]));
-    return buildColumns((id) => (id === null ? undefined : names.get(id)), gaps, passes);
-  }, [named, gaps, passes]);
-  // Rows remember their cell values; a new schedule has to start them over.
-  const data = useMemo(() => questions.slice(), [questions, gaps]);
+    return buildColumns((id) => (id === null ? undefined : names.get(id)), gaps, passes, today);
+  }, [named, gaps, passes, today]);
+  // Rows remember their cell values; a new schedule or a new day has to start them over.
+  const data = useMemo(() => questions.slice(), [questions, gaps, today]);
   const selected = named.some((s) => s.id === subjectId) ? subjectId : null;
   const table = useTable({
     features,
@@ -283,8 +280,8 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
 
   useEffect(() => setFilter('subject', selected === null ? '' : String(selected)), [selected]);
 
-  const status = filterOf('index').split('@')[0];
-  const setStatus = (value: string) => setFilter('index', value && `${value}@${today}`);
+  const status = filterOf('index');
+  const setStatus = (value: string) => setFilter('index', value);
   const heading = (id: string, label: string, sub?: ComponentChildren) => {
     const col = table.getColumn(id)!;
     const sorted = col.getIsSorted();
