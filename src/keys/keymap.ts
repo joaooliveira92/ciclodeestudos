@@ -5,12 +5,12 @@
 import { messages } from '../i18n/locale';
 import type { View } from '../state/useView';
 
-export const GROUPS = ['general', 'movement', 'goTo', 'row', 'cycle', 'questions', 'activities', 'timer', 'settings'] as const;
+export const GROUPS = ['general', 'movement', 'goTo', 'row', 'cycle', 'questions', 'activities', 'timer', 'settings', 'menu'] as const;
 type Group = (typeof GROUPS)[number];
 
 const msg = messages(
   {
-    groups: { general: 'Geral', movement: 'Movimento', goTo: 'Ir para', row: 'Linha selecionada', cycle: 'Ciclo Pré', questions: 'Controle de Questões', activities: 'Atividades', timer: 'Cronômetro', settings: 'Configurações' },
+    groups: { general: 'Geral', movement: 'Movimento', goTo: 'Ir para', row: 'Linha selecionada', cycle: 'Ciclo Pré', questions: 'Controle de Questões', activities: 'Atividades', timer: 'Cronômetro', settings: 'Configurações', menu: 'Dentro de um menu' },
     commands: {
       help: 'Mostrar ou esconder os atalhos',
       hints: 'Rótulos para clicar em qualquer controle',
@@ -74,10 +74,38 @@ const msg = messages(
       'settings-export': 'Exportar backup',
       'settings-import': 'Restaurar backup',
       'settings-reset': 'Restaurar padrões (pede confirmação)',
+      'week-clear': 'Zerar a semana',
+      'menu-weekdays': 'Copiar o dia para os dias úteis',
+      'menu-all-days': 'Copiar o dia para todos os dias',
+      'menu-rest': 'Dia de descanso',
+      'menu-day-0': 'Ações de Segunda',
+      'menu-day-1': 'Ações de Terça',
+      'menu-day-2': 'Ações de Quarta',
+      'menu-day-3': 'Ações de Quinta',
+      'menu-day-4': 'Ações de Sexta',
+      'menu-day-5': 'Ações de Sábado',
+      'menu-day-6': 'Ações de Domingo',
+      'menu-timer': 'Iniciar o cronômetro da disciplina',
+      'menu-questions': 'Ver as questões da disciplina',
+      'menu-stats': 'Ver as estatísticas da disciplina',
+      'menu-emphasis': 'Ajustar a ênfase',
+      'menu-first': 'Estudar primeiro',
+      'menu-normal': 'Ênfase normal',
+      'menu-remove': 'Remover a disciplina',
+      'menu-emphasis-1': '1ª ênfase da lista',
+      'menu-emphasis-2': '2ª ênfase da lista',
+      'menu-emphasis-3': '3ª ênfase da lista',
+      'menu-emphasis-4': '4ª ênfase da lista',
+      'menu-emphasis-5': '5ª ênfase da lista',
+      'menu-emphasis-6': '6ª ênfase da lista',
+      'menu-priority-0': 'Prioridade: nenhuma',
+      'menu-priority-1': 'Prioridade: alta',
+      'menu-priority-2': 'Prioridade: média',
+      'menu-priority-3': 'Prioridade: baixa',
     },
   },
   {
-    groups: { general: 'General', movement: 'Movement', goTo: 'Go to', row: 'Selected row', cycle: 'Study Cycle', questions: 'Question Tracker', activities: 'Activities', timer: 'Timer', settings: 'Settings' },
+    groups: { general: 'General', movement: 'Movement', goTo: 'Go to', row: 'Selected row', cycle: 'Study Cycle', questions: 'Question Tracker', activities: 'Activities', timer: 'Timer', settings: 'Settings', menu: 'Inside a menu' },
     commands: {
       help: 'Show or hide the shortcuts',
       hints: 'Labels to click any control',
@@ -141,6 +169,34 @@ const msg = messages(
       'settings-export': 'Export backup',
       'settings-import': 'Restore backup',
       'settings-reset': 'Restore defaults (asks to confirm)',
+      'week-clear': 'Clear the week',
+      'menu-weekdays': 'Copy the day to the weekdays',
+      'menu-all-days': 'Copy the day to every day',
+      'menu-rest': 'Rest day',
+      'menu-day-0': 'Actions for Monday',
+      'menu-day-1': 'Actions for Tuesday',
+      'menu-day-2': 'Actions for Wednesday',
+      'menu-day-3': 'Actions for Thursday',
+      'menu-day-4': 'Actions for Friday',
+      'menu-day-5': 'Actions for Saturday',
+      'menu-day-6': 'Actions for Sunday',
+      'menu-timer': 'Start the subject’s timer',
+      'menu-questions': 'See the subject’s questions',
+      'menu-stats': 'See the subject’s statistics',
+      'menu-emphasis': 'Adjust the emphasis',
+      'menu-first': 'Study first',
+      'menu-normal': 'Normal emphasis',
+      'menu-remove': 'Remove the subject',
+      'menu-emphasis-1': 'Emphasis number 1 in the list',
+      'menu-emphasis-2': 'Emphasis number 2 in the list',
+      'menu-emphasis-3': 'Emphasis number 3 in the list',
+      'menu-emphasis-4': 'Emphasis number 4 in the list',
+      'menu-emphasis-5': 'Emphasis number 5 in the list',
+      'menu-emphasis-6': 'Emphasis number 6 in the list',
+      'menu-priority-0': 'Priority: none',
+      'menu-priority-1': 'Priority: high',
+      'menu-priority-2': 'Priority: medium',
+      'menu-priority-3': 'Priority: low',
     },
   },
 );
@@ -219,6 +275,7 @@ export const COMMANDS: Command[] = [
 
   command('subjects', 'a', 'cycle', CICLO),
   command('availability', 'c', 'cycle', CICLO),
+  command('week-clear', 'z s', 'cycle', CICLO),
 
   command('filter', '/', 'questions', QUESTOES),
   command('new-topic', 'o', 'questions', QUESTOES),
@@ -245,6 +302,20 @@ export const COMMANDS: Command[] = [
   command('settings-export', ', e', 'settings'),
   command('settings-import', ', i', 'settings'),
   command('settings-reset', ', X', 'settings'),
+
+  command('menu-weekdays', 'u', 'menu'),
+  command('menu-all-days', 't', 'menu'),
+  command('menu-rest', '0', 'menu'),
+  ...([0, 1, 2, 3, 4, 5, 6] as const).map((i) => command(`menu-day-${i}`, `${i + 1}`, 'menu')),
+  command('menu-timer', 's', 'menu'),
+  command('menu-questions', 'q', 'menu'),
+  command('menu-stats', 'v', 'menu'),
+  command('menu-emphasis', 'e', 'menu'),
+  command('menu-first', 'i', 'menu'),
+  command('menu-normal', 'n', 'menu'),
+  command('menu-remove', 'd d', 'menu'),
+  ...([1, 2, 3, 4, 5, 6] as const).map((n) => command(`menu-emphasis-${n}`, `${n}`, 'menu')),
+  ...([0, 1, 2, 3] as const).map((i) => command(`menu-priority-${i}`, `${i}`, 'menu')),
 ];
 
 const BY_ID = new Map(COMMANDS.map((c) => [c.id, c]));
@@ -252,6 +323,12 @@ export const commandById = (id: string) => BY_ID.get(id);
 
 const NAMES: Record<string, string> = { Escape: 'Esc', Enter: '↵' };
 export const keyName = (key: string) => NAMES[key] ?? key.replace('Ctrl+', 'Ctrl ');
+
+/** The command a menu entry's keys complete, among the entries given, and whether they could still. */
+export function matchMenu(typed: readonly string[], ids: readonly string[]) {
+  const starts = ids.filter((id) => typed.every((key, i) => BY_ID.get(id)?.keys[i] === key));
+  return { id: starts.find((id) => BY_ID.get(id)!.keys.length === typed.length), more: starts.length > 0 };
+}
 
 /** Commands handled by the browser or a component, listed only so that people know them. */
 const NATIVE = new Set(['escape']);
@@ -262,7 +339,7 @@ const NATIVE = new Set(['escape']);
  */
 export function match(typed: readonly string[], view: View) {
   const starts = COMMANDS.filter(
-    (c) => !NATIVE.has(c.id) && (!c.views || c.views.includes(view)) && typed.every((key, i) => c.keys[i] === key),
+    (c) => !NATIVE.has(c.id) && c.group !== 'menu' && (!c.views || c.views.includes(view)) && typed.every((key, i) => c.keys[i] === key),
   );
   return {
     command: starts.find((c) => c.keys.length === typed.length),

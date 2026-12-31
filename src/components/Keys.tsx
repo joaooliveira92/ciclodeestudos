@@ -1,5 +1,14 @@
 import { commandById, keyName } from '../keys/keymap';
 
+/** A menu entry's keys, at its end. The entry carries `data-menu-cmd`, which is what they press. */
+export function MenuKeys({ id }: { id: string }) {
+  return (
+    <span class="num ml-auto pl-3 text-xs text-fg-3" aria-hidden="true">
+      {commandById(id)!.keys.map(keyName).join(' ')}
+    </span>
+  );
+}
+
 /** The keys of one command, as key caps. */
 export function Keys({ id }: { id: string }) {
   return (

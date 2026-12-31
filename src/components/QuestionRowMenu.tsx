@@ -11,6 +11,7 @@ const msg = messages(
   { priority: 'Prioridade', none: 'Nenhuma', actionsOf: (name: string) => `Ações de ${name}` },
   { priority: 'Priority', none: 'None', actionsOf: (name: string) => `Actions for ${name}` },
 );
+import { MenuKeys } from './Keys';
 
 export interface RowMenuActions {
   onEdit: () => void;
@@ -27,28 +28,31 @@ function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic
     <Menu.Portal>
       <Menu.Positioner className="z-30" collisionPadding={8}>
         <Menu.Popup className={POPUP}>
-          <Menu.Item className={ITEM} onClick={onEdit}>
+          <Menu.Item className={ITEM} data-menu-cmd="row-edit" onClick={onEdit}>
             <Pencil size={14} aria-hidden="true" />
             {common.edit}
+            <MenuKeys id="row-edit" />
           </Menu.Item>
           <Menu.SubmenuRoot>
-            <Menu.SubmenuTrigger className={ITEM}>
+            <Menu.SubmenuTrigger className={ITEM} data-menu-cmd="row-priority">
               <Flag size={14} aria-hidden="true" />
               {msg.priority}
-              <ChevronRight size={12} class="ml-auto" aria-hidden="true" />
+              <MenuKeys id="row-priority" />
+              <ChevronRight size={12} aria-hidden="true" />
             </Menu.SubmenuTrigger>
             <Menu.Portal>
               <Menu.Positioner className="z-30" collisionPadding={8}>
                 <Menu.Popup className={POPUP}>
                   <Menu.RadioGroup value={topic.priority ?? ''} onValueChange={(value: string) => onPriority((value || null) as Priority | null)}>
-                    {['', ...PRIORITIES].map((value) => (
-                      <Menu.RadioItem key={value} value={value} className={ITEM} closeOnClick>
+                    {['', ...PRIORITIES].map((value, i) => (
+                      <Menu.RadioItem key={value} value={value} className={ITEM} data-menu-cmd={`menu-priority-${i}`} closeOnClick>
                         <span class="flex w-3.5">
                           <Menu.RadioItemIndicator>
                             <Check size={14} aria-hidden="true" />
                           </Menu.RadioItemIndicator>
                         </span>
                         {value ? PRIORITY_LABELS[value as Priority] : msg.none}
+                        <MenuKeys id={`menu-priority-${i}`} />
                       </Menu.RadioItem>
                     ))}
                   </Menu.RadioGroup>
@@ -57,9 +61,10 @@ function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic
             </Menu.Portal>
           </Menu.SubmenuRoot>
           <Menu.Separator className="my-1 h-px bg-line" />
-          <Menu.Item className={`${ITEM} text-danger`} onClick={onDelete}>
+          <Menu.Item className={`${ITEM} text-danger`} data-menu-cmd="row-delete" onClick={onDelete}>
             <Trash2 size={14} aria-hidden="true" />
             {common.delete}
+            <MenuKeys id="row-delete" />
           </Menu.Item>
         </Menu.Popup>
       </Menu.Positioner>

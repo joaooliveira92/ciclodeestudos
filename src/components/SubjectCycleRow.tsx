@@ -27,6 +27,7 @@ import type { bySubject } from '../domain/stats';
 import { AccuracyTarget, useTone } from '../state/target';
 import { startSession, useSession } from '../state/timer';
 import { CommitInput } from './CommitInput';
+import { MenuKeys } from './Keys';
 import { SlidingNumber } from './SlidingNumber';
 import { SubjectColors, SubjectMark } from './SubjectMark';
 import { Tip } from './Tip';
@@ -204,51 +205,58 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
       </ContextMenuGroup>
       <ContextMenuSeparator />
       {/* One session at a time: the timer bar holds the one that is running. */}
-      <ContextMenuItem className={ITEM} disabled={session !== null} onClick={() => startSession(subject.id, null)}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="menu-timer" disabled={session !== null} onClick={() => startSession(subject.id, null)}>
         <Play aria-hidden="true" />
         {session ? msg.timerBusy : msg.startTimer}
+        <MenuKeys id="menu-timer" />
       </ContextMenuItem>
-      <ContextMenuItem className={ITEM} onClick={go(`questoes/${subject.id}`)}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="menu-questions" onClick={go(`questoes/${subject.id}`)}>
         <ListChecks aria-hidden="true" />
         {msg.seeQuestions}
+        <MenuKeys id="menu-questions" />
       </ContextMenuItem>
-      <ContextMenuItem className={ITEM} onClick={go(`estatisticas/${subject.id}`)}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="menu-stats" onClick={go(`estatisticas/${subject.id}`)}>
         <BarChart3 aria-hidden="true" />
         {msg.seeStats}
+        <MenuKeys id="menu-stats" />
       </ContextMenuItem>
       <ContextMenuSeparator />
       <ContextMenuSub>
-        <ContextMenuSubTrigger className={ITEM}>
+        <ContextMenuSubTrigger className={ITEM} data-menu-cmd="menu-emphasis">
           <Scale aria-hidden="true" />
           {msg.emphasis}
           <span class="num ml-auto text-fg-3">{formatEmphasis(subject.emphasis)}x</span>
+          <MenuKeys id="menu-emphasis" />
         </ContextMenuSubTrigger>
         <ContextMenuSubContent className={`${FLOATING} w-48`}>
           <ContextMenuRadioGroup value={subject.emphasis} onValueChange={(value: number) => onEmphasis(value)}>
-            {EMPHASES.map((value) => {
+            {EMPHASES.map((value, i) => {
               // What the choice would give, before it is made.
               const minutes = base === null ? null : base * value;
               return (
-                <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} closeOnClick>
+                <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} data-menu-cmd={`menu-emphasis-${i + 1}`} closeOnClick>
                   <span class="num">{formatEmphasis(value)}x</span>
                   {minutes !== null && (
                     <span class={`num ml-auto text-xs ${isOutOfBand(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
                       {formatDecimal(Math.round(minutes))} min
                     </span>
                   )}
+                  <MenuKeys id={`menu-emphasis-${i + 1}`} />
                 </ContextMenuRadioItem>
               );
             })}
           </ContextMenuRadioGroup>
         </ContextMenuSubContent>
       </ContextMenuSub>
-      <ContextMenuItem className={ITEM} disabled={!onMoveUp} onClick={onMoveUp}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="row-move-up" disabled={!onMoveUp} onClick={onMoveUp}>
         <ArrowUp aria-hidden="true" />
         {msg.up}
+        <MenuKeys id="row-move-up" />
       </ContextMenuItem>
-      <ContextMenuItem className={ITEM} disabled={!onMoveDown} onClick={onMoveDown}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="row-move-down" disabled={!onMoveDown} onClick={onMoveDown}>
         <ArrowDown aria-hidden="true" />
         {msg.down}
+        <MenuKeys id="row-move-down" />
       </ContextMenuItem>
     </>
   );

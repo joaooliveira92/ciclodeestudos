@@ -6,6 +6,7 @@ import { ArrowUpToLine, BarChart3, ChevronLeft, ChevronRight, Equal, ListChecks,
 import type { VNode } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import type { StudyModule, Subject, SubjectPatch } from '../db/types';
+import { MenuKeys } from './Keys';
 import { isActive } from '../domain/calc';
 import { angleOf, arcPath, branchPath, CYCLE_MAX, CYCLE_MIN, indexAt, pointAt, slices } from '../domain/circle';
 import { formatDecimal, formatEmphasis } from '../domain/format';
@@ -187,26 +188,31 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
   /** What both menus of a subject offer; Base UI's context menu takes the same items as its menu. */
   const items = (subject: Subject, index: number) => (
     <>
-      <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index - 1)}>
+      <Menu.Item data-menu-cmd="row-move-up" className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index - 1)}>
         <ChevronLeft size={14} aria-hidden="true" />
         {msg.before}
+        <MenuKeys id="row-move-up" />
       </Menu.Item>
-      <Menu.Item className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index + 1)}>
+      <Menu.Item data-menu-cmd="row-move-down" className={ITEM} disabled={count < 2} onClick={() => move(subject.id, index + 1)}>
         <ChevronRight size={14} aria-hidden="true" />
         {msg.after}
+        <MenuKeys id="row-move-down" />
       </Menu.Item>
-      <Menu.Item className={ITEM} disabled={index === 0} onClick={() => move(subject.id, 0)}>
+      <Menu.Item data-menu-cmd="menu-first" className={ITEM} disabled={index === 0} onClick={() => move(subject.id, 0)}>
         <ArrowUpToLine size={14} aria-hidden="true" />
         {msg.first}
+        <MenuKeys id="menu-first" />
       </Menu.Item>
-      <Menu.Item className={ITEM} disabled={subject.emphasis === 1} onClick={() => onUpdate(subject.id, { emphasis: 1 })}>
+      <Menu.Item data-menu-cmd="menu-normal" className={ITEM} disabled={subject.emphasis === 1} onClick={() => onUpdate(subject.id, { emphasis: 1 })}>
         <Equal size={14} aria-hidden="true" />
         {msg.normal}
+        <MenuKeys id="menu-normal" />
       </Menu.Item>
       <Menu.Separator className="my-1 h-px bg-line" />
-      <Menu.Item className={`${ITEM} text-danger`} onClick={() => remove(subject, nameOf(subject, index))}>
+      <Menu.Item data-menu-cmd="menu-remove" className={`${ITEM} text-danger`} onClick={() => remove(subject, nameOf(subject, index))}>
         <Trash2 size={14} aria-hidden="true" />
         {common.remove}
+        <MenuKeys id="menu-remove" />
       </Menu.Item>
     </>
   );
@@ -231,17 +237,20 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
               <Menu.GroupLabel className="max-w-60 truncate px-2.5 py-1.5 font-semibold">{subject.name.trim() || common.noName}</Menu.GroupLabel>
             </Menu.Group>
             <Menu.Separator className="my-1 h-px bg-line" />
-            <Menu.Item className={ITEM} onClick={() => setOpenId(subject.id)}>
+            <Menu.Item data-menu-cmd="menu-emphasis" className={ITEM} onClick={() => setOpenId(subject.id)}>
               <Scale size={14} aria-hidden="true" />
               {msg.adjust}
+              <MenuKeys id="menu-emphasis" />
             </Menu.Item>
-            <Menu.Item className={ITEM} onClick={() => (location.hash = `questoes/${subject.id}`)}>
+            <Menu.Item data-menu-cmd="menu-questions" className={ITEM} onClick={() => (location.hash = `questoes/${subject.id}`)}>
               <ListChecks size={14} aria-hidden="true" />
               {msg.seeQuestions}
+              <MenuKeys id="menu-questions" />
             </Menu.Item>
-            <Menu.Item className={ITEM} onClick={() => (location.hash = `estatisticas/${subject.id}`)}>
+            <Menu.Item data-menu-cmd="menu-stats" className={ITEM} onClick={() => (location.hash = `estatisticas/${subject.id}`)}>
               <BarChart3 size={14} aria-hidden="true" />
               {msg.seeStats}
+              <MenuKeys id="menu-stats" />
             </Menu.Item>
             <Menu.Separator className="my-1 h-px bg-line" />
             {items(subject, index)}

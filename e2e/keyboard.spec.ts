@@ -108,3 +108,29 @@ test('the settings commands open their section, or run its action', async ({ pag
   await page.keyboard.press('e');
   await download;
 });
+
+test('the keys beside the entries of a topic’s menu work while it is open', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await page.goto('/#questoes');
+  await page.getByRole('button', { name: 'Novo assunto' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
+  await dialog.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(dialog).toBeHidden();
+  const button = page.getByRole('button', { name: 'Ações de Roteamento' });
+
+  await button.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('p');
+  await expect(page.getByRole('menuitemradio', { name: /^Alta/ })).toBeVisible();
+  await page.keyboard.press('1');
+  await expect(page.getByRole('button', { name: 'Prioridade alta' })).toBeVisible();
+
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await button.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('d');
+  await page.keyboard.press('d');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+});

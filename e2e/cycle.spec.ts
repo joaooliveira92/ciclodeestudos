@@ -53,6 +53,25 @@ test('a right click on a row offers the same actions, emphasis and order', async
   await expect(cycle.getByRole('button', { name: 'Peso de Redes: 1,5x' })).toBeVisible();
 });
 
+test('the keys beside the entries of a row’s menu work while it is open', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  const cycle = page.getByRole('region', { name: 'Seu ciclo' });
+  const button = cycle.getByRole('button', { name: 'Ações de Redes' });
+
+  await button.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('e');
+  await expect(page.getByRole('menuitemradio').first()).toBeVisible();
+  await page.keyboard.press('5');
+  await expect(cycle.getByRole('button', { name: 'Peso de Redes: 1,5x' })).toBeVisible();
+
+  await button.click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('q');
+  await expect(page).toHaveURL(/#questoes\/\d+$/);
+});
+
 test('a right click on a subject of the circle offers its actions', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Redes');
@@ -79,5 +98,25 @@ test('a right click on a subject of the circle offers its actions', async ({ pag
   await node.focus();
   await page.keyboard.press('Shift+F10');
   await page.getByRole('menuitem', { name: 'Remover' }).click();
+  await expect(node).toHaveCount(0);
+});
+
+test('the keys beside the entries of the circle’s menu work while it is open', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await addSubject(page, 'Banco de Dados');
+  const circle = page.getByRole('region', { name: 'Disciplinas e ênfase' });
+  const node = circle.getByRole('button', { name: /^Redes, posição/ });
+
+  await node.click({ button: 'right' });
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Shift+J');
+  await expect(node).toHaveAccessibleName(/posição 2 de 2/);
+
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await node.click({ button: 'right' });
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('d');
+  await page.keyboard.press('d');
   await expect(node).toHaveCount(0);
 });
