@@ -1,12 +1,11 @@
 import { ContextMenu } from '@base-ui/react/context-menu';
 import { Menu } from '@base-ui/react/menu';
-import { Check, ChevronRight, Flag, ListPlus, MoreHorizontal, Pencil, Trash2 } from 'lucide-preact';
+import { Check, ChevronRight, Flag, MoreHorizontal, Pencil, Trash2 } from 'lucide-preact';
 import type { ComponentChildren, VNode } from 'preact';
 import { PRIORITIES, type Priority, type QuestionTopic } from '../db/types';
 import { PRIORITY_LABELS } from '../domain/questions';
 
 export interface RowMenuActions {
-  onResults: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onPriority: (priority: Priority | null) => void;
@@ -16,15 +15,11 @@ const POPUP = 'min-w-48 rounded-lg border border-line-strong bg-panel p-1 text-[
 const ITEM = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-surface';
 
 /** Context menus reuse the parts of `Menu`, so one list of items serves both. */
-function Items({ topic, onResults, onEdit, onDelete, onPriority }: RowMenuActions & { topic: QuestionTopic }) {
+function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic: QuestionTopic }) {
   return (
     <Menu.Portal>
       <Menu.Positioner className="z-30" collisionPadding={8}>
         <Menu.Popup className={POPUP}>
-          <Menu.Item className={ITEM} onClick={onResults}>
-            <ListPlus size={14} aria-hidden="true" />
-            Registrar questões
-          </Menu.Item>
           <Menu.Item className={ITEM} onClick={onEdit}>
             <Pencil size={14} aria-hidden="true" />
             Editar

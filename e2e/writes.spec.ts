@@ -11,10 +11,18 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
 
-  await page.getByRole('button', { name: 'Estudo de Roteamento: registrar' }).click();
-  await dialog.getByRole('textbox', { name: 'Questões feitas' }).fill('20');
-  await dialog.getByRole('textbox', { name: 'Acertos' }).fill('15');
-  await dialog.getByRole('button', { name: 'Salvar' }).click();
+  // Typed straight into the table: nothing is stored until the focus leaves the pair.
+  const total = page.getByRole('textbox', { name: 'Estudo de Roteamento: questões feitas' });
+  const correct = page.getByRole('textbox', { name: 'Estudo de Roteamento: acertos' });
+  await total.fill('20');
+  await total.press('Tab');
+  await expect(correct).toBeFocused();
+  await expect(page.getByRole('alert')).toBeHidden();
+  await correct.fill('25');
+  await correct.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('não podem passar do total');
+  await correct.fill('15');
+  await correct.press('Tab');
   await expect(page.locator('[data-summary]')).toContainText('75,00%');
 
   // Deleting the subject reaches the ledger through the database's foreign key.

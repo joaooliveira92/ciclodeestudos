@@ -9,11 +9,11 @@ async function study(page: Page, subject: string, topic: string, total: number, 
   await dialog.getByRole('textbox', { name: 'Assunto' }).fill(topic);
   await dialog.getByRole('button', { name: 'Adicionar' }).click();
   await expect(dialog).toBeHidden();
-  await page.getByRole('button', { name: `Estudo de ${topic}: registrar` }).click();
-  await dialog.getByRole('textbox', { name: 'Questões feitas' }).fill(String(total));
-  await dialog.getByRole('textbox', { name: 'Acertos' }).fill(String(correct));
-  await dialog.getByRole('button', { name: 'Salvar' }).click();
-  await expect(dialog).toBeHidden();
+  await page.getByRole('textbox', { name: `Estudo de ${topic}: questões feitas` }).fill(String(total));
+  const right = page.getByRole('textbox', { name: `Estudo de ${topic}: acertos` });
+  await right.fill(String(correct));
+  await right.press('Enter');
+  await expect(page.getByRole('group', { name: `Estudo de ${topic}` })).toContainText('%');
 }
 
 async function setTarget(page: Page, percent: number) {
