@@ -196,6 +196,7 @@ export function App() {
                 config={state.config}
                 practice={practice}
                 onEmphasis={(id, emphasis) => actions.updateSubject(id, { emphasis })}
+                onMove={(id, over) => actions.moveSubject(id, state.subjects.findIndex((s) => s.id === over))}
               />
             </aside>
           </main>

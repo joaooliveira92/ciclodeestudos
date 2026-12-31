@@ -16,9 +16,11 @@ type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'>
   /** The ledger by subject, as `bySubject` returns it. */
   practice: ReturnType<typeof bySubject>;
   onEmphasis: (id: number, emphasis: number) => void;
+  /** Takes the subject to the place another one holds. */
+  onMove: (id: number, over: number) => void;
 };
 
-export function GeneratedCyclePanel({ items, totals, minutes, config, practice, onEmphasis }: Props) {
+export function GeneratedCyclePanel({ items, totals, minutes, config, practice, onEmphasis, onMove }: Props) {
   const rows = useFlip<HTMLOListElement>();
   const target = config.target_subject_count;
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
@@ -42,7 +44,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice, 
           Cadastre as disciplinas e elas aparecem aqui, com o tempo de cada uma.
         </EmptyState>
       ) : (
-        <ol ref={rows} class="scroll-fade space-y-1 p-2 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
+        <ol ref={rows} class="cycle-list scroll-fade space-y-1 p-2 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
           {items.map(({ subject, allocated }, index) => (
             <li key={subject.id} data-flip={subject.id} class="rise-in" style={{ '--i': Math.min(index, 12) }}>
               <SubjectCycleRow
@@ -51,6 +53,8 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice, 
                 config={config}
                 done={practiceOf.get(subject.id)!}
                 onEmphasis={(emphasis) => onEmphasis(subject.id, emphasis)}
+                onMoveUp={index > 0 ? () => onMove(subject.id, items[index - 1].subject.id) : undefined}
+                onMoveDown={index < items.length - 1 ? () => onMove(subject.id, items[index + 1].subject.id) : undefined}
               />
             </li>
           ))}

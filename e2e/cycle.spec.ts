@@ -33,3 +33,22 @@ test('a click anywhere on the row opens the subject’s questions', async ({ pag
   await page.getByRole('region', { name: 'Seu ciclo' }).getByText('Registrar questões →').click({ force: true });
   await expect(page).toHaveURL(/#questoes\/\d+$/);
 });
+
+test('a right click on a row offers the same actions, emphasis and order', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await addSubject(page, 'Banco de Dados');
+  const cycle = page.getByRole('region', { name: 'Seu ciclo' });
+  const rows = cycle.locator('[data-row=cycle]');
+  const openMenu = () => cycle.getByRole('link', { name: 'Redes' }).click({ button: 'right' });
+
+  await openMenu();
+  await expect(page.getByRole('menuitem', { name: 'Mover para cima' })).toBeDisabled();
+  await page.getByRole('menuitem', { name: 'Mover para baixo' }).click();
+  await expect(rows.first()).toContainText('Banco de Dados');
+
+  await openMenu();
+  await page.getByRole('menuitem', { name: /^Ênfase/ }).click();
+  await page.getByRole('menuitemradio', { name: /^1,5x/ }).click();
+  await expect(cycle.getByRole('button', { name: 'Peso de Redes: 1,5x' })).toBeVisible();
+});
