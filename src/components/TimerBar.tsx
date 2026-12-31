@@ -1,6 +1,6 @@
 import { BellOff, Pause, Play, Save, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor } from '../db/types';
+import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor, type QuestionType } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
 import { efficiency, formatClock, formatPauses } from '../domain/activity';
 import { timeInSaoPaulo, todayInSaoPaulo } from '../domain/date';
@@ -346,7 +346,7 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
   // The subject may have been deleted while the timer ran, so it can still be changed here.
   const [chosen, setChosen] = useState<[number | null, number | null]>([session.subjectId, session.topicId]);
   const [notes, setNotes] = useState('');
-  const [counts, setCounts] = useState({ total: '', correct: '' });
+  const [counts, setCounts] = useState<{ total: string; correct: string; type: QuestionType | '' }>({ total: '', correct: '', type: '' });
   const [pages, setPages] = useState('');
   const [resume, setResume] = useState(true);
   const [error, setError] = useState('');
@@ -375,6 +375,7 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
       notes: notes.trim(),
       pause,
       questions: results.questions,
+      questionType: counts.type || null,
       pages: read.pages,
     });
     setBusy(false);

@@ -43,6 +43,7 @@ import {
   MAX_REVIEWS,
   MIN_ACCURACY_TARGET,
   ROUND_COUNT,
+  QUESTION_TYPES,
 } from './types';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
@@ -247,6 +248,8 @@ const ACTIVITY_COLUMNS: Record<string, string> = {
   questions_total: "INTEGER CHECK (questions_total IS NULL OR (typeof(questions_total) = 'integer' AND questions_total >= 0))",
   questions_correct: `INTEGER CHECK ((questions_correct IS NULL) = (questions_total IS NULL) AND
     (questions_correct IS NULL OR (typeof(questions_correct) = 'integer' AND questions_correct BETWEEN 0 AND questions_total)))`,
+  // Added after `questions_total`, which the check names.
+  question_type: `TEXT CHECK (question_type IS NULL OR (questions_total IS NOT NULL AND question_type IN (${QUESTION_TYPES.map((t) => `'${t}'`).join(', ')})))`,
   pages_read: `INTEGER CHECK (pages_read IS NULL OR (typeof(pages_read) = 'integer' AND pages_read BETWEEN 0 AND ${MAX_ACTIVITY_PAGES}))`,
 };
 
@@ -387,7 +390,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     rows<Activity>(
       db,
       `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count,
-              questions_total, questions_correct, pages_read
+              questions_total, questions_correct, question_type, pages_read
        FROM activities ORDER BY date, start_time, id`,
     ),
   mockExams: (db) => {
@@ -811,7 +814,7 @@ function discountActivity(db: Database, { subject_id, date, minutes }: Counted) 
 const isStartTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** The stored fields of what a screen sent, or the reason it can't be stored. */
-function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions, pages = null }: Omit<ActivityInput, 'mode' | 'pause'>) {
+function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions, questionType = null, pages = null }: Omit<ActivityInput, 'mode' | 'pause'>) {
   if (!isDay(date)) throw new Error(msg.activityDate);
   if (startTime !== null && !isStartTime(startTime)) throw new Error(msg.startTime);
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_ACTIVITY_SECONDS) {
@@ -837,6 +840,7 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
     notes,
     questions_total: results.total,
     questions_correct: results.correct,
+    question_type: questions ? questionType : null,
     pages_read: pages,
   };
 }
