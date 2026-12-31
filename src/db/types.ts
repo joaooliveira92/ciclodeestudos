@@ -80,6 +80,14 @@ export interface Activity {
   start_time: string | null;
   mode: ActivityMode;
   notes: string;
+  /** Both null when unknown: a manual entry, or one recorded before pauses were kept. */
+  pause_seconds: number | null;
+  pause_count: number | null;
+}
+
+export interface Pause {
+  seconds: number;
+  count: number;
 }
 
 export interface ActivityInput {
@@ -90,6 +98,8 @@ export interface ActivityInput {
   seconds: number;
   mode: ActivityMode;
   notes: string;
+  /** Only the timer knows its pauses. */
+  pause?: Pause | null;
 }
 
 /** A day has no more seconds than this. */
@@ -262,7 +272,7 @@ export interface Requests {
   setQuestionRound: { args: [id: number, index: number, round: Round]; result: StatePatch };
   deleteQuestionTopic: { args: [id: number]; result: StatePatch };
   addActivity: { args: [input: ActivityInput]; result: StatePatch };
-  updateActivity: { args: [id: number, input: Omit<ActivityInput, 'mode'>]; result: StatePatch };
+  updateActivity: { args: [id: number, input: Omit<ActivityInput, 'mode' | 'pause'>]; result: StatePatch };
   deleteActivity: { args: [id: number]; result: StatePatch };
   restore: { args: [deleted: Deleted]; result: StatePatch };
   exportData: { args: []; result: Backup };

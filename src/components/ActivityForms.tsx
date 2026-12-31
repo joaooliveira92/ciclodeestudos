@@ -33,7 +33,7 @@ function useDraft(initial: Draft) {
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
 
   /** `seconds` replaces the typed minutes; `timeless` lets an old activity stay without a start. */
-  const input = (seconds?: number, timeless = false): Omit<ActivityInput, 'mode'> | null => {
+  const input = (seconds?: number, timeless = false): Omit<ActivityInput, 'mode' | 'pause'> | null => {
     const [subjectId, topicId] = draft.choice;
     const spent = commitCounter(draft.minutes);
     const why = !subjects.some((s) => s.id === subjectId && isActive(s))
@@ -179,7 +179,7 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
 
 interface EditProps {
   activity: Activity | undefined;
-  onSave: (id: number, input: Omit<ActivityInput, 'mode'>) => Promise<boolean>;
+  onSave: (id: number, input: Omit<ActivityInput, 'mode' | 'pause'>) => Promise<boolean>;
   onDelete: (id: number) => void;
 }
 

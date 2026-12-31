@@ -220,3 +220,36 @@ describe('activities', () => {
     expect(state().activities[0]).toMatchObject({ duration_seconds: 1200, start_time: null, mode: 'manual', notes: '' });
   });
 });
+
+describe('pauses of an activity', () => {
+  const timed = () => {
+    repo.addSubject(db, 'Redes');
+    const subjectId = repo.getState(db).subjects[0].id;
+    const input = { date: '2026-03-01', startTime: '09:00', subjectId, topicId: null, seconds: 720, notes: '' };
+    repo.addActivity(db, { ...input, mode: 'timer', pause: { seconds: 300, count: 1 } });
+    return input;
+  };
+  const pauses = () => repo.getState(db).activities.map((a) => [a.pause_seconds, a.pause_count]);
+
+  it('are stored for the timer alone, and survive an edit, an undo and a backup', () => {
+    const input = timed();
+    repo.addActivity(db, { ...input, mode: 'manual', pause: { seconds: 300, count: 1 } });
+    expect(pauses()).toEqual([[300, 1], [null, null]]);
+
+    const [{ id }] = repo.getState(db).activities;
+    repo.updateActivity(db, id, { ...input, seconds: 600 });
+    expect(pauses()[0]).toEqual([300, 1]);
+    repo.restore(db, repo.deleteActivity(db, id)!);
+    expect(pauses()[0]).toEqual([300, 1]);
+    repo.importData(db, JSON.parse(JSON.stringify(repo.exportData(db))));
+    expect(pauses()[0]).toEqual([300, 1]);
+  });
+
+  it('are refused as halves, negatives or fractions', () => {
+    const input = timed();
+    for (const pause of [{ seconds: -1, count: 1 }, { seconds: 1.5, count: 1 }]) {
+      expect(() => repo.addActivity(db, { ...input, mode: 'timer', pause })).toThrow('Pausas inválidas.');
+    }
+    expect(() => db.exec('UPDATE activities SET pause_count = NULL')).toThrow();
+  });
+});

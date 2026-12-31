@@ -40,7 +40,7 @@ test('a subject and a topic are registered from the form, and the activity is ed
   const calendar = page.getByRole('region', { name: 'Calendário' });
   await calendar.locator('[aria-current="date"]').click();
   const day = page.getByRole('dialog');
-  await expect(day).toContainText('1 atividade, 1h 30m');
+  await expect(day).toContainText('1 atividade · Tempo de foco: 1h 30m · Pausas: — · Eficiência: —');
   await day.getByRole('link', { name: /Matéria A/ }).click();
 
   const edit = page.getByRole('region', { name: 'Editar atividade' });
@@ -54,7 +54,7 @@ test('a subject and a topic are registered from the form, and the activity is ed
 
   const recent = page.getByRole('list', { name: 'Atividades recentes' });
   await expect(recent).toContainText('08:15');
-  await expect(recent).toContainText('Matéria BAssunto 2Rever o capítulo45 min');
+  await expect(recent).toContainText('Matéria BAssunto 2Pausas: — · Eficiência: —Rever o capítulo45 min');
 
   await page.goto('/#acompanhamento');
   await expect(page.getByRole('list', { name: 'Tempo por matéria' })).toContainText('45 min · 100%');
@@ -114,6 +114,8 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await bar.getByRole('button', { name: 'Pausar' }).click();
   await bar.getByRole('button', { name: 'Salvar' }).click();
   const dialog = page.getByRole('dialog', { name: 'Como foi a sessão?' });
+  // Five minutes paused and resumed from; the pause before saving doesn't count.
+  await expect(dialog.locator('[data-session]')).toContainText(/Tempo de foco00:12:0\dPausas1 \(00:05:0\d\)Eficiência70,\d%/);
   await dialog.getByRole('textbox', { name: 'Anotações (opcional)' }).fill('Fluiu bem');
   await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(dialog).toBeHidden();
@@ -123,7 +125,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   // Started at 12:00 UTC, which is 09:00 in São Paulo.
   const recent = page.getByRole('list', { name: 'Atividades recentes' });
   await expect(recent).toContainText('09:00');
-  await expect(recent).toContainText('Fluiu bem12 min');
+  await expect(recent).toContainText(/Pausas: 1 \(00:05:0\d\) · Eficiência: 70,\d%Fluiu bem12 min/);
 });
 
 test('the tracking views step through periods and take custom dates', async ({ page }) => {

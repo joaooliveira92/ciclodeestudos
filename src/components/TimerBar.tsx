@@ -2,12 +2,13 @@ import { Pause, Play, Save, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH } from '../db/types';
 import { isActive } from '../domain/calc';
-import { formatClock } from '../domain/activity';
+import { efficiency, formatClock, formatPauses } from '../domain/activity';
 import { timeInSaoPaulo, todayInSaoPaulo } from '../domain/date';
+import { formatAccuracy } from '../domain/questions';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { confirm } from '../state/confirm';
-import { discardSession, elapsedSeconds, pauseSession, resumeSession, startSession, useSession, type Session } from '../state/timer';
+import { discardSession, elapsedSeconds, pauseSession, resumeSession, sessionPause, startSession, useSession, type Session } from '../state/timer';
 import { toast } from '../state/toast';
 import { SubjectMark } from './SubjectMark';
 import { SubjectTopicFields } from './SubjectTopicFields';
@@ -128,6 +129,7 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const seconds = Math.min(MAX_ACTIVITY_SECONDS, elapsedSeconds(session));
+  const pause = sessionPause(session);
 
   const submit = async (e: Event) => {
     e.preventDefault();
@@ -144,6 +146,7 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
       seconds,
       mode: 'timer',
       notes: notes.trim(),
+      pause,
     });
     setBusy(false);
     if (!ok) return;
@@ -153,8 +156,22 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
   };
 
   return (
-    <Modal open onClose={onClose} title="Como foi a sessão?" description={`Tempo líquido de estudo: ${formatClock(seconds)}`}>
+    <Modal open onClose={onClose} title="Como foi a sessão?">
       <form class="mt-4 space-y-3" onSubmit={submit} noValidate>
+        <dl class="grid grid-cols-3 gap-2" data-session>
+          {(
+            [
+              ['Tempo de foco', formatClock(seconds)],
+              ['Pausas', formatPauses(pause?.count ?? null, pause?.seconds ?? null)],
+              ['Eficiência', formatAccuracy(efficiency(seconds, pause?.seconds ?? null))],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} class="rounded-md border border-line px-3 py-2">
+              <dt class="text-xs text-fg-2">{label}</dt>
+              <dd class="num mt-0.5 font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
         <SubjectTopicFields subjectId={chosen[0]} topicId={chosen[1]} onChange={(s, t) => setChosen([s, t])} />
         <label class="block">
           <span class="mb-1 block text-xs text-fg-2">Anotações (opcional)</span>

@@ -1,7 +1,8 @@
 import { useContext } from 'preact/hooks';
 import type { Activity } from '../db/types';
-import { formatMinutes } from '../domain/activity';
+import { efficiency, formatMinutes, formatPauses } from '../domain/activity';
 import { formatDate } from '../domain/date';
+import { formatAccuracy } from '../domain/questions';
 import { Catalog } from '../state/catalog';
 import { SubjectMark } from './SubjectMark';
 
@@ -21,9 +22,16 @@ export function ActivityRow({ activity, date = false }: { activity: Activity; da
           <SubjectMark id={activity.subject_id} class="mr-2" />
           <span class="font-medium">{name}</span>
           {topic && <span class="block text-xs text-fg-2">{topic}</span>}
+          <span class="num block text-xs text-fg-3">
+            Pausas: {formatPauses(activity.pause_count, activity.pause_seconds)} · Eficiência:{' '}
+            {formatAccuracy(efficiency(activity.duration_seconds, activity.pause_seconds))}
+          </span>
           {activity.notes && <span class="block truncate text-xs text-fg-3">{activity.notes}</span>}
         </span>
-        <span class="num whitespace-nowrap">{formatMinutes(activity.minutes)}</span>
+        <span class="shrink-0 text-right">
+          <span class="num block whitespace-nowrap">{formatMinutes(activity.minutes)}</span>
+          <span class="block text-[11px] text-fg-3">de foco</span>
+        </span>
       </a>
     </li>
   );

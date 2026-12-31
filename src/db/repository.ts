@@ -157,6 +157,9 @@ const ACTIVITY_COLUMNS: Record<string, string> = {
   start_time: "TEXT CHECK (start_time IS NULL OR (start_time GLOB '[0-2][0-9]:[0-5][0-9]' AND start_time < '24'))",
   mode: "TEXT NOT NULL DEFAULT 'manual' CHECK (mode IN ('manual', 'timer'))",
   notes: "TEXT NOT NULL DEFAULT ''",
+  pause_seconds: 'INTEGER CHECK (pause_seconds >= 0)',
+  // Added after its pair, which the check names.
+  pause_count: 'INTEGER CHECK ((pause_count IS NULL) = (pause_seconds IS NULL) AND pause_count >= 0)',
 };
 
 /** For activities recorded before durations were kept in seconds, in the file or in a backup. */
@@ -294,7 +297,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   activities: (db) =>
     rows<Activity>(
       db,
-      `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes
+      `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count
        FROM activities ORDER BY date, start_time, id`,
     ),
 };
@@ -667,8 +670,11 @@ export function deleteQuestionTopic(db: Database, id: number): Deleted | undefin
   });
 }
 
+/** What the totals need of an activity. */
+type Counted = Pick<Activity, 'subject_id' | 'date' | 'minutes'>;
+
 /** Adds an activity's time to its subject's total and to its day. */
-function countActivity(db: Database, { subject_id, date, minutes }: Activity) {
+function countActivity(db: Database, { subject_id, date, minutes }: Counted) {
   db.exec({ sql: 'INSERT OR IGNORE INTO subject_progress (subject_id) VALUES (?)', bind: [subject_id] });
   db.exec({ sql: 'UPDATE subject_progress SET studied_minutes = studied_minutes + ? WHERE subject_id = ?', bind: [minutes, subject_id] });
   logStudy(db, subject_id, minutes, date);
@@ -679,7 +685,7 @@ const contentOf = (db: Database, topicId: number | null, subjectId: number) =>
   questionTopics(db).some((t) => t.id === topicId && t.subject_id === subjectId) ? topicId : null;
 
 /** Takes an activity's time back off its subject's total and its day. */
-function discountActivity(db: Database, { subject_id, date, minutes }: Activity) {
+function discountActivity(db: Database, { subject_id, date, minutes }: Counted) {
   db.exec({ sql: 'UPDATE subject_progress SET studied_minutes = max(0, studied_minutes - ?) WHERE subject_id = ?', bind: [minutes, subject_id] });
   removeFromLog(db, subject_id, date, minutes);
 }
@@ -687,7 +693,7 @@ function discountActivity(db: Database, { subject_id, date, minutes }: Activity)
 const isStartTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** The stored fields of what a screen sent, or the reason it can't be stored. */
-function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes }: Omit<ActivityInput, 'mode'>) {
+function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes }: Omit<ActivityInput, 'mode' | 'pause'>) {
   if (!isDay(date)) throw new Error('Informe a data da atividade.');
   if (startTime !== null && !isStartTime(startTime)) throw new Error('Informe o horário de início.');
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_ACTIVITY_SECONDS) {
@@ -709,17 +715,22 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
   };
 }
 
+function pauseColumns({ mode, pause }: ActivityInput) {
+  if (mode !== 'timer' || !pause) return { pause_seconds: null, pause_count: null };
+  if (![pause.seconds, pause.count].every((n) => Number.isSafeInteger(n) && n >= 0)) throw new Error('Pausas inválidas.');
+  return { pause_seconds: pause.seconds, pause_count: pause.count };
+}
+
 export function addActivity(db: Database, input: ActivityInput) {
   db.transaction(() => {
-    const row = { ...activityRow(db, input), mode: input.mode };
+    const row = { ...activityRow(db, input), mode: input.mode, ...pauseColumns(input) };
     insert(db, 'activities', row);
-    const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
-    countActivity(db, { id, ...row });
+    countActivity(db, row);
   });
 }
 
-/** The way it was registered stays; everything else can be corrected. */
-export function updateActivity(db: Database, id: number, input: Omit<ActivityInput, 'mode'>) {
+/** The way it was registered and its pauses stay; everything else can be corrected. */
+export function updateActivity(db: Database, id: number, input: Omit<ActivityInput, 'mode' | 'pause'>) {
   db.transaction(() => {
     const previous = SLICES.activities(db).find((a) => a.id === id);
     if (!previous) throw new Error('Esta atividade não existe mais.');
@@ -729,7 +740,7 @@ export function updateActivity(db: Database, id: number, input: Omit<ActivityInp
       sql: `UPDATE activities SET ${Object.keys(row).map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
       bind: [...Object.values(row), id],
     });
-    countActivity(db, { id, ...row, mode: previous.mode });
+    countActivity(db, row);
   });
 }
 
