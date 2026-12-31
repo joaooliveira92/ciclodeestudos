@@ -1,3 +1,4 @@
+import { SubjectMark } from './SubjectMark';
 import { ChartColumn } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import { useState } from 'preact/hooks';
@@ -130,6 +131,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
               aria-pressed={focus === s.id}
               onClick={() => focusOn(s.id)}
             >
+              {s.id !== null && <SubjectMark id={s.id} />}
               {s.name}
             </button>
           ))}
@@ -275,6 +277,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
                       row.name
                     ) : (
                       <a class="hover:underline" href={`#questoes/${row.id}`}>
+                        <SubjectMark id={row.id} class="mr-2" />
                         {row.name}
                       </a>
                     )}

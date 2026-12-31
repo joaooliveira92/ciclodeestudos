@@ -1,3 +1,4 @@
+import { SubjectMark } from './SubjectMark';
 import { Clock, Trash2 } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { MAX_ACTIVITY_MINUTES, type Activity, type ActivityInput, type QuestionTopic, type Subject } from '../db/types';
@@ -128,6 +129,7 @@ export function Activities({ subjects, questions, activities, onAdd, onDelete }:
                 <li key={activity.id} class="flex items-center gap-3 px-5 py-2.5">
                   <span class="num shrink-0 text-xs text-fg-2">{formatDate(activity.date)}</span>
                   <span class="min-w-0 flex-1 break-words">
+                    <SubjectMark id={activity.subject_id} class="mr-2" />
                     <span class="font-medium">{name}</span>
                     {activity.topic_id !== null && <span class="block text-xs text-fg-2">{topicOf.get(activity.topic_id)}</span>}
                   </span>

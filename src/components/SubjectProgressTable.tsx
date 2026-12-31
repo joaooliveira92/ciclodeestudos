@@ -1,3 +1,4 @@
+import { SubjectMark } from './SubjectMark';
 import { ListChecks } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import { TriangleAlert } from 'lucide-preact';
@@ -48,6 +49,7 @@ export function SubjectProgressTable({ items, progressOf, onChange }: ProgressLi
               return (
                 <li key={subject.id} class={`grid grid-cols-2 gap-3 px-5 py-3 ${COLUMNS}`}>
                   <span class="col-span-2 font-medium break-words md:col-span-1 md:font-normal">
+                    <SubjectMark id={subject.id} class="mr-2" />
                     {subject.name}
                   </span>
                   <span class="md:text-right">

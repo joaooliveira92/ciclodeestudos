@@ -1,10 +1,12 @@
+import { SubjectColors, SubjectMark } from './SubjectMark';
 import { ChartColumnStacked } from 'lucide-preact';
-import { useState } from 'preact/hooks';
+import { useContext, useState } from 'preact/hooks';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { StudyLogEntry, Subject } from '../db/types';
 import { formatDate } from '../domain/date';
 import { formatDecimal, formatHoursMinutes } from '../domain/format';
 import { addDays } from '../domain/questions';
+import { chartSlots } from '../domain/subjectColor';
 import { coloured, studyTime, timeline, type Unit } from '../domain/tracking';
 import { useToday } from '../state/useToday';
 import { DatePicker } from './DatePicker';
@@ -45,6 +47,7 @@ interface Datum {
 
 export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog: StudyLogEntry[] }) {
   const today = useToday();
+  const colors = useContext(SubjectColors);
   const [range, setRange] = useState<Range>('30');
   const [custom, setCustom] = useState({ from: addDays(today, -29), to: today });
   const [chosenUnit, setUnit] = useState<Unit>('day');
@@ -79,11 +82,12 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   const when = (date: string) => (unit === 'day' ? formatDate(date) : unit === 'week' ? `Semana de ${formatDate(date)}` : formatDate(date).slice(3));
 
   const slots = coloured(subjects, studyLog);
+  const slotOf = chartSlots(slots, colors);
   const nameOf = new Map(subjects.map((s) => [s.id, s.name.trim() || 'Sem nome']));
   const inPeriod = new Set(totals.map((s) => s.id));
   const others = totals.some((s) => !slots.includes(s.id));
   const series = [
-    ...slots.map((id, i) => ({ key: `s${id}`, name: nameOf.get(id)!, color: `var(--cat-${i + 1})`, shown: inPeriod.has(id) })),
+    ...slots.map((id) => ({ key: `s${id}`, name: nameOf.get(id)!, color: `var(--cat-${slotOf.get(id)})`, shown: inPeriod.has(id) })),
     { key: 'other', name: 'Outras', color: 'var(--cat-other)', shown: others },
   ].filter((s) => s.shown);
 
@@ -137,13 +141,19 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
               {totals.map((s) => (
                 <li key={s.id}>
                   <div class="flex items-baseline justify-between gap-3">
-                    <span class="min-w-0 font-medium break-words">{s.name}</span>
+                    <span class="min-w-0 font-medium break-words">
+                      <SubjectMark id={s.id} class="mr-2" />
+                      {s.name}
+                    </span>
                     <span class="num shrink-0 text-xs text-fg-2">
                       {time(s.minutes)} · {Math.round((s.minutes / sum) * 100)}%
                     </span>
                   </div>
                   <div class="mt-1 h-2" aria-hidden="true">
-                    <div class="meter h-full min-w-0.5 rounded-r-[4px] bg-series" style={{ width: `${(s.minutes / longest) * 100}%` }} />
+                    <div
+                      class="meter h-full min-w-0.5 rounded-r-[4px]"
+                      style={{ width: `${(s.minutes / longest) * 100}%`, background: `var(--cat-${colors.get(s.id)})` }}
+                    />
                   </div>
                 </li>
               ))}

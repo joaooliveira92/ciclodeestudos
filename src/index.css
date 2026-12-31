@@ -17,7 +17,7 @@
   --tier-1: #9cc8f8;
   --tier-2: #338ced;
   --tier-3: #22619f;
-  /* One colour per subject in the timeline, in an order that stays apart for colour-blind readers. */
+  /* The colours of subjects, in an order that stays apart for colour-blind readers. */
   --cat-1: #338ced;
   --cat-2: #e76624;
   --cat-3: #00a888;
