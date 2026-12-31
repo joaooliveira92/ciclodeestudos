@@ -74,3 +74,15 @@ export function commitGap(raw: string): number | undefined {
   const value = parseInteger(raw, 1);
   return value !== undefined && value <= MAX_REVIEW_GAP ? value : undefined;
 }
+
+/** The two counts of a session: both empty means none were answered. */
+export function commitQuestions(total: string, correct: string): { questions: { total: number; correct: number } | null } | { error: string } {
+  const done = commitOptionalInteger(total, 0);
+  const right = commitOptionalInteger(correct, 0);
+  if (done === undefined || right === undefined) return { error: 'Use apenas números inteiros, a partir de zero.' };
+  if (done === null && right === null) return { questions: null };
+  if (done === null) return { error: 'Falta o total de exercícios feitos.' };
+  if (right === null) return { error: 'Falta o número de acertos.' };
+  if (right > done) return { error: 'Os acertos não podem passar dos exercícios feitos.' };
+  return { questions: { total: done, correct: right } };
+}

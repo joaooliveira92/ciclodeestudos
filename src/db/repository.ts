@@ -160,6 +160,9 @@ const ACTIVITY_COLUMNS: Record<string, string> = {
   pause_seconds: 'INTEGER CHECK (pause_seconds >= 0)',
   // Added after its pair, which the check names.
   pause_count: 'INTEGER CHECK ((pause_count IS NULL) = (pause_seconds IS NULL) AND pause_count >= 0)',
+  questions_total: "INTEGER CHECK (questions_total IS NULL OR (typeof(questions_total) = 'integer' AND questions_total >= 0))",
+  questions_correct: `INTEGER CHECK ((questions_correct IS NULL) = (questions_total IS NULL) AND
+    (questions_correct IS NULL OR (typeof(questions_correct) = 'integer' AND questions_correct BETWEEN 0 AND questions_total)))`,
 };
 
 /** For activities recorded before durations were kept in seconds, in the file or in a backup. */
@@ -297,7 +300,8 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   activities: (db) =>
     rows<Activity>(
       db,
-      `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count
+      `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count,
+              questions_total, questions_correct
        FROM activities ORDER BY date, start_time, id`,
     ),
 };
@@ -639,7 +643,7 @@ export function updateQuestionTopic(db: Database, id: number, patch: Partial<Que
 }
 
 /** The schema holds the range, but an INTEGER column would take 2.5. */
-function checkResult({ total, correct }: Round) {
+function checkResult({ total, correct }: Pick<Round, 'total' | 'correct'>) {
   if (total === null && correct === null) return;
   if (total === null || correct === null) throw new Error('Informe o total de questões e o número de acertos.');
   if (![total, correct].every((n) => Number.isSafeInteger(n) && n >= 0)) {
@@ -693,7 +697,7 @@ function discountActivity(db: Database, { subject_id, date, minutes }: Counted) 
 const isStartTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 
 /** The stored fields of what a screen sent, or the reason it can't be stored. */
-function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes }: Omit<ActivityInput, 'mode' | 'pause'>) {
+function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes, questions }: Omit<ActivityInput, 'mode' | 'pause'>) {
   if (!isDay(date)) throw new Error('Informe a data da atividade.');
   if (startTime !== null && !isStartTime(startTime)) throw new Error('Informe o horário de início.');
   if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_ACTIVITY_SECONDS) {
@@ -704,6 +708,8 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
   if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
     throw new Error('O conteúdo não é desta disciplina.');
   }
+  const results = questions ?? { total: null, correct: null };
+  checkResult(results);
   return {
     date,
     subject_id: subjectId,
@@ -712,6 +718,8 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
     duration_seconds: seconds,
     start_time: startTime,
     notes,
+    questions_total: results.total,
+    questions_correct: results.correct,
   };
 }
 

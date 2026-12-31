@@ -2,6 +2,7 @@ import { useState } from 'preact/hooks';
 import { Area, AreaChart, CartesianGrid, PolarAngleAxis, RadialBar, RadialBarChart, ReferenceLine, XAxis, YAxis } from 'recharts';
 import type { QuestionTopic, StudyLogEntry } from '../../db/types';
 import { heatDays, pace, reviewForecast, studyWeeks } from '../../domain/analytics';
+import type { SessionResult } from '../../domain/practice';
 import { formatDate } from '../../domain/date';
 import { formatDecimal } from '../../domain/format';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
@@ -79,8 +80,8 @@ function Debt({ topics, today, gaps }: TopicsProps) {
   );
 }
 
-function Countdown({ topics, today, gaps, examDate }: TopicsProps & { examDate: string | null }) {
-  const p = examDate === null ? null : pace(topics, gaps, today, examDate);
+function Countdown({ topics, today, gaps, examDate, sessions }: TopicsProps & { examDate: string | null; sessions: SessionResult[] }) {
+  const p = examDate === null ? null : pace(topics, gaps, today, examDate, sessions);
   const share = p && p.goal ? p.done / p.goal : 0;
   return (
     <ChartCard class="lg:col-span-2" title="Até a prova" question="Dá tempo de cumprir as metas dos assuntos?">
@@ -125,8 +126,8 @@ function Countdown({ topics, today, gaps, examDate }: TopicsProps & { examDate: 
   );
 }
 
-function Consistency({ topics, today, gaps }: TopicsProps) {
-  const days = heatDays(topics, gaps, today);
+function Consistency({ topics, today, gaps, sessions }: TopicsProps & { sessions: SessionResult[] }) {
+  const days = heatDays(topics, gaps, today, undefined, sessions);
   const most = Math.max(1, ...days.map((d) => d.total));
   const studied = days.filter((d) => d.total > 0);
   const weeks = Array.from({ length: Math.ceil(days.length / 7) }, (_, i) => days.slice(i * 7, i * 7 + 7));
@@ -194,17 +195,18 @@ function Hours({ log, today, planned }: { log: StudyLogEntry[]; today: string; p
 }
 
 interface Props extends TopicsProps {
+  sessions: SessionResult[];
   examDate: string | null;
   log: StudyLogEntry[];
   /** Planned hours a week; null when looking at one subject, which has no share of them. */
   planned: number | null;
 }
 
-export const Pressure = ({ topics, today, gaps, examDate, log, planned }: Props) => (
+export const Pressure = ({ topics, today, gaps, examDate, log, planned, sessions }: Props) => (
   <div class="grid gap-4 lg:grid-cols-6">
     <Debt topics={topics} today={today} gaps={gaps} />
-    <Countdown topics={topics} today={today} gaps={gaps} examDate={examDate} />
-    <Consistency topics={topics} today={today} gaps={gaps} />
+    <Countdown topics={topics} today={today} gaps={gaps} examDate={examDate} sessions={sessions} />
+    <Consistency topics={topics} today={today} gaps={gaps} sessions={sessions} />
     <Hours log={log} today={today} planned={planned} />
   </div>
 );

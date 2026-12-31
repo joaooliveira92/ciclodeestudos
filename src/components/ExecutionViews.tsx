@@ -1,5 +1,6 @@
 import type { AppState } from '../db/types';
 import type { buildCycle } from '../domain/calc';
+import type { SessionResult } from '../domain/practice';
 import { emptyProgress } from '../domain/progress';
 import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
@@ -27,10 +28,11 @@ interface Props {
   view: Exclude<View, 'ciclo' | 'questoes'>;
   state: AppState;
   cycle: ReturnType<typeof buildCycle>;
+  sessions: SessionResult[];
   actions: StudyCycleActions;
 }
 
-export function ExecutionViews({ view, subjectId, activityId, state, cycle, actions }: Props) {
+export function ExecutionViews({ view, subjectId, activityId, state, cycle, sessions, actions }: Props) {
   const progressOf = (id: number) => state.progress.find((p) => p.subject_id === id) ?? emptyProgress(id);
   const progressList = { items: cycle.items, progressOf, onChange: actions.updateSubjectProgress };
 
@@ -62,6 +64,7 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, acti
         days={state.days}
         profile={state.profile}
         studyLog={state.studyLog}
+        sessions={sessions}
         subjectId={subjectId}
       />
     );

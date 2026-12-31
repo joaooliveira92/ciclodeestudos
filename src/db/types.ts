@@ -83,6 +83,14 @@ export interface Activity {
   /** Both null when unknown: a manual entry, or one recorded before pauses were kept. */
   pause_seconds: number | null;
   pause_count: number | null;
+  /** Both null when none were recorded with the session. */
+  questions_total: number | null;
+  questions_correct: number | null;
+}
+
+export interface Results {
+  total: number;
+  correct: number;
 }
 
 export interface Pause {
@@ -100,6 +108,8 @@ export interface ActivityInput {
   notes: string;
   /** Only the timer knows its pauses. */
   pause?: Pause | null;
+  /** Questions answered in the session, apart from the ledger's passes. */
+  questions?: Results | null;
 }
 
 /** A day has no more seconds than this. */
@@ -136,6 +146,8 @@ export interface QuestionTopic {
   subject_id: number | null;
   /** Always `ROUND_COUNT` entries, the first study first. */
   rounds: Round[];
+  /** What sessions added to this topic. Never stored: `withSessions` fills it in for the screens. */
+  sessions?: Results;
 }
 
 export const DEFAULT_REVIEW_GAPS = [1, 7, 30, 40];

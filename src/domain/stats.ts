@@ -1,5 +1,6 @@
 import type { QuestionTopic, Subject } from '../db/types';
 import { isActive } from './calc';
+import type { SessionResult } from './practice';
 import { accuracy, addDays, daysBetween, dueDates, topicStatus, topicTotals } from './questions';
 
 export interface Bucket {
@@ -9,9 +10,12 @@ export interface Bucket {
   correct: number;
 }
 
-/** Every pass with results, on its date. Passes of topics that have no date come out as `undated`. */
-export function datedPasses(topics: QuestionTopic[], gaps: number[]) {
-  const dated: Bucket[] = [];
+/**
+ * Every pass with results, and every session's, on its date. Passes of topics that have no date come
+ * out as `undated`.
+ */
+export function datedPasses(topics: QuestionTopic[], gaps: number[], sessions: SessionResult[] = []) {
+  const dated: Bucket[] = sessions.map(({ date, total, correct }) => ({ date, total, correct }));
   let undated = 0;
   topics.forEach((topic) => {
     const dates = dueDates(topic.rounds, gaps);
@@ -82,25 +86,36 @@ export function upcomingReviews(topics: QuestionTopic[], today: string, days: nu
 }
 
 /** One entry per subject of the cycle, in its order, then the topics without one. */
-export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string, gaps: number[]) {
+export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: string, gaps: number[], sessions: SessionResult[] = []) {
   const named = subjects.filter(isActive);
   // One pass over the ledger, not one per subject.
   const membersOf = new Map(named.map((s) => [s.id, [] as QuestionTopic[]]));
   const orphans: QuestionTopic[] = [];
   for (const topic of topics) (membersOf.get(topic.subject_id!) ?? orphans).push(topic);
+  // Session results that name no topic.
+  const looseOf = new Map<number | null, { total: number; correct: number }>();
+  for (const { topicId, subjectId, total, correct } of sessions) {
+    if (topicId !== null) continue;
+    const id = membersOf.has(subjectId!) ? subjectId : null;
+    const sum = looseOf.get(id) ?? { total: 0, correct: 0 };
+    looseOf.set(id, { total: sum.total + total, correct: sum.correct + correct });
+  }
   const groups = [
     ...named.map((s) => ({ id: s.id as number | null, name: s.name, members: membersOf.get(s.id)! })),
-    ...(orphans.length ? [{ id: null, name: 'Sem disciplina', members: orphans }] : []),
+    ...(orphans.length || looseOf.has(null) ? [{ id: null, name: 'Sem disciplina', members: orphans }] : []),
   ];
   return groups.map(({ id, name, members }) => {
     const totals = members.map(topicTotals);
-    const total = totals.reduce((sum, t) => sum + t.total, 0);
-    const correct = totals.reduce((sum, t) => sum + t.correct, 0);
+    const loose = looseOf.get(id) ?? { total: 0, correct: 0 };
+    const total = totals.reduce((sum, t) => sum + t.total, loose.total);
+    const correct = totals.reduce((sum, t) => sum + t.correct, loose.correct);
     return {
       id,
       name,
       /** The topics counted here. */
       members,
+      /** Session results with no topic, also counted here. */
+      loose: { ...loose, accuracy: accuracy(loose.correct, loose.total) },
       topics: members.length,
       studied: members.filter((m) => m.rounds.some((r) => r.total !== null)).length,
       late: members.filter((m) => topicStatus(m, today, gaps) === 'late').length,

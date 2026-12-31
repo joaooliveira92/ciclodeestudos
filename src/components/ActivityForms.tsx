@@ -3,7 +3,7 @@ import { useContext, useState } from 'preact/hooks';
 import { useThumb } from '../state/useThumb';
 import { MAX_ACTIVITY_MINUTES, MAX_NOTES_LENGTH, type Activity, type ActivityInput } from '../db/types';
 import { isActive } from '../domain/calc';
-import { commitCounter } from '../domain/parse';
+import { commitCounter, commitQuestions } from '../domain/parse';
 import { Catalog } from '../state/catalog';
 import { startSession, useSession } from '../state/timer';
 import { toast } from '../state/toast';
@@ -12,6 +12,7 @@ import { DatePicker } from './DatePicker';
 import { EmptyState } from './EmptyState';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
+import { QuestionFields } from './QuestionFields';
 import { SubjectTopicFields } from './SubjectTopicFields';
 
 type Choice = [subjectId: number | null, topicId: number | null];
@@ -22,6 +23,8 @@ interface Draft {
   minutes: string;
   choice: Choice;
   notes: string;
+  total: string;
+  correct: string;
 }
 
 /** What a manual entry and an edit share: the draft, checked and turned into what is stored. */
@@ -36,6 +39,7 @@ function useDraft(initial: Draft) {
   const input = (seconds?: number, timeless = false): Omit<ActivityInput, 'mode' | 'pause'> | null => {
     const [subjectId, topicId] = draft.choice;
     const spent = commitCounter(draft.minutes);
+    const results = commitQuestions(draft.total, draft.correct);
     const why = !subjects.some((s) => s.id === subjectId && isActive(s))
       ? 'Escolha a disciplina.'
       : !draft.time && !timeless
@@ -44,9 +48,11 @@ function useDraft(initial: Draft) {
           ? `Informe o tempo em minutos, de 1 a ${MAX_ACTIVITY_MINUTES}.`
           : (draft.date ?? today) > today
             ? 'A atividade não pode estar no futuro.'
-            : '';
+            : 'error' in results
+              ? results.error
+              : '';
     setError(why);
-    if (why) return null;
+    if (why || 'error' in results) return null;
     return {
       date: draft.date ?? today,
       startTime: draft.time || null,
@@ -54,6 +60,7 @@ function useDraft(initial: Draft) {
       topicId,
       seconds: seconds ?? spent! * 60,
       notes: draft.notes.trim(),
+      questions: results.questions,
     };
   };
 
@@ -75,6 +82,7 @@ function Fields({ draft, set, today }: ReturnType<typeof useDraft>) {
         </Field>
       </div>
       <p class="text-xs text-fg-2">Desconte pausas e distrações: registre só o tempo de estudo de qualidade.</p>
+      <QuestionFields total={draft.total} correct={draft.correct} onChange={set} />
       <label class="block">
         <span class="mb-1 block text-xs text-fg-2">Anotações (opcional)</span>
         <textarea class="field h-24 w-full py-2" maxLength={MAX_NOTES_LENGTH} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
@@ -91,7 +99,7 @@ const Problem = ({ error }: { error: string }) =>
   ) : null;
 
 export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promise<boolean> }) {
-  const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '' });
+  const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '', total: '', correct: '' });
   const [mode, setMode] = useState<'manual' | 'timer'>('manual');
   const modes = useThumb<HTMLDivElement>();
   const [busy, setBusy] = useState(false);
@@ -204,6 +212,8 @@ function EditForm({ activity, onSave, onDelete }: EditProps & { activity: Activi
     minutes: initialMinutes,
     choice: [activity.subject_id, activity.topic_id],
     notes: activity.notes,
+    total: String(activity.questions_total ?? ''),
+    correct: String(activity.questions_correct ?? ''),
   });
   const [busy, setBusy] = useState(false);
 

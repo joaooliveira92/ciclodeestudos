@@ -4,12 +4,14 @@ import { MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH } from '../db/types';
 import { isActive } from '../domain/calc';
 import { efficiency, formatClock, formatPauses } from '../domain/activity';
 import { timeInSaoPaulo, todayInSaoPaulo } from '../domain/date';
+import { commitQuestions } from '../domain/parse';
 import { formatAccuracy } from '../domain/questions';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { confirm } from '../state/confirm';
 import { discardSession, elapsedSeconds, pauseSession, resumeSession, sessionPause, startSession, useSession, type Session } from '../state/timer';
 import { toast } from '../state/toast';
+import { QuestionFields } from './QuestionFields';
 import { SubjectMark } from './SubjectMark';
 import { SubjectTopicFields } from './SubjectTopicFields';
 
@@ -126,6 +128,7 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
   // The subject may have been deleted while the timer ran, so it can still be changed here.
   const [chosen, setChosen] = useState<[number | null, number | null]>([session.subjectId, session.topicId]);
   const [notes, setNotes] = useState('');
+  const [counts, setCounts] = useState({ total: '', correct: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const seconds = Math.min(MAX_ACTIVITY_SECONDS, elapsedSeconds(session));
@@ -136,6 +139,8 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
     const [subjectId, topicId] = chosen;
     if (!subjects.some((s) => s.id === subjectId)) return setError('Escolha a disciplina.');
     if (seconds < 1) return setError('A sessão ainda não tem um segundo de estudo.');
+    const results = commitQuestions(counts.total, counts.correct);
+    if ('error' in results) return setError(results.error);
     setBusy(true);
     const started = new Date(session.startedAt);
     const ok = await actions.addActivity({
@@ -147,6 +152,7 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
       mode: 'timer',
       notes: notes.trim(),
       pause,
+      questions: results.questions,
     });
     setBusy(false);
     if (!ok) return;
@@ -173,6 +179,7 @@ function FinishDialog({ session, onClose }: { session: Session; onClose: () => v
           ))}
         </dl>
         <SubjectTopicFields subjectId={chosen[0]} topicId={chosen[1]} onChange={(s, t) => setChosen([s, t])} />
+        <QuestionFields {...counts} onChange={(patch) => setCounts((c) => ({ ...c, ...patch }))} />
         <label class="block">
           <span class="mb-1 block text-xs text-fg-2">Anotações (opcional)</span>
           <textarea

@@ -85,13 +85,16 @@ export function SubjectRanking({ rows, focus }: { rows: ReturnType<typeof bySubj
                 </tr>
                 {expanded &&
                   byAccuracy(
-                    row.members.map((topic) => ({ topic, ...topicTotals(topic) })),
+                    [
+                      ...row.members.map((topic) => ({ key: String(topic.id), name: topic.topic, ...topicTotals(topic) })),
+                      ...(row.loose.total > 0 ? [{ key: 'loose', name: 'Sem assunto', ...row.loose }] : []),
+                    ],
                     (t) => t.accuracy,
                     true,
-                  ).map(({ topic, total, correct, accuracy }) => (
-                    <tr key={topic.id} class="bg-surface/60 text-fg-2" data-topic>
+                  ).map(({ key, name, total, correct, accuracy }) => (
+                    <tr key={key} class="bg-surface/60 text-fg-2" data-topic>
                       <th scope="row" class="py-1.5 pr-2 pl-9 text-left font-normal break-words">
-                        {topic.topic}
+                        {name}
                       </th>
                       <td class={WIDE} />
                       <td class={WIDE} />

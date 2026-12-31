@@ -12,6 +12,7 @@ import { Catalog } from './state/catalog';
 import { SubjectColors } from './components/SubjectMark';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
+import { sessionResults, withSessions } from './domain/practice';
 import { bySubject } from './domain/stats';
 import { colorSlots } from './domain/subjectColor';
 import { warmAll } from './lazy';
@@ -70,9 +71,12 @@ export function App() {
 
   // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
   const today = useToday();
+  const sessions = useMemo(() => (state ? sessionResults(state.activities, state.questions) : []), [state?.activities, state?.questions]);
+  // The ledger as the screens count it: each topic with what sessions added to it.
+  const questions = useMemo(() => (state ? withSessions(state.questions, sessions) : []), [state?.questions, sessions]);
   const practice = useMemo(
-    () => (state ? bySubject(state.subjects, state.questions, today, state.config.review_gaps) : []),
-    [state?.subjects, state?.questions, state?.config.review_gaps, today],
+    () => (state ? bySubject(state.subjects, questions, today, state.config.review_gaps, sessions) : []),
+    [state?.subjects, questions, sessions, state?.config.review_gaps, today],
   );
 
   const colors = useMemo(() => colorSlots(state?.subjects ?? []), [state?.subjects]);
@@ -116,7 +120,7 @@ export function App() {
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
             {view === 'questoes' ? (
               <QuestionControl
-                questions={state.questions}
+                questions={questions}
                 subjects={state.subjects}
                 subjectId={subjectId}
                 gaps={state.config.review_gaps}
@@ -126,7 +130,15 @@ export function App() {
                 onDelete={actions.deleteQuestionTopic}
               />
             ) : (
-              <ExecutionViews view={view} subjectId={subjectId} activityId={activityId} state={state} cycle={cycle} actions={actions} />
+              <ExecutionViews
+                view={view}
+                subjectId={subjectId}
+                activityId={activityId}
+                state={{ ...state, questions }}
+                sessions={sessions}
+                cycle={cycle}
+                actions={actions}
+              />
             )}
           </main>
         ) : (

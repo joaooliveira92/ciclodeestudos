@@ -10,6 +10,7 @@ import { isActive, weeklyHours } from '../domain/calc';
 import { formatDate } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
+import type { SessionResult } from '../domain/practice';
 import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
@@ -61,6 +62,8 @@ type Props = {
   days: Day[];
   profile: StudentProfile;
   studyLog: StudyLogEntry[];
+  /** Questions answered in study sessions. */
+  sessions: SessionResult[];
   /** The subject in focus, from the address. */
   subjectId: number | null;
 };
@@ -69,7 +72,7 @@ const focusOn = (id: number | null) => {
   location.hash = id === null ? 'estatisticas' : `estatisticas/${id}`;
 };
 
-export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, subjectId }: Props) {
+export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, sessions, subjectId }: Props) {
   const tone = useTone();
   const today = useToday();
   const [period, setPeriod] = useState<Period>('30');
@@ -100,10 +103,11 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   const focus = named.some((s) => s.id === subjectId) ? subjectId : null;
   const topics = focus === null ? questions : questions.filter((t) => t.subject_id === focus);
   const log = focus === null ? studyLog : studyLog.filter((e) => e.subject_id === focus);
-  const rows = subjectRows(subjects, questions, today, gaps);
+  const rows = subjectRows(subjects, questions, today, gaps, sessions);
   const byPoints = scoresByPoints(subjects);
 
-  const { dated, undated } = datedPasses(topics, gaps);
+  const answered = focus === null ? sessions : sessions.filter((r) => r.subjectId === focus);
+  const { dated, undated } = datedPasses(topics, gaps, answered);
   const days = dated.map((p) => p.date).sort();
   const [from, to] =
     period === 'custom'
@@ -149,6 +153,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         gaps={gaps}
         examDate={profile.exam_date}
         log={log}
+        sessions={answered}
         planned={focus === null ? weeklyHours(week) : null}
       />
 
@@ -284,7 +289,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         </dl>
       </section>
 
-      <SubjectRanking rows={bySubject(subjects, questions, today, gaps)} focus={focus} />
+      <SubjectRanking rows={bySubject(subjects, questions, today, gaps, sessions)} focus={focus} />
     </>
   );
 }

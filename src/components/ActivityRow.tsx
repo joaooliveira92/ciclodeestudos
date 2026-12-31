@@ -2,7 +2,7 @@ import { useContext } from 'preact/hooks';
 import type { Activity } from '../db/types';
 import { efficiency, formatMinutes, formatPauses } from '../domain/activity';
 import { formatDate } from '../domain/date';
-import { formatAccuracy } from '../domain/questions';
+import { accuracy, formatAccuracy } from '../domain/questions';
 import { Catalog } from '../state/catalog';
 import { SubjectMark } from './SubjectMark';
 
@@ -26,6 +26,12 @@ export function ActivityRow({ activity, date = false }: { activity: Activity; da
             Pausas: {formatPauses(activity.pause_count, activity.pause_seconds)} · Eficiência:{' '}
             {formatAccuracy(efficiency(activity.duration_seconds, activity.pause_seconds))}
           </span>
+          {activity.questions_total !== null && (
+            <span class="num block text-xs text-fg-3">
+              Exercícios feitos: {activity.questions_total} · Acertos: {activity.questions_correct}
+              {activity.questions_total > 0 && ` (${formatAccuracy(accuracy(activity.questions_correct!, activity.questions_total))})`}
+            </span>
+          )}
           {activity.notes && <span class="block truncate text-xs text-fg-3">{activity.notes}</span>}
         </span>
         <span class="shrink-0 text-right">

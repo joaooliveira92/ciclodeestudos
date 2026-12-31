@@ -253,3 +253,35 @@ describe('pauses of an activity', () => {
     expect(() => db.exec('UPDATE activities SET pause_count = NULL')).toThrow();
   });
 });
+
+describe('questions of an activity', () => {
+  const input = () => {
+    repo.addSubject(db, 'Redes');
+    const subjectId = repo.getState(db).subjects[0].id;
+    return { date: '2026-03-01', startTime: '09:00', subjectId, topicId: null, seconds: 600, notes: '', mode: 'manual' as const };
+  };
+  const stored = () => repo.getState(db).activities.map((a) => [a.questions_total, a.questions_correct]);
+
+  it('are stored, corrected, erased and brought back', () => {
+    const base = input();
+    repo.addActivity(db, { ...base, questions: { total: 10, correct: 7 } });
+    const [{ id }] = repo.getState(db).activities;
+    repo.updateActivity(db, id, { ...base, questions: { total: 12, correct: 8 } });
+    repo.restore(db, repo.deleteActivity(db, id)!);
+    repo.importData(db, JSON.parse(JSON.stringify(repo.exportData(db))));
+    expect(stored()).toEqual([[12, 8]]);
+    repo.updateActivity(db, id, { ...base, questions: null });
+    expect(stored()).toEqual([[null, null]]);
+  });
+
+  it('are refused out of range or in halves, by the write and by the schema', () => {
+    const base = input();
+    for (const [total, correct] of [[10, 11], [10, 2.5], [-1, 0]]) {
+      expect(() => repo.addActivity(db, { ...base, questions: { total, correct } })).toThrow();
+    }
+    repo.addActivity(db, base);
+    for (const set of ['questions_total = 10', 'questions_total = 10, questions_correct = 11', 'questions_total = 10, questions_correct = 2.5']) {
+      expect(() => db.exec(`UPDATE activities SET ${set}`)).toThrow();
+    }
+  });
+});

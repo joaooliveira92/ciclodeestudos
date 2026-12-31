@@ -42,7 +42,12 @@ how many reviews there are (1 to 10); results recorded for a review later droppe
 It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
 target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. Choosing a
 subject narrows the page to it (`#estatisticas/3`). `Por disciplina` ranks the subjects by share of correct
-answers, worst or best first, and each opens onto its topics, the weakest first. Hours per week come from changes to `CH estudada`, dated the
+answers, worst or best first, and each opens onto its topics, the weakest first.
+
+A session can also record the questions answered in it, when saved by the timer, typed by hand or edited. They
+count in the subject's totals, the charts and the topic's goal on its date, but not in the passes, the review
+schedule or the retention curve. Those of a session with no topic show as `Sem assunto`, and are not in
+`Controle de Questões`. A set typed in both places counts twice. Hours per week come from changes to `CH estudada`, dated the
 day they are typed; time recorded before this log existed has no date and isn't shown there.
 
 `Atividades` records net study time for a subject and, if wanted, one of its contents (a topic of `Controle de

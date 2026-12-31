@@ -169,3 +169,26 @@ test('the tracking views step through periods and take custom dates', async ({ p
   await expect(chart).toContainText('Nenhum tempo registrado neste período.');
   await expect(chart.getByRole('button', { name: 'Por semana' })).toBeVisible();
 });
+
+test('the questions of a session are recorded and count in the statistics', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Matéria A');
+  await page.goto('/#nova-atividade');
+  const form = page.getByRole('region', { name: 'Registrar atividade' });
+  await choose(form.getByRole('combobox', { name: 'Disciplina' }), 'Matéria A');
+  await form.getByLabel('Início').fill('08:00');
+  await form.getByRole('textbox', { name: 'Tempo líquido (min)' }).fill('30');
+  await form.getByRole('textbox', { name: 'Exercícios feitos' }).fill('20');
+  await form.getByRole('textbox', { name: 'Acertos' }).fill('21');
+  await form.getByRole('button', { name: 'Registrar', exact: true }).click();
+  await expect(form.getByRole('alert')).toHaveText('Os acertos não podem passar dos exercícios feitos.');
+  await form.getByRole('textbox', { name: 'Acertos' }).fill('15');
+  await form.getByRole('button', { name: 'Registrar', exact: true }).click();
+  await expect(page.getByRole('list', { name: 'Atividades recentes' })).toContainText('Exercícios feitos: 20 · Acertos: 15 (75,0%)');
+
+  await page.goto('/#estatisticas');
+  const areas = page.locator('[data-areas]');
+  await areas.getByRole('button', { name: 'Matéria A' }).click();
+  await expect(areas.locator('[data-topic]')).toHaveText([/Sem assunto.*20.*15.*75,0%/]);
+  await expect(page.locator('[data-tiles]')).toContainText('75,0%');
+});

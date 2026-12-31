@@ -146,7 +146,7 @@ function Preview({ subject, allocated, done }: Pick<Props, 'subject' | 'allocate
         {sum(allocated, subject.emphasis, subject.emphasis)}
         {time && ` (${time})`}
       </p>
-      {done.topics === 0 ? (
+      {done.topics === 0 && done.total === 0 ? (
         <p class="mt-2 border-t border-line pt-2">Nenhum assunto cadastrado ainda.</p>
       ) : (
         <dl class="num mt-2 grid grid-cols-[1fr_auto] gap-x-3 gap-y-1 border-t border-line pt-2">
@@ -209,7 +209,7 @@ export function SubjectCycleRow({ subject, allocated, config, done, onEmphasis }
         </span>
       </div>
       <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
-        {done.topics === 0 ? (
+        {done.topics === 0 && done.total === 0 ? (
           'Registrar questões →'
         ) : (
           <>
