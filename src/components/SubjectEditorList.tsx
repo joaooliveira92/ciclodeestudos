@@ -47,14 +47,14 @@ export function SubjectEditorList({ subjects, modules, target, withProgress, onM
 
   return (
     <section ref={panel} class="panel" aria-labelledby="subjects-title">
-      <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Matérias e ênfase">
+      <PanelHeader id="subjects-title" eyebrow="Etapas 4 e 5" title="Disciplinas e ênfase">
         <button ref={trigger} type="button" class="btn-primary gap-1.5" data-cmd="subjects" onClick={open} onPointerEnter={SubjectManager.warm} onFocus={SubjectManager.warm} aria-haspopup="dialog">
           <Settings2 size={14} aria-hidden="true" />
           Gerenciar disciplinas
         </button>
       </PanelHeader>
       {subjects.length === 0 ? (
-        <EmptyState icon={BookOpen} title="Nenhuma matéria ainda">
+        <EmptyState icon={BookOpen} title="Nenhuma disciplina ainda">
           Use “Gerenciar disciplinas” para montar o ciclo.
         </EmptyState>
       ) : (

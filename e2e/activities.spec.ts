@@ -7,7 +7,7 @@ async function register(page: Page, subject: string, time: string, minutes: stri
   const form = page.getByRole('region', { name: 'Registrar atividade' });
   await choose(form.getByRole('combobox', { name: 'Disciplina' }), subject);
   await form.getByLabel('Início').fill(time);
-  await form.getByRole('textbox', { name: 'Tempo líquido (min)' }).fill(minutes);
+  await form.getByRole('textbox', { name: 'Tempo de foco (min)' }).fill(minutes);
   await form.getByRole('button', { name: 'Registrar', exact: true }).click();
   await expect(page.getByRole('region', { name: 'Calendário' })).toBeVisible();
 }
@@ -23,41 +23,41 @@ test('a subject and a topic are registered from the form, and the activity is ed
   await open(page, '#nova-atividade');
   const form = page.getByRole('region', { name: 'Registrar atividade' });
   const subject = form.getByRole('combobox', { name: 'Disciplina' });
-  const topic = form.getByRole('combobox', { name: 'Conteúdo (opcional)' });
+  const topic = form.getByRole('combobox', { name: 'Assunto (opcional)' });
   await choose(subject, '+ Nova disciplina…');
-  await nameIn(page, 'Nova disciplina', 'Matéria A');
-  await expect(subject).toHaveText('Matéria A');
-  await choose(topic, '+ Novo conteúdo…');
-  await nameIn(page, 'Novo conteúdo', 'Assunto 1');
+  await nameIn(page, 'Nova disciplina', 'Disciplina A');
+  await expect(subject).toHaveText('Disciplina A');
+  await choose(topic, '+ Novo assunto…');
+  await nameIn(page, 'Novo assunto', 'Assunto 1');
   await expect(topic).toHaveText('Assunto 1');
 
   await form.getByRole('button', { name: 'Registrar', exact: true }).click();
   await expect(form.getByRole('alert')).toHaveText('Informe o horário de início.');
   await form.getByLabel('Início').fill('08:15');
-  await form.getByRole('textbox', { name: 'Tempo líquido (min)' }).fill('90');
+  await form.getByRole('textbox', { name: 'Tempo de foco (min)' }).fill('90');
   await form.getByRole('button', { name: 'Registrar', exact: true }).click();
 
   const calendar = page.getByRole('region', { name: 'Calendário' });
   await calendar.locator('[aria-current="date"]').click();
   const day = page.getByRole('dialog');
   await expect(day).toContainText('1 atividade · Tempo de foco: 1h 30m · Pausas: — · Eficiência: —');
-  await day.getByRole('link', { name: /Matéria A/ }).click();
+  await day.getByRole('link', { name: /Disciplina A/ }).click();
 
   const edit = page.getByRole('region', { name: 'Editar atividade' });
   await choose(edit.getByRole('combobox', { name: 'Disciplina' }), 'Editar disciplina…');
-  await nameIn(page, 'Editar disciplina', 'Matéria B');
-  await choose(edit.getByRole('combobox', { name: 'Conteúdo (opcional)' }), 'Editar conteúdo…');
-  await nameIn(page, 'Editar conteúdo', 'Assunto 2');
-  await edit.getByRole('textbox', { name: 'Tempo líquido (min)' }).fill('45');
+  await nameIn(page, 'Editar disciplina', 'Disciplina B');
+  await choose(edit.getByRole('combobox', { name: 'Assunto (opcional)' }), 'Editar assunto…');
+  await nameIn(page, 'Editar assunto', 'Assunto 2');
+  await edit.getByRole('textbox', { name: 'Tempo de foco (min)' }).fill('45');
   await edit.getByRole('textbox', { name: 'Anotações (opcional)' }).fill('Rever o capítulo');
   await edit.getByRole('button', { name: 'Salvar' }).click();
 
   const recent = page.getByRole('list', { name: 'Atividades recentes' });
   await expect(recent).toContainText('08:15');
-  await expect(recent).toContainText('Matéria BAssunto 2Pausas: — · Eficiência: —Rever o capítulo45 min');
+  await expect(recent).toContainText('Disciplina BAssunto 2Pausas: — · Eficiência: —Rever o capítulo45 min');
 
   await page.goto('/#acompanhamento');
-  await expect(page.getByRole('list', { name: 'Tempo por matéria' })).toContainText('45 min · 100%');
+  await expect(page.getByRole('list', { name: 'Tempo por disciplina' })).toContainText('45 min · 100%');
 
   await page.goto('/#atividades');
   await recent.getByRole('link').click();
@@ -71,10 +71,10 @@ test('a subject and a topic are registered from the form, and the activity is ed
 
 test('the history groups by day and filters, and the calendar changes month', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Matéria A');
-  await addSubject(page, 'Matéria B');
-  await register(page, 'Matéria A', '07:00', '90');
-  await register(page, 'Matéria B', '10:00', '30');
+  await addSubject(page, 'Disciplina A');
+  await addSubject(page, 'Disciplina B');
+  await register(page, 'Disciplina A', '07:00', '90');
+  await register(page, 'Disciplina B', '10:00', '30');
 
   const calendar = page.getByRole('region', { name: 'Calendário' });
   await expect(calendar.locator('[aria-current="date"]')).toHaveAccessibleName(/2 atividades, 2h 0m$/);
@@ -89,7 +89,7 @@ test('the history groups by day and filters, and the calendar changes month', as
   const history = page.getByRole('region', { name: 'Histórico' });
   await expect(history.getByRole('status')).toHaveText('2 atividades, 2h 0m.');
   await expect(history.getByRole('listitem')).toContainText(['10:00', '07:00']);
-  await choose(page.getByRole('complementary', { name: 'Filtros' }).getByRole('combobox', { name: 'Disciplina' }), 'Matéria A');
+  await choose(page.getByRole('complementary', { name: 'Filtros' }).getByRole('combobox', { name: 'Disciplina' }), 'Disciplina A');
   await expect(history.getByRole('status')).toHaveText('1 atividade, 1h 30m.');
 });
 
@@ -99,7 +99,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
   const time = bar.getByRole('timer');
   await choose(bar.getByRole('combobox', { name: 'Disciplina' }), '+ Nova disciplina…');
-  await nameIn(page, 'Nova disciplina', 'Matéria A');
+  await nameIn(page, 'Nova disciplina', 'Disciplina A');
   await bar.getByRole('button', { name: 'Iniciar' }).click();
   await page.clock.fastForward('10:00');
   await bar.getByRole('button', { name: 'Pausar' }).click();
@@ -131,12 +131,12 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
 test('the tracking views step through periods and take custom dates', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
   await open(page);
-  await addSubject(page, 'Matéria A');
-  await register(page, 'Matéria A', '07:00', '90');
+  await addSubject(page, 'Disciplina A');
+  await register(page, 'Disciplina A', '07:00', '90');
 
   await page.goto('/#acompanhamento');
   const time = page.getByRole('region', { name: 'Tempo de estudo' });
-  const list = time.getByRole('list', { name: 'Tempo por matéria' });
+  const list = time.getByRole('list', { name: 'Tempo por disciplina' });
   await expect(time).toContainText('março de 2026');
   await time.getByRole('button', { name: 'Período anterior' }).click();
   await expect(time).toContainText('fevereiro de 2026');
@@ -172,12 +172,12 @@ test('the tracking views step through periods and take custom dates', async ({ p
 
 test('the questions of a session are recorded and count in the statistics', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Matéria A');
+  await addSubject(page, 'Disciplina A');
   await page.goto('/#nova-atividade');
   const form = page.getByRole('region', { name: 'Registrar atividade' });
-  await choose(form.getByRole('combobox', { name: 'Disciplina' }), 'Matéria A');
+  await choose(form.getByRole('combobox', { name: 'Disciplina' }), 'Disciplina A');
   await form.getByLabel('Início').fill('08:00');
-  await form.getByRole('textbox', { name: 'Tempo líquido (min)' }).fill('30');
+  await form.getByRole('textbox', { name: 'Tempo de foco (min)' }).fill('30');
   await form.getByRole('textbox', { name: 'Exercícios feitos' }).fill('20');
   await form.getByRole('textbox', { name: 'Acertos' }).fill('21');
   await form.getByRole('button', { name: 'Registrar', exact: true }).click();
@@ -188,7 +188,7 @@ test('the questions of a session are recorded and count in the statistics', asyn
 
   await page.goto('/#estatisticas');
   const areas = page.locator('[data-areas]');
-  await areas.getByRole('button', { name: 'Matéria A' }).click();
+  await areas.getByRole('button', { name: 'Disciplina A' }).click();
   await expect(areas.locator('[data-topic]')).toHaveText([/Sem assunto.*20.*15.*75,0%/]);
   await expect(page.locator('[data-tiles]')).toContainText('75,0%');
 });

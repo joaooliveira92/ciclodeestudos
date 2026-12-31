@@ -582,7 +582,7 @@ export function updateSubjectProgress(db: Database, subjectId: number, patch: Pr
         `SELECT COALESCE(SUM(minutes), 0) AS registered FROM activities WHERE subject_id = ${Number(subjectId)}`,
       );
       if (patch.studiedMinutes < registered) {
-        throw new Error(`As atividades desta matéria já somam ${registered} min. Exclua uma atividade para diminuir o total.`);
+        throw new Error(`As atividades desta disciplina já somam ${registered} min. Exclua uma atividade para diminuir o total.`);
       }
       logStudy(db, subjectId, patch.studiedMinutes - studied_minutes, today);
     }
@@ -741,7 +741,7 @@ function activityRow(db: Database, { date, startTime, subjectId, topicId, second
   if (notes.length > MAX_NOTES_LENGTH) throw new Error(`As anotações vão até ${MAX_NOTES_LENGTH} caracteres.`);
   if (!orderedSubjects(db).some((s) => s.id === subjectId)) throw new Error('Escolha a disciplina.');
   if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
-    throw new Error('O conteúdo não é desta disciplina.');
+    throw new Error('O assunto não é desta disciplina.');
   }
   const results = questions ?? { total: null, correct: null };
   checkResult(results);

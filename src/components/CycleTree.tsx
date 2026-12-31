@@ -30,7 +30,7 @@ const HUB_RING = 190;
 const POPUP = 'floating rounded-lg border border-line-strong bg-panel text-[13px] shadow-lg outline-none';
 const ITEM = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-surface data-[disabled]:opacity-35';
 
-const nameOf = (subject: Subject, index: number) => subject.name.trim() || `matéria ${index + 1}`;
+const nameOf = (subject: Subject, index: number) => subject.name.trim() || `disciplina ${index + 1}`;
 const percent = (share: number) => `${formatDecimal(Math.round(share * 1000) / 10)}%`;
 
 function useWidth() {
@@ -206,7 +206,7 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
             <>
               <p class="text-[10px] font-medium tracking-wider text-fg-3 uppercase sm:text-[11px]">Ciclo de estudos</p>
               <p class="num text-2xl font-semibold sm:text-3xl">{count}</p>
-              <p class="text-[11px] text-fg-3">{count === 1 ? 'matéria' : 'matérias'}</p>
+              <p class="text-[11px] text-fg-3">{count === 1 ? 'disciplina' : 'disciplinas'}</p>
               <Tip text="Adicionar disciplina">
                 <button type="button" class="btn pointer-events-auto mt-1 w-8 rounded-full px-0!" aria-label="Adicionar disciplina ao ciclo" onClick={onManage}>
                   <Plus size={14} aria-hidden="true" />
@@ -439,10 +439,10 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
 
       <p class="mt-3 text-center text-[11px] text-balance text-fg-3">
         {count < CYCLE_MIN
-          ? `Um ciclo pede ao menos ${CYCLE_MIN} matérias.`
+          ? `Um ciclo pede ao menos ${CYCLE_MIN} disciplinas.`
           : count > CYCLE_MAX
-            ? `Com mais de ${CYCLE_MAX} matérias o círculo fica apertado e cada uma demora a voltar.`
-            : 'Siga no sentido horário. Clique numa matéria para ajustá-la e arraste para mudar a ordem.'}
+            ? `Com mais de ${CYCLE_MAX} disciplinas o círculo fica apertado e cada uma demora a voltar.`
+            : 'Siga no sentido horário. Clique numa disciplina para ajustá-la e arraste para mudar a ordem.'}
       </p>
     </div>
   );

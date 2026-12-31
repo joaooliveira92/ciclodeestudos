@@ -50,7 +50,7 @@ export function ResumeCursorBar({ cursor, items, onChange, onAdvance }: Props) {
         <Field label="Onde parei" class="col-span-2 md:col-span-1 lg:col-span-3">
           <SubjectSelect value={cursor.stopped_subject_id} items={items} onSelect={(id) => onChange({ stoppedSubjectId: id })} />
         </Field>
-        <Field label="Próxima matéria" class="col-span-2 md:col-span-1 lg:col-span-3">
+        <Field label="Próxima disciplina" class="col-span-2 md:col-span-1 lg:col-span-3">
           <SubjectSelect value={cursor.next_subject_id} items={items} onSelect={(id) => onChange({ nextSubjectId: id })} />
         </Field>
         <Field label="Data" class="lg:col-span-2">

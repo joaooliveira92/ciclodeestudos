@@ -172,7 +172,7 @@ function Hours({ log, today, planned }: { log: StudyLogEntry[]; today: string; p
     <ChartCard
       class="lg:col-span-3"
       title="Horas estudadas"
-      question={planned === null ? 'Horas por semana nesta matéria.' : 'Horas por semana contra a sua carga horária.'}
+      question={planned === null ? 'Horas por semana nesta disciplina.' : 'Horas por semana contra a sua carga horária.'}
       empty={log.length === 0 && 'O registro começa quando você atualizar a CH estudada em Controle de onde parei.'}
       table={{ head: ['Semana de', 'Horas'], rows: data.map((d) => [formatDate(d.date), one(d.hours)]).reverse() }}
     >

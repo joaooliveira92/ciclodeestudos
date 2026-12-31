@@ -47,7 +47,7 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   await expect(page.locator('[data-steps] li')).toHaveCount(2);
   await expect(card('Ênfase em jogo')).toContainText('95% de acerto');
 
-  await page.getByRole('group', { name: 'Matéria em foco' }).getByRole('button', { name: 'Alemão' }).click();
+  await page.getByRole('group', { name: 'Disciplina em foco' }).getByRole('button', { name: 'Alemão' }).click();
   await expect(page).toHaveURL(/#estatisticas\/\d+$/);
   await expect(page.locator('[data-projection]')).toContainText('90,0%');
   await expect(page.locator('[data-tiles]')).toContainText('40');

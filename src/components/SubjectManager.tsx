@@ -231,7 +231,7 @@ export function SubjectManager(props: Props) {
             : 'Pontos e peso só mudam o ciclo quando você calcula a ênfase. A média vale 1,0, entre 0,5 e 2,0.'}
           {refused === null && applied !== null && target !== null && named !== target && (
             <button type="button" class="ml-2 text-fg underline" onClick={() => props.onTargetChange(named)}>
-              Usar {named} como quantidade de matérias
+              Usar {named} como quantidade de disciplinas
             </button>
           )}
         </p>

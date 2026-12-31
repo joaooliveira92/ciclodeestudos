@@ -130,7 +130,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   return (
     <>
       {named.length > 0 && (
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Matéria em foco">
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Disciplina em foco">
           {[{ id: null, name: 'Todas' }, ...named].map((s) => (
             <button
               key={s.id ?? 'all'}

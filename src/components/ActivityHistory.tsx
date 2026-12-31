@@ -49,7 +49,7 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
             }}
           />
         </Field>
-        <Field label="Conteúdo">
+        <Field label="Assunto">
           <SelectMenu
             value={String(topicId ?? '')}
             options={[{ value: '', label: 'Todos' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}

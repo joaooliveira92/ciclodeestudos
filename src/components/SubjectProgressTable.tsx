@@ -24,17 +24,17 @@ const Caption = ({ children }: { children: string }) => <span class="mb-1 block 
 export function SubjectProgressTable({ items, progressOf, onChange }: ProgressListProps) {
   return (
     <section class="panel" aria-labelledby="progress-title">
-      <PanelHeader id="progress-title" eyebrow="Progresso" title="Avanço por matéria" />
+      <PanelHeader id="progress-title" eyebrow="Progresso" title="Avanço por disciplina" />
       {items.length === 0 ? (
-        <EmptyState icon={ListChecks} title="Nenhuma matéria com nome" action={<a class="btn-primary" href="#ciclo">
+        <EmptyState icon={ListChecks} title="Nenhuma disciplina com nome" action={<a class="btn-primary" href="#ciclo">
             Ir para o Ciclo Pré
           </a>}>
-          O avanço é acompanhado matéria por matéria.
+          O avanço é acompanhado disciplina por disciplina.
         </EmptyState>
       ) : (
         <>
           <div class={`hidden border-b border-line px-5 py-2 text-[11px] text-fg-3 ${COLUMNS}`} aria-hidden="true">
-            <span>Matéria</span>
+            <span>Disciplina</span>
             <span class="text-right">Minutos</span>
             <span class="text-right">Total de aulas</span>
             <span class="text-right">Aula atual</span>

@@ -77,7 +77,7 @@ function Fields({ draft, set, today }: ReturnType<typeof useDraft>) {
         <Field label="Início">
           <input class="field num w-full" type="time" value={draft.time} onInput={(e) => set({ time: e.currentTarget.value })} />
         </Field>
-        <Field label="Tempo líquido (min)" class="col-span-2 sm:col-span-1">
+        <Field label="Tempo de foco (min)" class="col-span-2 sm:col-span-1">
           <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" value={draft.minutes} onInput={(e) => set({ minutes: e.currentTarget.value })} />
         </Field>
       </div>
