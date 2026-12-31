@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-preact';
+import { Keyboard, Moon, Sun } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import { lazy, loadFailed } from '../lazy';
 import { confirm } from '../state/confirm';
@@ -77,11 +77,14 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
             class="btn w-8 px-0!"
             onClick={theme.toggle}
             aria-label={theme.light ? 'Ativar tema escuro' : 'Ativar tema claro'}
-            title={theme.light ? 'Ativar tema escuro' : 'Ativar tema claro'}
+            data-cmd="theme"
           >
             <span key={String(theme.light)} class="icon-swap">
               {theme.light ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
             </span>
+          </button>
+          <button type="button" class="btn w-8 px-0! max-sm:hidden pointer-coarse:hidden" aria-label="Atalhos de teclado" data-cmd="help">
+            <Keyboard size={14} aria-hidden="true" />
           </button>
           <SettingsMenu
             triggerRef={settingsButton}

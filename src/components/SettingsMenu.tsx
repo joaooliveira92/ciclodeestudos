@@ -68,7 +68,7 @@ export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, o
         class="btn max-sm:w-8 max-sm:px-0"
         aria-expanded={open}
         aria-label="Configurações"
-        title="Configurações"
+        data-tip={open ? undefined : 'settings-subjects settings-gaps settings-target settings-export settings-import settings-reset'}
         onClick={() => setOpen(!open)}
         onPointerEnter={onIntent}
         onFocus={onIntent}
@@ -86,37 +86,37 @@ export function SettingsMenu({ triggerRef, onIntent, onSubjects, onReviewGaps, o
           class="popup thumbed absolute! top-full right-0 z-30 mt-2 w-56 origin-top-right rounded-lg border border-line-strong bg-panel p-1"
         >
           <li>
-            <button type="button" class={ITEM} onClick={choose(onSubjects)}>
+            <button type="button" class={ITEM} data-cmd="settings-subjects" onClick={choose(onSubjects)}>
               <BookOpen size={14} aria-hidden="true" />
               Matérias e assuntos
             </button>
           </li>
           <li>
-            <button type="button" class={ITEM} onClick={choose(onReviewGaps)}>
+            <button type="button" class={ITEM} data-cmd="settings-gaps" onClick={choose(onReviewGaps)}>
               <CalendarClock size={14} aria-hidden="true" />
               Intervalos de revisão
             </button>
           </li>
           <li>
-            <button type="button" class={ITEM} onClick={choose(onAccuracyTarget)}>
+            <button type="button" class={ITEM} data-cmd="settings-target" onClick={choose(onAccuracyTarget)}>
               <Target size={14} aria-hidden="true" />
               Meta de acerto
             </button>
           </li>
           <li class="mt-1 border-t border-line pt-1">
-            <button type="button" class={ITEM} onClick={choose(onExport)}>
+            <button type="button" class={ITEM} data-cmd="settings-export" onClick={choose(onExport)}>
               <Download size={14} aria-hidden="true" />
               Exportar backup
             </button>
           </li>
           <li>
-            <button type="button" class={ITEM} onClick={choose(onImport)}>
+            <button type="button" class={ITEM} data-cmd="settings-import" onClick={choose(onImport)}>
               <Upload size={14} aria-hidden="true" />
               Restaurar backup
             </button>
           </li>
           <li class="mt-1 border-t border-line pt-1">
-            <button type="button" class={`${ITEM} text-danger`} onClick={choose(onReset)}>
+            <button type="button" class={`${ITEM} text-danger`} data-cmd="settings-reset" onClick={choose(onReset)}>
               <RotateCcw size={14} aria-hidden="true" />
               Restaurar padrões
             </button>

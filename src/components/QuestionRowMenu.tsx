@@ -74,7 +74,7 @@ export function RowContextMenu({ row, children, ...props }: RowMenuActions & { t
 export function RowActionsButton({ quiet, ...props }: RowMenuActions & { topic: QuestionTopic; quiet?: boolean }) {
   return (
     <Menu.Root>
-      <Menu.Trigger className={`btn w-8 px-0! ${quiet ? 'border-transparent! data-[popup-open]:border-line-strong!' : ''}`} aria-label={`Ações de ${props.topic.topic}`}>
+      <Menu.Trigger className={`btn w-8 px-0! ${quiet ? 'border-transparent! data-[popup-open]:border-line-strong!' : ''}`} aria-label={`Ações de ${props.topic.topic}`} data-row-menu>
         <MoreHorizontal size={14} aria-hidden="true" />
       </Menu.Trigger>
       <Items {...props} />

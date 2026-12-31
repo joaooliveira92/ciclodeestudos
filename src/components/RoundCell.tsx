@@ -147,6 +147,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
           <Popover.Trigger
             render={<Tooltip.Trigger delay={300} />}
             className={CHIP}
+            data-next-round={index === next || undefined}
             aria-label={`${name}, ${details}`}
           >
             {chip}
