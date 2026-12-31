@@ -74,6 +74,13 @@ GitHub Actions runs both suites on pull requests and on pushes to `main`.
 
 The parts not needed for the first page are fetched while the browser is idle, unless data saver is on.
 
+## Motion
+
+`src/motion.css` holds the decorative motion: button feedback, the highlight that slides between navigation
+entries and toggles (`useThumb`), the animated dropdowns and the scroll-driven effects. Result rows glide to
+their new place (`useFlip`). The scroll effects need CSS scroll-driven animations, so a browser without them
+shows the page still. Reduced motion turns the movement off.
+
 ## Offline
 
 The build writes `sw.js` (`src/sw.js` plus the list of built files), which keeps a copy of the app so that it opens

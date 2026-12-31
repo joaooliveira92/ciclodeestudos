@@ -1,6 +1,7 @@
 import { BookmarkCheck, CalendarClock, CalendarDays, History, ChartColumn, ChartColumnStacked, Clock, ChevronDown, ListChecks, Table2, UserRound } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { ACTIVITY_FORMS, ACTIVITY_VIEWS, EXECUTION_VIEWS, type View } from '../state/useView';
+import { useThumb } from '../state/useThumb';
 import { preloadView } from '../views';
 
 const ENTRIES = {
@@ -15,7 +16,8 @@ const ENTRIES = {
 
 const ITEM =
   'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 max-sm:px-2 text-[13px] whitespace-nowrap text-fg-2 hover:border-line-strong hover:text-fg';
-const CURRENT = 'border-line-strong bg-surface text-fg';
+/** The frame and fill come from the highlight that slides between entries. */
+const CURRENT = 'text-fg';
 
 const HOVER_CLOSE_MS = 150;
 
@@ -51,8 +53,16 @@ function Menu({ current, label, Icon: MenuIcon, views, also = [] }: MenuProps) {
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const item = useRef<HTMLLIElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const popup = useRef<HTMLUListElement>(null);
   const inside = [...views, ...also].includes(current);
+  const hover = useThumb<HTMLUListElement>();
+  const popup = hover.ref;
+  const mark = (target: EventTarget | null) => {
+    const item = (target as HTMLElement).closest('a');
+    if (!item) return;
+    popup.current!.querySelector('[data-thumb]')?.removeAttribute('data-thumb');
+    item.setAttribute('data-thumb', '');
+    hover.place();
+  };
 
   const close = () => {
     hovering.current = false;
@@ -77,6 +87,14 @@ function Menu({ current, label, Icon: MenuIcon, views, also = [] }: MenuProps) {
       document.removeEventListener('pointerdown', onPointer);
       document.removeEventListener('keydown', onKey);
     };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    popup.current!.querySelector('[data-thumb]')?.removeAttribute('data-thumb');
+    popup.current!.querySelector('[aria-current="page"]')?.setAttribute('data-thumb', '');
+    delete popup.current!.dataset.placed;
+    hover.place();
   }, [open]);
 
   // Under the button, pulled left as far as needed to stay on screen.
@@ -111,6 +129,7 @@ function Menu({ current, label, Icon: MenuIcon, views, also = [] }: MenuProps) {
         type="button"
         class={`${ITEM} ${open ? 'bg-surface text-fg' : ''} ${inside ? CURRENT : ''}`}
         aria-expanded={open}
+        data-thumb={inside || undefined}
         onClick={() => {
           // A click on a menu the pointer just opened keeps it open.
           setOpen(hovering.current || !open);
@@ -123,14 +142,21 @@ function Menu({ current, label, Icon: MenuIcon, views, also = [] }: MenuProps) {
         {label}
         <ChevronDown size={12} class={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
-      {open && (
-        <ul ref={popup} class="nav-popup absolute top-full z-30 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-lg border border-line-strong bg-panel p-1">
+      {(
+        <ul
+          ref={popup}
+          data-open={open || undefined}
+          inert={!open}
+          onPointerOver={(e) => mark(e.target)}
+          onFocusIn={(e) => mark(e.target)}
+          class="popup thumbed absolute! top-full z-30 mt-2 w-[min(20rem,calc(100vw-1rem))] origin-top-left rounded-lg border border-line-strong bg-panel p-1"
+        >
           {views.map((view) => {
             const { title, description, Icon } = ENTRIES[view];
             return (
               <li key={view}>
-                <a {...linkTo(view, current)} class="flex gap-3 rounded-md p-2.5 hover:bg-surface aria-[current=page]:bg-surface" onClick={close}>
-                  <Icon size={16} class="mt-0.5 shrink-0 text-fg-2" aria-hidden="true" />
+                <a {...linkTo(view, current)} class="group flex gap-3 rounded-md p-2.5" onClick={close}>
+                  <Icon size={16} class="mt-0.5 shrink-0 text-fg-2 group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true" />
                   <span>
                     <span class="block text-[13px] font-medium text-fg">{title}</span>
                     <span class="block text-xs text-fg-2">{description}</span>
@@ -146,17 +172,18 @@ function Menu({ current, label, Icon: MenuIcon, views, also = [] }: MenuProps) {
 }
 
 export function MainNav({ current, className = '' }: { current: View; className?: string }) {
+  const thumb = useThumb<HTMLUListElement>();
   return (
     <nav aria-label="Navegação principal" class={className}>
-      <ul class="flex list-none items-center gap-1">
+      <ul ref={thumb.ref} class="thumbed flex list-none items-center gap-1">
         <li>
-          <a {...linkTo('ciclo', current)} class={`${ITEM} ${current === 'ciclo' ? CURRENT : ''}`}>
+          <a {...linkTo('ciclo', current)} data-thumb={current === 'ciclo' || undefined} class={`${ITEM} ${current === 'ciclo' ? CURRENT : ''}`}>
             <CalendarClock size={14} class="max-sm:hidden" aria-hidden="true" />
             Ciclo Pré
           </a>
         </li>
         <li>
-          <a {...linkTo('questoes', current)} aria-label="Controle de Questões" class={`${ITEM} ${current === 'questoes' ? CURRENT : ''}`}>
+          <a {...linkTo('questoes', current)} data-thumb={current === 'questoes' || undefined} aria-label="Controle de Questões" class={`${ITEM} ${current === 'questoes' ? CURRENT : ''}`}>
             <Table2 size={14} class="max-sm:hidden" aria-hidden="true" />
             <span>
               <span class="max-sm:hidden">Controle de </span>Questões

@@ -73,3 +73,9 @@ test('the cycle has times before a number of subjects is typed, and a way down t
   await page.getByRole('button', { name: 'Ver seu ciclo' }).click();
   await expect(page.getByRole('heading', { name: 'Seu ciclo' })).toBeInViewport();
 });
+
+// The page's code arrives after the address opens, so wait for what it draws.
+test('Acompanhamento with no time recorded shows its empty state', async ({ page }) => {
+  await open(page, '#acompanhamento');
+  await expect(page.getByText('Sem tempo registrado')).toBeVisible();
+});

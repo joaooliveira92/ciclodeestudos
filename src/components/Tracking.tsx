@@ -1,6 +1,7 @@
 import { SubjectColors, SubjectMark } from './SubjectMark';
 import { ChartColumnStacked, ChevronLeft, ChevronRight } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
+import { useThumb } from '../state/useThumb';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { StudyLogEntry, Subject } from '../db/types';
 import { formatDate } from '../domain/date';
@@ -123,21 +124,24 @@ function PeriodNav({ period, total }: { period: Period; total: number }) {
   );
 }
 
-const pressed = (on: boolean) => `btn ${on ? 'border-line-strong! bg-surface text-fg!' : ''}`;
+/** The chosen button's frame and fill come from the highlight that slides between them. */
+const pressed = (on: boolean) => `btn ${on ? 'border-transparent! text-fg!' : ''}`;
 
 /** The presets under a chart, and the form for other dates. */
 function PeriodButtons({ period, presets }: { period: Period; presets: [Preset, string][] }) {
+  const thumb = useThumb<HTMLDivElement>();
   const [open, setOpen] = useState(period.custom !== null);
   const [draft, setDraft] = useState<Dates>(period.custom ?? { from: null, to: null });
   return (
     <div class="space-y-3">
-      <div class="flex flex-wrap justify-center gap-1" role="group" aria-label="Intervalo">
+      <div ref={thumb.ref} class="thumbed flex flex-wrap justify-center gap-1" role="group" aria-label="Intervalo">
         {presets.map(([value, label]) => (
           <button
             key={value}
             type="button"
             class={pressed(period.preset === value)}
             aria-pressed={period.preset === value}
+            data-thumb={period.preset === value || undefined}
             onClick={() => {
               period.choose(value);
               setOpen(false);
@@ -187,6 +191,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   const today = useToday();
   const colors = useContext(SubjectColors);
   const [view, setView] = useState<View>('time');
+  const views = useThumb<HTMLDivElement>();
   // Each view keeps its own period while the other is showing.
   const timePeriod = usePeriod('month', studyLog, today);
   const timelinePeriod = usePeriod('week', studyLog, today);
@@ -250,9 +255,9 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
 
   return (
     <>
-      <div class="mb-3 flex flex-wrap gap-1" role="group" aria-label="Visualização">
+      <div ref={views.ref} class="thumbed mb-3 flex flex-wrap gap-1" role="group" aria-label="Visualização">
         {VIEWS.map(([value, label]) => (
-          <button key={value} type="button" class={pressed(view === value)} aria-pressed={view === value} onClick={() => setView(value)}>
+          <button key={value} type="button" class={pressed(view === value)} aria-pressed={view === value} data-thumb={view === value || undefined} onClick={() => setView(value)}>
             {label}
           </button>
         ))}

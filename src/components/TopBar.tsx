@@ -58,7 +58,7 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
   const { label, dot } = STATUS[status];
 
   return (
-    <header class="sticky top-0 z-10 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
+    <header class="top-bar sticky top-0 z-10 border-b border-line bg-white/80 backdrop-blur-md [html:not(.light)_&]:bg-black/80">
       <div class="shell flex h-14 items-center justify-between gap-2 sm:gap-4">
         <div class="flex min-w-0 items-center gap-2.5">
           <abbr class="truncate font-semibold no-underline" title="Outro Ciclo de Estudos">OCE</abbr>
@@ -79,7 +79,9 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
             aria-label={theme.light ? 'Ativar tema escuro' : 'Ativar tema claro'}
             title={theme.light ? 'Ativar tema escuro' : 'Ativar tema claro'}
           >
-            {theme.light ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
+            <span key={String(theme.light)} class="icon-swap">
+              {theme.light ? <Moon size={14} aria-hidden="true" /> : <Sun size={14} aria-hidden="true" />}
+            </span>
           </button>
           <SettingsMenu
             triggerRef={settingsButton}
@@ -185,6 +187,7 @@ export function TopBar({ view, status, subjects, questions, reviewGaps, onSetRev
         </div>
       </div>
       <MainNav current={view} className="flex justify-center border-t border-line py-1.5 lg:hidden" />
+      <div class="scroll-progress" aria-hidden="true" />
     </header>
   );
 }

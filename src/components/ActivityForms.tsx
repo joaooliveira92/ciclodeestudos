@@ -1,5 +1,6 @@
 import { Clock, Play, Trash2 } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
+import { useThumb } from '../state/useThumb';
 import { MAX_ACTIVITY_MINUTES, MAX_NOTES_LENGTH, type Activity, type ActivityInput } from '../db/types';
 import { isActive } from '../domain/calc';
 import { commitCounter } from '../domain/parse';
@@ -92,6 +93,7 @@ const Problem = ({ error }: { error: string }) =>
 export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promise<boolean> }) {
   const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '' });
   const [mode, setMode] = useState<'manual' | 'timer'>('manual');
+  const modes = useThumb<HTMLDivElement>();
   const [busy, setBusy] = useState(false);
   const [timerError, setTimerError] = useState('');
   const session = useSession();
@@ -118,7 +120,7 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
   return (
     <section class="panel mx-auto max-w-2xl" aria-labelledby="new-title">
       <PanelHeader id="new-title" eyebrow="Atividades" title="Registrar atividade">
-        <div class="flex gap-1" role="group" aria-label="Modo">
+        <div ref={modes.ref} class="thumbed flex gap-1" role="group" aria-label="Modo">
           {(
             [
               ['manual', 'Manual'],
@@ -128,8 +130,9 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
             <button
               key={value}
               type="button"
-              class={`btn ${mode === value ? 'border-line-strong! bg-surface text-fg!' : ''}`}
+              class={`btn ${mode === value ? 'border-transparent! text-fg!' : ''}`}
               aria-pressed={mode === value}
+              data-thumb={mode === value || undefined}
               onClick={() => setMode(value)}
             >
               {label}
