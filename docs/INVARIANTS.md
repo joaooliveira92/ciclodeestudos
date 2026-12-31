@@ -85,7 +85,7 @@ so both sum the same set. The number of days is the difference of the dates plus
 ## Enforced since they were found
 
 These did not hold at first. Each is now enforced, with a test in `tests/invariants.test.ts`,
-`tests/patch.test.ts` or `e2e/limits.spec.ts`.
+`tests/patch.test.ts` or `e2e/`.
 
 | # | Invariant | How it is kept |
 |---|---|---|
@@ -98,6 +98,8 @@ These did not hold at first. Each is now enforced, with a test in `tests/invaria
 | F7 | A field shows the value it holds | Values are kept to two decimals; longer saved ones are rounded on open |
 | F8 | Subject names are unique, ignoring case, accents and spacing | Refused on add and rename |
 | F9 | Suggestions have distinct DOM ids | `normalize` collapses spaces; all catalog names retyped with other spacing and punctuation |
+| F14 | "Revisar hoje" means today | The filter holds no date; `useToday` renews it past midnight (`e2e/day.spec.ts`) |
+| F15 | A failed upgrade does not look like lost data | It has its own notice, which says the data is still stored (`e2e/upgrade.spec.ts`) |
 
 F3, F4 and F8 are kept on the way in. Topics and names saved before this can still break them: they are not
 rewritten, can be corrected by hand, and editing them is not blocked by the problem they already had.
@@ -106,7 +108,7 @@ F3 and F4 are checked by the dialogs, not by the database.
 ## Do not hold
 
 Each one marked "test" is an `it.fails` in `tests/invariants.test.ts`. They take absurd input or outside
-tampering, or were only read from the code.
+tampering.
 
 | # | Expected | Counterexample | What the student sees | Possible fix | Test |
 |---|---|---|---|---|---|
@@ -114,5 +116,3 @@ tampering, or were only read from the code.
 | F11 | Dates stay `YYYY-MM-DD` | Study date 31/12/9999 | Review dates like `+010000-01` | Cap the year | yes |
 | F12 | A segment fills only when its share is done | Total 10¹², current one short of half | The 50% segment fills early | Cap totals | yes |
 | F13 | Stored dates are real | Insert `2026-99-99` outside the UI | The ledger throws on render | Stricter `CHECK` | yes |
-| F14 | "Revisar hoje" means today | Leave the filter on past midnight | It still filters by yesterday | Keep the day out of the filter value | no, read from the code |
-| F15 | A failed upgrade does not look like lost data | `migrate` throws on a saved database | An empty app labelled "OPFS indisponível" (the file is untouched) | Report the failure instead of falling back | no, read from the code |

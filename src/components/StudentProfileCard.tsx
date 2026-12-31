@@ -14,7 +14,7 @@ interface Props {
 export function StudentProfileCard({ profile, weekly, onChange }: Props) {
   return (
     <section class="panel" aria-labelledby="profile-title">
-      <PanelHeader id="profile-title" eyebrow="Etapa 2" title="Perfil do aluno">
+      <PanelHeader id="profile-title" eyebrow="Execução" title="Perfil do aluno">
         <dl class="text-right">
           <dt class="text-[11px] text-fg-3">CH semanal</dt>
           <dd class="num text-xl font-medium">{formatDecimal(weekly)} h</dd>

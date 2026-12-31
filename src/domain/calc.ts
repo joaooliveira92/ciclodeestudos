@@ -26,11 +26,13 @@ export function buildCycle(days: Day[], config: Config, subjects: Subject[]) {
   const weekly = weeklyHours(days);
   const hours = cycleHours(weekly, config.cycle_divisor);
   const minutes = cycleMinutes(weekly, config.cycle_divisor);
-  const base = baseMinutesPerSubject(minutes, config.target_subject_count);
-  const items: CycleItem[] = subjects
-    .filter(isActive)
-    .sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)
-    .map((subject) => ({ subject, allocated: base === null ? null : base * subject.emphasis }));
+  const active = subjects.filter(isActive).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  // Until a number is typed, the cycle is shared by the subjects registered.
+  const base = baseMinutesPerSubject(minutes, config.target_subject_count ?? active.length);
+  const items: CycleItem[] = active.map((subject) => ({
+    subject,
+    allocated: base === null ? null : base * subject.emphasis,
+  }));
 
   let totals: { total: number; delta: number; hasRoundingGap: boolean } | null = null;
   if (base !== null) {

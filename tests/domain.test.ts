@@ -40,8 +40,15 @@ describe('buildCycle', () => {
     expect(formatDelta(cycle.totals!.delta)).toBe('-325 min');
   });
 
+  it('shares the cycle among the registered subjects until a number is typed', () => {
+    const cycle = buildCycle(days, config(null), [subject(1, 'A'), subject(2, 'B'), subject(3, '  ')]);
+    expect(cycle.base).toBeCloseTo(cycle.minutes / 2, 9);
+    expect(cycle.totals!.delta).toBe(0);
+  });
+
   it('returns null, never NaN, without a subject count', () => {
-    for (const target of [null, 0, -1]) {
+    expect(buildCycle(days, config(null), []).base).toBeNull();
+    for (const target of [0, -1]) {
       const cycle = buildCycle(days, config(target), [subject(1, 'A')]);
       expect(cycle.base).toBeNull();
       expect(cycle.items[0].allocated).toBeNull();

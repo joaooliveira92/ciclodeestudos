@@ -5,7 +5,7 @@ import { useTone } from '../state/target';
 import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from '../db/types';
 import { scoresByPoints, subjectRows } from '../domain/analytics';
 import { isActive, weeklyHours } from '../domain/calc';
-import { formatDate, todayInSaoPaulo } from '../domain/date';
+import { formatDate } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
@@ -16,6 +16,7 @@ import { PanelHeader } from './PanelHeader';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
+import { useToday } from '../state/useToday';
 
 
 type Period = '30' | '90' | 'all' | 'custom';
@@ -64,7 +65,7 @@ const focusOn = (id: number | null) => {
 
 export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, subjectId }: Props) {
   const tone = useTone();
-  const today = todayInSaoPaulo();
+  const today = useToday();
   const [period, setPeriod] = useState<Period>('30');
   const [custom, setCustom] = useState({ from: addDays(today, -30), to: today });
   const [chosenUnit, setUnit] = useState<Unit>('day');

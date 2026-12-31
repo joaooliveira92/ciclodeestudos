@@ -55,3 +55,17 @@ test('a second tab cannot edit until the first is closed', async ({ page, contex
   await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Salvo no OPFS' })).toBeAttached();
 });
+
+test('the cycle has times before a number of subjects is typed, and a way down to it on phones', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await addSubject(page, 'Redes');
+  // The pointer is left over a menu that opens on hover.
+  await page.reload();
+  await open(page);
+  const cycle = page.getByRole('region', { name: 'Seu ciclo' });
+  await expect(cycle.getByRole('listitem')).toContainText(/\d+ min/);
+  await expect(page.getByText('Acompanhando as matérias cadastradas')).toBeVisible();
+  await page.getByRole('button', { name: 'Ver seu ciclo' }).click();
+  await expect(page.getByRole('heading', { name: 'Seu ciclo' })).toBeInViewport();
+});

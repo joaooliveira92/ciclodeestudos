@@ -31,10 +31,6 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
         )}
       </PanelHeader>
 
-      {totals === null && (
-        <p class="border-b border-line px-5 py-3 text-fg-2">Informe a quantidade de matérias</p>
-      )}
-
       {items.length === 0 ? (
         <EmptyState icon={CalendarClock} title="Seu ciclo está vazio">
           Cadastre as matérias e elas aparecem aqui, com o tempo de cada uma.

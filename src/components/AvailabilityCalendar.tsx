@@ -14,10 +14,10 @@ import {
   weekdayIndex,
   type CalendarView,
 } from '../domain/calendar';
-import { todayInSaoPaulo } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { AvailabilityMonth } from './AvailabilityMonth';
 import { HourBlocks, hoursLabel, HourStepper } from './HourControls';
+import { useToday } from '../state/useToday';
 
 const VIEWS: [CalendarView, string][] = [
   ['day', 'Dia'],
@@ -116,7 +116,7 @@ interface Props {
 }
 
 export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props) {
-  const today = todayInSaoPaulo();
+  const today = useToday();
   const [view, setView] = useState<CalendarView>('week');
   const [date, setDate] = useState(today);
 
