@@ -31,7 +31,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Remover Redes' }).click();
   await dialog.getByRole('button', { name: 'Fechar' }).click();
   await page.getByRole('link', { name: 'Controle de Questões' }).click();
-  await expect(page.getByRole('cell', { name: 'Sem disciplina' })).toBeVisible();
+  await expect(page.getByRole('cell').getByText('Sem disciplina')).toBeVisible();
 
   await page.getByRole('button', { name: 'Ações de Roteamento' }).click();
   await page.getByRole('menuitem', { name: 'Excluir' }).click();

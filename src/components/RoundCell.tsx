@@ -1,18 +1,19 @@
-import { useRef, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { QuestionTopic, Round } from '../db/types';
 import { todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
 import { accuracy, checkRound, daysBetween, dueDates, formatAccuracy, passCount, ROUND_LABELS, roundStatus } from '../domain/questions';
+import { Plus } from 'lucide-preact';
 import { useTone } from '../state/target';
 import { DatePicker } from './DatePicker';
 
 const STATUS_STYLE = {
-  late: 'border-danger text-danger',
-  today: 'border-warn text-warn',
-  upcoming: 'border-line-strong text-fg-2',
+  late: 'bg-danger/10 font-medium text-danger',
+  today: 'bg-warn/10 font-medium text-warn',
+  upcoming: 'text-fg-3',
 };
 
-const NUMBER = 'field num h-7! w-12 px-0.5! text-center placeholder:text-[11px] aria-invalid:border-danger!';
+const NUMBER = 'field num h-7! w-12 px-0! text-center placeholder:text-[10px] aria-invalid:border-danger!';
 
 type Draft = { total: string; correct: string };
 
@@ -35,6 +36,12 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   // Read through a ref so Enter followed by blur cannot save twice.
   const draftRef = useRef<Draft | null>(null);
   const [error, setError] = useState('');
+  // A pass that isn't next in line shows no boxes until asked for.
+  const [asked, setAsked] = useState(false);
+  const totalRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (asked) totalRef.current?.focus();
+  }, [asked]);
 
   // A column another topic needs for results from a longer schedule: nothing to do here.
   if (index >= passCount([topic], gaps)) return <span class="text-fg-3">—</span>;
@@ -43,9 +50,11 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   // The first study isn't a review: it is never late.
   const status = index === 0 && round.total === null ? 'unscheduled' : roundStatus(round, due, today);
   const label =
-    status === 'late' ? 'Atrasado' : status === 'today' ? 'Hoje' : status === 'upcoming' ? `${daysBetween(today, due!)} D` : '';
+    status === 'late' ? 'Atrasado' : status === 'today' ? 'Hoje' : status === 'upcoming' ? `em ${daysBetween(today, due!)} d` : '';
   const ratio = status === 'done' ? accuracy(round.correct!, round.total!) : null;
   const name = `${ROUND_LABELS[index]} de ${topic.topic}`;
+  const next = topic.rounds.reduce((after, r, i) => (r.total === null ? after : i + 1), 0);
+  const open = asked || draft !== null || round.total !== null || index === next || status === 'late' || status === 'today';
   const shown = draft ?? { total: String(round.total ?? ''), correct: String(round.correct ?? '') };
 
   const update = (next: Draft | null) => {
@@ -92,6 +101,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
 
   const input = (key: keyof Draft, label: string, placeholder: string) => (
     <input
+      ref={key === 'total' ? totalRef : undefined}
       type="text"
       inputMode="numeric"
       autocomplete="off"
@@ -117,36 +127,53 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   );
 
   return (
-    <div class="flex flex-col items-start gap-0.5 whitespace-nowrap" role="group" aria-label={name}>
-      <div
-        class="flex items-center gap-1"
-        onFocusOut={(e) => {
-          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) commit();
-        }}
-      >
-        {input('total', 'questões feitas', 'feitas')}
-        <span class="text-fg-3" aria-hidden="true">
-          /
-        </span>
-        {input('correct', 'acertos', 'certas')}
-      </div>
-      <div class="flex items-center gap-1 text-[11px]">
+    <div class="flex flex-col items-start gap-1 whitespace-nowrap" role="group" aria-label={name}>
+      {open ? (
+        <div
+          class="flex items-center gap-1"
+          onFocusOut={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              commit();
+              // Left untouched, an asked-for pair folds away again.
+              if (draftRef.current === null) setAsked(false);
+            }
+          }}
+        >
+          {input('total', 'questões feitas', 'feitas')}
+          <span class="text-fg-3" aria-hidden="true">
+            /
+          </span>
+          {input('correct', 'acertos', 'certas')}
+        </div>
+      ) : (
+        <button
+          type="button"
+          class="btn h-7! w-[6.5rem] gap-1! border-dashed px-0! text-xs! text-fg-3!"
+          aria-label={`Lançar ${name}`}
+          onClick={() => setAsked(true)}
+        >
+          <Plus size={12} aria-hidden="true" />
+          Lançar
+        </button>
+      )}
+      <div class="flex items-center gap-1.5 text-[11px]">
         <DatePicker
           label={`${name}: data`}
-          class="w-[6.5rem] rounded border border-transparent px-0.5 text-fg-3 hover:border-line-strong pointer-coarse:min-h-11"
-          placeholder="data"
+          class="rounded border border-transparent text-fg-3 hover:border-line-strong pointer-coarse:min-h-11"
+          placeholder="sem data"
+          icon={false}
           value={due}
           clearable={round.date !== null}
           onChange={pickDate}
         />
         {ratio !== null ? (
-          <span class={`num ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>
+          <span class={`num font-medium ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>
         ) : (
-          label && <span class={`rounded-full border px-2 ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>
+          label && <span class={`rounded px-1 ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>
         )}
       </div>
       {error && (
-        <p class="max-w-40 text-[11px] whitespace-normal text-danger" role="alert">
+        <p class="max-w-36 text-[11px] whitespace-normal text-danger" role="alert">
           {error}
         </p>
       )}

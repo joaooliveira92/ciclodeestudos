@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-table';
 import { useTone } from '../state/target';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChartColumn, ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
 import { isActive } from '../domain/calc';
@@ -87,7 +88,6 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, 
     ...numeric,
     filterFn: (row, _, filter) => row.original.priority === filter,
   }),
-  column.accessor((t) => targetFor(t.priority), { id: 'target', header: 'Meta', ...numeric }),
   column.accessor((t) => nameOf(t.subject_id), {
     id: 'subject',
     header: 'Disciplina',
@@ -97,7 +97,6 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, 
   }),
   column.accessor((t) => dueDates(t.rounds, gaps)[0] ?? undefined, { id: 'round0', header: 'Estudo', sortFn: byText, sortUndefined: 'last' }),
   column.accessor((t) => topicTotals(t).total, { id: 'total', header: 'Questões', ...numeric }),
-  column.accessor((t) => topicTotals(t).correct, { id: 'correct', header: 'Acertos', ...numeric }),
   column.accessor((t) => topicTotals(t).accuracy ?? undefined, { id: 'accuracy', header: '% acerto', ...numeric }),
   // Reviews sort by due date, the oldest first.
   ...reviewIndexes(passes).map((i) =>
@@ -110,24 +109,58 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, 
   ),
 ]);
 
-const RIGHT = new Set(['target', 'total', 'correct', 'accuracy']);
-const align = (id: string) => (RIGHT.has(id) ? 'text-right' : 'text-left');
 const PAGE_SIZES = [10, 25, 50, 100];
 /** Keeps the topic in sight while its reviews are scrolled sideways. */
 const PINNED = 'sticky left-0 z-10 bg-inherit';
 
+/** How the topic is doing: accuracy, and questions done towards its target. */
+function Performance({ topic }: { topic: QuestionTopic }) {
+  const tone = useTone();
+  const totals = topicTotals(topic);
+  const target = targetFor(topic.priority);
+  return (
+    <div class="space-y-1">
+      <p class="flex items-baseline justify-between gap-2">
+        <span class={`num text-[15px] font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
+          {formatAccuracy(totals.accuracy)}
+        </span>
+        <span class="num text-[11px] text-fg-3" title="Questões feitas / meta pela prioridade">
+          {formatDecimal(totals.total)}/{target}
+        </span>
+      </p>
+      <div class="h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
+        <div class={`h-full rounded-full ${totals.total >= target ? 'bg-ok' : 'bg-fg-3'}`} style={{ width: `${Math.min(100, (totals.total / target) * 100)}%` }} />
+      </div>
+    </div>
+  );
+}
+
+/** Subject and priority, under the topic's name. */
+const TopicMeta = ({ topic, subject }: { topic: QuestionTopic; subject?: string }) => (
+  <p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-2">
+    <span class="break-words">{subject ?? 'Sem disciplina'}</span>
+    {topic.priority && <PriorityBadge priority={topic.priority} />}
+  </p>
+);
+
+function Stat({ label, children }: { label: string; children: ComponentChildren }) {
+  return (
+    <div class="bg-panel px-5 py-3">
+      <dt class="text-xs text-fg-2">{label}</dt>
+      <dd class="num mt-1 flex flex-wrap items-baseline gap-x-3 text-xl font-semibold">{children}</dd>
+    </div>
+  );
+}
+
 /** A row of the table, stacked for screens too narrow to hold its columns. */
-function TopicCard({ topic, subject, position, today, gaps, menu, onSetRound }: {
+function TopicCard({ topic, subject, today, gaps, menu, onSetRound }: {
   topic: QuestionTopic;
   subject?: string;
-  position: number;
   today: string;
   gaps: number[];
   menu: RowMenuActions;
   onSetRound: QuestionActions['onSetRound'];
 }) {
-  const tone = useTone();
-  const totals = topicTotals(topic);
   return (
     <RowContextMenu topic={topic} {...menu} row={<li class="space-y-3 px-4 py-4 data-[popup-open]:bg-surface" />}>
       <div class="flex items-start gap-3">
@@ -135,24 +168,15 @@ function TopicCard({ topic, subject, position, today, gaps, menu, onSetRound }: 
           <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
             {topic.topic}
           </button>
-          <p class="mt-0.5 text-xs break-words text-fg-2">
-            <span class="num text-fg-3">#{position}</span> · {subject ?? 'Sem disciplina'}
-          </p>
+          <TopicMeta topic={topic} subject={subject} />
         </div>
         <RowActionsButton topic={topic} {...menu} />
       </div>
-      <p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-2">
-        {topic.priority && <PriorityBadge priority={topic.priority} />}
-        <span class="num">
-          {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos
-        </span>
-        <span class={`num ${tone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy)}</span>
-        <span class="num">Meta {targetFor(topic.priority)}</span>
-      </p>
-      <ul class="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2">
+      <Performance topic={topic} />
+      <ul class="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-2">
         {ROUND_LABELS.slice(0, passCount([topic], gaps)).map((label, i) => (
-          <li key={label} class="min-w-0 rounded-md border border-line px-2 py-1.5">
-            <span class="block text-[11px] text-fg-3" aria-hidden="true">
+          <li key={label} class="min-w-0 rounded-md border border-line px-2 py-2">
+            <span class="mb-1 block text-[11px] font-medium text-fg-2" aria-hidden="true">
               {label}
             </span>
             <RoundCell topic={topic} index={i} today={today} gaps={gaps} onSave={(round) => onSetRound(topic.id, i, round)} />
@@ -164,12 +188,12 @@ function TopicCard({ topic, subject, position, today, gaps, menu, onSetRound }: 
 }
 
 const PriorityBadge = ({ priority }: { priority: Priority }) => (
-  <span class={`rounded-full border px-2 py-0.5 text-[11px] ${priority === 'alta' ? 'border-warn text-warn' : 'border-line-strong text-fg-2'}`}>
+  <span class={`rounded-full border px-1.5 text-[11px] ${priority === 'alta' ? 'border-warn text-warn' : 'border-line-strong text-fg-3'}`}>
     {PRIORITY_LABELS[priority]}
   </span>
 );
 
-/** Stands in for the column headings, which the cards don't have. */
+/** The orders that have no column heading of their own. */
 const SORTS = [
   ['index', 'Ordem de cadastro'],
   ['topic', 'Assunto'],
@@ -179,19 +203,19 @@ const SORTS = [
   ['accuracy', '% acerto'],
 ];
 
+/** Under a pass's heading: what the listed topics scored on it. */
 function RoundTotal({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) {
   const tone = useTone();
   return (
-    <td class="num px-2 py-2 text-[11px] whitespace-nowrap">
+    <span class="num mt-0.5 block text-[11px] font-normal whitespace-nowrap">
       {total > 0 ? (
         <>
-          {formatDecimal(correct)}/{formatDecimal(total)}
-          <span class={`block ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>
+          {formatDecimal(correct)}/{formatDecimal(total)} <span class={tone(ratio)}>{formatAccuracy(ratio)}</span>
         </>
       ) : (
-        <span class="text-fg-3">—</span>
+        '—'
       )}
-    </td>
+    </span>
   );
 }
 
@@ -258,6 +282,38 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   };
 
   useEffect(() => setFilter('subject', selected === null ? '' : String(selected)), [selected]);
+
+  const status = filterOf('index').split('@')[0];
+  const setStatus = (value: string) => setFilter('index', value && `${value}@${today}`);
+  const heading = (id: string, label: string, sub?: ComponentChildren) => {
+    const col = table.getColumn(id)!;
+    const sorted = col.getIsSorted();
+    const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown;
+    return (
+      <th
+        key={id}
+        scope="col"
+        aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
+        class={`group px-3 py-2 text-left align-top text-xs font-medium text-fg-2 ${id === 'topic' ? PINNED : ''}`}
+      >
+        <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={col.getToggleSortingHandler()}>
+          {label}
+          <Icon size={11} class={sorted ? 'text-fg' : 'opacity-0 group-hover:opacity-60'} aria-hidden="true" />
+        </button>
+        {sub}
+      </th>
+    );
+  };
+  const reviewCount = (value: 'late' | 'today', count: number, label: string, color: string) => (
+    <button
+      type="button"
+      class={`-mx-1.5 rounded-md px-1.5 whitespace-nowrap hover:bg-surface ${status === value ? 'bg-surface ring-1 ring-line-strong' : ''} ${count ? color : 'text-fg-3'}`}
+      aria-pressed={status === value}
+      onClick={() => setStatus(status === value ? '' : value)}
+    >
+      {count} <span class="font-sans text-xs font-normal">{label}</span>
+    </button>
+  );
 
   const menuFor = (topic: QuestionTopic): RowMenuActions => ({
     onEdit: () => setDialog({ kind: 'edit', topic }),
@@ -334,6 +390,25 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
         )
       ) : (
         <>
+          {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
+          <dl class="grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4" data-summary>
+            <Stat label="Assuntos estudados">
+              {totals.studied}
+              <span class="text-xs font-normal text-fg-3">de {totals.topics}</span>
+            </Stat>
+            <Stat label="Questões">
+              {formatDecimal(totals.total)}
+              <span class="text-xs font-normal text-fg-3">{formatDecimal(totals.correct)} acertos</span>
+            </Stat>
+            <Stat label="% de acerto">
+              <span class={tone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
+            </Stat>
+            <Stat label="Revisões">
+              {reviewCount('late', totals.late, totals.late === 1 ? 'atrasada' : 'atrasadas', 'text-danger')}
+              {reviewCount('today', totals.today, 'para hoje', 'text-warn')}
+            </Stat>
+          </dl>
+
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">
             <input
               type="search"
@@ -351,63 +426,44 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 </option>
               ))}
             </select>
-            <select
-              class="field max-sm:w-full"
-              aria-label="Filtrar por situação"
-              value={filterOf('index').split('@')[0]}
-              onChange={(e) => setFilter('index', e.currentTarget.value && `${e.currentTarget.value}@${today}`)}
-            >
+            <select class="field max-sm:w-full" aria-label="Filtrar por situação" value={status} onChange={(e) => setStatus(e.currentTarget.value)}>
               <option value="">Todas as situações</option>
               <option value="late">Atrasado</option>
               <option value="today">Revisar hoje</option>
               <option value="ok">Em dia</option>
             </select>
+            <div class="flex gap-2 max-sm:w-full">
+              <select
+                class="field min-w-0 flex-1"
+                aria-label="Ordenar por"
+                value={sort?.id ?? 'index'}
+                onChange={(e) => table.setSorting([{ id: e.currentTarget.value, desc: sort?.desc ?? false }])}
+              >
+                {sorts.map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                class="btn h-9! w-9 px-0!"
+                aria-label={sort?.desc ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}
+                onClick={() => table.setSorting([{ id: sort?.id ?? 'index', desc: !sort?.desc }])}
+              >
+                {sort?.desc ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
+              </button>
+            </div>
           </div>
 
           {!wide ? (
             <div>
-              <div class="flex gap-2 border-b border-line px-4 py-3">
-                <select
-                  class="field min-w-0 flex-1"
-                  aria-label="Ordenar por"
-                  value={sort?.id ?? 'index'}
-                  onChange={(e) => table.setSorting([{ id: e.currentTarget.value, desc: sort?.desc ?? false }])}
-                >
-                  {sorts.map(([id, label]) => (
-                    <option key={id} value={id}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  type="button"
-                  class="btn h-9! w-9 px-0!"
-                  aria-label={sort?.desc ? 'Ordem decrescente. Mudar para crescente' : 'Ordem crescente. Mudar para decrescente'}
-                  onClick={() => table.setSorting([{ id: sort?.id ?? 'index', desc: !sort?.desc }])}
-                >
-                  {sort?.desc ? <ArrowDown size={14} aria-hidden="true" /> : <ArrowUp size={14} aria-hidden="true" />}
-                </button>
-              </div>
-              <div class="border-b border-line-strong bg-surface px-4 py-3 text-xs">
-                <p class="font-medium">
-                  Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
-                </p>
-                <p class="num mt-1">
-                  {formatDecimal(totals.correct)}/{formatDecimal(totals.total)} acertos{' '}
-                  <span class={tone(totals.accuracy)}>{formatAccuracy(totals.accuracy, 2)}</span>
-                </p>
-                <p class="mt-1">
-                  <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
-                  <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
-                </p>
-              </div>
               <ul class="divide-y divide-line">
                 {table.getRowModel().rows.map((row) => (
                   <TopicCard
                     key={row.id}
                     topic={row.original}
                     subject={row.getValue<string>('subject')}
-                    position={row.getValue<number>('index')}
                     today={today}
                     gaps={gaps}
                     menu={menuFor(row.original)}
@@ -418,88 +474,52 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               {filtered.length === 0 && <p class="px-5 py-10 text-center text-fg-3">Nenhum assunto aqui. Ajuste os filtros ou adicione um.</p>}
             </div>
           ) : (
-            <div class="relative scroll-pr-14 scroll-pl-52 overflow-x-auto">
-              <table class="w-full border-collapse text-[13px]" style={{ minWidth: `${54 + 9 * (passes - 1)}rem` }}>
-                <thead>
-                  {table.getHeaderGroups().map((group) => (
-                    <tr key={group.id} class="border-b border-line bg-panel">
-                      {group.headers.map((header) => {
-                        const sorted = header.column.getIsSorted();
-                        const Icon = sorted === 'asc' ? ArrowUp : sorted === 'desc' ? ArrowDown : ArrowUpDown;
-                        return (
-                          <th
-                            key={header.id}
-                            scope="col"
-                            aria-sort={sorted === 'asc' ? 'ascending' : sorted === 'desc' ? 'descending' : undefined}
-                            class={`px-2 py-2 text-[11px] font-medium text-fg-3 ${align(header.column.id)} ${header.column.id === 'topic' ? PINNED : ''}`}
-                          >
-                            <button type="button" class="inline-flex items-center gap-1 whitespace-nowrap hover:text-fg" onClick={header.column.getToggleSortingHandler()}>
-                              <table.FlexRender header={header} />
-                              <Icon size={11} class={sorted ? 'text-fg' : ''} aria-hidden="true" />
-                            </button>
-                          </th>
-                        );
-                      })}
-                      <th class="sticky right-0 w-14 bg-panel px-3">
-                        <span class="sr-only">Ações</span>
-                      </th>
-                    </tr>
+            <div class="relative scroll-pr-14 scroll-pl-60 overflow-x-auto">
+              <table class="w-full table-fixed border-collapse text-[13px]" style={{ minWidth: `${27 + 9.25 * passes}rem` }}>
+                <colgroup>
+                  <col />
+                  <col style={{ width: '9rem' }} />
+                  {ROUND_LABELS.slice(0, passes).map((label) => (
+                    <col key={label} style={{ width: '9.25rem' }} />
                   ))}
-                  {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
-                  <tr class="border-b border-line-strong bg-surface align-top font-medium" data-summary>
-                    <td />
-                    <td class="px-2 py-2" colSpan={4}>
-                      Assuntos: <span class="num">{totals.topics}</span> · Estudados: <span class="num">{totals.studied}</span>
-                      <span class="block text-[11px] font-normal">
-                        <span class={totals.late ? 'text-danger' : 'text-fg-2'}>Revisões atrasadas: {totals.late}</span>
-                        <span class={totals.today ? 'text-warn' : 'text-fg-2'}> · Para hoje: {totals.today}</span>
-                      </span>
-                    </td>
-                    <RoundTotal {...totals.byRound[0]} />
-                    <td class="num px-2 py-2 text-right">{formatDecimal(totals.total)}</td>
-                    <td class="num px-2 py-2 text-right">{formatDecimal(totals.correct)}</td>
-                    <td class={`num px-2 py-2 text-right ${tone(totals.accuracy)}`}>{formatAccuracy(totals.accuracy, 2)}</td>
-                    {totals.byRound.slice(1, passes).map((round, i) => (
-                      <RoundTotal key={i} {...round} />
-                    ))}
-                    <td class="sticky right-0 bg-surface" />
+                  <col style={{ width: '3.5rem' }} />
+                </colgroup>
+                <thead>
+                  <tr class="border-b border-line-strong bg-panel">
+                    {heading('topic', 'Assunto')}
+                    {heading('accuracy', 'Desempenho')}
+                    {ROUND_LABELS.slice(0, passes).map((label, i) => heading(`round${i}`, label, <RoundTotal {...totals.byRound[i]} />))}
+                    <th class="sticky right-0 bg-panel px-3">
+                      <span class="sr-only">Ações</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {table.getRowModel().rows.map((row) => {
                     const t = row.original;
                     const menu = menuFor(t);
-                    const cell = (id: string) => `px-2 py-2 ${align(id)}`;
-                    const totalsOfRow = topicTotals(t);
-                    const roundCell = (i: number) => (
-                      <td key={i} class="px-2 py-1 align-top">
-                        <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
-                      </td>
-                    );
                     return (
                       <RowContextMenu
                         key={row.id}
                         topic={t}
                         {...menu}
-                        row={<tr class="border-b border-line bg-panel last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
+                        row={<tr class="border-b border-line bg-panel align-top last:border-b-0 hover:bg-surface data-[popup-open]:bg-surface" />}
                       >
-                        <td class={`num text-fg-3 ${cell('index')}`}>{row.getValue<number>('index')}</td>
-                        <td class={`min-w-48 ${PINNED} ${cell('topic')}`}>
+                        <td class={`px-3 py-3 ${PINNED}`}>
                           <button type="button" class="text-left font-medium break-words hover:underline" onClick={menu.onEdit}>
                             {t.topic}
                           </button>
+                          <TopicMeta topic={t} subject={row.getValue<string>('subject')} />
                         </td>
-                        <td class={cell('priority')}>
-                          {t.priority ? <PriorityBadge priority={t.priority} /> : '—'}
+                        <td class="px-3 py-3">
+                          <Performance topic={t} />
                         </td>
-                        <td class={`num ${cell('target')}`}>{targetFor(t.priority)}</td>
-                        <td class={cell('subject')}>{row.getValue<string>('subject') ?? <span class="text-fg-3">Sem disciplina</span>}</td>
-                        {roundCell(0)}
-                        <td class={`num ${cell('total')}`}>{formatDecimal(totalsOfRow.total)}</td>
-                        <td class={`num ${cell('correct')}`}>{formatDecimal(totalsOfRow.correct)}</td>
-                        <td class={`num ${cell('accuracy')} ${tone(totalsOfRow.accuracy)}`}>{formatAccuracy(totalsOfRow.accuracy)}</td>
-                        {reviewIndexes(passes).map(roundCell)}
-                        <td class="sticky right-0 bg-inherit px-2 py-1 text-right">
+                        {ROUND_LABELS.slice(0, passes).map((label, i) => (
+                          <td key={label} class="px-3 py-3">
+                            <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
+                          </td>
+                        ))}
+                        <td class="sticky right-0 bg-inherit px-2 py-3 text-right">
                           <RowActionsButton topic={t} {...menu} />
                         </td>
                       </RowContextMenu>
@@ -507,7 +527,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                   })}
                   {filtered.length === 0 && (
                     <tr>
-                      <td colSpan={columns.length + 1} class="px-5 py-10 text-center text-fg-3">
+                      <td colSpan={passes + 3} class="px-5 py-10 text-center text-fg-3">
                         Nenhum assunto aqui. Ajuste os filtros ou adicione um.
                       </td>
                     </tr>
@@ -517,29 +537,31 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
             </div>
           )}
 
-          <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-fg-2">
-            <label class="flex items-center gap-2">
-              Linhas por página
-              <select class="field h-8!" value={pageSize} onChange={(e) => table.setPageSize(Number(e.currentTarget.value))}>
-                {PAGE_SIZES.map((size) => (
-                  <option key={size} value={size}>
-                    {size}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div class="flex items-center gap-2">
-              <span class="num">
-                Página {Math.min(pageIndex + 1, pages)} de {pages}
-              </span>
-              <button type="button" class="btn w-8 px-0!" aria-label="Página anterior" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
-                <ChevronLeft size={14} aria-hidden="true" />
-              </button>
-              <button type="button" class="btn w-8 px-0!" aria-label="Próxima página" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
-                <ChevronRight size={14} aria-hidden="true" />
-              </button>
-            </div>
-          </footer>
+          {filtered.length > PAGE_SIZES[0] && (
+            <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-fg-2">
+              <label class="flex items-center gap-2">
+                Linhas por página
+                <select class="field h-8!" value={pageSize} onChange={(e) => table.setPageSize(Number(e.currentTarget.value))}>
+                  {PAGE_SIZES.map((size) => (
+                    <option key={size} value={size}>
+                      {size}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <div class="flex items-center gap-2">
+                <span class="num">
+                  Página {Math.min(pageIndex + 1, pages)} de {pages}
+                </span>
+                <button type="button" class="btn w-8 px-0!" aria-label="Página anterior" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
+                  <ChevronLeft size={14} aria-hidden="true" />
+                </button>
+                <button type="button" class="btn w-8 px-0!" aria-label="Próxima página" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
+                  <ChevronRight size={14} aria-hidden="true" />
+                </button>
+              </div>
+            </footer>
+          )}
         </>
       )}
 
