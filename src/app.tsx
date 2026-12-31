@@ -166,7 +166,7 @@ export function App() {
                 onTargetChange={actions.setTargetCount}
               />
             </div>
-            <aside id="generated" class="min-w-0 scroll-mt-20 lg:sticky lg:top-20 lg:col-span-5 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
+            <aside id="generated" class="min-w-0 scroll-mt-20 lg:col-span-5 pinned:sticky pinned:top-20 pinned:flex pinned:max-h-[calc(100dvh-6rem)] pinned:flex-col">
               <GeneratedCyclePanel
                 items={cycle.items}
                 totals={cycle.totals}
