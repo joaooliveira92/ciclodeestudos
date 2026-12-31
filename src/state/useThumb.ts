@@ -30,13 +30,15 @@ export function useThumb<T extends HTMLElement>() {
     box.dataset.placed = '';
   }, []);
 
-  useLayoutEffect(place);
-
+  // Looked up on every render: an empty state may stand where the element will be.
   useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    place();
     const observer = new ResizeObserver(place);
-    observer.observe(ref.current!);
+    observer.observe(box);
     return () => observer.disconnect();
-  }, [place]);
+  });
 
   return { ref, place };
 }
