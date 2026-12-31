@@ -125,13 +125,13 @@ export function SectionTabs({ current }: { current: View }) {
   const section = SECTIONS.find((s) => holds(s, current));
   if (!section || section.tabs.length < 2) return null;
   return (
-    <nav aria-label={msg.pagesOf(section.label)} class="-mt-3 overflow-x-auto border-b border-line sm:-mt-6">
+    <nav aria-label={msg.pagesOf(section.label)} class="-mt-3 overflow-x-auto shadow-[inset_0_-1px_var(--color-line)] sm:-mt-6">
       <ul class="flex list-none gap-5">
         {section.tabs.map(([view, label]) => (
           <li key={view}>
             <a
               {...linkTo(view)}
-              class="-mb-px flex h-9 pointer-coarse:h-11 items-center border-b-2 border-transparent text-[13px] whitespace-nowrap text-fg-2 hover:text-fg aria-[current=page]:border-fg aria-[current=page]:text-fg"
+              class="flex h-9 pointer-coarse:h-11 items-center border-b-2 border-transparent text-[13px] whitespace-nowrap text-fg-2 hover:text-fg aria-[current=page]:border-fg aria-[current=page]:text-fg"
               aria-current={current === view ? 'page' : undefined}
             >
               {label}
