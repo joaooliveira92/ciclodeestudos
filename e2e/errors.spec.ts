@@ -1,12 +1,12 @@
 import { test as plain } from '@playwright/test';
-import { addSubject, expect, open, pickDate, test } from './helpers';
+import { addSubject, expect, open, pickDate, test, removeSubject } from './helpers';
 
 test('a delete can be undone, from inside the dialog it was made in', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Redes');
   await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Remover Redes' }).click();
+  await removeSubject(dialog, 'Redes');
   await expect(dialog.getByRole('textbox', { name: 'Nome de Redes' })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'Desfazer' }).click();
   await expect(dialog.getByRole('textbox', { name: 'Nome de Redes' })).toHaveValue('Redes');
@@ -45,7 +45,7 @@ plain('a refused write says why', async ({ page }) => {
   await addSubject(page, 'Redes');
   await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('button', { name: 'Remover Redes' }).click();
+  await removeSubject(dialog, 'Redes');
   // Until the row is gone, the search counts the name as taken.
   await expect(dialog.getByRole('textbox', { name: 'Nome de Redes' })).toHaveCount(0);
   // Takes the name back before undoing, so the database has to refuse.

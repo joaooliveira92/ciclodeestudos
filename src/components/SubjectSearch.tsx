@@ -25,9 +25,11 @@ interface Props {
   /** Accessible name; there is one field per module. */
   label: string;
   placeholder: string;
+  /** Sits inside a list as its last line, rather than standing as a form field. */
+  quiet?: boolean;
 }
 
-export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
+export function SubjectSearch({ taken, onPick, label, placeholder, quiet }: Props) {
   const listId = useId();
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
@@ -65,6 +67,8 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
     setActive(0);
   };
 
+  const Icon = quiet ? Plus : Search;
+
   const option = (name: string, text = name) => {
     const isUsed = used.has(normalize(name));
     return (
@@ -96,11 +100,11 @@ export function SubjectSearch({ taken, onPick, label, placeholder }: Props) {
   return (
     <div ref={root} class="relative scroll-mt-4">
       <div class="relative">
-        <Search size={14} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" aria-hidden="true" />
+        <Icon size={14} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-3" aria-hidden="true" />
         <input
           type="text"
           role="combobox"
-          class="field w-full pl-9!"
+          class={`field w-full pl-9! ${quiet ? 'border-transparent bg-transparent hover:border-line focus:bg-canvas' : ''}`}
           placeholder={placeholder}
           aria-label={label}
           aria-expanded={open}

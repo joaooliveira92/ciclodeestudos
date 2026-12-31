@@ -1,4 +1,4 @@
-import { addSubject, choose, expect, open, openRound, pickDate, roundButton, test } from './helpers';
+import { addSubject, choose, expect, open, openRound, pickDate, roundButton, test, removeSubject } from './helpers';
 
 /** A write sends back only what it changed, so each kind of change has to reach the screen. */
 test('results, edits and deletions show without a reload', async ({ page }) => {
@@ -32,7 +32,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   // Deleting the subject reaches the ledger through the database's foreign key.
   await open(page);
   await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
-  await dialog.getByRole('button', { name: 'Remover Redes' }).click();
+  await removeSubject(dialog, 'Redes');
   await dialog.getByRole('button', { name: 'Fechar' }).click();
   await page.getByRole('link', { name: 'Controle de Questões' }).click();
   await expect(page.getByRole('cell').getByText('Sem disciplina')).toBeVisible();
