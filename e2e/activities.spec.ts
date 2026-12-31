@@ -289,3 +289,20 @@ test('an alarm not yet silenced sounds again after a reload, on the first click'
   await expect.poll(async () => (await page.clock.runFor('00:02'), beeps())).toBeGreaterThan(0);
   await bar.getByRole('button', { name: 'Silenciar' }).click();
 });
+
+test('the subject of the timer is found by typing part of its name', async ({ page }) => {
+  await open(page);
+  for (const name of ['Língua Portuguesa', 'Direito Administrativo']) await addSubject(page, name);
+  const box = page.getByRole('contentinfo', { name: 'Cronômetro' }).getByRole('combobox', { name: 'Disciplina' });
+  // Tab accepts the suggestion, Enter the highlighted one (accents aside), and Esc keeps what was chosen.
+  await box.click();
+  await box.pressSequentially('dir');
+  await box.press('Tab');
+  await expect(box).toHaveValue('Direito Administrativo');
+  await box.fill('lingua');
+  await box.press('Enter');
+  await expect(box).toHaveValue('Língua Portuguesa');
+  await box.fill('zzz');
+  await box.press('Escape');
+  await expect(box).toHaveValue('Língua Portuguesa');
+});

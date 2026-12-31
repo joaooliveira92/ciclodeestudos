@@ -207,6 +207,7 @@ export function TimerBar({ cursor, items }: Props) {
             <SubjectTopicFields
               class="w-full sm:w-auto sm:max-w-xl sm:flex-1"
               captions={false}
+              searchable
               subjectId={subjectId}
               topicId={topicId}
               onChange={(s, t) => setPicked([s, t])}

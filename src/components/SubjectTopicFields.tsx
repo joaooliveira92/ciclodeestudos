@@ -4,6 +4,7 @@ import { isNameTaken, normalize } from '../domain/catalog';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { SelectMenu } from './SelectMenu';
+import SubjectAutocomplete from './shadcn-space/autocomplete/autocomplete-07';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 
@@ -48,10 +49,12 @@ interface Props {
   /** Shown as captions; without them the selects are only named for assistive tech. */
   captions?: boolean;
   class?: string;
+  /** Picks the subject by typing its name. */
+  searchable?: boolean;
 }
 
 /** The subject and topic selectors, which can register either without leaving the form. */
-export function SubjectTopicFields({ subjectId, topicId, onChange, editable = false, captions = true, class: className = '' }: Props) {
+export function SubjectTopicFields({ subjectId, topicId, onChange, editable = false, captions = true, class: className = '', searchable = false }: Props) {
   const { subjects, questions, actions } = useContext(Catalog);
   const [naming, setNaming] = useState<Naming | null>(null);
   const named = subjects.filter(isActive);
@@ -67,6 +70,10 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
     else choose(value === '' ? null : Number(value));
   };
 
+  const subjectChoices = named.map((s) => ({ value: String(s.id), label: s.name }));
+  const subjectActions = [{ value: NEW, label: msg.newSubject }, ...(editable && subject ? [{ value: EDIT, label: msg.editSubject }] : [])];
+  const pickSubject = pick('subject', (id) => onChange(id, null));
+
   const field = (caption: string, control: preact.JSX.Element) => (
     <label class="block min-w-0">
       <span class={captions ? 'mb-1 block text-xs text-fg-2' : 'sr-only'}>{caption}</span>
@@ -76,17 +83,28 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
 
   return (
     <div class={`grid min-w-0 grid-cols-2 gap-3 ${className}`}>
-      {field(
-        common.subject,
-        <SelectMenu
-          value={String(subject?.id ?? '')}
-          options={[{ value: '', label: captions ? common.chooseSubject : common.subject }, ...named.map((s) => ({ value: String(s.id), label: s.name }))]}
-          actions={[
-            { value: NEW, label: msg.newSubject },
-            ...(editable && subject ? [{ value: EDIT, label: msg.editSubject }] : []),
-          ]}
-          onChange={pick('subject', (id) => onChange(id, null))}
-        />,
+      {searchable ? (
+        // Not in a <label>, which would pass the clicks on the list to the field.
+        <div class="min-w-0">
+          <SubjectAutocomplete
+            aria-label={common.subject}
+            placeholder={common.subject}
+            value={String(subject?.id ?? '')}
+            options={subjectChoices}
+            actions={subjectActions}
+            onChange={pickSubject}
+          />
+        </div>
+      ) : (
+        field(
+          common.subject,
+          <SelectMenu
+            value={String(subject?.id ?? '')}
+            options={[{ value: '', label: captions ? common.chooseSubject : common.subject }, ...subjectChoices]}
+            actions={subjectActions}
+            onChange={pickSubject}
+          />,
+        )
       )}
       {field(
         msg.topicOptional,
