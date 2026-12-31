@@ -31,6 +31,8 @@ import {
   DEFAULT_ACCURACY_TARGET,
   MAX_ACCURACY_TARGET,
   MAX_ACTIVITY_MINUTES,
+  MAX_ACTIVITY_SECONDS,
+  MAX_NOTES_LENGTH,
   MAX_REVIEW_GAP,
   MAX_REVIEWS,
   MIN_ACCURACY_TARGET,
@@ -149,12 +151,26 @@ const TOPIC_COLUMNS: Record<string, string> = {
   subject_id: 'INTEGER REFERENCES subjects(id) ON DELETE SET NULL',
 };
 
+const ACTIVITY_COLUMNS: Record<string, string> = {
+  // Null only until `completeActivities` runs: older rows had whole minutes alone.
+  duration_seconds: `INTEGER CHECK (duration_seconds BETWEEN 1 AND ${MAX_ACTIVITY_SECONDS})`,
+  start_time: "TEXT CHECK (start_time IS NULL OR (start_time GLOB '[0-2][0-9]:[0-5][0-9]' AND start_time < '24'))",
+  mode: "TEXT NOT NULL DEFAULT 'manual' CHECK (mode IN ('manual', 'timer'))",
+  notes: "TEXT NOT NULL DEFAULT ''",
+};
+
+/** For activities recorded before durations were kept in seconds, in the file or in a backup. */
+function completeActivities(db: Database) {
+  db.exec('UPDATE activities SET duration_seconds = minutes * 60 WHERE duration_seconds IS NULL');
+}
+
 function addMissingColumns(db: Database) {
   for (const [table, columns] of [
     ['subjects', SUBJECT_COLUMNS],
     ['question_topics', TOPIC_COLUMNS],
     ['cycle_config', CONFIG_COLUMNS],
     ['student_profile', PROFILE_ADDED_COLUMNS],
+    ['activities', ACTIVITY_COLUMNS],
   ] as const) {
     const present = new Set(rows<{ name: string }>(db, `PRAGMA table_info(${table})`).map((c) => c.name));
     for (const [name, definition] of Object.entries(columns)) {
@@ -234,6 +250,7 @@ export function migrate(db: Database) {
     moveQuestionTotals(db);
     seedDefaults(db);
     limitStoredNumbers(db);
+    completeActivities(db);
   });
 }
 
@@ -275,7 +292,11 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   questions: (db) => questionTopics(db),
   studyLog: (db) => rows<StudyLogEntry>(db, 'SELECT date, subject_id, minutes FROM study_log ORDER BY date, subject_id'),
   activities: (db) =>
-    rows<Activity>(db, 'SELECT id, date, subject_id, topic_id, minutes FROM activities ORDER BY date, id'),
+    rows<Activity>(
+      db,
+      `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes
+       FROM activities ORDER BY date, start_time, id`,
+    ),
 };
 
 const ALL_SLICES = Object.keys(SLICES) as (keyof AppState)[];
@@ -646,21 +667,58 @@ function countActivity(db: Database, { subject_id, date, minutes }: Activity) {
 const contentOf = (db: Database, topicId: number | null, subjectId: number) =>
   questionTopics(db).some((t) => t.id === topicId && t.subject_id === subjectId) ? topicId : null;
 
-export function addActivity(db: Database, { date, subjectId, topicId, minutes }: ActivityInput) {
+/** Takes an activity's time back off its subject's total and its day. */
+function discountActivity(db: Database, { subject_id, date, minutes }: Activity) {
+  db.exec({ sql: 'UPDATE subject_progress SET studied_minutes = max(0, studied_minutes - ?) WHERE subject_id = ?', bind: [minutes, subject_id] });
+  removeFromLog(db, subject_id, date, minutes);
+}
+
+const isStartTime = (value: string) => /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+
+/** The stored fields of what a screen sent, or the reason it can't be stored. */
+function activityRow(db: Database, { date, startTime, subjectId, topicId, seconds, notes }: Omit<ActivityInput, 'mode'>) {
   if (!isDay(date)) throw new Error('Informe a data da atividade.');
-  if (!Number.isInteger(minutes) || minutes < 1 || minutes > MAX_ACTIVITY_MINUTES) {
+  if (startTime !== null && !isStartTime(startTime)) throw new Error('Informe o horário de início.');
+  if (!Number.isInteger(seconds) || seconds < 1 || seconds > MAX_ACTIVITY_SECONDS) {
     throw new Error(`O tempo vai de 1 a ${MAX_ACTIVITY_MINUTES} minutos.`);
   }
+  if (notes.length > MAX_NOTES_LENGTH) throw new Error(`As anotações vão até ${MAX_NOTES_LENGTH} caracteres.`);
+  if (!orderedSubjects(db).some((s) => s.id === subjectId)) throw new Error('Escolha a disciplina.');
+  if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
+    throw new Error('O conteúdo não é desta disciplina.');
+  }
+  return {
+    date,
+    subject_id: subjectId,
+    topic_id: topicId,
+    minutes: Math.max(1, Math.round(seconds / 60)),
+    duration_seconds: seconds,
+    start_time: startTime,
+    notes,
+  };
+}
+
+export function addActivity(db: Database, input: ActivityInput) {
   db.transaction(() => {
-    if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
-      throw new Error('O conteúdo não é desta disciplina.');
-    }
-    db.exec({
-      sql: 'INSERT INTO activities (date, subject_id, topic_id, minutes) VALUES (?, ?, ?, ?)',
-      bind: [date, subjectId, topicId, minutes],
-    });
+    const row = { ...activityRow(db, input), mode: input.mode };
+    insert(db, 'activities', row);
     const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
-    countActivity(db, { id, date, subject_id: subjectId, topic_id: topicId, minutes });
+    countActivity(db, { id, ...row });
+  });
+}
+
+/** The way it was registered stays; everything else can be corrected. */
+export function updateActivity(db: Database, id: number, input: Omit<ActivityInput, 'mode'>) {
+  db.transaction(() => {
+    const previous = SLICES.activities(db).find((a) => a.id === id);
+    if (!previous) throw new Error('Esta atividade não existe mais.');
+    const row = activityRow(db, input);
+    discountActivity(db, previous);
+    db.exec({
+      sql: `UPDATE activities SET ${Object.keys(row).map((c) => `${c} = ?`).join(', ')} WHERE id = ?`,
+      bind: [...Object.values(row), id],
+    });
+    countActivity(db, { id, ...row, mode: previous.mode });
   });
 }
 
@@ -668,10 +726,8 @@ export function deleteActivity(db: Database, id: number): Deleted | undefined {
   return db.transaction(() => {
     const activity = SLICES.activities(db).find((a) => a.id === id);
     if (!activity) return;
-    const { subject_id, date, minutes } = activity;
     db.exec({ sql: 'DELETE FROM activities WHERE id = ?', bind: [id] });
-    db.exec({ sql: 'UPDATE subject_progress SET studied_minutes = max(0, studied_minutes - ?) WHERE subject_id = ?', bind: [minutes, subject_id] });
-    removeFromLog(db, subject_id, date, minutes);
+    discountActivity(db, activity);
     return { kind: 'activity' as const, activity };
   });
 }
@@ -811,6 +867,7 @@ export function importData(db: Database, data: unknown) {
       for (const [table, list] of checked) for (const row of list) insert(db, table, row);
       seedDefaults(db);
       limitStoredNumbers(db);
+      completeActivities(db);
       const { review_gaps } = SLICES.config(db);
       setReviewGaps(db, review_gaps);
     });
@@ -858,6 +915,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     return { removedTopicId: id, ...read(db, 'activities'), deleted };
   },
   addActivity: (db, input) => (addActivity(db, input), read(db, 'progress', 'studyLog', 'activities')),
+  updateActivity: (db, id, input) => (updateActivity(db, id, input), read(db, 'progress', 'studyLog', 'activities')),
   deleteActivity: (db, id) => {
     const deleted = deleteActivity(db, id);
     return { ...read(db, 'progress', 'studyLog', 'activities'), deleted };

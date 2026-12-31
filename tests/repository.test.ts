@@ -169,7 +169,9 @@ describe('activities', () => {
   const state = () => repo.getState(db);
   const totals = () => [state().progress[0]?.studied_minutes, state().studyLog.map((e) => [e.date, e.minutes])];
   const add = (minutes: number, date = '2026-03-01', topicId: number | null = null) =>
-    repo.addActivity(db, { date, subjectId: state().subjects[0].id, topicId, minutes });
+    repo.addActivity(db, { date, subjectId: state().subjects[0].id, topicId, ...rest, seconds: minutes * 60 });
+
+  const rest = { startTime: '08:00', mode: 'manual' as const, notes: '' };
 
   beforeEach(() => addNamed('A'));
 
@@ -193,9 +195,28 @@ describe('activities', () => {
   it('refuse wrong times, dates and contents of another subject', () => {
     addNamed('B');
     const topic = repo.addQuestionTopic(db, { topic: 'T', priority: null, subjectId: state().subjects[1].id, studyDate: null });
-    for (const minutes of [0, 1.5, 1441]) expect(() => add(minutes)).toThrow();
+    for (const minutes of [0, 1 / 120, 1441]) expect(() => add(minutes)).toThrow();
     expect(() => add(10, '2026-02-30')).toThrow();
     expect(() => add(10, '2026-03-01', topic)).toThrow('não é desta disciplina');
     expect(state().activities).toEqual([]);
+  });
+
+  it('move their time with every edit', () => {
+    addNamed('B');
+    add(30);
+    const [{ id }] = state().activities;
+    const b = state().subjects[1].id;
+    repo.updateActivity(db, id, { ...rest, date: '2026-03-05', subjectId: b, topicId: null, seconds: 45 * 60 + 29, notes: 'revisto' });
+    expect(state().activities[0]).toMatchObject({ subject_id: b, minutes: 45, duration_seconds: 2729, notes: 'revisto', mode: 'manual' });
+    expect(state().progress.map((p) => p.studied_minutes)).toEqual([0, 45]);
+    expect(state().studyLog).toEqual([{ date: '2026-03-05', subject_id: b, minutes: 45 }]);
+    expect(() => repo.updateActivity(db, id, { ...rest, date: '2026-03-05', subjectId: b, topicId: null, seconds: 0 })).toThrow();
+    expect(state().studyLog).toEqual([{ date: '2026-03-05', subject_id: b, minutes: 45 }]);
+  });
+
+  it('recorded before durations existed are completed on upgrade', () => {
+    db.exec(`INSERT INTO activities (date, subject_id, minutes) VALUES ('2026-03-01', ${state().subjects[0].id}, 20)`);
+    repo.migrate(db);
+    expect(state().activities[0]).toMatchObject({ duration_seconds: 1200, start_time: null, mode: 'manual', notes: '' });
   });
 });

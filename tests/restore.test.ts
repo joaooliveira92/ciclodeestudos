@@ -16,7 +16,7 @@ function filled() {
   repo.updateCursor(db, { stoppedSubjectId: b.id, nextSubjectId: c.id });
   const topic = repo.addQuestionTopic(db, { topic: 'T', priority: 'alta', subjectId: b.id, studyDate: '2026-01-05' });
   repo.setQuestionRound(db, topic, 1, { date: '2026-01-06', total: 10, correct: 7 });
-  repo.addActivity(db, { date: '2026-01-07', subjectId: b.id, topicId: topic, minutes: 25 });
+  repo.addActivity(db, { date: '2026-01-07', subjectId: b.id, topicId: topic, startTime: '09:30', seconds: 1500, mode: 'timer', notes: 'n' });
   return { db, module, b, topic };
 }
 

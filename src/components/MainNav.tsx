@@ -1,11 +1,12 @@
-import { BookmarkCheck, CalendarClock, ChartColumn, ChartColumnStacked, Clock, ChevronDown, ListChecks, Table2, UserRound } from 'lucide-preact';
+import { BookmarkCheck, CalendarClock, CalendarDays, History, ChartColumn, ChartColumnStacked, Clock, ChevronDown, ListChecks, Table2, UserRound } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { EXECUTION_VIEWS, type View } from '../state/useView';
+import { ACTIVITY_FORMS, ACTIVITY_VIEWS, EXECUTION_VIEWS, type View } from '../state/useView';
 import { preloadView } from '../views';
 
 const ENTRIES = {
   execucao: { title: 'Retomada e avanço', description: 'Onde continuar e quanto falta em cada matéria.', Icon: ListChecks },
-  atividades: { title: 'Atividades', description: 'O tempo dedicado a cada matéria e conteúdo.', Icon: Clock },
+  atividades: { title: 'Calendário', description: 'Os dias estudados e o tempo de cada um.', Icon: CalendarDays },
+  historico: { title: 'Histórico', description: 'As atividades por dia, com filtros.', Icon: History },
   acompanhamento: { title: 'Acompanhamento', description: 'Tempo de estudo e linha do tempo.', Icon: ChartColumnStacked },
   registro: { title: 'Controle de onde parei', description: 'Aula, páginas, questões e data por matéria.', Icon: BookmarkCheck },
   estatisticas: { title: 'Estatísticas', description: 'Questões por dia, próximas revisões e áreas.', Icon: ChartColumn },
@@ -13,7 +14,7 @@ const ENTRIES = {
 };
 
 const ITEM =
-  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap text-fg-2 hover:border-line-strong hover:text-fg';
+  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 max-sm:px-2 text-[13px] whitespace-nowrap text-fg-2 hover:border-line-strong hover:text-fg';
 const CURRENT = 'border-line-strong bg-surface text-fg';
 
 const HOVER_CLOSE_MS = 150;
@@ -34,15 +35,24 @@ const linkTo = (view: View, current: View) => ({
   },
 });
 
-/** A disclosure: the "Execução" button shows its links on hover or click. */
-function ExecutionMenu({ current }: { current: View }) {
+interface MenuProps {
+  current: View;
+  label: string;
+  Icon: typeof Clock;
+  views: readonly (keyof typeof ENTRIES)[];
+  /** Pages under this menu that it doesn't list. */
+  also?: readonly View[];
+}
+
+/** A disclosure: the button shows its links on hover or click. */
+function Menu({ current, label, Icon: MenuIcon, views, also = [] }: MenuProps) {
   const [open, setOpen] = useState(false);
   const hovering = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const item = useRef<HTMLLIElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const popup = useRef<HTMLUListElement>(null);
-  const inExecution = (EXECUTION_VIEWS as readonly View[]).includes(current);
+  const inside = [...views, ...also].includes(current);
 
   const close = () => {
     hovering.current = false;
@@ -99,23 +109,23 @@ function ExecutionMenu({ current }: { current: View }) {
       <button
         ref={trigger}
         type="button"
-        class={`${ITEM} ${open ? 'bg-surface text-fg' : ''} ${inExecution ? CURRENT : ''}`}
+        class={`${ITEM} ${open ? 'bg-surface text-fg' : ''} ${inside ? CURRENT : ''}`}
         aria-expanded={open}
         onClick={() => {
           // A click on a menu the pointer just opened keeps it open.
           setOpen(hovering.current || !open);
           hovering.current = false;
         }}
-        onPointerEnter={() => preloadView('execucao')}
-        onFocus={() => preloadView('execucao')}
+        onPointerEnter={() => preloadView(views[0])}
+        onFocus={() => preloadView(views[0])}
       >
-        <ListChecks size={14} aria-hidden="true" />
-        Execução
+        <MenuIcon size={14} class="max-sm:hidden" aria-hidden="true" />
+        {label}
         <ChevronDown size={12} class={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
       {open && (
         <ul ref={popup} class="nav-popup absolute top-full z-30 mt-2 w-[min(20rem,calc(100vw-1rem))] rounded-lg border border-line-strong bg-panel p-1">
-          {EXECUTION_VIEWS.map((view) => {
+          {views.map((view) => {
             const { title, description, Icon } = ENTRIES[view];
             return (
               <li key={view}>
@@ -141,19 +151,20 @@ export function MainNav({ current, className = '' }: { current: View; className?
       <ul class="flex list-none items-center gap-1">
         <li>
           <a {...linkTo('ciclo', current)} class={`${ITEM} ${current === 'ciclo' ? CURRENT : ''}`}>
-            <CalendarClock size={14} aria-hidden="true" />
+            <CalendarClock size={14} class="max-sm:hidden" aria-hidden="true" />
             Ciclo Pré
           </a>
         </li>
         <li>
           <a {...linkTo('questoes', current)} aria-label="Controle de Questões" class={`${ITEM} ${current === 'questoes' ? CURRENT : ''}`}>
-            <Table2 size={14} aria-hidden="true" />
+            <Table2 size={14} class="max-sm:hidden" aria-hidden="true" />
             <span>
               <span class="max-sm:hidden">Controle de </span>Questões
             </span>
           </a>
         </li>
-        <ExecutionMenu current={current} />
+        <Menu current={current} label="Atividades" Icon={Clock} views={ACTIVITY_VIEWS} also={ACTIVITY_FORMS} />
+        <Menu current={current} label="Execução" Icon={ListChecks} views={EXECUTION_VIEWS} />
       </ul>
     </nav>
   );

@@ -7,6 +7,8 @@ import { ErrorScreen } from './components/ErrorScreen';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { PageSkeleton } from './components/PageSkeleton';
 import { SubjectEditorList } from './components/SubjectEditorList';
+import { TimerBar } from './components/TimerBar';
+import { Catalog } from './state/catalog';
 import { SubjectColors } from './components/SubjectMark';
 import { TopBar } from './components/TopBar';
 import { buildCycle } from './domain/calc';
@@ -25,6 +27,9 @@ const PAGE_TITLES: Record<View, string> = {
   questoes: 'Controle de Questões',
   execucao: 'Retomada e avanço',
   atividades: 'Atividades',
+  historico: 'Histórico de atividades',
+  'nova-atividade': 'Registrar atividade',
+  atividade: 'Editar atividade',
   acompanhamento: 'Acompanhamento',
   registro: 'Controle de onde parei',
   estatisticas: 'Estatísticas',
@@ -33,7 +38,7 @@ const PAGE_TITLES: Record<View, string> = {
 
 export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
-  const { view, subjectId } = useView();
+  const { view, subjectId, activityId } = useView();
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
   useEffect(() => preloadView(view), [view]);
@@ -84,6 +89,7 @@ export function App() {
   return (
     <AccuracyTarget.Provider value={state.config.accuracy_target}>
     <SubjectColors.Provider value={colors}>
+    <Catalog.Provider value={{ subjects: state.subjects, questions: state.questions, actions }}>
       <TopBar
         view={view}
         status={status}
@@ -118,7 +124,7 @@ export function App() {
                 onDelete={actions.deleteQuestionTopic}
               />
             ) : (
-              <ExecutionViews view={view} subjectId={subjectId} state={state} cycle={cycle} actions={actions} />
+              <ExecutionViews view={view} subjectId={subjectId} activityId={activityId} state={state} cycle={cycle} actions={actions} />
             )}
           </main>
         ) : (
@@ -172,6 +178,8 @@ export function App() {
           </main>
         )}
       </ErrorBoundary>
+      <TimerBar />
+    </Catalog.Provider>
     </SubjectColors.Provider>
     </AccuracyTarget.Provider>
   );

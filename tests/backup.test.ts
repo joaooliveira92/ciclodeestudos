@@ -19,7 +19,7 @@ function filled() {
   repo.updateProfile(db, { fullName: 'Ana', birthDate: '2000-02-29' });
   repo.setReviewGaps(db, [2, 9]);
   repo.addQuestionTopic(db, { topic: 'T', priority: 'alta', subjectId: subject.id, studyDate: '2026-01-05' });
-  repo.addActivity(db, { date: '2026-01-06', subjectId: subject.id, topicId: repo.getState(db).questions[0].id, minutes: 30 });
+  repo.addActivity(db, { date: '2026-01-06', subjectId: subject.id, topicId: repo.getState(db).questions[0].id, startTime: '09:30', seconds: 1800, mode: 'timer', notes: 'n' });
   return db;
 }
 

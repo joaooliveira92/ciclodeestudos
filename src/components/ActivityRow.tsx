@@ -1,0 +1,30 @@
+import { useContext } from 'preact/hooks';
+import type { Activity } from '../db/types';
+import { formatMinutes } from '../domain/activity';
+import { formatDate } from '../domain/date';
+import { Catalog } from '../state/catalog';
+import { SubjectMark } from './SubjectMark';
+
+/** One activity, linking to where it is edited. */
+export function ActivityRow({ activity, date = false }: { activity: Activity; date?: boolean }) {
+  const { subjects, questions } = useContext(Catalog);
+  const name = subjects.find((s) => s.id === activity.subject_id)?.name.trim() || 'Sem nome';
+  const topic = questions.find((t) => t.id === activity.topic_id)?.topic;
+  return (
+    <li>
+      <a href={`#atividade/${activity.id}`} class="flex items-center gap-3 px-5 py-2.5 hover:bg-surface">
+        <span class="num shrink-0 text-xs text-fg-2">
+          {date && <span class="block">{formatDate(activity.date)}</span>}
+          {activity.start_time ?? '--:--'}
+        </span>
+        <span class="min-w-0 flex-1 break-words">
+          <SubjectMark id={activity.subject_id} class="mr-2" />
+          <span class="font-medium">{name}</span>
+          {topic && <span class="block text-xs text-fg-2">{topic}</span>}
+          {activity.notes && <span class="block truncate text-xs text-fg-3">{activity.notes}</span>}
+        </span>
+        <span class="num whitespace-nowrap">{formatMinutes(activity.minutes)}</span>
+      </a>
+    </li>
+  );
+}
