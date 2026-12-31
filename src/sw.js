@@ -28,12 +28,20 @@ const OPTIONS = { ignoreVary: true };
 
 const stored = async (request) => (await (await caches.open(CACHE)).match(request, OPTIONS)) ?? caches.match(request, OPTIONS);
 
+// The page of this build only: an older one would ask for older files.
+const page = async () => (await caches.open(CACHE)).match('/', OPTIONS);
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
-  if (request.method !== 'GET' || new URL(request.url).origin !== location.origin) return;
-  event.respondWith(
-    request.mode === 'navigate'
-      ? fetch(request).catch(async () => (await stored('/')) ?? Response.error())
-      : stored(request).then((response) => response ?? fetch(request)),
-  );
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== location.origin) return;
+  if (request.mode !== 'navigate') {
+    event.respondWith(stored(request).then((response) => response ?? fetch(request)));
+  } else if (url.pathname === '/') {
+    // Opened from the copy, without waiting for the network. The browser checks for a new `sw.js` on its own,
+    // and the build it brings is shown from the next load.
+    event.respondWith(page().then((response) => response ?? fetch(request)));
+  } else {
+    event.respondWith(fetch(request).catch(async () => (await page()) ?? Response.error()));
+  }
 });

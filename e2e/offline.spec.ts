@@ -24,6 +24,21 @@ test('the app opens and saves without a connection', async ({ page, context }) =
   await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toBeVisible();
 });
 
+test('a stored app opens from the copy, not the network', async ({ page }) => {
+  await open(page);
+  await stored(page);
+  // Marks the stored page, so that only the copy carries the mark.
+  await page.evaluate(async () => {
+    for (const key of await caches.keys()) {
+      const cache = await caches.open(key);
+      const response = await cache.match('/');
+      if (response) await cache.put('/', new Response((await response.text()).replace('<body>', '<body data-copy>'), response));
+    }
+  });
+  await page.reload();
+  await expect(page.locator('body[data-copy]')).toBeAttached();
+});
+
 test('nothing is stored ahead when the visitor saves data', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
   await open(page);

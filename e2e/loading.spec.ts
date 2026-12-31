@@ -53,3 +53,11 @@ test('a right button press does not open a link', async ({ page }) => {
   await page.getByRole('link', { name: 'Controle de Questões' }).click({ button: 'right' });
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ciclo Pré');
 });
+
+test('the database worker is started once, by the page itself', async ({ page }) => {
+  const workers: string[] = [];
+  page.on('worker', (worker) => worker.url().includes('/db.worker-') && workers.push(worker.url()));
+  await open(page);
+  expect(workers).toHaveLength(1);
+  expect(await page.evaluate(() => '__db' in window)).toBe(true);
+});
