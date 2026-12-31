@@ -19,6 +19,7 @@ function filled() {
   repo.updateProfile(db, { fullName: 'Ana', birthDate: '2000-02-29' });
   repo.setReviewGaps(db, [2, 9]);
   repo.addQuestionTopic(db, { topic: 'T', priority: 'alta', subjectId: subject.id, studyDate: '2026-01-05' });
+  repo.addActivity(db, { date: '2026-01-06', subjectId: subject.id, topicId: repo.getState(db).questions[0].id, minutes: 30 });
   return db;
 }
 
@@ -32,6 +33,14 @@ describe('backup', () => {
     repo.addSubject(target, 'Outra');
     repo.importData(target, backupOf(source));
     expect(repo.getState(target)).toEqual(repo.getState(source));
+  });
+
+  it('accepts one made before there were activities', () => {
+    const db = filled();
+    const backup = backupOf(db);
+    delete backup.tables.activities;
+    repo.importData(db, backup);
+    expect(repo.getState(db).activities).toEqual([]);
   });
 
   it.each([

@@ -16,6 +16,7 @@ function filled() {
   repo.updateCursor(db, { stoppedSubjectId: b.id, nextSubjectId: c.id });
   const topic = repo.addQuestionTopic(db, { topic: 'T', priority: 'alta', subjectId: b.id, studyDate: '2026-01-05' });
   repo.setQuestionRound(db, topic, 1, { date: '2026-01-06', total: 10, correct: 7 });
+  repo.addActivity(db, { date: '2026-01-07', subjectId: b.id, topicId: topic, minutes: 25 });
   return { db, module, b, topic };
 }
 
@@ -24,6 +25,7 @@ describe('restore', () => {
     ['a subject', (s: ReturnType<typeof filled>) => repo.deleteSubject(s.db, s.b.id)],
     ['a module', (s: ReturnType<typeof filled>) => repo.deleteModule(s.db, s.module.id)],
     ['a topic', (s: ReturnType<typeof filled>) => repo.deleteQuestionTopic(s.db, s.topic)],
+    ['an activity', (s: ReturnType<typeof filled>) => repo.deleteActivity(s.db, repo.getState(s.db).activities[0].id)],
   ])('brings %s back exactly', (_, remove) => {
     const setup = filled();
     const before = repo.getState(setup.db);

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'preact/hooks';
 import { createDbClient } from '../db/client';
 import type {
+  ActivityInput,
   AppState,
   CursorPatch,
   Deleted,
@@ -24,6 +25,7 @@ export type SaveStatus = 'saved' | 'syncing' | 'error';
 
 function removed(deleted: Deleted) {
   if (deleted.kind === 'topic') return `Assunto “${deleted.topic.topic}” excluído`;
+  if (deleted.kind === 'activity') return 'Atividade excluída';
   if (deleted.kind === 'module') return `Módulo “${deleted.module.name || 'sem nome'}” removido`;
   return `Disciplina “${deleted.subject.name.trim() || 'sem nome'}” removida`;
 }
@@ -155,6 +157,8 @@ export function useStudyCycle() {
           dismissActions();
           toast({ title: 'Padrões restaurados' });
         }, 'resetDefaults'),
+      addActivity: (input: ActivityInput) => mutate(null, 'addActivity', input),
+      deleteActivity: (id: number) => mutateThen(offerUndo, 'deleteActivity', id),
       // These three adopt the stored state directly; no field depends on an instant echo.
       updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),
       updateSubjectProgress: (subjectId: number, patch: ProgressPatch) =>

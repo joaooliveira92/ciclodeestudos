@@ -3,6 +3,8 @@ import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { HOURS_MAX } from '../domain/parse';
 import type {
+  Activity,
+  ActivityInput,
   AppState,
   Backup,
   Config,
@@ -28,6 +30,7 @@ import type {
 import {
   DEFAULT_ACCURACY_TARGET,
   MAX_ACCURACY_TARGET,
+  MAX_ACTIVITY_MINUTES,
   MAX_REVIEW_GAP,
   MAX_REVIEWS,
   MIN_ACCURACY_TARGET,
@@ -115,6 +118,14 @@ CREATE TABLE IF NOT EXISTS study_log (
   subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
   minutes INTEGER NOT NULL CHECK (minutes > 0),
   PRIMARY KEY (date, subject_id)
+);
+
+CREATE TABLE IF NOT EXISTS activities (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  date TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
+  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  topic_id INTEGER REFERENCES question_topics(id) ON DELETE SET NULL,
+  minutes INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND ${MAX_ACTIVITY_MINUTES})
 );
 `;
 
@@ -263,6 +274,8 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     )[0],
   questions: (db) => questionTopics(db),
   studyLog: (db) => rows<StudyLogEntry>(db, 'SELECT date, subject_id, minutes FROM study_log ORDER BY date, subject_id'),
+  activities: (db) =>
+    rows<Activity>(db, 'SELECT id, date, subject_id, topic_id, minutes FROM activities ORDER BY date, id'),
 };
 
 const ALL_SLICES = Object.keys(SLICES) as (keyof AppState)[];
@@ -383,6 +396,7 @@ export function deleteSubject(db: Database, id: number): Deleted | undefined {
       stopped: cursor.stopped_subject_id === id,
       next: cursor.next_subject_id === id,
       topicIds: questionTopics(db).filter((t) => t.subject_id === id).map((t) => t.id),
+      activities: SLICES.activities(db).filter((a) => a.subject_id === id),
     };
     db.exec({ sql: 'DELETE FROM subjects WHERE id = ?', bind: [id] });
     writeOrder(db, orderedSubjects(db).map((s) => s.id));
@@ -402,6 +416,7 @@ export function resetDefaults(db: Database) {
       DELETE FROM modules;
       DELETE FROM question_topics;
       DELETE FROM study_log;
+      DELETE FROM activities;
     `);
     seedDefaults(db);
   });
@@ -469,19 +484,26 @@ function logStudy(db: Database, subjectId: number, delta: number, today: string)
     return;
   }
   let left = -delta;
-  const entries = rows<StudyLogEntry>(
+  // What was typed by hand, per day: the minutes of activities stay with their activities.
+  const entries = rows<{ date: string; typed: number }>(
     db,
-    `SELECT date, subject_id, minutes FROM study_log WHERE subject_id = ${Number(subjectId)} ORDER BY date DESC`,
+    `SELECT date, minutes - COALESCE(
+       (SELECT SUM(a.minutes) FROM activities a WHERE a.subject_id = l.subject_id AND a.date = l.date), 0) AS typed
+     FROM study_log l WHERE subject_id = ${Number(subjectId)} ORDER BY date DESC`,
   );
-  for (const entry of entries) {
+  for (const { date, typed } of entries) {
     if (left <= 0) break;
-    const sql =
-      entry.minutes <= left
-        ? 'DELETE FROM study_log WHERE date = ? AND subject_id = ?'
-        : `UPDATE study_log SET minutes = minutes - ${left} WHERE date = ? AND subject_id = ?`;
-    db.exec({ sql, bind: [entry.date, subjectId] });
-    left -= entry.minutes;
+    const taken = Math.min(left, typed);
+    if (taken <= 0) continue;
+    removeFromLog(db, subjectId, date, taken);
+    left -= taken;
   }
+}
+
+/** Takes minutes off one day of the log, dropping a day left without any. */
+function removeFromLog(db: Database, subjectId: number, date: string, minutes: number) {
+  db.exec({ sql: 'DELETE FROM study_log WHERE date = ? AND subject_id = ? AND minutes <= ?', bind: [date, subjectId, minutes] });
+  db.exec({ sql: 'UPDATE study_log SET minutes = minutes - ? WHERE date = ? AND subject_id = ? AND minutes > ?', bind: [minutes, date, subjectId, minutes] });
 }
 
 export function updateSubjectProgress(db: Database, subjectId: number, patch: ProgressPatch, today?: string) {
@@ -492,6 +514,13 @@ export function updateSubjectProgress(db: Database, subjectId: number, patch: Pr
         db,
         `SELECT studied_minutes FROM subject_progress WHERE subject_id = ${Number(subjectId)}`,
       );
+      const [{ registered }] = rows<{ registered: number }>(
+        db,
+        `SELECT COALESCE(SUM(minutes), 0) AS registered FROM activities WHERE subject_id = ${Number(subjectId)}`,
+      );
+      if (patch.studiedMinutes < registered) {
+        throw new Error(`As atividades desta matéria já somam ${registered} min. Exclua uma atividade para diminuir o total.`);
+      }
       logStudy(db, subjectId, patch.studiedMinutes - studied_minutes, today);
     }
     updateFields(db, 'subject_progress', 'subject_id', subjectId, PROGRESS_COLUMNS, patch);
@@ -600,8 +629,50 @@ export function deleteQuestionTopic(db: Database, id: number): Deleted | undefin
       db,
       `SELECT round, date, total, correct FROM question_rounds WHERE topic_id = ${Number(id)}`,
     );
+    const activityIds = SLICES.activities(db).filter((a) => a.topic_id === id).map((a) => a.id);
     db.exec({ sql: 'DELETE FROM question_topics WHERE id = ?', bind: [id] });
-    return { kind: 'topic' as const, topic, rounds };
+    return { kind: 'topic' as const, topic, rounds, activityIds };
+  });
+}
+
+/** Adds an activity's time to its subject's total and to its day. */
+function countActivity(db: Database, { subject_id, date, minutes }: Activity) {
+  db.exec({ sql: 'INSERT OR IGNORE INTO subject_progress (subject_id) VALUES (?)', bind: [subject_id] });
+  db.exec({ sql: 'UPDATE subject_progress SET studied_minutes = studied_minutes + ? WHERE subject_id = ?', bind: [minutes, subject_id] });
+  logStudy(db, subject_id, minutes, date);
+}
+
+/** The topic, if it still is a content of that subject. */
+const contentOf = (db: Database, topicId: number | null, subjectId: number) =>
+  questionTopics(db).some((t) => t.id === topicId && t.subject_id === subjectId) ? topicId : null;
+
+export function addActivity(db: Database, { date, subjectId, topicId, minutes }: ActivityInput) {
+  if (!isDay(date)) throw new Error('Informe a data da atividade.');
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > MAX_ACTIVITY_MINUTES) {
+    throw new Error(`O tempo vai de 1 a ${MAX_ACTIVITY_MINUTES} minutos.`);
+  }
+  db.transaction(() => {
+    if (topicId !== null && contentOf(db, topicId, subjectId) === null) {
+      throw new Error('O conteúdo não é desta disciplina.');
+    }
+    db.exec({
+      sql: 'INSERT INTO activities (date, subject_id, topic_id, minutes) VALUES (?, ?, ?, ?)',
+      bind: [date, subjectId, topicId, minutes],
+    });
+    const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
+    countActivity(db, { id, date, subject_id: subjectId, topic_id: topicId, minutes });
+  });
+}
+
+export function deleteActivity(db: Database, id: number): Deleted | undefined {
+  return db.transaction(() => {
+    const activity = SLICES.activities(db).find((a) => a.id === id);
+    if (!activity) return;
+    const { subject_id, date, minutes } = activity;
+    db.exec({ sql: 'DELETE FROM activities WHERE id = ?', bind: [id] });
+    db.exec({ sql: 'UPDATE subject_progress SET studied_minutes = max(0, studied_minutes - ?) WHERE subject_id = ?', bind: [minutes, subject_id] });
+    removeFromLog(db, subject_id, date, minutes);
+    return { kind: 'activity' as const, activity };
   });
 }
 
@@ -625,11 +696,22 @@ export function restore(db: Database, deleted: Deleted) {
       for (const id of deleted.subjectIds) {
         db.exec({ sql: 'UPDATE subjects SET module_id = ? WHERE id = ? AND module_id IS NULL', bind: [deleted.module.id, id] });
       }
+    } else if (deleted.kind === 'activity') {
+      const { activity } = deleted;
+      if (!orderedSubjects(db).some((s) => s.id === activity.subject_id)) {
+        throw new Error('A disciplina desta atividade não existe mais.');
+      }
+      const restored = { ...activity, topic_id: contentOf(db, activity.topic_id, activity.subject_id) };
+      insert(db, 'activities', restored);
+      countActivity(db, restored);
     } else if (deleted.kind === 'topic') {
       const { subject_id } = deleted.topic;
       const kept = orderedSubjects(db).some((s) => s.id === subject_id);
       insert(db, 'question_topics', { ...deleted.topic, subject_id: kept ? subject_id : null });
       for (const round of deleted.rounds) insert(db, 'question_rounds', { topic_id: deleted.topic.id, ...round });
+      for (const id of deleted.activityIds) {
+        db.exec({ sql: 'UPDATE activities SET topic_id = ? WHERE id = ? AND topic_id IS NULL', bind: [deleted.topic.id, id] });
+      }
     } else {
       const { subject, progress, studyLog, topicIds } = deleted;
       const others = orderedSubjects(db);
@@ -641,6 +723,10 @@ export function restore(db: Database, deleted: Deleted) {
       writeOrder(db, ids);
       if (progress) insert(db, 'subject_progress', progress);
       for (const entry of studyLog) insert(db, 'study_log', entry);
+      const topics = new Set(questionTopics(db).map((t) => t.id));
+      for (const activity of deleted.activities) {
+        insert(db, 'activities', { ...activity, topic_id: topics.has(activity.topic_id!) ? activity.topic_id : null });
+      }
       for (const [column, pointed] of [
         ['stopped_subject_id', deleted.stopped],
         ['next_subject_id', deleted.next],
@@ -666,7 +752,11 @@ const TABLES = [
   'question_topics',
   'question_rounds',
   'study_log',
+  'activities',
 ];
+
+/** Tables a backup made before they existed doesn't have. */
+const ADDED_TABLES = new Set(['activities']);
 
 export function exportData(db: Database): Backup {
   const tables = Object.fromEntries(TABLES.map((t) => [t, rows<Backup['tables'][string][number]>(db, `SELECT * FROM ${t}`)]));
@@ -699,7 +789,7 @@ export function importData(db: Database, data: unknown) {
   const tables = data.tables;
   if (data.version !== 1 || Object.keys(tables).some((t) => !TABLES.includes(t))) throw new Error(NEWER_BACKUP);
   const checked = TABLES.map((table) => {
-    const list = tables[table];
+    const list = tables[table] ?? (ADDED_TABLES.has(table) ? [] : undefined);
     if (!Array.isArray(list)) throw new Error(BAD_BACKUP);
     const types = new Map(
       rows<{ name: string; type: string }>(db, `PRAGMA table_info(${table})`).map((c) => [c.name, c.type]),
@@ -747,7 +837,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   moveSubject: (db, ...args) => (moveSubject(db, ...args), read(db, 'subjects')),
   deleteSubject: (db, id) => {
     const deleted = deleteSubject(db, id);
-    return { ...read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog'), deleted };
+    return { ...read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog', 'activities'), deleted };
   },
   addModule: (db, name) => (addModule(db, name), read(db, 'modules')),
   renameModule: (db, ...args) => (renameModule(db, ...args), read(db, 'modules')),
@@ -765,12 +855,18 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   setQuestionRound: (db, id, index, round) => (setQuestionRound(db, id, index, round), topicPatch(db, id)),
   deleteQuestionTopic: (db, id) => {
     const deleted = deleteQuestionTopic(db, id);
-    return { removedTopicId: id, deleted };
+    return { removedTopicId: id, ...read(db, 'activities'), deleted };
+  },
+  addActivity: (db, input) => (addActivity(db, input), read(db, 'progress', 'studyLog', 'activities')),
+  deleteActivity: (db, id) => {
+    const deleted = deleteActivity(db, id);
+    return { ...read(db, 'progress', 'studyLog', 'activities'), deleted };
   },
   importData: (db, data) => (importData(db, data), getState(db)),
   restore: (db, deleted) => {
     restore(db, deleted);
-    if (deleted.kind === 'topic') return topicPatch(db, deleted.topic.id);
-    return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog');
+    if (deleted.kind === 'topic') return { ...topicPatch(db, deleted.topic.id), ...read(db, 'activities') };
+    if (deleted.kind === 'activity') return read(db, 'progress', 'studyLog', 'activities');
+    return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities');
   },
 };

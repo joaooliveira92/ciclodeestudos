@@ -63,6 +63,26 @@ export interface StudyLogEntry {
   minutes: number;
 }
 
+/** A period of time dedicated to a subject, and optionally to one of its contents (a ledger topic). */
+export interface Activity {
+  id: number;
+  date: string;
+  subject_id: number;
+  /** Null when none was chosen, or once the topic is deleted. */
+  topic_id: number | null;
+  minutes: number;
+}
+
+export interface ActivityInput {
+  date: string;
+  subjectId: number;
+  topicId: number | null;
+  minutes: number;
+}
+
+/** A day has no more minutes than this. */
+export const MAX_ACTIVITY_MINUTES = 24 * 60;
+
 export interface StudyCursor {
   stopped_subject_id: number | null;
   next_subject_id: number | null;
@@ -123,6 +143,8 @@ export interface AppState {
   questions: QuestionTopic[];
   /** Ordered by date. Starts empty: time studied before it existed has no date. */
   studyLog: StudyLogEntry[];
+  /** Ordered by date. Their minutes are part of `studyLog` and of each subject's total. */
+  activities: Activity[];
 }
 
 /**
@@ -150,12 +172,16 @@ export type Deleted =
       stopped: boolean;
       next: boolean;
       topicIds: number[];
+      activities: Activity[];
     }
+  | { kind: 'activity'; activity: Activity }
   | { kind: 'module'; module: StudyModule; subjectIds: number[] }
   | {
       kind: 'topic';
       topic: Pick<QuestionTopic, 'id' | 'topic' | 'priority' | 'subject_id'>;
       rounds: (Round & { round: number })[];
+      /** The activities that named it as their content. */
+      activityIds: number[];
     };
 
 export interface ProfilePatch {
@@ -221,6 +247,8 @@ export interface Requests {
   updateQuestionTopic: { args: [id: number, patch: Partial<QuestionTopicInput>]; result: StatePatch };
   setQuestionRound: { args: [id: number, index: number, round: Round]; result: StatePatch };
   deleteQuestionTopic: { args: [id: number]; result: StatePatch };
+  addActivity: { args: [input: ActivityInput]; result: StatePatch };
+  deleteActivity: { args: [id: number]; result: StatePatch };
   restore: { args: [deleted: Deleted]; result: StatePatch };
   exportData: { args: []; result: Backup };
   /** Takes what a file held, so it is checked before anything is replaced. */

@@ -22,6 +22,8 @@ const PAGE_TITLES: Record<View, string> = {
   ciclo: 'Ciclo Pré',
   questoes: 'Controle de Questões',
   execucao: 'Retomada e avanço',
+  atividades: 'Atividades',
+  acompanhamento: 'Acompanhamento',
   registro: 'Controle de onde parei',
   estatisticas: 'Estatísticas',
   perfil: 'Perfil do aluno',

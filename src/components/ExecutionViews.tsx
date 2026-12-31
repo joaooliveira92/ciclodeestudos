@@ -3,6 +3,7 @@ import type { buildCycle } from '../domain/calc';
 import { emptyProgress } from '../domain/progress';
 import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
+import { Activities } from './Activities';
 import { CheckpointControlList } from './CheckpointControlList';
 import { lazy } from '../lazy';
 import { PageSkeleton } from './PageSkeleton';
@@ -15,6 +16,8 @@ const QuestionStats = lazy(
   () => import('./QuestionStats').then((m) => m.QuestionStats),
   <PageSkeleton />,
 );
+
+const Tracking = lazy(() => import('./Tracking').then((m) => m.Tracking), <PageSkeleton />);
 
 interface Props {
   subjectId: number | null;
@@ -31,6 +34,18 @@ export function ExecutionViews({ view, subjectId, state, cycle, actions }: Props
   if (view === 'perfil') {
     return <StudentProfileCard profile={state.profile} weekly={cycle.weekly} onChange={actions.updateProfile} />;
   }
+  if (view === 'atividades') {
+    return (
+      <Activities
+        subjects={state.subjects}
+        questions={state.questions}
+        activities={state.activities}
+        onAdd={actions.addActivity}
+        onDelete={actions.deleteActivity}
+      />
+    );
+  }
+  if (view === 'acompanhamento') return <Tracking subjects={state.subjects} studyLog={state.studyLog} />;
   if (view === 'registro') return <CheckpointControlList {...progressList} />;
   if (view === 'estatisticas') {
     return (
