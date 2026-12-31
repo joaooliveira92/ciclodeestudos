@@ -53,7 +53,9 @@ export function AvailabilityMonth({ days, date, onOpenDay }: { days: Day[]; date
       onSlotClick={(slot) => onOpenDay(format(slot.date, 'yyyy-MM-dd'))}
       // In place of the dot and title, which cut "2,5 h" short on a phone.
       renderEvent={({ occurrence }) => <span class="num w-full truncate text-center sm:text-left">{occurrence.event.title}</span>}
-      classNames={{ event: 'px-0 sm:px-1.5', monthView: 'border-t-0', monthDayHeader: 'capitalize', monthCell: 'cursor-pointer hover:bg-surface' }}
+      classNames={{ event: 'px-0 sm:px-1.5', monthView: 'border-t-0', monthDayHeader: 'capitalize', monthCell: 'month-cell cursor-pointer hover:bg-surface' }}
+      // A new month replays the reveal of its days.
+      key={date.slice(0, 7)}
       className="h-full [&_*]:border-line"
     >
       <EventCalendarMonthView />

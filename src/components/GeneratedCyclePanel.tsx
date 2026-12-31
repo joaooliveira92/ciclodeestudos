@@ -37,16 +37,16 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
         </EmptyState>
       ) : (
         <ol class="divide-y divide-line">
-          {items.map(({ subject, allocated }) => {
+          {items.map(({ subject, allocated }, index) => {
             const rounded = allocated === null ? null : Math.round(allocated);
             const outOfBand = allocated !== null && isOutOfBand(allocated, config);
             const extra = rounded === null ? null : formatHoursMinutes(rounded);
             const done = practiceOf.get(subject.id)!;
             return (
-              <li key={subject.id} class="px-5 py-3">
+              <li key={subject.id} class="rise-in px-5 py-3" style={{ '--i': Math.min(index, 12) }}>
                 <div class="flex items-center gap-3">
                   {allocated !== null && (
-                    <span class={`size-1.5 shrink-0 rounded-full ${outOfBand ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
+                    <span class={`size-1.5 shrink-0 rounded-full transition-colors duration-500 ${outOfBand ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
                   )}
                   {/* The emphasis follows the name, leaving it the whole row's width on phones. */}
                   <span class="min-w-0 flex-1 break-words">
@@ -56,20 +56,22 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
                     </span>
                   </span>
                   <span class="num w-20 text-right">
-                    {rounded === null ? <span class="text-fg-3">—</span> : `${formatDecimal(rounded)} min`}
+                    <span key={rounded} class="value-swap">
+                      {rounded === null ? <span class="text-fg-3">—</span> : `${formatDecimal(rounded)} min`}
+                    </span>
                     {extra && <span class="block text-[11px] text-fg-3">{extra}</span>}
                   </span>
                 </div>
                 {allocated !== null && (
                   <div class="mt-2 h-0.5 bg-line" aria-hidden="true">
                     <div
-                      class={`h-full ${outOfBand ? 'bg-warn' : 'bg-fg'}`}
+                      class={`meter h-full ${outOfBand ? 'bg-warn' : 'bg-fg'}`}
                       style={{ width: `${Math.min(100, (allocated / config.ideal_max_minutes) * 100)}%` }}
                     />
                   </div>
                 )}
                 {outOfBand && (
-                  <p class="num mt-1.5 text-[11px] text-warn">
+                  <p class="num rise-in mt-1.5 text-[11px] text-warn">
                     Fora da faixa de {config.ideal_min_minutes}–{config.ideal_max_minutes} min
                   </p>
                 )}
@@ -98,15 +100,15 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice }
           <dl class="space-y-1.5">
             <div class="flex justify-between">
               <dt class="text-fg-2">Total alocado</dt>
-              <dd class="num">{formatDecimal(totals.total)} min</dd>
+              <dd key={totals.total} class="num value-swap">{formatDecimal(totals.total)} min</dd>
             </div>
             <div class="flex justify-between">
               <dt class="text-fg-2">Duração do Ciclo</dt>
-              <dd class="num">{formatDecimal(Math.round(minutes))} min</dd>
+              <dd key={Math.round(minutes)} class="num value-swap">{formatDecimal(Math.round(minutes))} min</dd>
             </div>
             <div class="flex justify-between border-t border-line pt-1.5">
               <dt class="text-fg-2">Diferença</dt>
-              <dd class={`num ${totals.delta === 0 ? '' : 'text-warn'}`}>{formatDelta(totals.delta)}</dd>
+              <dd key={totals.delta} class={`num value-swap ${totals.delta === 0 ? '' : 'text-warn'}`}>{formatDelta(totals.delta)}</dd>
             </div>
           </dl>
           {totals.hasRoundingGap && <p class="mt-2 text-[11px] text-fg-3">Valores arredondados por matéria</p>}

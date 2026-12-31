@@ -33,7 +33,7 @@ export function HourBlocks({ hours, scale, onChange, name, horizontal }: Props &
             data-removes={removes || undefined}
             title={hoursLabel(next)}
             class="hour-block min-h-0 min-w-0 flex-1 rounded-[3px]"
-            style={{ '--fill': `${Math.min(1, Math.max(0, hours - i)) * 100}%` }}
+            style={{ '--fill': `${Math.min(1, Math.max(0, hours - i)) * 100}%`, '--i': i }}
             onClick={() => onChange(next)}
           />
         );
