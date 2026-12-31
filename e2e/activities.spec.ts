@@ -1,11 +1,11 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, pickDate, test } from './helpers';
+import { addSubject, choose, expect, open, pickDate, test } from './helpers';
 
 /** Registers subjects through the form's own selector, then an activity for the one chosen. */
 async function register(page: Page, subject: string, time: string, minutes: string) {
   await page.goto('/#nova-atividade');
   const form = page.getByRole('region', { name: 'Registrar atividade' });
-  await form.getByRole('combobox', { name: 'Disciplina' }).selectOption({ label: subject });
+  await choose(form.getByRole('combobox', { name: 'Disciplina' }), subject);
   await form.getByLabel('Início').fill(time);
   await form.getByRole('textbox', { name: 'Tempo líquido (min)' }).fill(minutes);
   await form.getByRole('button', { name: 'Registrar', exact: true }).click();
@@ -24,12 +24,12 @@ test('a subject and a topic are registered from the form, and the activity is ed
   const form = page.getByRole('region', { name: 'Registrar atividade' });
   const subject = form.getByRole('combobox', { name: 'Disciplina' });
   const topic = form.getByRole('combobox', { name: 'Conteúdo (opcional)' });
-  await subject.selectOption({ label: '+ Nova disciplina…' });
+  await choose(subject, '+ Nova disciplina…');
   await nameIn(page, 'Nova disciplina', 'Matéria A');
-  await expect(subject.locator('option:checked')).toHaveText('Matéria A');
-  await topic.selectOption({ label: '+ Novo conteúdo…' });
+  await expect(subject).toHaveText('Matéria A');
+  await choose(topic, '+ Novo conteúdo…');
   await nameIn(page, 'Novo conteúdo', 'Assunto 1');
-  await expect(topic.locator('option:checked')).toHaveText('Assunto 1');
+  await expect(topic).toHaveText('Assunto 1');
 
   await form.getByRole('button', { name: 'Registrar', exact: true }).click();
   await expect(form.getByRole('alert')).toHaveText('Informe o horário de início.');
@@ -44,9 +44,9 @@ test('a subject and a topic are registered from the form, and the activity is ed
   await day.getByRole('link', { name: /Matéria A/ }).click();
 
   const edit = page.getByRole('region', { name: 'Editar atividade' });
-  await edit.getByRole('combobox', { name: 'Disciplina' }).selectOption({ label: 'Editar disciplina…' });
+  await choose(edit.getByRole('combobox', { name: 'Disciplina' }), 'Editar disciplina…');
   await nameIn(page, 'Editar disciplina', 'Matéria B');
-  await edit.getByRole('combobox', { name: 'Conteúdo (opcional)' }).selectOption({ label: 'Editar conteúdo…' });
+  await choose(edit.getByRole('combobox', { name: 'Conteúdo (opcional)' }), 'Editar conteúdo…');
   await nameIn(page, 'Editar conteúdo', 'Assunto 2');
   await edit.getByRole('textbox', { name: 'Tempo líquido (min)' }).fill('45');
   await edit.getByRole('textbox', { name: 'Anotações (opcional)' }).fill('Rever o capítulo');
@@ -89,7 +89,7 @@ test('the history groups by day and filters, and the calendar changes month', as
   const history = page.getByRole('region', { name: 'Histórico' });
   await expect(history.getByRole('status')).toHaveText('2 atividades, 2h 0m.');
   await expect(history.getByRole('listitem')).toContainText(['10:00', '07:00']);
-  await page.getByRole('complementary', { name: 'Filtros' }).getByRole('combobox', { name: 'Disciplina' }).selectOption({ label: 'Matéria A' });
+  await choose(page.getByRole('complementary', { name: 'Filtros' }).getByRole('combobox', { name: 'Disciplina' }), 'Matéria A');
   await expect(history.getByRole('status')).toHaveText('1 atividade, 1h 30m.');
 });
 
@@ -98,7 +98,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await open(page);
   const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
   const time = bar.getByRole('timer');
-  await bar.getByRole('combobox', { name: 'Disciplina' }).selectOption({ label: '+ Nova disciplina…' });
+  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), '+ Nova disciplina…');
   await nameIn(page, 'Nova disciplina', 'Matéria A');
   await bar.getByRole('button', { name: 'Iniciar' }).click();
   await page.clock.fastForward('10:00');

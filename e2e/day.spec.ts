@@ -1,4 +1,4 @@
-import { addSubject, expect, open, pickDate, test } from './helpers';
+import { addSubject, choose, expect, open, pickDate, test } from './helpers';
 
 test('"Revisar hoje" follows the date past midnight', async ({ page }) => {
   // 23:59 in São Paulo, the eve of the first review.
@@ -12,7 +12,7 @@ test('"Revisar hoje" follows the date past midnight', async ({ page }) => {
   await pickDate(page, 'Data do estudo', '10/03/2030');
   await add.getByRole('button', { name: 'Adicionar' }).click();
 
-  await page.getByRole('combobox', { name: 'Filtrar por situação' }).selectOption('today');
+  await choose(page.getByRole('combobox', { name: 'Filtrar por situação' }), 'Revisar hoje');
   const topic = page.getByRole('button', { name: 'Roteamento', exact: true });
   await expect(topic).toHaveCount(0);
   await page.clock.fastForward('02:00');

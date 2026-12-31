@@ -3,6 +3,7 @@ import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
+import { SelectMenu } from './SelectMenu';
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 
@@ -33,14 +34,10 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
 
   const ask = (next: Naming) => Modal.need().then(() => setNaming(next), loadFailed);
 
-  /** The two entries that open a dialog are put back to what was chosen. */
-  const pick = (what: Naming['what'], current: number | undefined, choose: (id: number | null) => void) => (e: Event) => {
-    const select = e.currentTarget as HTMLSelectElement;
-    const { value } = select;
-    if (value === NEW || value === EDIT) {
-      select.value = String(current ?? '');
-      void ask({ what, edit: value === EDIT });
-    } else choose(value === '' ? null : Number(value));
+  /** The two entries that open a dialog leave what was chosen as it is. */
+  const pick = (what: Naming['what'], choose: (id: number | null) => void) => (value: string) => {
+    if (value === NEW || value === EDIT) void ask({ what, edit: value === EDIT });
+    else choose(value === '' ? null : Number(value));
   };
 
   const field = (caption: string, control: preact.JSX.Element) => (
@@ -54,29 +51,28 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
     <div class={`grid min-w-0 grid-cols-2 gap-3 ${className}`}>
       {field(
         'Disciplina',
-        <select class="field w-full" value={subject?.id ?? ''} onChange={pick('subject', subject?.id, (id) => onChange(id, null))}>
-          <option value="">{captions ? 'Escolha a disciplina' : 'Disciplina'}</option>
-          {named.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-          <option value={NEW}>+ Nova disciplina…</option>
-          {editable && subject && <option value={EDIT}>Editar disciplina…</option>}
-        </select>,
+        <SelectMenu
+          value={String(subject?.id ?? '')}
+          options={[{ value: '', label: captions ? 'Escolha a disciplina' : 'Disciplina' }, ...named.map((s) => ({ value: String(s.id), label: s.name }))]}
+          actions={[
+            { value: NEW, label: '+ Nova disciplina…' },
+            ...(editable && subject ? [{ value: EDIT, label: 'Editar disciplina…' }] : []),
+          ]}
+          onChange={pick('subject', (id) => onChange(id, null))}
+        />,
       )}
       {field(
         'Conteúdo (opcional)',
-        <select class="field w-full" value={topic?.id ?? ''} disabled={!subject} onChange={pick('topic', topic?.id, (id) => onChange(subjectId, id))}>
-          <option value="">{captions ? '—' : 'Conteúdo'}</option>
-          {topics.map((t) => (
-            <option key={t.id} value={t.id}>
-              {t.topic}
-            </option>
-          ))}
-          <option value={NEW}>+ Novo conteúdo…</option>
-          {editable && topic && <option value={EDIT}>Editar conteúdo…</option>}
-        </select>,
+        <SelectMenu
+          value={String(topic?.id ?? '')}
+          options={[{ value: '', label: captions ? '—' : 'Conteúdo' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
+          actions={[
+            { value: NEW, label: '+ Novo conteúdo…' },
+            ...(editable && topic ? [{ value: EDIT, label: 'Editar conteúdo…' }] : []),
+          ]}
+          disabled={!subject}
+          onChange={pick('topic', (id) => onChange(subjectId, id))}
+        />,
       )}
       {naming && (
         <NameDialog

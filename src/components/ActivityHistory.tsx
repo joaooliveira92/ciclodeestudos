@@ -10,6 +10,7 @@ import { ActivityRow } from './ActivityRow';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
+import { SelectMenu } from './SelectMenu';
 
 export function ActivityHistory({ activities }: { activities: Activity[] }) {
   const { subjects, questions } = useContext(Catalog);
@@ -39,31 +40,22 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
     <div class="grid gap-6 md:grid-cols-[16rem_minmax(0,1fr)] md:items-start">
       <aside class="panel space-y-3 p-4" aria-label="Filtros">
         <Field label="Disciplina">
-          <select
-            class="field w-full"
-            value={subjectId ?? ''}
-            onChange={(e) => {
-              setSubject(e.currentTarget.value);
+          <SelectMenu
+            value={String(subjectId ?? '')}
+            options={[{ value: '', label: 'Todas' }, ...subjects.filter(isActive).map((s) => ({ value: String(s.id), label: s.name }))]}
+            onChange={(value) => {
+              setSubject(value);
               setTopic('');
             }}
-          >
-            <option value="">Todas</option>
-            {subjects.filter(isActive).map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          />
         </Field>
         <Field label="Conteúdo">
-          <select class="field w-full" value={topicId ?? ''} disabled={topics.length === 0} onChange={(e) => setTopic(e.currentTarget.value)}>
-            <option value="">Todos</option>
-            {topics.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.topic}
-              </option>
-            ))}
-          </select>
+          <SelectMenu
+            value={String(topicId ?? '')}
+            options={[{ value: '', label: 'Todos' }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
+            disabled={topics.length === 0}
+            onChange={setTopic}
+          />
         </Field>
         <Field label="De">
           <DatePicker label="De" value={from} clearable={false} onChange={setFrom} />

@@ -42,6 +42,7 @@ import { RoundCell } from './RoundCell';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
 import { RowActionsButton, RowContextMenu, type RowMenuActions } from './QuestionRowMenu';
 import { SlidingNumber } from './SlidingNumber';
+import { SelectMenu } from './SelectMenu';
 import { Tip } from './Tip';
 import { TopicPreview } from './TopicPreview';
 
@@ -430,33 +431,33 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               value={filterOf('topic')}
               onInput={(e) => setFilter('topic', e.currentTarget.value)}
             />
-            <select class="field max-sm:w-full" aria-label="Filtrar por prioridade" value={filterOf('priority')} onChange={(e) => setFilter('priority', e.currentTarget.value)}>
-              <option value="">Todas as prioridades</option>
-              {PRIORITIES.map((p) => (
-                <option key={p} value={p}>
-                  {PRIORITY_LABELS[p]}
-                </option>
-              ))}
-            </select>
-            <select class="field max-sm:w-full" aria-label="Filtrar por situação" value={status} onChange={(e) => setStatus(e.currentTarget.value)}>
-              <option value="">Todas as situações</option>
-              <option value="late">Atrasado</option>
-              <option value="today">Revisar hoje</option>
-              <option value="ok">Em dia</option>
-            </select>
+            <SelectMenu
+              class="field max-sm:w-full"
+              aria-label="Filtrar por prioridade"
+              value={filterOf('priority')}
+              options={[{ value: '', label: 'Todas as prioridades' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
+              onChange={(value) => setFilter('priority', value)}
+            />
+            <SelectMenu
+              class="field max-sm:w-full"
+              aria-label="Filtrar por situação"
+              value={status}
+              options={[
+                { value: '', label: 'Todas as situações' },
+                { value: 'late', label: 'Atrasado' },
+                { value: 'today', label: 'Revisar hoje' },
+                { value: 'ok', label: 'Em dia' },
+              ]}
+              onChange={setStatus}
+            />
             <div class="flex gap-2 max-sm:w-full">
-              <select
+              <SelectMenu
                 class="field min-w-0 flex-1"
                 aria-label="Ordenar por"
                 value={sort?.id ?? 'index'}
-                onChange={(e) => table.setSorting([{ id: e.currentTarget.value, desc: sort?.desc ?? false }])}
-              >
-                {sorts.map(([id, label]) => (
-                  <option key={id} value={id}>
-                    {label}
-                  </option>
-                ))}
-              </select>
+                options={sorts.map(([id, label]) => ({ value: id, label }))}
+                onChange={(id) => table.setSorting([{ id, desc: sort?.desc ?? false }])}
+              />
               <button
                 type="button"
                 class="btn h-9! w-9 px-0!"
@@ -565,13 +566,12 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
             <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-fg-2">
               <label class="flex items-center gap-2">
                 Linhas por página
-                <select class="field h-8!" value={pageSize} onChange={(e) => table.setPageSize(Number(e.currentTarget.value))}>
-                  {PAGE_SIZES.map((size) => (
-                    <option key={size} value={size}>
-                      {size}
-                    </option>
-                  ))}
-                </select>
+                <SelectMenu
+                  class="field h-8!"
+                  value={String(pageSize)}
+                  options={PAGE_SIZES.map((size) => ({ value: String(size), label: String(size) }))}
+                  onChange={(value) => table.setPageSize(Number(value))}
+                />
               </label>
               <div class="flex items-center gap-2">
                 <span class="num">
