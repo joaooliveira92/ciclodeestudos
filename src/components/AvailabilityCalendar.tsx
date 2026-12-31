@@ -18,6 +18,7 @@ import { formatDecimal } from '../domain/format';
 import { AvailabilityMonth } from './AvailabilityMonth';
 import { HourBlocks, hoursLabel, HourStepper } from './HourControls';
 import { useToday } from '../state/useToday';
+import { SlidingNumber } from './SlidingNumber';
 
 const VIEWS: [CalendarView, string][] = [
   ['day', 'Dia'],
@@ -73,9 +74,9 @@ function DayView({ days, date, onChange }: ViewProps) {
     <div class="h-full min-h-0 overflow-y-auto">
       <div class="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-8 p-5 sm:p-8">
         <p class="flex flex-wrap items-baseline gap-x-3">
-          <span class="num text-7xl leading-none font-semibold sm:text-8xl">{formatDecimal(day.net_hours)}</span>
+          <span class="num text-7xl leading-none font-semibold sm:text-8xl"><SlidingNumber value={formatDecimal(day.net_hours)} /></span>
           <span class="text-fg-2">
-            {day.net_hours === 1 ? 'hora líquida' : 'horas líquidas'}, {formatDecimal(day.net_hours * 60)} min
+            {day.net_hours === 1 ? 'hora líquida' : 'horas líquidas'}, <SlidingNumber value={formatDecimal(day.net_hours * 60)} /> min
           </span>
         </p>
         <div>
@@ -186,7 +187,7 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
             : 'As horas se repetem toda semana.'}
         </p>
         <p>
-          <span class="num text-xl font-semibold">{hoursLabel(totalHours(days, period))}</span>{' '}
+          <span class="num text-xl font-semibold"><SlidingNumber value={hoursLabel(totalHours(days, period))} /></span>{' '}
           <span class="text-xs text-fg-2">{unit}</span>
         </p>
       </footer>

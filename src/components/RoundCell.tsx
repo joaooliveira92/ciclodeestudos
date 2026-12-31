@@ -6,6 +6,7 @@ import { accuracy, checkRound, daysBetween, dueDates, formatAccuracy, passCount,
 import { Plus } from 'lucide-preact';
 import { useTone } from '../state/target';
 import { DatePicker } from './DatePicker';
+import { SlidingNumber } from './SlidingNumber';
 
 const STATUS_STYLE = {
   late: 'bg-danger/10 font-medium text-danger',
@@ -167,7 +168,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
           onChange={pickDate}
         />
         {ratio !== null ? (
-          <span class={`num font-medium ${tone(ratio)}`}>{formatAccuracy(ratio)}</span>
+          <span class={`num font-medium ${tone(ratio)}`}><SlidingNumber value={formatAccuracy(ratio)} /></span>
         ) : (
           label && <span class={`rounded px-1 ${STATUS_STYLE[status as keyof typeof STATUS_STYLE]}`}>{label}</span>
         )}

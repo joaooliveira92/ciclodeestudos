@@ -4,6 +4,7 @@ import { formatDecimal } from '../domain/format';
 import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { PanelHeader } from './PanelHeader';
+import { SlidingNumber } from './SlidingNumber';
 
 interface Props {
   config: Config;
@@ -21,7 +22,7 @@ function Metric({ label, value, unit, hint }: { label: string; value: number; un
     <div class="px-5 py-4">
       <dt class="text-xs text-fg-2">{label}</dt>
       <dd class="num mt-2">
-        <span class="text-2xl font-medium">{formatDecimal(value)}</span>{' '}
+        <span class="text-2xl font-medium"><SlidingNumber value={formatDecimal(value)} /></span>{' '}
         <span class="text-xs text-fg-3">{value === 1 ? unit[0] : unit[1]}</span>
         {hint && <span class="mt-1 block text-[11px] text-fg-3">{hint}</span>}
       </dd>
@@ -69,7 +70,7 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, registe
             <p class="mt-2 text-fg-3">Cadastre as matérias ou informe a quantidade</p>
           ) : (
             <p class="num mt-2">
-              <span class="text-2xl font-medium">{formatDecimal(base)}</span> <span class="text-xs text-fg-3">min</span>
+              <span class="text-2xl font-medium"><SlidingNumber value={formatDecimal(base)} /></span> <span class="text-xs text-fg-3">min</span>
             </p>
           )}
         </div>
