@@ -67,7 +67,16 @@
   --color-muted: var(--surface);
   --color-muted-foreground: var(--fg-3);
   --color-border: var(--line-strong);
+  --color-primary: var(--fg);
+  --color-primary-foreground: var(--canvas);
+  --color-popover: var(--panel);
+  --color-popover-foreground: var(--fg);
+  --color-destructive: var(--danger);
+  --color-ring: #0070f3;
 }
+
+/* `dark:` follows the app's theme switch, not the system's. */
+@custom-variant dark (&:where(:root:not(.light) *));
 
 @layer base {
   /* Keeps the edges still between pages that scroll and pages that don't. */
