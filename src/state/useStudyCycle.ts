@@ -18,7 +18,7 @@ import type {
 import { normalize } from '../domain/catalog';
 import { todayInSaoPaulo } from '../domain/date';
 import { createSync } from './sync';
-import { discardSession } from './timer';
+import { discardSession, keepSessionAcross } from './timer';
 import { dismissActions, toast } from './toast';
 
 type Mutation = Exclude<keyof Requests, 'init' | 'getState' | 'exportData'>;
@@ -100,12 +100,27 @@ export function useStudyCycle() {
       }
     };
     /** Replaces the stored data with `data`, offering to bring back what was there. */
-    const replaceData = async (data: unknown, title: string) => {
+    const replaceData = async (data: unknown, title: string, then?: () => void) => {
       const previous = await getClient().request('exportData');
       await mutateThen(
-        () => {
+        (patch) => {
           dismissActions();
-          toast({ title, action: { label: 'Desfazer', run: () => void replaceData(previous, 'Dados anteriores de volta') } });
+          const restoreSession = keepSessionAcross(
+            {
+              subjects: previous.tables.subjects as { id: number; name: string }[],
+              topics: previous.tables.question_topics as { id: number; topic: string }[],
+            },
+            { subjects: patch.subjects!, topics: patch.questions! },
+          );
+          then?.();
+          toast({
+            title,
+            description: restoreSession ? 'O cronômetro em andamento era de dados que saíram e foi ajustado.' : undefined,
+            action: {
+              label: 'Desfazer',
+              run: () => void replaceData(previous, 'Dados anteriores de volta', restoreSession ?? undefined),
+            },
+          });
         },
         'importData',
         data,

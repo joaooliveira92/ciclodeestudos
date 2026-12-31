@@ -16,6 +16,8 @@ export const CATALOG: { area: string; names: string[] }[] = [
       'Informática',
       'Atualidades',
       'Ética no Serviço Público',
+      'História do Brasil',
+      'Geografia do Brasil',
     ],
   },
   {
@@ -49,7 +51,9 @@ export const CATALOG: { area: string; names: string[] }[] = [
       'Gestão de Pessoas',
       'Contabilidade Geral',
       'Contabilidade Pública',
+      'Contabilidade de Custos',
       'Auditoria',
+      'Controle Externo',
       'Economia',
       'Macroeconomia',
       'Microeconomia',
@@ -57,6 +61,14 @@ export const CATALOG: { area: string; names: string[] }[] = [
       'Estatística e Econometria',
       'Arquivologia',
     ],
+  },
+  {
+    area: 'Tecnologia da informação',
+    names: ['Engenharia de Software', 'Banco de Dados', 'Infraestrutura de TI', 'Segurança da Informação', 'Governança de TI'],
+  },
+  {
+    area: 'Saúde e educação',
+    names: ['Saúde Pública e SUS', 'Conhecimentos Pedagógicos', 'Legislação Educacional'],
   },
 ];
 

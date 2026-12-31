@@ -69,7 +69,10 @@ of registration, and repeats past eight subjects.
 The top bar has four sections: `Ciclo Pré`, `Questões` (subjects and `Estatísticas`), `Atividades` (calendar,
 history and `Acompanhamento`) and `Progresso` (where to resume and where you stopped). The gear opens
 `Configurações`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
-and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied.
+and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied. For a discipline of the catalog, common
+exam-notice topics are suggested there, to add one by one or all at once.
+
+Restoring a backup keeps a running timer only if its subject is the same in the restored data.
 
 The browser tests need Chromium (`npx playwright install chromium`) and fail on any script error or failed request.
 GitHub Actions runs both suites on pull requests and on pushes to `main`.

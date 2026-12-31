@@ -1,5 +1,6 @@
 /** The running study session. Kept in `localStorage`, so that a reload doesn't lose it. */
 import { useEffect, useState } from 'preact/hooks';
+import { normalize } from '../domain/catalog';
 
 export interface Session {
   subjectId: number;
@@ -58,6 +59,29 @@ export function resumeSession() {
 }
 
 export const discardSession = () => set(null);
+
+interface Named {
+  subjects: { id: number; name: string }[];
+  topics: { id: number; topic: string }[];
+}
+
+/**
+ * A backup brings its own ids, so the running session stays only if its subject is still the one under
+ * that id; a content that isn't is left out. Returns what brings the session back, if it was changed.
+ */
+export function keepSessionAcross(before: Named, after: Named): (() => void) | null {
+  const previous = session;
+  if (!previous) return null;
+  const same = <T extends { id: number }>(a: T[], b: T[], id: number, text: (row: T) => string) => {
+    const [x, y] = [a, b].map((list) => list.find((row) => row.id === id));
+    return !!x && !!y && normalize(text(x)) === normalize(text(y));
+  };
+  if (!same(before.subjects, after.subjects, previous.subjectId, (s) => s.name)) set(null);
+  else if (previous.topicId !== null && !same(before.topics, after.topics, previous.topicId, (t) => t.topic)) {
+    set({ ...previous, topicId: null });
+  } else return null;
+  return () => set(previous);
+}
 
 export function useSession() {
   const [current, setCurrent] = useState(session);

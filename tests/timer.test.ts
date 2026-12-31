@@ -1,0 +1,28 @@
+import { describe, expect, it } from 'vitest';
+import { discardSession, keepSessionAcross, startSession } from '../src/state/timer';
+
+const data = (subject: string, topic: string) => ({ subjects: [{ id: 1, name: subject }], topics: [{ id: 5, topic }] });
+const before = data('Redes', 'TCP/IP');
+
+describe('a running session when the stored data is replaced', () => {
+  const across = (after: ReturnType<typeof data>) => {
+    discardSession();
+    startSession(1, 5);
+    return keepSessionAcross(before, after);
+  };
+
+  it('is left alone while its subject and content are the same', () => {
+    expect(across(data('redes', 'tcp/ip'))).toBeNull();
+  });
+
+  it('is changed, and can be brought back, when either id now names something else', () => {
+    for (const after of [data('Libras', 'TCP/IP'), data('Redes', 'DNS'), { subjects: [], topics: [] }]) {
+      expect(across(after)).toBeTypeOf('function');
+    }
+  });
+
+  it('has nothing to do without one', () => {
+    discardSession();
+    expect(keepSessionAcross(before, data('Libras', 'DNS'))).toBeNull();
+  });
+});
