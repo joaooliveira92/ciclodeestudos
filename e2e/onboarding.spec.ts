@@ -44,8 +44,8 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   await expect(routine).toContainText('21 h a week');
   await routine.getByRole('button', { name: 'Next' }).click();
   const style = page.getByRole('dialog', { name: 'Scheduling style' });
-  await expect(style.getByRole('radio', { name: 'Proportional' })).toBeChecked();
-  await style.getByRole('radio', { name: 'Fixed' }).click();
+  await expect(style.getByRole('button', { name: 'Proportional' })).toHaveAttribute('aria-pressed', 'true');
+  await style.getByRole('button', { name: 'Fixed' }).click();
   await style.getByRole('button', { name: '50 min' }).click();
   await style.getByRole('button', { name: 'Finish and build the cycle' }).click();
 
@@ -57,11 +57,11 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   const tabs = page.getByRole('navigation', { name: 'Study Cycle pages' });
   await tabs.getByRole('link', { name: 'Cycle length' }).click();
   const length = page.getByRole('region', { name: 'Cycle length' });
-  await expect(length.getByRole('radio', { name: 'Fixed' })).toBeChecked();
+  await expect(length.getByRole('button', { name: 'Fixed' })).toHaveAttribute('aria-pressed', 'true');
   await expect(length).toContainText('sum of the blocks');
-  await length.getByRole('radio', { name: 'Proportional' }).click();
+  await length.getByRole('button', { name: 'Proportional' }).click();
   await expect(length).toContainText('weekly hours ÷ 3');
-  await length.getByRole('radio', { name: 'Fixed' }).click();
+  await length.getByRole('button', { name: 'Fixed' }).click();
   await expect(length.getByRole('button', { name: '50 min' })).toHaveAttribute('aria-pressed', 'true');
 
   // The subjects of the area are there to study.
