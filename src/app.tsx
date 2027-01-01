@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
 import { BlockedNotice } from './components/BlockedNotice';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
@@ -94,8 +94,12 @@ export function App() {
   }, [ready]);
 
   // Someone with a cycle opens on what to do today; someone without one, on building it.
-  useEffect(() => {
-    if (ready && !location.hash && state!.subjects.some(isActive)) location.replace('#hoje');
+  // Before the first paint, so that the cycle doesn't show for an instant on the way there.
+  useLayoutEffect(() => {
+    if (!ready || location.hash || !state!.subjects.some(isActive)) return;
+    history.replaceState(null, '', '#hoje');
+    // `replaceState` says nothing, and `useView` reads the hash on this event.
+    dispatchEvent(new HashChangeEvent('hashchange'));
   }, [ready]);
 
   useEffect(() => {

@@ -8,7 +8,7 @@ const node = (page: Page, name: string) => page.locator(`[data-subject-node="${n
 
 async function start(page: Page) {
   await page.setViewportSize({ width: 1280, height: 1300 });
-  await open(page);
+  await open(page, '#ciclo');
   for (const name of ['Redes', 'Bancos', 'Zootecnia']) await addSubject(page, name);
   await node(page, 'Redes').scrollIntoViewIfNeeded();
 }
