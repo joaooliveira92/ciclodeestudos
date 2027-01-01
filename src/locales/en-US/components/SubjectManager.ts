@@ -13,6 +13,7 @@ export default {
   lessonsDoneOf: (name: string) => `Lessons read of ${name}`,
   lessonsTotalOf: (name: string) => `Total lessons of ${name}`,
   queued: 'Queued',
+  showQueued: (n: number) => `Show queued subjects (${n})`,
   activate: 'Activate',
   activateOf: (name: string) => `Activate ${name}`,
   toQueue: 'Move to queue',
