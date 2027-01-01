@@ -39,7 +39,8 @@ describe('a change of language', () => {
       kept.push(...early.reads.map((read) => `${path}: ${read}. Look it up where it is shown.`));
     }
     expect(kept).toEqual([]);
-  });
+    // Loading and compiling every module takes longer than one test usually may, above all on a CI machine.
+  }, 30_000);
 });
 
 /** Every text file of the repository that we write, read as it is. */
