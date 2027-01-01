@@ -20,6 +20,7 @@ import { colorSlots } from './domain/subjectColor';
 import { nextStudy } from './domain/today';
 import { warmAll } from './lazy';
 import { keepForOffline } from './offline';
+import { useAutoBackup } from './state/autoBackup';
 import { AccuracyTarget } from './state/target';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
@@ -73,6 +74,7 @@ const PAGE_TITLES: Record<View, string> = msg.titles;
 export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
   const { view, subjectId, activityId } = useView();
+  useAutoBackup(state, actions.exportData);
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
   useEffect(() => preloadView(view), [view]);

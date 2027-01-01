@@ -1,7 +1,8 @@
-import { BookOpen, CalendarClock, Database, Download, Languages, RotateCcw, Search, SunMoon, Target, Timer, Upload, UserRound, X } from 'lucide-preact';
+import { BookOpen, CalendarClock, Database, Download, Languages, RefreshCw, RotateCcw, Search, SunMoon, Target, Timer, Upload, UserRound, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { downloadBackup, restoreBackup } from '../backup';
 import { formatDate } from '../domain/date';
+import { chooseAutoBackup, resumeAutoBackup, stopAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
 import { useBackupLog, useMayDiscard } from '../state/backupLog';
 import type { Backup, ProfilePatch, QuestionTopic, StudentProfile, Subject } from '../db/types';
 import { normalize } from '../domain/catalog';
@@ -43,6 +44,14 @@ const msg = messages(
     lastBackup: (date: string) => `Último backup neste aparelho: ${date}.`,
     noBackup: 'Nenhum backup feito neste aparelho.',
     mayDiscard: 'O navegador pode apagar os dados para liberar espaço. Mantenha um backup recente.',
+    autoTitle: 'Backup automático',
+    autoOff: 'Grava o backup num arquivo escolhido por você, a cada mudança. Numa pasta sincronizada, há uma cópia fora deste aparelho.',
+    autoOn: (file: string) => `Gravando em “${file}” a cada mudança.`,
+    autoPaused: (file: string) => `O navegador precisa da sua permissão para voltar a gravar em “${file}”.`,
+    autoFailed: (file: string) => `Não foi possível gravar em “${file}”.`,
+    autoChoose: 'Escolher arquivo',
+    autoResume: 'Reativar',
+    autoStop: 'Desligar',
     exportButton: 'Exportar backup',
     importTitle: 'Restaurar',
     importText: 'Substitui os dados atuais pelos de um arquivo de backup.',
@@ -85,6 +94,14 @@ const msg = messages(
     lastBackup: (date: string) => `Last backup on this device: ${date}.`,
     noBackup: 'No backup made on this device.',
     mayDiscard: 'The browser may delete the data to free up space. Keep a recent backup.',
+    autoTitle: 'Automatic backup',
+    autoOff: 'Writes the backup to a file you choose, after each change. In a synced folder, a copy leaves this device.',
+    autoOn: (file: string) => `Writing to “${file}” after each change.`,
+    autoPaused: (file: string) => `The browser needs your permission to write to “${file}” again.`,
+    autoFailed: (file: string) => `Could not write to “${file}”.`,
+    autoChoose: 'Choose file',
+    autoResume: 'Resume',
+    autoStop: 'Turn off',
     exportButton: 'Export backup',
     importTitle: 'Restore',
     importText: 'Replaces the current data with a backup file’s.',
@@ -204,7 +221,8 @@ function Language() {
 }
 
 function Action({ command, title, description, label, Icon, danger = false, onClick }: {
-  command: SettingsAction;
+  /** Rows reachable by a keyboard command name it. */
+  command?: SettingsAction;
   title: string;
   description: string;
   label: string;
@@ -231,6 +249,8 @@ function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'o
   const file = useRef<HTMLInputElement>(null);
   const { last } = useBackupLog();
   const mayDiscard = useMayDiscard();
+  const auto = useAutoBackupStatus();
+  const stuck = auto.mode === 'paused' || auto.mode === 'failed';
   // Asked for by its keyboard command.
   useEffect(() => {
     if (action) list.current!.querySelector<HTMLElement>(`[data-cmd=${action}]`)!.click();
@@ -245,6 +265,32 @@ function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'o
         Icon={Download}
         onClick={() => void downloadBackup(onExport)}
       />
+      {(auto.mode === 'off' || auto.mode === 'on' || stuck) && (
+        <>
+          <Action
+            title={msg.autoTitle}
+            description={
+              auto.mode === 'on'
+                ? msg.autoOn(auto.name)
+                : auto.mode === 'paused'
+                  ? msg.autoPaused(auto.name)
+                  : auto.mode === 'failed'
+                    ? msg.autoFailed(auto.name)
+                    : msg.autoOff
+            }
+            label={auto.mode === 'on' ? msg.autoStop : stuck ? msg.autoResume : msg.autoChoose}
+            Icon={RefreshCw}
+            onClick={() => void (auto.mode === 'on' ? stopAutoBackup() : stuck ? resumeAutoBackup() : chooseAutoBackup())}
+          />
+          {stuck && (
+            <div class="flex justify-end py-2">
+              <button type="button" class="btn" onClick={() => void stopAutoBackup()}>
+                {msg.autoStop}
+              </button>
+            </div>
+          )}
+        </>
+      )}
       <Action
         command="settings-import"
         title={msg.importTitle}
