@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { normalize } from '../domain/catalog';
 import { todayInSaoPaulo } from '../domain/date';
+import type { QuestionType } from '../db/types';
 import { dismissCountdownNotice, notifyCountdownEnd } from './notify';
 import { breakMinutes } from '../domain/today';
 
@@ -219,8 +220,58 @@ export const sessionPause = ({ pausedMs, pauses }: Session) =>
 
 export function discardSession() {
   if (session?.ringing) dismissCountdownNotice();
+  setDraft(null);
   set(null);
 }
+
+/** What was typed about a session not yet saved, as it was typed. */
+export interface Draft {
+  /** The subject and topic picked in place of the session's; null while untouched. */
+  choice: [number | null, number | null] | null;
+  notes: string;
+  total: string;
+  correct: string;
+  type: QuestionType | '';
+  pages: string;
+  /** The box that moves `Onde continuar`; null while untouched. */
+  resume: boolean | null;
+}
+
+const EMPTY_DRAFT: Draft = { choice: null, notes: '', total: '', correct: '', type: '', pages: '', resume: null };
+const DRAFT_KEY = 'ciclo-pre.timer-draft';
+type StoredDraft = Draft & { startedAt: number };
+
+function loadStoredDraft(): StoredDraft | null {
+  try {
+    const stored = JSON.parse(localStorage.getItem(DRAFT_KEY) ?? 'null') as StoredDraft | null;
+    const valid = stored && [stored.notes, stored.total, stored.correct, stored.type, stored.pages].every((text) => typeof text === 'string');
+    return valid ? { ...stored, choice: Array.isArray(stored.choice) ? stored.choice : null } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Kept apart from the session, so that taking back an answer about the session leaves the text alone. */
+let draft = loadStoredDraft();
+
+function setDraft(next: StoredDraft | null) {
+  draft = next;
+  try {
+    if (next) localStorage.setItem(DRAFT_KEY, JSON.stringify(next));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Without storage the draft lasts until a reload.
+  }
+}
+
+/** What was typed about this session, or an empty form. */
+export function sessionDraft({ startedAt }: Session): Draft {
+  if (draft?.startedAt !== startedAt) return EMPTY_DRAFT;
+  const { startedAt: _, ...typed } = draft;
+  return typed;
+}
+
+export const keepDraft = ({ startedAt }: Session, typed: Draft) => setDraft({ ...typed, startedAt });
 
 interface Named {
   subjects: { id: number; name: string }[];
@@ -238,11 +289,22 @@ export function keepSessionAcross(before: Named, after: Named): (() => void) | n
     const [x, y] = [a, b].map((list) => list.find((row) => row.id === id));
     return !!x && !!y && normalize(text(x)) === normalize(text(y));
   };
-  if (!same(before.subjects, after.subjects, previous.subjectId, (s) => s.name)) set(null);
-  else if (previous.topicId !== null && !same(before.topics, after.topics, previous.topicId, (t) => t.topic)) {
-    set({ ...previous, topicId: null });
-  } else return null;
-  return () => set(previous);
+  const sameSubject = (id: number) => same(before.subjects, after.subjects, id, (s) => s.name);
+  const sameTopic = (id: number | null) => id === null || same(before.topics, after.topics, id, (t) => t.topic);
+
+  // A subject or topic picked in the form goes back to the session's own if its id now names something else.
+  const typed = draft;
+  const [subjectId, topicId] = (typed?.startedAt === previous.startedAt && typed.choice) || [null, null];
+  const moved = subjectId !== null && !(sameSubject(subjectId) && sameTopic(topicId));
+  if (moved) setDraft({ ...typed!, choice: null });
+
+  if (!sameSubject(previous.subjectId)) set(null);
+  else if (!sameTopic(previous.topicId)) set({ ...previous, topicId: null });
+  else if (!moved) return null;
+  return () => {
+    if (moved) setDraft(typed);
+    set(previous);
+  };
 }
 
 const VIEW_KEY = 'ciclo-pre.timer-view';

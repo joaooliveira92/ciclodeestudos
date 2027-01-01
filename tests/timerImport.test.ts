@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { discardSession, keepSessionAcross, startSession } from '../src/state/timer';
+import { describe, expect, it, vi } from 'vitest';
+import { discardSession, keepDraft, keepSessionAcross, sessionDraft, startSession, type Session } from '../src/state/timer';
 
 const data = (subject: string, topic: string) => ({ subjects: [{ id: 1, name: subject }], topics: [{ id: 5, topic }] });
 const before = data('Redes', 'TCP/IP');
@@ -19,6 +19,21 @@ describe('a running session when the stored data is replaced', () => {
     for (const after of [data('Libras', 'TCP/IP'), data('Redes', 'DNS'), { subjects: [], topics: [] }]) {
       expect(across(after)).toBeTypeOf('function');
     }
+  });
+
+  it('drops the subject picked in the form, not the text, when its id now names something else', () => {
+    const two = (second: string) => ({ subjects: [{ id: 1, name: 'Redes' }, { id: 2, name: second }], topics: [] });
+    vi.useFakeTimers({ now: 1000 });
+    discardSession();
+    startSession(1, null);
+    // A draft is tied to its session by when that began.
+    const session = { startedAt: 1000 } as Session;
+    keepDraft(session, { ...sessionDraft(session), choice: [2, null], notes: 'Rever' });
+    const undo = keepSessionAcross(two('Bancos'), two('Libras'));
+    expect(sessionDraft(session)).toMatchObject({ choice: null, notes: 'Rever' });
+    undo!();
+    expect(sessionDraft(session).choice).toEqual([2, null]);
+    vi.useRealTimers();
   });
 
   it('has nothing to do without one', () => {

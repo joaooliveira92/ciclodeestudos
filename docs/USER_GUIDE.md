@@ -63,6 +63,11 @@ notification arrives on time.
 
 If the app was closed or the device asleep for over 5 minutes during a run, it asks whether that time counts.
 `Contar` is highlighted when that time still fits in the countdown. Either answer can be taken back with `Desfazer`.
+
+Saving a paused or ended session shows its focus time, subject and topic. `Adicionar detalhes` holds the questions,
+pages, notes and the `Onde continuar` box. Closing that window or reloading keeps what was typed, until the session is
+saved or discarded.
+
 Saving a session of the block the cycle asks for updates `Onde continuar`. A session of any
 other subject is only logged, unless you tick the box to continue the cycle from it.
 
@@ -103,7 +108,7 @@ day lists its activities, and choosing an activity edits or deletes it. `Histór
 two weeks by default, filtered by subject, content and dates. The subject and content selectors can register new ones,
 and the edit screen can rename them.
 
-The timer bar at the foot of the page starts, pauses and resumes a session, and asks for notes when it is saved.
+The timer bar at the foot of the page starts, pauses and resumes a session, and asks how it went when it is saved.
 The session is kept in the browser, so a reload doesn't lose it. It also counts the
 pauses you resume from and their time, and shows the efficiency: focus time over focus plus pause time. The pause
 that ends a session isn't counted, and manual entries have no pause data, so they show a dash. A running one keeps counting while the app is
