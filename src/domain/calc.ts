@@ -1,5 +1,6 @@
-import type { Config, Day, Subject } from '../db/types';
+import type { Config, Day, StudyPhase, Subject } from '../db/types';
 import { HOURS_MAX } from './parse';
+import { phaseDays, phaseEmphasis } from './phase';
 import { isQueued, planTarget } from './plan';
 
 export const weeklyHours = (days: Day[]) => days.reduce((sum, d) => sum + d.net_hours, 0);
@@ -42,8 +43,8 @@ export interface CycleItem {
   allocated: number | null;
 }
 
-export function buildCycle(days: Day[], config: Config, subjects: Subject[], planStart: string | null = null) {
-  const weekly = weeklyHours(days);
+export function buildCycle(days: Day[], config: Config, subjects: Subject[], planStart: string | null = null, phase: StudyPhase = 'pre') {
+  const weekly = weeklyHours(phaseDays(days, phase));
   const active = subjects.filter((s) => isActive(s) && !isQueued(s, planStart)).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
   const cycle = (minutes: number, base: number | null, shares: number[] | null) => {
     const items: CycleItem[] = active.map((subject, i) => ({ subject, allocated: shares && shares[i] }));
@@ -59,14 +60,14 @@ export function buildCycle(days: Day[], config: Config, subjects: Subject[], pla
   const { scheduling_mode: mode, base_block_minutes: block } = config;
   // The blocks are set, so the cycle is as long as they add up to, whatever the week holds.
   if (mode !== 'proportional') {
-    const shares = active.map((s) => (mode === 'fixed' ? block! : anchoredMinutes(block!, s.emphasis)));
+    const shares = active.map((s) => (mode === 'fixed' ? block! : anchoredMinutes(block!, phaseEmphasis(s.emphasis, phase))));
     return cycle(shares.reduce((a, b) => a + b, 0), block, shares);
   }
 
   const minutes = cycleMinutes(weekly, config.cycle_divisor);
   // Until a number is typed, the cycle is shared by the subjects registered.
   const base = baseMinutesPerSubject(minutes, planTarget(config, planStart) ?? active.length);
-  return cycle(minutes, base, base === null ? null : wholeMinutes(active.map((subject) => base * subject.emphasis)));
+  return cycle(minutes, base, base === null ? null : wholeMinutes(active.map((subject) => base * phaseEmphasis(subject.emphasis, phase))));
 }
 
 export type ShortBlocks =
@@ -100,15 +101,15 @@ export function shortBlocks(items: CycleItem[], base: number | null, config: Con
  * The days to change for the week to reach `weekly` hours: half an hour at a time, to the studied day with the
  * fewest. Rest days are used only once those are full.
  */
-export function raiseWeek(days: Day[], weekly: number): Day[] {
+export function raiseWeek(days: Day[], weekly: number, max = HOURS_MAX): Day[] {
   const next = days.map((d) => ({ ...d }));
   const studied = next.filter((d) => d.net_hours > 0);
   let missing = weekly - weeklyHours(days);
   while (missing > 1e-9) {
-    const room = (days: Day[]) => days.filter((d) => d.net_hours < HOURS_MAX);
+    const room = (days: Day[]) => days.filter((d) => d.net_hours < max);
     const day = (room(studied).length ? room(studied) : room(next)).sort((a, b) => a.net_hours - b.net_hours)[0];
     if (!day) break;
-    const step = Math.min(0.5, missing, HOURS_MAX - day.net_hours);
+    const step = Math.min(0.5, missing, max - day.net_hours);
     day.net_hours = Math.round((day.net_hours + step) * 100) / 100;
     missing -= step;
   }

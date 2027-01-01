@@ -82,8 +82,11 @@ test('the keys beside the entries of a row’s menu work while it is open', asyn
 test('long blocks are not flagged, and short ones are warned once with a fix', async ({ page }) => {
   await open(page);
   // 20 h a week make a 400 min cycle: one long block, which the today page splits.
-  await page.getByRole('textbox', { name: 'Net hours on Monday' }).fill('20');
-  await page.keyboard.press('Tab');
+  // No day takes more than 8 of them before the notice is out.
+  for (const [day, hours] of [['Monday', '8'], ['Tuesday', '8'], ['Wednesday', '4']]) {
+    await page.getByRole('textbox', { name: `Net hours on ${day}` }).fill(hours);
+    await page.keyboard.press('Tab');
+  }
   await addSubject(page, 'Networks');
   const result = page.getByRole('region', { name: 'Your cycle' });
   await expect(result.getByText(/Blocks under/)).toBeHidden();
@@ -98,9 +101,9 @@ test('long blocks are not flagged, and short ones are warned once with a fix', a
   await result.getByRole('button', { name: 'Set 25 h a week' }).click();
   await expect(result.getByText(/Blocks under/)).toBeHidden();
   await page.getByRole('navigation', { name: 'Study Cycle pages' }).getByRole('link', { name: 'Weekly availability' }).click();
-  // Monday holds a day’s most, so the hour left over goes to rest days.
-  await expect(page.getByRole('textbox', { name: 'Net hours on Monday' })).toHaveValue('24');
-  await expect(page.getByRole('textbox', { name: 'Net hours on Tuesday' })).toHaveValue('0.5');
+  // Wednesday is filled to the day’s 8 hours first, so the hour left over goes to rest days.
+  await expect(page.getByRole('textbox', { name: 'Net hours on Wednesday' })).toHaveValue('8');
+  await expect(page.getByRole('textbox', { name: 'Net hours on Thursday' })).toHaveValue('0.5');
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByRole('textbox', { name: 'Net hours on Monday' })).toHaveValue('20');
+  await expect(page.getByRole('textbox', { name: 'Net hours on Wednesday' })).toHaveValue('4');
 });

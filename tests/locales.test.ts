@@ -58,10 +58,13 @@ const written = import.meta.glob<string>(
 /** Letters English doesn't use and Portuguese can hardly do without for long. */
 const ACCENTED = /[ãõçáéíóúâêôàÁÉÍÓÚÂÊÔÃÕÇÀ]/;
 
+/** The exam terms the English names of the study phases keep beside them. */
+const KEPT_TERMS = /\((?:pré|pós)-edital\)/g;
+
 describe('Portuguese', () => {
   it('is written only in the pt-BR texts', () => {
     const found = Object.entries(written).flatMap(([path, text]) =>
-      text.split('\n').flatMap((line, i) => (ACCENTED.test(line) ? [`${path.slice(3)}:${i + 1}: ${line.trim()}`] : [])),
+      text.split('\n').flatMap((line, i) => (ACCENTED.test(line.replace(KEPT_TERMS, '')) ? [`${path.slice(3)}:${i + 1}: ${line.trim()}`] : [])),
     );
     expect(found).toEqual([]);
   });

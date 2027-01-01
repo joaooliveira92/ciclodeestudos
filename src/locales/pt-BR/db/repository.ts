@@ -1,6 +1,8 @@
 import type en from '../../en-US/db/repository';
 
 const pt: typeof en = {
+  badPhase: 'A fase de estudo não é válida.',
+  phaseNeedsExam: 'Defina a data da prova, de hoje em diante, antes de passar ao pós-edital.',
   badGaps: 'Intervalos de revisão inválidos.',
   badPlanDate: 'Data inválida para o plano de estudos.',
   overCap: (cap: number) => `Por enquanto, o plano comporta até ${cap} matérias ativas.`,

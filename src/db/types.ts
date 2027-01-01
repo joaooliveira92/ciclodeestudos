@@ -7,6 +7,10 @@ export interface Day {
   net_hours: number;
 }
 
+/** Long-horizon foundation (`pre`) or the sprint to a dated exam (`post`). */
+export const STUDY_PHASES = ['pre', 'post'] as const;
+export type StudyPhase = (typeof STUDY_PHASES)[number];
+
 /** How the cycle gives each subject its time. */
 export const SCHEDULING_MODES = ['proportional', 'fixed', 'anchored'] as const;
 export type SchedulingMode = (typeof SCHEDULING_MODES)[number];
@@ -46,6 +50,8 @@ export interface Subject {
   activated_on: string | null;
   /** Days in the cycle before the last time it was sent to the queue. */
   active_days: number;
+  /** The emphasis held before the sprint changed it; null outside one. */
+  foundation_emphasis: number | null;
 }
 
 /** A block of subjects, such as "General knowledge (Module I)". */
@@ -80,6 +86,8 @@ export interface StudentProfile {
   onboarded_on: string | null;
   /** Day 1 of the progressive plan; null while every subject is in the cycle. */
   plan_start: string | null;
+  /** Changes only when the student confirms it. */
+  study_phase: StudyPhase;
 }
 
 export const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
@@ -396,6 +404,8 @@ export interface Requests {
   /** `override` goes past the plan's cap, once the student confirmed it. */
   activateSubject: { args: [id: number, today: string, override?: boolean]; result: StatePatch };
   queueSubject: { args: [id: number, today: string]; result: StatePatch };
+  /** `changes` are the emphases the student accepted with the switch. */
+  setStudyPhase: { args: [phase: StudyPhase, changes: EmphasisChange[], today: string]; result: StatePatch };
   resetDefaults: { args: []; result: StatePatch };
   updateProfile: { args: [patch: ProfilePatch]; result: StatePatch };
   completeOnboarding: { args: [input: OnboardingInput, today: string]; result: StatePatch };

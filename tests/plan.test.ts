@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import { buildCycle } from '../src/domain/calc';
 import { careerAreas } from '../src/domain/areas';
-import { activeCap, planMode } from '../src/domain/plan';
+import { activeCap } from '../src/domain/plan';
 
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
@@ -124,7 +124,4 @@ describe('progressive plan', () => {
     expect([tax.subjects.length, queued().length]).toEqual([6, 3]);
   });
 
-  it('is Post-Edital only while an exam is ahead', () => {
-    expect([planMode(null, DAY_1), planMode(DAY_1, DAY_1), planMode(DAY_1, DAY_60)]).toEqual(['pre', 'post', 'pre']);
-  });
 });

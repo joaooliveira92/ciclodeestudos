@@ -6,6 +6,7 @@ import type {
   AppState,
   CursorPatch,
   Deleted,
+  StudyPhase,
   EmphasisChange,
   BlockReason,
   OnboardingInput,
@@ -204,6 +205,7 @@ export function useStudyCycle() {
           to,
         ),
       deleteSubject: (id: number) => mutateThen(offerUndo, 'deleteSubject', id),
+      setStudyPhase: (phase: StudyPhase, changes: EmphasisChange[]) => mutate(null, 'setStudyPhase', phase, changes, todayInSaoPaulo()),
       resetDefaults: () =>
         mutateThen(() => {
           discardSession();

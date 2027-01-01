@@ -1,6 +1,6 @@
 import { CalendarCheck, CircleCheck, Download, Play, RefreshCw, SkipForward } from 'lucide-preact';
 import { useState } from 'preact/hooks';
-import type { AppState, Backup, OnboardingInput, QuestionTopic, Round } from '../db/types';
+import type { AppState, Backup, EmphasisChange, OnboardingInput, QuestionTopic, Round, StudyPhase } from '../db/types';
 import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS } from '../db/types';
 import { downloadBackup } from '../backup';
 import { backupDue, hasHistory } from '../domain/backup';
@@ -10,6 +10,8 @@ import { currentStreak, restDays, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
 import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
+import { daysToExam, phaseDays, volumeSpike } from '../domain/phase';
+import type { bySubject } from '../domain/stats';
 import { daysBetween, roundLabels } from '../domain/questions';
 import { pace } from '../domain/analytics';
 import type { Offer } from '../domain/offer';
@@ -28,6 +30,7 @@ import { loadFailed } from '../lazy';
 import { OnboardingWizard } from '../views';
 import { EmptyState } from './EmptyState';
 import { PanelHeader } from './PanelHeader';
+import { PhaseCard } from './PhaseCard';
 import { PlanOffer } from './PlanOffer';
 import { StudySplit } from './StudySplit';
 import { RoundCell } from './RoundCell';
@@ -68,13 +71,15 @@ function Meter({ label, done, planned }: { label: string; done: number; planned:
   );
 }
 
-function Verdict({ review }: { review: WeekReview }) {
+function Verdict({ review, spike }: { review: WeekReview; spike: number | null }) {
   const { behind, left, daysLeft, daily, over, keepsMissing } = review;
   return (
     <div class="space-y-1">
-      <p class={`font-semibold ${behind > 0 ? '' : 'text-ok'}`}>
+      {/* A sudden jump is not something to praise, whatever the plan says. */}
+      <p class={`font-semibold ${spike !== null ? 'text-warn' : behind > 0 ? '' : 'text-ok'}`}>
         {left === 0 ? msg.met : behind > 0 ? msg.behind(duration(behind)) : msg.onPlan}
       </p>
+      {spike !== null && <p class="text-xs text-warn">{msg.spike(spike)}</p>}
       {left > 0 && (
         <p class="text-xs text-fg-2">
           {daysLeft === 0
@@ -118,9 +123,12 @@ interface Props {
   /** The plan's theory and questions, by subject. */
   splits: Map<number, Split>;
   onActivate: (id: number) => void;
+  /** The ledger by subject, as `bySubject` returns it. */
+  practice: ReturnType<typeof bySubject>;
+  onSetPhase: (phase: StudyPhase, changes: EmphasisChange[]) => void;
 }
 
-export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate, splits }: Props) {
+export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate, splits, practice, onSetPhase }: Props) {
   const today = useToday();
   // Mounted from the first opening on, so that closing it keeps what was typed.
   const [wizard, setWizard] = useState<'unused' | 'open' | 'closed'>('unused');
@@ -136,15 +144,18 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
   const gaps = state.config.review_gaps;
   const next = nextStudy(items, state.cursor);
   const last = next && lastStudy(state.activities, questions, next.item.subject.id);
-  const reviews = dueReviews(questions, today, gaps);
+  const phase = state.profile.study_phase;
+  const days = phaseDays(state.days, phase);
+  const reviews = dueReviews(questions, today, gaps, phase === 'post');
 
   const studied = studiedDays(state.studyLog, today);
   const streak = currentStreak(studied, today, restDays(state.days));
   // The meters and the verdict count the session before it is saved; the streak waits for it to be.
   const effort = session ? withSession(studied, session.startedAt, Math.min(MAX_ACTIVITY_SECONDS, elapsedSeconds(session))) : studied;
   const week = weekDates(today).reduce((sum, date) => sum + (effort.get(date) ?? 0), 0);
-  const review = weekReview(state.days, effort, today);
-  const examIn = state.profile.exam_date === null ? null : daysBetween(today, state.profile.exam_date);
+  const review = weekReview(days, effort, today);
+  const spike = phase === 'pre' ? volumeSpike(effort, today) : null;
+  const examIn = daysToExam(state.profile.exam_date, today);
   const names = new Map(state.subjects.map((s) => [s.id, s.name]));
   const split = next?.minutes == null ? null : nextSession(next.minutes, state.config.ideal_max_minutes);
   const minutes = split && Math.min(split.minutes, MAX_ACTIVITY_MINUTES);
@@ -156,9 +167,9 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
         <section class={SIDE_PANEL} aria-labelledby="today-effort">
           <PanelHeader id="today-effort" eyebrow={msg.effort} title={msg.progress} />
           <div class="space-y-4 px-5 py-5 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
-            {review && <Verdict review={review} />}
-            <Meter label={msg.today} done={effort.get(today) ?? 0} planned={Math.round(hoursOn(state.days, today) * 60)} />
-            <Meter label={msg.week} done={week} planned={review?.weeks[0].planned ?? Math.round(weeklyHours(state.days) * 60)} />
+            {review && <Verdict review={review} spike={spike} />}
+            <Meter label={msg.today} done={effort.get(today) ?? 0} planned={Math.round(hoursOn(days, today) * 60)} />
+            <Meter label={msg.week} done={week} planned={review?.weeks[0].planned ?? Math.round(weeklyHours(days) * 60)} />
             {review?.weeks.slice(1).map(({ from, planned, done }) => (
               <Meter key={from} label={msg.weekOf(shortDate(from), shortDate(addDays(from, 6)))} done={done} planned={planned} />
             ))}
@@ -170,7 +181,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 <dt class="text-fg-2">{msg.streak}</dt>
                 <dd class="num">{msg.days(streak)}</dd>
               </div>
-              {examIn !== null && examIn >= 0 && (
+              {examIn !== null && (
                 <div class="flex justify-between gap-3">
                   <dt class="flex items-center gap-1.5 text-fg-2">
                     <CalendarCheck size={14} aria-hidden="true" />
@@ -215,6 +226,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
           </button>
         </section>
       )}
+      <PhaseCard state={state} practice={practice} onSetPhase={onSetPhase} />
       {/* Only an offer ready to take: what holds one back is told in the subject manager. */}
       {offer && !offer.blocked && (
         <section class="panel px-5 py-4" aria-label={msg.planOffer}>
@@ -270,6 +282,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
               )}
               {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
               {splits.has(next.item.subject.id) && <StudySplit split={splits.get(next.item.subject.id)!} class="mt-1 text-fg-2" />}
+              <p class="mt-1 text-fg-2">{msg.mix[phase]}</p>
             </div>
             {(last?.topic || last?.noted) && (
               <dl class="space-y-2 border-l-2 border-line pl-3">

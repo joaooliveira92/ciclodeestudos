@@ -3,6 +3,7 @@ import { COLOR_SLOTS } from '../domain/subjectColor';
 import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { mockProblem } from '../domain/mock';
+import { defaultPhase, daysToExam } from '../domain/phase';
 import { activeCap, isQueued } from '../domain/plan';
 import { rampAdvised, rampSchedule, rampStep } from '../domain/onboarding';
 import { checkRound, sessionPass } from '../domain/questions';
@@ -29,6 +30,7 @@ import type {
   Round,
   SchedulingMode,
   StatePatch,
+  StudyPhase,
   StudentProfile,
   StudyModule,
   StudyCursor,
@@ -52,6 +54,7 @@ import {
   PRIORITIES, QUESTION_TYPES,
   MAX_BLOCK_MINUTES,
   SCHEDULING_MODES,
+  STUDY_PHASES,
 } from './types';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
@@ -186,6 +189,7 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   activated_on: "TEXT CHECK (activated_on IS NULL OR activated_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
   // Days in the cycle before the last time it was sent to the queue.
   active_days: "INTEGER NOT NULL DEFAULT 0 CHECK (active_days >= 0)",
+  foundation_emphasis: 'REAL CHECK (foundation_emphasis >= 0.5 AND foundation_emphasis <= 2.0)',
 };
 
 const MODULE_COLUMNS: Record<string, string> = {
@@ -211,6 +215,7 @@ const PROFILE_ADDED_COLUMNS: Record<string, string> = {
   ramp_applied: `REAL CHECK (ramp_applied >= 0 AND ramp_applied <= ${HOURS_MAX})`,
   onboarded_on: "TEXT CHECK (onboarded_on IS NULL OR onboarded_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
   plan_start: "TEXT CHECK (plan_start IS NULL OR plan_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+  study_phase: `TEXT NOT NULL DEFAULT 'pre' CHECK (study_phase IN (${STUDY_PHASES.map((p) => `'${p}'`).join(', ')}))`,
 };
 
 const TOPIC_COLUMNS: Record<string, string> = {
@@ -374,7 +379,8 @@ function rows<T>(db: Database, sql: string): T[] {
 const orderedSubjects = (db: Database) =>
   rows<Subject>(
     db,
-    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color, activated_on, active_days
+    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color, activated_on, active_days,
+            foundation_emphasis
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
@@ -407,7 +413,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     rows<StudentProfile>(
       db,
       `SELECT full_name, education, birth_date, next_exam, exam_date, approvals, target_area, experience_level,
-              target_daily_hours, ramp_start, ramp_hours, ramp_applied, onboarded_on, plan_start
+              target_daily_hours, ramp_start, ramp_hours, ramp_applied, onboarded_on, plan_start, study_phase
        FROM student_profile WHERE id = 1`,
     )[0],
   progress: (db) => rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
@@ -622,6 +628,25 @@ export function deleteSubject(db: Database, id: number): Deleted | undefined {
   });
 }
 
+/**
+ * Switches the study phase with the emphases the student accepted. Entering the sprint keeps what they were, so
+ * that leaving it can propose them back.
+ */
+export function setStudyPhase(db: Database, phase: StudyPhase, changes: EmphasisChange[], today: string) {
+  db.transaction(() => {
+    const { study_phase, exam_date } = SLICES.profile(db);
+    if (!STUDY_PHASES.includes(phase)) throw new Error(msg.badPhase);
+    if (phase === study_phase) return;
+    if (phase === 'post') {
+      if (!isDay(today) || daysToExam(exam_date, today) === null) throw new Error(msg.phaseNeedsExam);
+      for (const { id } of changes) db.exec({ sql: 'UPDATE subjects SET foundation_emphasis = emphasis WHERE id = ?', bind: [id] });
+    }
+    changes.forEach(({ id, emphasis }) => updateSubject(db, id, { emphasis }));
+    if (phase === 'pre') db.exec('UPDATE subjects SET foundation_emphasis = NULL');
+    db.exec({ sql: 'UPDATE student_profile SET study_phase = ? WHERE id = 1', bind: [phase] });
+  });
+}
+
 export function resetDefaults(db: Database) {
   db.transaction(() => {
     db.exec(`
@@ -707,8 +732,8 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
   db.transaction(() => {
     db.exec({
       sql: `UPDATE student_profile SET full_name = ?, target_area = ?, next_exam = ?, experience_level = ?, exam_date = ?,
-              target_daily_hours = ?, ramp_start = ?, ramp_hours = ?, ramp_applied = ?, onboarded_on = ? WHERE id = 1`,
-      bind: [fullName, targetArea, goal, level, examDate, target, schedule && today, schedule?.join(',') ?? '', schedule && hours, today],
+              target_daily_hours = ?, ramp_start = ?, ramp_hours = ?, ramp_applied = ?, onboarded_on = ?, study_phase = ? WHERE id = 1`,
+      bind: [fullName, targetArea, goal, level, examDate, target, schedule && today, schedule?.join(',') ?? '', schedule && hours, today, defaultPhase(examDate, today)],
     });
     db.exec({ sql: 'UPDATE daily_availability SET net_hours = ?', bind: [hours] });
     if (input.scheduling) setScheduling(db, input.scheduling.mode, input.scheduling.blockMinutes);
@@ -1352,6 +1377,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   setPlan: (db, ...args) => (setPlan(db, ...args), read(db, 'subjects', 'profile')),
   activateSubject: (db, ...args) => (activateSubject(db, ...args), read(db, 'subjects')),
   queueSubject: (db, ...args) => (queueSubject(db, ...args), read(db, 'subjects')),
+  setStudyPhase: (db, ...args) => (setStudyPhase(db, ...args), read(db, 'profile', 'subjects')),
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
   completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects', 'config')),
