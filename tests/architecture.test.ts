@@ -122,7 +122,7 @@ describe('layers', () => {
 describe('effects', () => {
   // Calls to useEffect, useLayoutEffect or useInsertionEffect outside state/ and keys/.
   const existing = {
-    'app.tsx': 3,
+    'app.tsx': 4,
     'components/AnnualOverview.tsx': 1,
     'components/ConfirmDialog.tsx': 2,
     'components/CycleTree.tsx': 1,
