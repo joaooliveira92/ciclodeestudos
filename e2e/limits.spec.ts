@@ -10,20 +10,20 @@ test('a day stops at 24 hours', async ({ page }) => {
 
 test('a name already in use is refused, with a reason', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await addSubject(page, 'Banks');
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const dialog = page.getByRole('dialog');
   const name = dialog.getByRole('textbox', { name: 'Name of Banks' });
-  await name.fill('networks');
+  await name.fill('notarial practice');
   await name.press('Enter');
-  await expect(dialog.getByRole('status')).toContainText('There is already a subject called “networks”');
+  await expect(dialog.getByRole('status')).toContainText('There is already a subject called “notarial practice”');
   await expect(name).toHaveValue('Banks');
 });
 
 test('a future or out of order date is refused, with a reason', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const dialog = page.getByRole('dialog');

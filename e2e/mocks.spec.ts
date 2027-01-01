@@ -19,18 +19,18 @@ async function register(page: Page, title: string, total: string, correct: strin
 
 test('mock exams are registered, compared, counted by subject, deleted and brought back', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#mocks');
   await expect(page.getByText('No mock exams yet')).toBeVisible();
 
-  await register(page, 'First', '50', '30', ['Networks', '20', '15']);
+  await register(page, 'First', '50', '30', ['Notarial Practice', '20', '15']);
   await register(page, 'Second', '50', '40');
   const list = page.locator('[data-mocks] > li');
   await expect(list).toHaveText([/Second.*80.0%.*\+20 pts from the previous one/, /First.*60.0%/]);
   await expect(page.getByRole('region', { name: 'Progression' }).locator('svg.recharts-surface')).toContainText('80%');
 
   await open(page, '#statistics');
-  await expect(page.locator('[data-areas]').getByRole('row', { name: /Networks/ })).toContainText('75.0%');
+  await expect(page.locator('[data-areas]').getByRole('row', { name: /Notarial Practice/ })).toContainText('75.0%');
 
   await open(page, '#mocks');
   await page.getByRole('button', { name: 'Delete First' }).click();

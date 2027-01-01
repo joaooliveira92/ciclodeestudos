@@ -8,12 +8,12 @@ test('the today page guides a new student to the cycle, then opens the app on th
   await expect(page.getByRole('dialog', { name: 'Student profile' })).toBeVisible();
   await page.getByRole('button', { name: 'Close' }).click();
   await open(page, '#cycle');
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
 
   await open(page);
   await expect(page).toHaveURL(/#today$/);
   const study = page.getByRole('region', { name: 'Study now' });
-  await expect(study).toContainText('Networks');
+  await expect(study).toContainText('Notarial Practice');
   await study.getByRole('button', { name: /^Start/ }).click();
   await expect(page.getByRole('timer')).toBeVisible();
   await expect(study.getByRole('status')).toContainText('Session under way');
@@ -22,7 +22,7 @@ test('the today page guides a new student to the cycle, then opens the app on th
 test('a review due today is recorded from the today page', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const add = page.getByRole('dialog');
@@ -43,7 +43,7 @@ test('a review due today is recorded from the today page', async ({ page }) => {
 
 test('the today page asks for a backup once there is history, until one is exported', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#today');
   const reminder = page.getByRole('region', { name: 'Keep a copy of your history' });
   await expect(reminder).toHaveCount(0);
@@ -75,7 +75,7 @@ test('the today page says how the week stands against the plan once something wa
   // A Wednesday.
   await page.clock.install({ time: new Date('2030-03-13T15:00:00Z') });
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await fillWeek(page, 2);
   await open(page, '#today');
   // 14 hours a week over the divisor of 3, all for one subject: a block of 280 minutes.
@@ -100,7 +100,7 @@ test('today and the week count the session before it is saved, and ask no day fo
   // A Wednesday.
   await page.clock.install({ time: new Date('2030-03-13T15:00:00Z') });
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await fillWeek(page, 2);
   await open(page, '#today');
   const effort = page.getByRole('region', { name: 'Your pace' });
@@ -124,7 +124,7 @@ test('today and the week count the session before it is saved, and ask no day fo
 
 test('the today page words the split of a new block in English, with uneven sessions as a ceiling', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await fillWeek(page, 2);
   const monday = page.getByRole('textbox', { name: 'Net hours on Monday' });
   await monday.fill('1');
@@ -147,7 +147,7 @@ test('the today page words the split of a new block in English, with uneven sess
 
 test('the today page offers one way to start, and brings the timer bar on request', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await addSubject(page, 'Banks');
   await open(page, '#today');
   const bar = page.getByRole('contentinfo', { name: 'Timer' });
@@ -177,20 +177,20 @@ test('the today page offers one way to start, and brings the timer bar on reques
 
   // With the bar away, the key starts the card's block.
   await page.keyboard.press('s');
-  await expect(bar).toContainText('Networks');
+  await expect(bar).toContainText('Notarial Practice');
 });
 
 test('the today page shows where the subject was left, and starts with that topic', async ({ page }) => {
   await page.clock.install();
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#today');
   const study = page.getByRole('region', { name: 'Study now' });
   await expect(study).not.toContainText('Last topic');
 
   const bar = page.getByRole('contentinfo', { name: 'Timer' });
   await study.getByRole('button', { name: 'Study something else' }).click();
-  await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Networks');
+  await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Notarial Practice');
   await choose(bar.getByRole('combobox', { name: 'Topic (optional)' }), '+ New topic…');
   const naming = page.getByRole('dialog', { name: 'New topic' });
   await naming.getByRole('textbox', { name: 'Name' }).fill('Routing');

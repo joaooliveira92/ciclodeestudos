@@ -2,16 +2,16 @@ import { addSubject, expect, open, test } from './helpers';
 
 test('the subject manager draws the cycle as a ring, in the order of study', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await addSubject(page, 'Databases');
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const dialog = page.getByRole('dialog', { name: 'Subjects and modules' });
 
   await dialog.getByRole('button', { name: 'Cycle', exact: true }).click();
   await expect(dialog.locator('[data-slice]')).toHaveCount(2);
-  await expect(dialog.getByRole('list', { name: 'Order of study' }).getByRole('listitem')).toContainText(['Networks', 'Databases']);
+  await expect(dialog.getByRole('list', { name: 'Order of study' }).getByRole('listitem')).toContainText(['Notarial Practice', 'Databases']);
   await page.screenshot({ path: test.info().outputPath('ring.png') });
 
   await dialog.getByRole('button', { name: 'List', exact: true }).click();
-  await expect(dialog.getByRole('textbox', { name: 'Name of Networks' })).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Name of Notarial Practice' })).toBeVisible();
 });

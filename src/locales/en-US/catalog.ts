@@ -10,7 +10,7 @@ export default {
   subjects: {
     portugueseLanguage: {
       name: 'Portuguese Language',
-      topics: 'Reading comprehension; Text types and genres; Official spelling; Written accents; Word classes; Verb tenses and moods; Sentence syntax; Punctuation; Verb and noun agreement; Verb and noun government; Crasis; Pronoun placement; Cohesion and coherence; Sentence rewriting; Semantics',
+      topics: 'Reading comprehension; Text types and genres; Official spelling; Written accents; Nouns and adjectives; Pronouns; Verbs; Adverbs; Prepositions; Conjunctions; Word formation; Verb tenses and moods; Sentence syntax; Punctuation; Verb and noun agreement; Verb and noun government; Crasis; Pronoun placement; Cohesion and coherence; Sentence rewriting; Semantics',
     },
     englishLanguage: {
       name: 'English Language',
@@ -50,7 +50,7 @@ export default {
     },
     computingBasics: {
       name: 'Computing Basics',
-      topics: 'Hardware and software; Windows operating system; Linux; Word processors; Spreadsheets; Presentations; Internet and browsers; Email; Computer networks; Information security; Cloud computing; Backup',
+      topics: 'Hardware and software; Windows operating system; Linux; Word and Writer; Excel and Calc; PowerPoint and Impress; Internet and browsers; Email; Computer networks; Information security; Cloud computing; Backup',
     },
     currentAffairs: {
       name: 'Current Affairs',
@@ -227,6 +227,122 @@ export default {
     educationLegislation: {
       name: 'Education Legislation',
       topics: 'Education in the Constitution; LDB (Law 9,394/1996); Child and Adolescent Statute; National Education Plan; BNCC curriculum base; Curriculum guidelines; Fundeb',
+    },
+    frenchLanguage: {
+      name: 'French Language',
+      topics: 'Reading comprehension; Vocabulary; False friends; Articles; Pronouns; Verb tenses and moods; Prepositions; Linking words',
+    },
+    history: {
+      name: 'History',
+      topics: 'History of Brazil; Brazilian foreign policy history; Old Regime and Enlightenment; Liberal revolutions; Industrial Revolution; Imperialism; World wars; Cold War; Decolonization; Latin America',
+    },
+    internationalPolitics: {
+      name: 'International Politics',
+      topics: 'Theories of international relations; Brazilian foreign policy; United Nations system; Mercosur and regional integration; BRICS and G20; International security; International trade; Environment and climate; Human rights agenda',
+    },
+    physicalFitnessTest: {
+      name: 'Physical Fitness Test (TAF)',
+      topics: 'Running; Pull-ups; Push-ups; Sit-ups; Swimming; Long jump; Shuttle run',
+    },
+    caseLaw: {
+      name: 'Case Law',
+      topics: 'Binding precedents; STF case law; STJ case law; TST case law; TSE case law; General repercussion; Repetitive appeals',
+    },
+    judgmentDrafting: {
+      name: 'Judgment Drafting',
+      topics: 'Civil judgment; Criminal judgment; Report; Grounds; Operative part; Sentencing; Fees and costs',
+    },
+    rulesOfProcedure: {
+      name: 'Rules of Procedure',
+      topics: 'Composition and competences; Governing bodies; Presidency; Plenary and panels; Committees; Sessions; Distribution of cases; Disciplinary rules',
+    },
+    legislativeProcess: {
+      name: 'Legislative Process',
+      topics: 'Constitutional amendments; Complementary and ordinary laws; Delegated laws; Provisional measures; Legislative decrees and resolutions; Initiative; Committee review; Deliberation and voting; Sanction and veto',
+    },
+    legislativeDrafting: {
+      name: 'Legislative Drafting',
+      topics: 'Complementary Law 95/1998; Structure of the law; Articles, paragraphs and items; Clarity, precision and logical order; Amending laws; Consolidation; Preparing bills',
+    },
+    specialCriminalLaws: {
+      name: 'Special Criminal Laws',
+      topics: 'Drugs (Law 11,343/2006); Disarmament Statute (Law 10,826/2003); Heinous crimes (Law 8,072/1990); Torture (Law 9,455/1997); Maria da Penha Law (Law 11,340/2006); Abuse of authority (Law 13,869/2019); Criminal organizations (Law 12,850/2013); Money laundering (Law 9,613/1998); Small claims criminal courts (Law 9,099/1995)',
+    },
+    trafficLaw: {
+      name: 'Traffic Law',
+      topics: 'Brazilian Traffic Code; National Traffic System; Rules of circulation and conduct; Signs; Driver licensing; Vehicles; Infractions and penalties; Administrative measures; Traffic crimes; CONTRAN resolutions',
+    },
+    governmentAuditing: {
+      name: 'Government Auditing',
+      topics: 'Concepts and types of government audit; NBASP and ISSAI; Planning; Risk and materiality; Audit matrix; Evidence and findings; Compliance audit; Performance audit; Audit report',
+    },
+    publicProcurement: {
+      name: 'Public Procurement',
+      topics: 'Law 14,133/2021; Principles; Procurement methods; Judging criteria; Planning phase; Direct contracting; Auxiliary procedures; Government contracts; Contract management and inspection; Sanctions',
+    },
+    publicPolicy: {
+      name: 'Public Policy',
+      topics: 'Concepts and typologies; Policy cycle; Agenda setting; Formulation; Implementation; Monitoring and evaluation; Federalism and policies; Social participation',
+    },
+    regulation: {
+      name: 'Regulation',
+      topics: 'Theories of regulation; Market failures; Regulatory agencies; Law 13,848/2019; Regulatory impact analysis; Tariff regulation; Concessions and public-private partnerships; Competition policy',
+    },
+    bankingKnowledge: {
+      name: 'Banking Knowledge',
+      topics: 'National Financial System; Central Bank and CMN; Banking products and services; Credit operations; Guarantees; Payment system and Pix; Money laundering prevention; Bank secrecy; Consumer service',
+    },
+    financialMarkets: {
+      name: 'Financial Markets',
+      topics: 'Money market; Credit market; Capital market; Foreign exchange market; Fixed income; Stocks; Investment funds; Derivatives; CVM; Selic and monetary policy',
+    },
+    salesAndNegotiation: {
+      name: 'Sales and Negotiation',
+      topics: 'Sales techniques; Negotiation; Relationship marketing; Service marketing; Customer behavior; Customer service; Consumer Defense Code; Sales ethics',
+    },
+    computerNetworks: {
+      name: 'Computer Networks',
+      topics: 'OSI model; TCP/IP; IP addressing and subnetting; Routing; Switching and VLANs; Application protocols; Wireless networks; Network management; Network security',
+    },
+    cloudComputing: {
+      name: 'Cloud Computing',
+      topics: 'Concepts and characteristics; IaaS, PaaS and SaaS; Deployment models; Virtualization; Containers and Kubernetes; Serverless; Infrastructure as code; Cloud security; Cloud procurement',
+    },
+    dataAnalysis: {
+      name: 'Data Analysis',
+      topics: 'Data types and quality; ETL; Data warehouse; Business intelligence; Data visualization; Data mining; Machine learning; Big data; Python and R; Open data',
+    },
+    internalMedicine: {
+      name: 'Internal Medicine',
+      topics: 'Cardiology; Pulmonology; Gastroenterology; Nephrology; Endocrinology; Neurology; Rheumatology; Hematology; Infectious diseases; Emergencies',
+    },
+    generalSurgery: {
+      name: 'General Surgery',
+      topics: 'Pre and postoperative care; Surgical metabolic response; Trauma; Acute abdomen; Abdominal wall hernias; Digestive tract surgery; Surgical infections; Anesthesia basics',
+    },
+    pediatrics: {
+      name: 'Pediatrics',
+      topics: 'Neonatology; Growth and development; Breastfeeding and nutrition; Vaccination; Respiratory diseases; Diarrhea and dehydration; Infectious diseases; Pediatric emergencies',
+    },
+    gynecologyAndObstetrics: {
+      name: 'Gynecology and Obstetrics',
+      topics: 'Prenatal care; Labor and delivery; Pregnancy complications; Puerperium; Menstrual cycle; Contraception; Sexually transmitted infections; Gynecological cancer; Climacteric',
+    },
+    epidemiology: {
+      name: 'Epidemiology',
+      topics: 'Health indicators; Measures of frequency; Measures of association; Study designs; Screening and diagnostic tests; Epidemiological surveillance; Outbreaks and epidemics; Compulsory notification',
+    },
+    didactics: {
+      name: 'Didactics',
+      topics: 'History and conceptions of didactics; Teaching and learning; Lesson planning; Objectives and content; Teaching methods; Teacher-student relationship; Classroom technology; Assessment',
+    },
+    educationFrameworkLaw: {
+      name: 'Education Framework Law (LDB)',
+      topics: 'Principles and aims; Right to education and duty to educate; Organization of national education; Basic education; Early childhood, elementary and high school; Youth and adult education; Vocational education; Special and indigenous education; Education professionals; Financing',
+    },
+    nationalCurriculum: {
+      name: 'National Curriculum (BNCC)',
+      topics: 'Foundations; General competences; Early childhood education; Elementary school; High school; Skills and knowledge areas; Training itineraries',
     },
   },
 };

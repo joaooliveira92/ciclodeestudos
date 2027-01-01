@@ -3,11 +3,11 @@ import { addSubject, choose, expect, open, test } from './helpers';
 test('the year shows what was recorded, and follows edits and deletes', async ({ page }) => {
   await page.clock.setSystemTime(new Date('2026-07-15T12:00:00-03:00'));
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
 
   await open(page, '#new-activity');
   const main = page.getByRole('main');
-  await choose(main.getByRole('combobox', { name: 'Subject' }), 'Networks');
+  await choose(main.getByRole('combobox', { name: 'Subject' }), 'Notarial Practice');
   await main.getByLabel('Start').fill('08:00');
   await main.getByRole('textbox', { name: 'Focus time (min)' }).fill('90');
   await main.getByRole('textbox', { name: 'Pages read (optional)' }).fill('25');
@@ -31,7 +31,7 @@ test('the year shows what was recorded, and follows edits and deletes', async ({
   await today.press('ArrowDown');
   await expect(year.getByRole('button', { name: '07/16/2026: no study' })).toBeFocused();
 
-  await details.getByRole('link', { name: /Networks/ }).click();
+  await details.getByRole('link', { name: /Notarial Practice/ }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.goto('/#annual');
   await expect(year.getByRole('button', { name: '07/15/2026: no study' })).toBeVisible();

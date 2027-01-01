@@ -4,7 +4,7 @@ test('"Review today" follows the date past midnight', async ({ page }) => {
   // 23:59 in Sao Paulo, the eve of the first review.
   await page.clock.install({ time: new Date('2030-03-11T02:59:00Z') });
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const add = page.getByRole('dialog');

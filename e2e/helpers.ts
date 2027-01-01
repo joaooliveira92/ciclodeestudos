@@ -78,7 +78,7 @@ export async function pickDate(page: Page, label: string, date: string) {
 
 export const dateButton = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
 
-/** The value of a pass in the table or the cards, such as `R1 of Networks`; its name carries date and result. */
+/** The value of a pass in the table or the cards, such as `R1 of Notarial Practice`; its name carries date and result. */
 export const roundButton = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name},`) });
 
 /** Opens the popover where a pass's result and date are typed. */

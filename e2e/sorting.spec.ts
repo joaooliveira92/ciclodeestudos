@@ -2,10 +2,10 @@ import { addSubject, expect, open, test } from './helpers';
 
 test('a subject keeps the colour chosen for it', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const dialog = page.getByRole('dialog');
-  const trigger = dialog.getByRole('button', { name: 'Colour of Networks' });
+  const trigger = dialog.getByRole('button', { name: 'Colour of Notarial Practice' });
   await trigger.click();
   await dialog.getByRole('menuitemradio', { name: 'Pink' }).click();
   await expect(trigger.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '5');
@@ -23,38 +23,38 @@ test('a subject keeps the colour chosen for it', async ({ page }) => {
 
 test('subjects are reordered by keyboard and menu, and stay so', async ({ page }) => {
   await open(page, '#cycle');
-  for (const name of ['Networks', 'Banks', 'Zootecnia']) await addSubject(page, name);
+  for (const name of ['Notarial Practice', 'Banks', 'Zootecnia']) await addSubject(page, name);
   const cycle = page.getByRole('region', { name: 'Your cycle' });
   const rows = cycle.locator('[data-row=subject]');
   const order = (names: string[]) => expect(rows).toContainText(names);
 
-  await rows.filter({ hasText: 'Networks' }).focus();
+  await rows.filter({ hasText: 'Notarial Practice' }).focus();
   await page.keyboard.press('J');
-  await order(['Banks', 'Networks', 'Zootecnia']);
+  await order(['Banks', 'Notarial Practice', 'Zootecnia']);
 
   await cycle.getByRole('button', { name: 'Actions for Zootecnia' }).click();
   await page.getByRole('menuitem', { name: 'Move up' }).click();
-  await order(['Banks', 'Zootecnia', 'Networks']);
+  await order(['Banks', 'Zootecnia', 'Notarial Practice']);
 
   await page.reload();
-  await order(['Banks', 'Zootecnia', 'Networks']);
+  await order(['Banks', 'Zootecnia', 'Notarial Practice']);
 });
 
 test('subjects are reordered by dragging a row, and stay so', async ({ page }) => {
   await open(page, '#cycle');
-  for (const name of ['Networks', 'Banks', 'Zootecnia']) await addSubject(page, name);
+  for (const name of ['Notarial Practice', 'Banks', 'Zootecnia']) await addSubject(page, name);
   const rows = page.getByRole('region', { name: 'Your cycle' }).locator('[data-row=subject]');
   const order = (names: string[]) => expect(rows).toContainText(names);
   const row = (name: string) => rows.filter({ hasText: name });
 
   // Down the list, grabbed by its name, which is a link: it moves the row and opens nothing.
-  await row('Networks').getByRole('link', { name: 'Networks' }).dragTo(row('Zootecnia'));
-  await order(['Banks', 'Zootecnia', 'Networks']);
+  await row('Notarial Practice').getByRole('link', { name: 'Notarial Practice' }).dragTo(row('Zootecnia'));
+  await order(['Banks', 'Zootecnia', 'Notarial Practice']);
   await expect(page).toHaveURL(/#cycle$/);
 
-  await row('Networks').dragTo(row('Banks'));
-  await order(['Networks', 'Banks', 'Zootecnia']);
+  await row('Notarial Practice').dragTo(row('Banks'));
+  await order(['Notarial Practice', 'Banks', 'Zootecnia']);
 
   await page.reload();
-  await order(['Networks', 'Banks', 'Zootecnia']);
+  await order(['Notarial Practice', 'Banks', 'Zootecnia']);
 });

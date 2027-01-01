@@ -11,7 +11,7 @@ const pt: typeof en = {
   subjects: {
     portugueseLanguage: {
       name: 'Língua Portuguesa',
-      topics: 'Interpretação de textos; Tipologia e gêneros textuais; Ortografia oficial; Acentuação gráfica; Classes de palavras; Emprego dos tempos e modos verbais; Sintaxe da oração e do período; Pontuação; Concordância verbal e nominal; Regência verbal e nominal; Crase; Colocação pronominal; Coesão e coerência; Reescrita de frases; Semântica',
+      topics: 'Interpretação de textos; Tipologia e gêneros textuais; Ortografia oficial; Acentuação gráfica; Substantivos e adjetivos; Pronomes; Verbos; Advérbios; Preposições; Conjunções; Formação de palavras; Emprego dos tempos e modos verbais; Sintaxe da oração e do período; Pontuação; Concordância verbal e nominal; Regência verbal e nominal; Crase; Colocação pronominal; Coesão e coerência; Reescrita de frases; Semântica',
     },
     englishLanguage: {
       name: 'Língua Inglesa',
@@ -51,7 +51,7 @@ const pt: typeof en = {
     },
     computingBasics: {
       name: 'Informática',
-      topics: 'Hardware e software; Sistema operacional Windows; Linux; Editor de textos; Planilhas eletrônicas; Apresentações; Internet e navegadores; Correio eletrônico; Redes de computadores; Segurança da informação; Computação em nuvem; Backup',
+      topics: 'Hardware e software; Sistema operacional Windows; Linux; Word e Writer; Excel e Calc; PowerPoint e Impress; Internet e navegadores; Correio eletrônico; Redes de computadores; Segurança da informação; Computação em nuvem; Backup',
     },
     currentAffairs: {
       name: 'Atualidades',
@@ -228,6 +228,122 @@ const pt: typeof en = {
     educationLegislation: {
       name: 'Legislação Educacional',
       topics: 'Educação na Constituição; LDB (Lei 9.394/1996); Estatuto da Criança e do Adolescente; Plano Nacional de Educação; BNCC; Diretrizes curriculares; Fundeb',
+    },
+    frenchLanguage: {
+      name: 'Língua Francesa',
+      topics: 'Interpretação de textos; Vocabulário; Falsos cognatos; Artigos; Pronomes; Tempos e modos verbais; Preposições; Conectivos',
+    },
+    history: {
+      name: 'História',
+      topics: 'História do Brasil; História da política externa brasileira; Antigo Regime e Iluminismo; Revoluções liberais; Revolução Industrial; Imperialismo; Guerras mundiais; Guerra Fria; Descolonização; América Latina',
+    },
+    internationalPolitics: {
+      name: 'Política Internacional',
+      topics: 'Teorias das relações internacionais; Política externa brasileira; Sistema das Nações Unidas; Mercosul e integração regional; BRICS e G20; Segurança internacional; Comércio internacional; Meio ambiente e clima; Agenda de direitos humanos',
+    },
+    physicalFitnessTest: {
+      name: 'Teste de Aptidão Física (TAF)',
+      topics: 'Corrida; Barra fixa; Flexão de braço; Abdominal; Natação; Salto em distância; Corrida de vai e vem',
+    },
+    caseLaw: {
+      name: 'Jurisprudência',
+      topics: 'Súmulas vinculantes; Jurisprudência do STF; Jurisprudência do STJ; Jurisprudência do TST; Jurisprudência do TSE; Repercussão geral; Recursos repetitivos',
+    },
+    judgmentDrafting: {
+      name: 'Prática de Sentença',
+      topics: 'Sentença cível; Sentença penal; Relatório; Fundamentação; Dispositivo; Dosimetria da pena; Honorários e custas',
+    },
+    rulesOfProcedure: {
+      name: 'Regimento Interno',
+      topics: 'Composição e competências; Órgãos diretivos; Presidência; Plenário e turmas; Comissões; Sessões; Distribuição de processos; Regime disciplinar',
+    },
+    legislativeProcess: {
+      name: 'Processo Legislativo',
+      topics: 'Emendas à Constituição; Leis complementares e ordinárias; Leis delegadas; Medidas provisórias; Decretos legislativos e resoluções; Iniciativa; Comissões; Discussão e votação; Sanção e veto',
+    },
+    legislativeDrafting: {
+      name: 'Técnica Legislativa',
+      topics: 'Lei Complementar 95/1998; Estrutura da lei; Artigos, parágrafos e incisos; Clareza, precisão e ordem lógica; Alteração das leis; Consolidação; Elaboração de proposições',
+    },
+    specialCriminalLaws: {
+      name: 'Legislação Penal Especial',
+      topics: 'Lei de Drogas (Lei 11.343/2006); Estatuto do Desarmamento (Lei 10.826/2003); Crimes hediondos (Lei 8.072/1990); Tortura (Lei 9.455/1997); Lei Maria da Penha (Lei 11.340/2006); Abuso de autoridade (Lei 13.869/2019); Organizações criminosas (Lei 12.850/2013); Lavagem de dinheiro (Lei 9.613/1998); Juizados Especiais Criminais (Lei 9.099/1995)',
+    },
+    trafficLaw: {
+      name: 'Legislação de Trânsito',
+      topics: 'Código de Trânsito Brasileiro; Sistema Nacional de Trânsito; Normas de circulação e conduta; Sinalização; Habilitação; Veículos; Infrações e penalidades; Medidas administrativas; Crimes de trânsito; Resoluções do CONTRAN',
+    },
+    governmentAuditing: {
+      name: 'Auditoria Governamental',
+      topics: 'Conceitos e tipos de auditoria governamental; NBASP e ISSAI; Planejamento; Risco e materialidade; Matriz de planejamento; Evidências e achados; Auditoria de conformidade; Auditoria operacional; Relatório de auditoria',
+    },
+    publicProcurement: {
+      name: 'Licitações e Contratos',
+      topics: 'Lei 14.133/2021; Princípios; Modalidades de licitação; Critérios de julgamento; Fase preparatória; Contratação direta; Procedimentos auxiliares; Contratos administrativos; Gestão e fiscalização de contratos; Sanções',
+    },
+    publicPolicy: {
+      name: 'Políticas Públicas',
+      topics: 'Conceitos e tipologias; Ciclo de políticas públicas; Formação da agenda; Formulação; Implementação; Monitoramento e avaliação; Federalismo e políticas públicas; Participação social',
+    },
+    regulation: {
+      name: 'Regulação',
+      topics: 'Teorias da regulação; Falhas de mercado; Agências reguladoras; Lei 13.848/2019; Análise de impacto regulatório; Regulação tarifária; Concessões e parcerias público-privadas; Defesa da concorrência',
+    },
+    bankingKnowledge: {
+      name: 'Conhecimentos Bancários',
+      topics: 'Sistema Financeiro Nacional; Banco Central e CMN; Produtos e serviços bancários; Operações de crédito; Garantias; Sistema de pagamentos e Pix; Prevenção à lavagem de dinheiro; Sigilo bancário; Atendimento ao consumidor',
+    },
+    financialMarkets: {
+      name: 'Mercado Financeiro',
+      topics: 'Mercado monetário; Mercado de crédito; Mercado de capitais; Mercado de câmbio; Renda fixa; Ações; Fundos de investimento; Derivativos; CVM; Selic e política monetária',
+    },
+    salesAndNegotiation: {
+      name: 'Vendas e Negociação',
+      topics: 'Técnicas de vendas; Negociação; Marketing de relacionamento; Marketing de serviços; Comportamento do consumidor; Atendimento ao cliente; Código de Defesa do Consumidor; Ética em vendas',
+    },
+    computerNetworks: {
+      name: 'Redes de Computadores',
+      topics: 'Modelo OSI; TCP/IP; Endereçamento IP e sub-redes; Roteamento; Comutação e VLANs; Protocolos de aplicação; Redes sem fio; Gerenciamento de redes; Segurança de redes',
+    },
+    cloudComputing: {
+      name: 'Computação em Nuvem',
+      topics: 'Conceitos e características; IaaS, PaaS e SaaS; Modelos de implantação; Virtualização; Contêineres e Kubernetes; Serverless; Infraestrutura como código; Segurança em nuvem; Contratação de serviços em nuvem',
+    },
+    dataAnalysis: {
+      name: 'Análise de Dados',
+      topics: 'Tipos e qualidade de dados; ETL; Data warehouse; Business intelligence; Visualização de dados; Mineração de dados; Aprendizado de máquina; Big data; Python e R; Dados abertos',
+    },
+    internalMedicine: {
+      name: 'Clínica Médica',
+      topics: 'Cardiologia; Pneumologia; Gastroenterologia; Nefrologia; Endocrinologia; Neurologia; Reumatologia; Hematologia; Infectologia; Urgências e emergências',
+    },
+    generalSurgery: {
+      name: 'Cirurgia Geral',
+      topics: 'Pré e pós-operatório; Resposta metabólica ao trauma; Trauma; Abdome agudo; Hérnias da parede abdominal; Cirurgia do aparelho digestivo; Infecções cirúrgicas; Noções de anestesia',
+    },
+    pediatrics: {
+      name: 'Pediatria',
+      topics: 'Neonatologia; Crescimento e desenvolvimento; Aleitamento materno e nutrição; Imunização; Doenças respiratórias; Diarreia e desidratação; Doenças infecciosas; Emergências pediátricas',
+    },
+    gynecologyAndObstetrics: {
+      name: 'Ginecologia e Obstetrícia',
+      topics: 'Pré-natal; Trabalho de parto; Intercorrências da gestação; Puerpério; Ciclo menstrual; Planejamento reprodutivo; Infecções sexualmente transmissíveis; Câncer ginecológico; Climatério',
+    },
+    epidemiology: {
+      name: 'Epidemiologia',
+      topics: 'Indicadores de saúde; Medidas de frequência; Medidas de associação; Delineamento de estudos; Rastreamento e testes diagnósticos; Vigilância epidemiológica; Surtos e epidemias; Notificação compulsória',
+    },
+    didactics: {
+      name: 'Didática',
+      topics: 'Histórico e concepções da didática; Processo de ensino e aprendizagem; Plano de aula; Objetivos e conteúdos; Métodos de ensino; Relação professor-aluno; Tecnologias na educação; Avaliação',
+    },
+    educationFrameworkLaw: {
+      name: 'Lei de Diretrizes e Bases (LDB)',
+      topics: 'Princípios e fins; Direito à educação e dever de educar; Organização da educação nacional; Educação básica; Educação infantil, ensino fundamental e médio; Educação de jovens e adultos; Educação profissional; Educação especial e indígena; Profissionais da educação; Recursos financeiros',
+    },
+    nationalCurriculum: {
+      name: 'Base Nacional Comum Curricular (BNCC)',
+      topics: 'Fundamentos; Competências gerais; Educação infantil; Ensino fundamental; Ensino médio; Áreas do conhecimento e habilidades; Itinerários formativos',
     },
   },
 };

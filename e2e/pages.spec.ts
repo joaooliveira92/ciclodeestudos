@@ -79,7 +79,7 @@ test('a second tab cannot edit until the first is closed', async ({ page, contex
 test('the cycle has times before a number of subjects is typed, and a way down to it on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   // The pointer is left over a menu that opens on hover.
   await page.reload();
   await open(page, '#length');
@@ -99,7 +99,7 @@ test('Tracking with no time recorded shows its empty state', async ({ page }) =>
 test('on a phone the links are at the foot, beside a button that asks what to study', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await page.reload();
   await open(page, '#cycle');
   const bar = page.locator('#timer-bar');

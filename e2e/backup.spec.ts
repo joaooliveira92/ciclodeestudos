@@ -2,7 +2,7 @@ import { addSubject, choose, expect, open, test } from './helpers';
 
 test('a backup is exported and restored, and the restore can be undone', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   const menu = async (entry: string) => {
     await page.getByRole('button', { name: 'Settings' }).click();
@@ -54,7 +54,7 @@ test('the theme follows the system until one is picked', async ({ page }) => {
 
 test('a running timer does not move to another subject when a backup is restored', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   const data = async (entry: string) => {
     await page.getByRole('button', { name: 'Settings' }).click();

@@ -13,7 +13,7 @@ test('a new student is led from the first screen to what to study', async ({ pag
   await welcome.getByRole('button', { name: 'Add subjects' }).click();
   const dialog = page.getByRole('dialog');
   const search = dialog.getByRole('combobox', { name: /Add subject/ }).first();
-  await search.fill('Networks');
+  await search.fill('Notarial Practice');
   await search.press('Enter');
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
@@ -21,7 +21,7 @@ test('a new student is led from the first screen to what to study', async ({ pag
   // With the week and the subjects in, the guide has nothing left to say.
   await expect(welcome).toBeHidden();
   await page.getByRole('link', { name: 'Today' }).first().click();
-  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Networks');
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Notarial Practice');
 });
 
 test('a returning student can pick a backup from the first screen', async ({ page }) => {
