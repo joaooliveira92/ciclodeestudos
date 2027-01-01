@@ -12,19 +12,21 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
-import type { EmphasisChange, StudyModule, Subject, SubjectPatch } from '../db/types';
+import type { EmphasisChange, ProgressPatch, StudyModule, Subject, SubjectPatch, SubjectProgress } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
+import type { Offer } from '../domain/offer';
 import { activeCap, isQueued, planDay, planMode } from '../domain/plan';
 import { daysBetween } from '../domain/questions';
-import { commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
+import { commitLessons, commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { COLOR_SLOTS } from '../domain/subjectColor';
 import { confirm } from '../state/confirm';
 import { useToday } from '../state/useToday';
 import { CommitInput } from './CommitInput';
 import { CycleRing } from './CycleRing';
+import { PlanOffer } from './PlanOffer';
 import { SubjectColors } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
@@ -48,6 +50,7 @@ export interface ManagerActions {
   onSetPlan: (on: boolean) => void;
   onActivate: (id: number, override: boolean) => void;
   onQueue: (id: number) => void;
+  onLessons: (id: number, patch: Pick<ProgressPatch, 'totalLessons' | 'currentLesson'>) => void;
 }
 
 interface Props extends ManagerActions {
@@ -58,6 +61,8 @@ interface Props extends ManagerActions {
   /** Day 1 of the progressive plan; null without one. */
   planStart: string | null;
   examDate: string | null;
+  offer: Offer | null;
+  progress: SubjectProgress[];
   /** The cycle the subjects make, in the order of study. */
   items: CycleItem[];
   /** Subjects with recorded progress, which deleting would erase. */
@@ -80,6 +85,8 @@ type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'
   queued: boolean | null;
   onActivate: (subject: Subject) => void;
   onQueue: (id: number) => void;
+  progress: SubjectProgress | undefined;
+  onLessons: Props['onLessons'];
 };
 
 interface ColorMenuProps {
@@ -137,7 +144,9 @@ function ColorMenu({ label, value, slot, none, onChange }: ColorMenuProps) {
 }
 
 /** Moving and removing, the two things done rarely, share one menu per subject. */
-function RowMenu({ subject, modules, withProgress, onUpdate, onDelete, queued, onQueue }: Omit<RowProps, 'onRename' | 'onActivate'>) {
+type MenuProps = Pick<RowProps, 'subject' | 'modules' | 'withProgress' | 'onUpdate' | 'onDelete' | 'queued' | 'onQueue'>;
+
+function RowMenu({ subject, modules, withProgress, onUpdate, onDelete, queued, onQueue }: MenuProps) {
   const name = subject.name.trim() || common.noNameLower;
   const trigger = useRef<HTMLButtonElement>(null);
   // Outside a modal <dialog> the menu would be covered and inert.
@@ -243,6 +252,30 @@ function HelpCard({ suggestions }: { suggestions: EmphasisChange[] }) {
   );
 }
 
+function Lessons({ name, progress, onLessons }: { name: string; progress: SubjectProgress | undefined; onLessons: (patch: Parameters<Props['onLessons']>[1]) => void }) {
+  const field = (label: string, value: number | null, onCommit: (count: number | null) => void) => (
+    <CommitInput
+      class="field num h-8! w-16 bg-transparent text-right focus:bg-canvas"
+      inputMode="numeric"
+      placeholder="—"
+      aria-label={label}
+      value={value === null ? '' : String(value)}
+      onCommit={(raw) => {
+        const count = commitLessons(raw);
+        if (count !== undefined) onCommit(count);
+      }}
+    />
+  );
+  return (
+    <span class="col-span-full flex items-center gap-2 pl-12 text-xs text-fg-3">
+      <span>{msg.lessons}</span>
+      {field(msg.lessonsDoneOf(name), progress?.current_lesson || null, (count) => onLessons({ currentLesson: count ?? 0 }))}
+      <span>{msg.of}</span>
+      {field(msg.lessonsTotalOf(name), progress?.total_lessons ?? null, (totalLessons) => onLessons({ totalLessons }))}
+    </span>
+  );
+}
+
 function Row(props: RowProps) {
   const { subject, onUpdate, onRename } = props;
   const name = subject.name.trim() || common.noNameLower;
@@ -300,6 +333,8 @@ function Row(props: RowProps) {
       <span class="col-start-3 row-start-1 flex justify-end sm:col-start-4 sm:row-start-auto">
         <RowMenu {...props} />
       </span>
+      {/* The plan reads how far the reading got, to know when the next subject is due. */}
+      {props.queued === false && <Lessons name={name} progress={props.progress} onLessons={(patch) => props.onLessons(subject.id, patch)} />}
     </li>
   );
 }
@@ -397,6 +432,11 @@ export function SubjectManager(props: Props) {
             <button type="button" class="btn" onClick={planStart === null ? () => props.onSetPlan(true) : stopPlan}>
               {planStart === null ? msg.startPlan : msg.stopPlan}
             </button>
+            {props.offer && (
+              <div class="w-full border-t border-line pt-2">
+                <PlanOffer offer={props.offer} onActivate={(id) => props.onActivate(id, false)} />
+              </div>
+            )}
           </section>
           {subjects.length > 0 && (
             <div class={`hidden! px-[calc(0.5rem+1px)] text-xs text-fg-3 sm:grid! ${ROW}`} aria-hidden="true">
@@ -473,6 +513,7 @@ export function SubjectManager(props: Props) {
                         onRename={rename}
                         queued={planStart === null || !isActive(s) ? null : isQueued(s, planStart)}
                         onActivate={activateSubject}
+                        progress={props.progress.find((p) => p.subject_id === s.id)}
                       />
                     ))}
                   </ul>

@@ -64,6 +64,9 @@ export const commitOptionalInteger = (raw: string, min: number) =>
 /** For counters: empty means zero. */
 export const commitCounter = (raw: string) => (raw.trim() === '' ? 0 : parseInteger(raw, 0));
 
+/** A number of lessons: empty clears it. */
+export const commitLessons = (raw: string) => (raw.trim() === '' ? null : parseInteger(raw, 0));
+
 /** Optional points from the exam notice. */
 export function commitPoints(raw: string): number | null | undefined {
   if (raw.trim() === '') return null;

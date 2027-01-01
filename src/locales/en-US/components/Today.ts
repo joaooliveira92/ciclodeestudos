@@ -1,4 +1,5 @@
 export default {
+  planOffer: 'Progressive plan',
   now: 'Now',
   study: 'Study now',
   continuing: 'Finish the block you left halfway.',

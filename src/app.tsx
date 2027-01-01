@@ -17,6 +17,7 @@ import { Welcome } from './components/Welcome';
 import { hasHistory } from './domain/backup';
 import { buildCycle, isActive } from './domain/calc';
 import { mockResults } from './domain/mock';
+import { nextOffer } from './domain/offer';
 import { planTarget } from './domain/plan';
 import { sessionResults, withSessions } from './domain/practice';
 import { bySubject } from './domain/stats';
@@ -98,6 +99,11 @@ export function App() {
     [state?.subjects, questions, extra, state?.config.review_gaps, today],
   );
 
+  const offer = useMemo(
+    () => state && nextOffer(state, today),
+    [state?.subjects, state?.profile, state?.days, state?.progress, state?.studyLog, today],
+  );
+
   const colors = useMemo(() => colorSlots(state?.subjects ?? []), [state?.subjects]);
 
   if (blocked) return <BlockedNotice reason={blocked} />;
@@ -139,7 +145,7 @@ export function App() {
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
         {view === 'today' ? (
-          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} />
+          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} />
         ) : view !== 'cycle' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{pageTitles()[view]}</h1>
@@ -192,6 +198,9 @@ export function App() {
                       onSetPlan={actions.setPlan}
                       onActivate={actions.activateSubject}
                       onQueue={actions.queueSubject}
+                      offer={offer}
+                      progress={state.progress}
+                      onLessons={actions.setLessons}
                       items={cycle.items}
                       withProgress={new Set(state.progress.map((p) => p.subject_id))}
                       onAdd={actions.addSubject}
