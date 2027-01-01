@@ -28,6 +28,13 @@ exam-notice topics are suggested there, to add one by one or all at once.
 Until something is recorded, `Ciclo Pré` opens with a short guide: enter each day's hours, add the subjects, then go to
 `Hoje`. It also restores a backup.
 
+In a brand-new app (no name, no subject, no hours), `Montar o ciclo` on `Hoje` first asks for the profile (name and
+field) and then the goal, experience level, exam date (or that there is none yet) and hours a day, which go to all
+seven days. A beginner asking for more than 3 hours a day is offered a ramp-up: at most 3 hours in the first two
+weeks, then half an hour more each week up to the target, in larger steps when the exam is close. It is optional. As
+its weeks arrive the app raises the days that still hold the ramp-up's hours; a day changed by hand stays as it is.
+Once set up, `Montar o ciclo` goes straight to `Ciclo Pré`.
+
 ## Hoje
 
 `Hoje` is where the app opens once a subject is registered. It names the block to study (the one left unfinished,

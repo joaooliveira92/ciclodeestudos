@@ -8,6 +8,7 @@ import type {
   Deleted,
   EmphasisChange,
   BlockReason,
+  OnboardingInput,
   ProfilePatch,
   QuestionTopicInput,
   Requests,
@@ -226,6 +227,8 @@ export function useStudyCycle() {
           dismissActions();
           toast({ title: msg.reset, description: stopAutoBackup() ? msg.autoStopped : undefined });
         }, 'resetDefaults'),
+      completeOnboarding: (input: OnboardingInput) => stored('completeOnboarding', input, todayInSaoPaulo()),
+      advanceRampUp: (today: string) => mutate(null, 'advanceRampUp', today),
       addActivity: (input: ActivityInput) => stored('addActivity', input),
       addMockExam: (input: MockExamInput) => stored('addMockExam', input),
       updateMockExam: (id: number, input: MockExamInput) => stored('updateMockExam', id, input),
