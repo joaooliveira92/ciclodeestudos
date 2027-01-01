@@ -1,5 +1,5 @@
 export default {
-  titles: ['Student profile', 'Goal and routine'],
+  titles: ['Student profile', 'Goal and routine', 'Scheduling style'],
   step: (n: number, total: number) => `Step ${n} of ${total}`,
   progress: 'Progress',
   name: 'Name',

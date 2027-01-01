@@ -12,6 +12,12 @@ export function baseMinutesPerSubject(minutes: number, target: number | null): n
   return target === null || target <= 0 ? null : minutes / target;
 }
 
+/** What `anchored` never shortens a block below, unless the block itself is shorter. */
+const ANCHORED_MIN = 10;
+
+export const anchoredMinutes = (block: number, emphasis: number) =>
+  Math.max(Math.min(ANCHORED_MIN, block), Math.round(block * emphasis));
+
 export const isActive = (s: Subject) => s.name.trim() !== '';
 
 /**
@@ -38,22 +44,29 @@ export interface CycleItem {
 
 export function buildCycle(days: Day[], config: Config, subjects: Subject[], planStart: string | null = null) {
   const weekly = weeklyHours(days);
-  const hours = cycleHours(weekly, config.cycle_divisor);
-  const minutes = cycleMinutes(weekly, config.cycle_divisor);
   const active = subjects.filter((s) => isActive(s) && !isQueued(s, planStart)).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
-  // Until a number is typed, the cycle is shared by the subjects registered.
-  const base = baseMinutesPerSubject(minutes, planTarget(config, planStart) ?? active.length);
-  const shares = base === null ? null : wholeMinutes(active.map((subject) => base * subject.emphasis));
-  const items: CycleItem[] = active.map((subject, i) => ({ subject, allocated: shares && shares[i] }));
+  const cycle = (minutes: number, base: number | null, shares: number[] | null) => {
+    const items: CycleItem[] = active.map((subject, i) => ({ subject, allocated: shares && shares[i] }));
+    let totals: { total: number; delta: number } | null = null;
+    if (shares) {
+      const total = shares.reduce((a, b) => a + b, 0);
+      // Between the two numbers shown, so the footer adds up.
+      totals = { total, delta: total - Math.round(minutes) };
+    }
+    return { weekly, hours: minutes / 60, minutes, base, items, totals };
+  };
 
-  let totals: { total: number; delta: number } | null = null;
-  if (shares) {
-    const total = shares.reduce((a, b) => a + b, 0);
-    // Between the two numbers shown, so the footer adds up.
-    totals = { total, delta: total - Math.round(minutes) };
+  const { scheduling_mode: mode, base_block_minutes: block } = config;
+  // The blocks are set, so the cycle is as long as they add up to, whatever the week holds.
+  if (mode !== 'proportional') {
+    const shares = active.map((s) => (mode === 'fixed' ? block! : anchoredMinutes(block!, s.emphasis)));
+    return cycle(shares.reduce((a, b) => a + b, 0), block, shares);
   }
 
-  return { weekly, hours, minutes, base, items, totals };
+  const minutes = cycleMinutes(weekly, config.cycle_divisor);
+  // Until a number is typed, the cycle is shared by the subjects registered.
+  const base = baseMinutesPerSubject(minutes, planTarget(config, planStart) ?? active.length);
+  return cycle(minutes, base, base === null ? null : wholeMinutes(active.map((subject) => base * subject.emphasis)));
 }
 
 export type ShortBlocks =
@@ -64,7 +77,8 @@ export type ShortBlocks =
 
 /** The one thing to warn about the cycle's blocks, with its fix; null while they are long enough. */
 export function shortBlocks(items: CycleItem[], base: number | null, config: Config): ShortBlocks | null {
-  if (base === null) return null;
+  // A length the student picked is not a problem to report.
+  if (base === null || config.scheduling_mode !== 'proportional') return null;
   const short = items.filter((i) => isTooShort(i.allocated!, config));
   // With a number typed and no subject yet, the average is all there is to judge.
   if (items.length ? short.length === 0 : !isTooShort(base, config)) return null;

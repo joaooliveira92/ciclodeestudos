@@ -45,7 +45,9 @@ function warning(short: ShortBlocks, min: number) {
 
 export function GeneratedCyclePanel({ items, totals, minutes, base, config, days, practice, onDayHours, onEmphasis, onMove, manage }: Props) {
   const rows = useFlip<HTMLOListElement>();
-  const target = config.target_subject_count;
+  const proportional = config.scheduling_mode === 'proportional';
+  // The typed number of subjects only sizes `proportional` blocks.
+  const target = proportional ? config.target_subject_count : null;
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
   const short = shortBlocks(items, base, config);
   const drag = useDragOrder(items.map((i) => i.subject.id), onMove);
@@ -55,7 +57,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
     if (kind !== 'subject' || index < 0) return;
     if (command === 'row-move-up' && index > 0) onMove(id, items[index - 1].subject.id);
     if (command === 'row-move-down' && index < items.length - 1) onMove(id, items[index + 1].subject.id);
-    if (command === 'row-more' || command === 'row-less') {
+    if ((command === 'row-more' || command === 'row-less') && config.scheduling_mode !== 'fixed') {
       const value = commitEmphasis(String(Math.round((items[index].subject.emphasis + (command === 'row-more' ? 0.1 : -0.1)) * 10) / 10));
       if (value !== undefined) onEmphasis(id, value);
     }
@@ -136,18 +138,23 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
               <dt class="text-fg-2">{msg.allocated}</dt>
               <dd class="num"><SlidingNumber value={formatDecimal(totals.total)} /> {unit.minute}</dd>
             </div>
-            <div class="flex justify-between">
-              <dt class="text-fg-2">{msg.length}</dt>
-              <dd class="num"><SlidingNumber value={formatDecimal(Math.round(minutes))} /> {unit.minute}</dd>
-            </div>
-            <div class="flex justify-between border-t border-line pt-1.5">
-              <dt class="text-fg-2">
-                <Tip text={msg.differenceTip}>
-                  <span class="underline decoration-dotted underline-offset-4">{msg.difference}</span>
-                </Tip>
-              </dt>
-              <dd class={`num ${totals.delta === 0 ? '' : 'text-warn'}`}><SlidingNumber value={formatDelta(totals.delta)} /></dd>
-            </div>
+            {/* Set blocks are the cycle's length: there is nothing to compare them with. */}
+            {proportional && (
+              <>
+                <div class="flex justify-between">
+                  <dt class="text-fg-2">{msg.length}</dt>
+                  <dd class="num"><SlidingNumber value={formatDecimal(Math.round(minutes))} /> {unit.minute}</dd>
+                </div>
+                <div class="flex justify-between border-t border-line pt-1.5">
+                  <dt class="text-fg-2">
+                    <Tip text={msg.differenceTip}>
+                      <span class="underline decoration-dotted underline-offset-4">{msg.difference}</span>
+                    </Tip>
+                  </dt>
+                  <dd class={`num ${totals.delta === 0 ? '' : 'text-warn'}`}><SlidingNumber value={formatDelta(totals.delta)} /></dd>
+                </div>
+              </>
+            )}
           </dl>
         </footer>
       )}

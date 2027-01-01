@@ -27,6 +27,7 @@ import type {
   QuestionTopicInput,
   Requests,
   Round,
+  SchedulingMode,
   StatePatch,
   StudentProfile,
   StudyModule,
@@ -49,6 +50,8 @@ import {
   MIN_ACCURACY_TARGET,
   ROUND_COUNT,
   PRIORITIES, QUESTION_TYPES,
+  MAX_BLOCK_MINUTES,
+  SCHEDULING_MODES,
 } from './types';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
@@ -190,6 +193,10 @@ const MODULE_COLUMNS: Record<string, string> = {
 const CONFIG_COLUMNS: Record<string, string> = {
   review_gaps: "TEXT NOT NULL DEFAULT '1,7,30,40'",
   accuracy_target: `INTEGER NOT NULL DEFAULT ${DEFAULT_ACCURACY_TARGET} CHECK (accuracy_target BETWEEN ${MIN_ACCURACY_TARGET} AND ${MAX_ACCURACY_TARGET})`,
+  base_block_minutes: `INTEGER CHECK (base_block_minutes BETWEEN 1 AND ${MAX_BLOCK_MINUTES})`,
+  // Added after `base_block_minutes`, which the check names.
+  scheduling_mode: `TEXT NOT NULL DEFAULT 'proportional' CHECK (scheduling_mode IN (${SCHEDULING_MODES.map((m) => `'${m}'`).join(', ')})
+    AND (scheduling_mode = 'proportional' OR base_block_minutes IS NOT NULL))`,
 };
 
 const PROFILE_ADDED_COLUMNS: Record<string, string> = {
@@ -386,7 +393,8 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   config: (db) => {
     const [{ review_gaps, ...config }] = rows<Omit<Config, 'review_gaps'> & { review_gaps: string }>(
       db,
-      `SELECT cycle_divisor, target_subject_count, ideal_min_minutes, ideal_max_minutes, review_gaps, accuracy_target
+      `SELECT cycle_divisor, target_subject_count, ideal_min_minutes, ideal_max_minutes, review_gaps, accuracy_target,
+              scheduling_mode, base_block_minutes
        FROM cycle_config WHERE id = 1`,
     );
     return { ...config, review_gaps: review_gaps.split(',').map(Number) };
@@ -435,6 +443,13 @@ export function updateDay(db: Database, dayIndex: number, netHours: number) {
 
 export function updateConfig(db: Database, patch: Pick<Config, 'target_subject_count'>) {
   db.exec({ sql: 'UPDATE cycle_config SET target_subject_count = ? WHERE id = 1', bind: [patch.target_subject_count] });
+}
+
+export function setScheduling(db: Database, mode: SchedulingMode, blockMinutes: number | null) {
+  const block = blockMinutes ?? SLICES.config(db).base_block_minutes;
+  const fits = block === null ? mode === 'proportional' : Number.isInteger(block) && block >= 1 && block <= MAX_BLOCK_MINUTES;
+  if (!SCHEDULING_MODES.includes(mode) || !fits) throw new Error(msg.badScheduling);
+  db.exec({ sql: 'UPDATE cycle_config SET scheduling_mode = ?, base_block_minutes = ? WHERE id = 1', bind: [mode, block] });
 }
 
 export function setReviewGaps(db: Database, gaps: number[]) {
@@ -687,6 +702,7 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
       bind: [fullName, targetArea, goal, level, examDate, target, schedule && today, schedule?.join(',') ?? '', schedule && hours, today],
     });
     db.exec({ sql: 'UPDATE daily_availability SET net_hours = ?', bind: [hours] });
+    if (input.scheduling) setScheduling(db, input.scheduling.mode, input.scheduling.blockMinutes);
     const queued = input.queued ?? [];
     for (const name of [...input.subjects, ...queued]) {
       if (!isNameTaken(orderedSubjects(db), name)) addSubject(db, name);
@@ -1307,6 +1323,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   updateDay: (db, ...args) => (updateDay(db, ...args), read(db, 'days')),
   updateConfig: (db, patch) => (updateConfig(db, patch), read(db, 'config')),
   setReviewGaps: (db, gaps) => (setReviewGaps(db, gaps), read(db, 'config')),
+  setScheduling: (db, ...args) => (setScheduling(db, ...args), read(db, 'config')),
   setAccuracyTarget: (db, percent) => (setAccuracyTarget(db, percent), read(db, 'config')),
   addSubject: (db, ...args) => (addSubject(db, ...args), read(db, 'subjects')),
   updateSubject: (db, ...args) => (updateSubject(db, ...args), read(db, 'subjects')),
@@ -1328,7 +1345,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   queueSubject: (db, id) => (queueSubject(db, id), read(db, 'subjects')),
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
-  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects')),
+  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects', 'config')),
   advanceRampUp: (db, today) => (advanceRampUp(db, today), read(db, 'profile', 'days')),
   updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
   updateCursor: (db, patch) => cursorMove(db, () => updateCursor(db, patch)),

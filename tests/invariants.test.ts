@@ -224,7 +224,7 @@ describe('input', () => {
 
 describe('cycle', () => {
   const week = (hours: number[]): Day[] => hours.map((net_hours, i) => ({ day_index: i, day_label: `d${i}`, net_hours }));
-  const config: Config = { cycle_divisor: 3, target_subject_count: 7, ideal_min_minutes: 50, ideal_max_minutes: 90, review_gaps: GAPS, accuracy_target: 85 };
+  const config: Config = { cycle_divisor: 3, target_subject_count: 7, ideal_min_minutes: 50, ideal_max_minutes: 90, review_gaps: GAPS, accuracy_target: 85, scheduling_mode: 'proportional', base_block_minutes: null };
 
   it('suggested emphases are in range for ordinary points and weights', () => {
     const next = random(5);

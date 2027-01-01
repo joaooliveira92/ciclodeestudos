@@ -1,5 +1,6 @@
 export default {
   badGaps: 'Invalid review intervals.',
+  badScheduling: 'Invalid block length.',
   badTarget: 'Invalid accuracy target.',
   badPlanDate: 'Invalid date for the study plan.',
   overCap: (cap: number) => `The plan holds up to ${cap} active subjects for now.`,

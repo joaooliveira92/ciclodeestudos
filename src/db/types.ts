@@ -7,7 +7,17 @@ export interface Day {
   net_hours: number;
 }
 
+/** How the cycle gives each subject its time. */
+export const SCHEDULING_MODES = ['proportional', 'fixed', 'anchored'] as const;
+export type SchedulingMode = (typeof SCHEDULING_MODES)[number];
+export const BLOCK_PRESETS = [30, 40, 50];
+export const DEFAULT_BLOCK_MINUTES = 40;
+export const MAX_BLOCK_MINUTES = 600;
+
 export interface Config {
+  scheduling_mode: SchedulingMode;
+  /** The block of `fixed` and `anchored`; kept while `proportional`, null until one of them is chosen. */
+  base_block_minutes: number | null;
   cycle_divisor: number;
   target_subject_count: number | null;
   ideal_min_minutes: number;
@@ -87,6 +97,7 @@ export interface OnboardingInput {
   subjects: string[];
   /** Names that wait in the queue; having any starts the progressive plan. */
   queued?: string[];
+  scheduling?: { mode: SchedulingMode; blockMinutes: number | null };
 }
 
 export interface SubjectProgress {
@@ -368,6 +379,8 @@ export interface Requests {
   updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: StatePatch };
   setReviewGaps: { args: [gaps: number[]]; result: StatePatch };
   setAccuracyTarget: { args: [percent: number]; result: StatePatch };
+  /** A null block keeps the stored one. */
+  setScheduling: { args: [mode: SchedulingMode, blockMinutes: number | null]; result: StatePatch };
   addSubject: { args: [name?: string, moduleId?: number | null]; result: StatePatch };
   setEmphases: { args: [changes: EmphasisChange[]]; result: StatePatch };
   addModule: { args: [name: string]; result: StatePatch };

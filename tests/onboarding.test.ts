@@ -86,6 +86,11 @@ describe('first set-up', () => {
     expect(repo.getState(db).subjects.map((s) => s.name)).toEqual(['Auditing', 'Tax Law']);
   });
 
+  it('stores the scheduling style', () => {
+    repo.completeOnboarding(db, { ...input, scheduling: { mode: 'fixed', blockMinutes: 50 } }, TODAY);
+    expect(repo.getState(db).config).toMatchObject({ scheduling_mode: 'fixed', base_block_minutes: 50 });
+  });
+
   it.each([
     ['declined', { rampUp: false }],
     ['not a beginner', { level: 'advanced' as const }],

@@ -12,7 +12,8 @@ test('a tax student starts with six subjects in the cycle and three queued, and 
   const routine = page.getByRole('dialog', { name: 'Goal and routine' });
   await routine.getByRole('textbox', { name: 'Study goal' }).fill('Revenue Service');
   await routine.getByRole('checkbox', { name: 'No date yet' }).click();
-  await routine.getByRole('button', { name: 'Finish and build the cycle' }).click();
+  await routine.getByRole('button', { name: 'Next' }).click();
+  await page.getByRole('button', { name: 'Finish and build the cycle' }).click();
 
   await expect(page).toHaveURL(/#cycle$/);
   await page.getByRole('button', { name: 'Manage subjects' }).click();

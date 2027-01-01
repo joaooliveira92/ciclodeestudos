@@ -42,11 +42,25 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   await routine.getByRole('button', { name: 'Apply gradual ramp-up' }).click();
   await expect(routine).toContainText('to 5 h in week 6');
   await expect(routine).toContainText('21 h a week');
-  await routine.getByRole('button', { name: 'Finish and build the cycle' }).click();
+  await routine.getByRole('button', { name: 'Next' }).click();
+  const style = page.getByRole('dialog', { name: 'Scheduling style' });
+  await expect(style.getByRole('radio', { name: 'Proportional' })).toBeChecked();
+  await style.getByRole('radio', { name: 'Fixed' }).click();
+  await style.getByRole('button', { name: '50 min' }).click();
+  await style.getByRole('button', { name: 'Finish and build the cycle' }).click();
 
   await expect(page).toHaveURL(/#cycle$/);
   const monday = page.getByRole('textbox', { name: 'Net hours on Monday' });
   await expect(monday).toHaveValue('3');
+
+  // The chosen style is in use, and can be changed here.
+  const length = page.getByRole('region', { name: 'Cycle length' });
+  await expect(length.getByRole('radio', { name: 'Fixed' })).toBeChecked();
+  await expect(length).toContainText('sum of the blocks');
+  await length.getByRole('radio', { name: 'Proportional' }).click();
+  await expect(length).toContainText('weekly hours ÷ 3');
+  await length.getByRole('radio', { name: 'Fixed' }).click();
+  await expect(length.getByRole('button', { name: '50 min' })).toHaveAttribute('aria-pressed', 'true');
 
   // The subjects of the area are there to study.
   await page.getByRole('link', { name: 'Today', exact: true }).click();
@@ -68,6 +82,7 @@ test('an area outside the list adds no subjects, and the button then goes straig
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('textbox', { name: 'Study goal' }).fill('Entrance exam');
   await dialog.getByRole('checkbox', { name: 'No date yet' }).click();
+  await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('button', { name: 'Finish and build the cycle' }).click();
   await expect(page).toHaveURL(/#cycle$/);
 

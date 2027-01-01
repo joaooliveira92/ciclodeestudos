@@ -9,6 +9,7 @@ import type {
   EmphasisChange,
   BlockReason,
   OnboardingInput,
+  SchedulingMode,
   ProfilePatch,
   ProgressPatch,
   QuestionTopicInput,
@@ -167,6 +168,13 @@ export function useStudyCycle() {
         mutate((s) => ({ ...s, config: { ...s.config, target_subject_count: target } }), 'updateConfig', {
           target_subject_count: target,
         }),
+      setScheduling: (mode: SchedulingMode, blockMinutes: number | null) =>
+        mutate(
+          (s) => ({ ...s, config: { ...s.config, scheduling_mode: mode, base_block_minutes: blockMinutes ?? s.config.base_block_minutes } }),
+          'setScheduling',
+          mode,
+          blockMinutes,
+        ),
       setReviewGaps: (gaps: number[]) => mutate(null, 'setReviewGaps', gaps),
       setAccuracyTarget: (percent: number) => mutate(null, 'setAccuracyTarget', percent),
       addSubject: (name?: string, moduleId?: number | null) => mutate(null, 'addSubject', name, moduleId),

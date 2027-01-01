@@ -8,7 +8,7 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { EXPERIENCE_LEVELS, type ExperienceLevel, type OnboardingInput } from '../db/types';
+import { DEFAULT_BLOCK_MINUTES, EXPERIENCE_LEVELS, type ExperienceLevel, type OnboardingInput, type SchedulingMode } from '../db/types';
 import { careerAreas } from '../domain/areas';
 import { formatDate } from '../domain/date';
 import { formatDecimal, formatForInput } from '../domain/format';
@@ -22,6 +22,7 @@ import { AreaInput } from './AreaInput';
 import { DatePicker } from './DatePicker';
 import { Hint } from './Hint';
 import { Modal } from './Modal';
+import { SchedulingFields } from './SchedulingFields';
 
 const msg = messages(en, pt);
 
@@ -71,6 +72,8 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const [undecided, setUndecided] = useState(false);
   const [hoursText, setHoursText] = useState(formatForInput(2));
   const [rampUp, setRampUp] = useState(false);
+  const [mode, setMode] = useState<SchedulingMode>('proportional');
+  const [block, setBlock] = useState(DEFAULT_BLOCK_MINUTES);
   const form = useRef<HTMLFormElement>(null);
 
   // None for a field outside the list.
@@ -91,6 +94,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
       exam: !undecided && (examDate === null ? msg.errors.noExamDate : examDate <= today && msg.errors.pastExamDate),
       hours: hours === null && msg.errors.hours(HOURS_MAX),
     },
+    {},
   ] as const;
   const [profile, routine] = errors;
   const last = step === errors.length - 1;
@@ -111,7 +115,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
     setTried(false);
     if (!last) return setStep(step + 1);
     setSaving(true);
-    await onComplete({ fullName, targetArea: chosen?.name ?? area.trim(), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects, queued });
+    await onComplete({ fullName, targetArea: chosen?.name ?? area.trim(), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects, queued, scheduling: { mode, blockMinutes: mode === 'proportional' ? null : block } });
     setSaving(false);
   };
 
@@ -174,7 +178,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
               </section>
             )}
           </FieldGroup>
-        ) : (
+        ) : step === 1 ? (
           <FieldGroup key="routine" className="gap-7">
             <Field data-invalid={tried && !!routine.goal}>
               <Explained about={msg.goal} text={msg.tips.goal}>
@@ -279,6 +283,16 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
               </Alert>
             )}
           </FieldGroup>
+        ) : (
+          <SchedulingFields
+            key="scheduling"
+            mode={mode}
+            block={block}
+            onChange={(mode, block) => {
+              setMode(mode);
+              setBlock(block);
+            }}
+          />
         )}
         <div class="mt-8 flex justify-between gap-3 border-t border-line pt-6">
           {step > 0 ? (
