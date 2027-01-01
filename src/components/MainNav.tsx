@@ -2,46 +2,11 @@ import { CalendarDays, CircleQuestionMark, RefreshCw, Sun, TrendingUp, type Luci
 import { ACTIVITY_FORMS, ACTIVITY_VIEWS, PROGRESS_VIEWS, type View } from '../state/useView';
 import { useThumb } from '../state/useThumb';
 import { preloadView } from '../views';
-import { messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/components/MainNav';
+import pt from '../locales/pt-BR/components/MainNav';
 
-const msg = messages(
-  {
-    calendar: 'Calendário',
-    history: 'Histórico',
-    tracking: 'Acompanhamento',
-    annual: 'Visão anual',
-    resume: 'Retomada e avanço',
-    today: 'Hoje',
-    cycle: 'Ciclo Pré',
-    questions: 'Questões',
-    questionControl: 'Controle de Questões',
-    topics: 'Assuntos',
-    stats: 'Estatísticas',
-    mocks: 'Simulados',
-    activities: 'Atividades',
-    progress: 'Progresso',
-    mainNav: 'Navegação principal',
-    pagesOf: (section: string) => `Páginas de ${section}`,
-  },
-  {
-    calendar: 'Calendar',
-    history: 'History',
-    tracking: 'Tracking',
-    annual: 'Year view',
-    resume: 'Resume and progress',
-    today: 'Today',
-    cycle: 'Study Cycle',
-    questions: 'Questions',
-    questionControl: 'Question Tracker',
-    topics: 'Topics',
-    stats: 'Statistics',
-    mocks: 'Mock exams',
-    activities: 'Activities',
-    progress: 'Progress',
-    mainNav: 'Main navigation',
-    pagesOf: (section: string) => `${section} pages`,
-  },
-);
+const msg = messages(en, pt);
 
 interface Section {
   label: string;
@@ -54,23 +19,23 @@ interface Section {
   also?: readonly View[];
 }
 
-const TAB_LABELS: Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number], string> = {
-  atividades: msg.calendar,
-  historico: msg.history,
-  acompanhamento: msg.tracking,
-  anual: msg.annual,
-  execucao: msg.resume,
-};
+const TAB_LABELS = localized((): Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number], string> => ({
+  activities: msg.calendar,
+  history: msg.history,
+  timeline: msg.tracking,
+  annual: msg.annual,
+  progress: msg.resume,
+}));
 
-const tabsOf = (views: readonly (keyof typeof TAB_LABELS)[]) => views.map((view) => [view, TAB_LABELS[view]] as const);
+const tabsOf = (views: readonly (typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number][]) => views.map((view) => [view, TAB_LABELS()[view]] as const);
 
-const SECTIONS: readonly Section[] = [
-  { label: msg.today, icon: Sun, tabs: [['hoje', msg.today]] },
-  { label: msg.cycle, icon: RefreshCw, tabs: [['ciclo', msg.cycle]] },
-  { label: msg.questions, icon: CircleQuestionMark, name: msg.questionControl, tabs: [['questoes', msg.topics], ['estatisticas', msg.stats], ['simulados', msg.mocks]] },
+const SECTIONS = localized((): readonly Section[] => [
+  { label: msg.today, icon: Sun, tabs: [['today', msg.today]] },
+  { label: msg.cycle, icon: RefreshCw, tabs: [['cycle', msg.cycle]] },
+  { label: msg.questions, icon: CircleQuestionMark, name: msg.questionControl, tabs: [['questions', msg.topics], ['statistics', msg.stats], ['mocks', msg.mocks]] },
   { label: msg.activities, icon: CalendarDays, tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
   { label: msg.progress, icon: TrendingUp, tabs: tabsOf(PROGRESS_VIEWS) },
-];
+]);
 
 const holds = (section: Section, view: View) =>
   section.tabs.some(([tab]) => tab === view) || !!section.also?.includes(view);
@@ -100,7 +65,7 @@ export function MainNav({ current, className = '' }: { current: View; className?
   return (
     <nav aria-label={msg.mainNav} class={className}>
       <ul ref={thumb.ref} class="thumbed flex list-none items-center gap-1">
-        {SECTIONS.map((section) => {
+        {SECTIONS().map((section) => {
           const [first] = section.tabs[0];
           const inside = holds(section, current);
           return (
@@ -125,7 +90,7 @@ export function MainNav({ current, className = '' }: { current: View; className?
 
 /** The pages of the open section, above its content. */
 export function SectionTabs({ current }: { current: View }) {
-  const section = SECTIONS.find((s) => holds(s, current));
+  const section = SECTIONS().find((s) => holds(s, current));
   if (!section || section.tabs.length < 2) return null;
   return (
     <nav aria-label={msg.pagesOf(section.label)} class="-mt-3 overflow-x-auto shadow-[inset_0_-1px_var(--color-line)] sm:-mt-6">

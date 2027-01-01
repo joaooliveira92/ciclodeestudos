@@ -1,11 +1,10 @@
 import { Component, type ComponentChildren } from 'preact';
 import { ErrorScreen } from './ErrorScreen';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/ErrorBoundary';
+import pt from '../locales/pt-BR/components/ErrorBoundary';
 
-const msg = messages(
-  { wrong: 'Algo deu errado' },
-  { wrong: 'Something went wrong' },
-);
+const msg = messages(en, pt);
 
 interface Props {
   children: ComponentChildren;

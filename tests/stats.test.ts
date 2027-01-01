@@ -41,11 +41,11 @@ describe('statistics', () => {
     // R2 of the first topic falls 7 days after its R1.
     expect(upcomingReviews(topics, '2025-01-09', 2, GAPS).map((d) => d.count)).toEqual([1, 0]);
     const subject = (id: number, name: string) => ({ id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null });
-    const rows = bySubject([subject(4, 'Redes'), subject(5, 'Bancos'), subject(6, '')], topics, '2025-01-03', GAPS);
+    const rows = bySubject([subject(4, 'Networks'), subject(5, 'Banks'), subject(6, '')], topics, '2025-01-03', GAPS);
     expect(rows.map((a) => [a.name, a.topics, a.total, a.late])).toEqual([
-      ['Redes', 1, 15, 0],
-      ['Bancos', 0, 0, 0],
-      ['Sem disciplina', 1, 7, 0],
+      ['Networks', 1, 15, 0],
+      ['Banks', 0, 0, 0],
+      ['No subject', 1, 7, 0],
     ]);
   });
 });

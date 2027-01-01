@@ -10,23 +10,10 @@ import { ExpandingDialog } from './ExpandingDialog';
 import { PanelHeader } from './PanelHeader';
 import type { ManagerActions } from './SubjectManager';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/SubjectEditorList';
+import pt from '../locales/pt-BR/components/SubjectEditorList';
 
-const msg = messages(
-  {
-    step: 'Etapas 4 e 5',
-    title: 'Disciplinas e ênfase',
-    manage: 'Gerenciar disciplinas',
-    emptyTitle: 'Nenhuma disciplina ainda',
-    emptyText: 'Use “Gerenciar disciplinas” para montar o ciclo.',
-  },
-  {
-    step: 'Steps 4 and 5',
-    title: 'Subjects and emphasis',
-    manage: 'Manage subjects',
-    emptyTitle: 'No subjects yet',
-    emptyText: 'Use “Manage subjects” to build the cycle.',
-  },
-);
+const msg = messages(en, pt);
 
 const SubjectManager = lazy(() => import('./SubjectManager').then((m) => m.SubjectManager));
 

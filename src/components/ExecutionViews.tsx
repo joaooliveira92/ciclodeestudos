@@ -13,7 +13,7 @@ import { ResumeCursorBar } from './ResumeCursorBar';
 interface Props {
   subjectId: number | null;
   activityId: number | null;
-  view: Exclude<View, 'hoje' | 'ciclo' | 'questoes'>;
+  view: Exclude<View, 'today' | 'cycle' | 'questions'>;
   state: AppState;
   cycle: ReturnType<typeof buildCycle>;
   extra: PracticeResult[];
@@ -21,10 +21,10 @@ interface Props {
 }
 
 export function ExecutionViews({ view, subjectId, activityId, state, cycle, extra, actions }: Props) {
-  if (view === 'atividades') return <ActivityCalendar activities={state.activities} />;
-  if (view === 'historico') return <ActivityHistory activities={state.activities} />;
-  if (view === 'nova-atividade') return <ActivityNew cursor={state.cursor} items={cycle.items} onAdd={actions.addActivity} onAdvance={actions.advanceCursor} />;
-  if (view === 'atividade') {
+  if (view === 'activities') return <ActivityCalendar activities={state.activities} />;
+  if (view === 'history') return <ActivityHistory activities={state.activities} />;
+  if (view === 'new-activity') return <ActivityNew cursor={state.cursor} items={cycle.items} onAdd={actions.addActivity} onAdvance={actions.advanceCursor} />;
+  if (view === 'activity') {
     return (
       <ActivityEdit
         key={activityId}
@@ -34,7 +34,7 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
       />
     );
   }
-  if (view === 'simulados') {
+  if (view === 'mocks') {
     return (
       <MockExams
         exams={state.mockExams}
@@ -45,8 +45,8 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
       />
     );
   }
-  if (view === 'acompanhamento') return <Tracking subjects={state.subjects} studyLog={state.studyLog} />;
-  if (view === 'anual') {
+  if (view === 'timeline') return <Tracking subjects={state.subjects} studyLog={state.studyLog} />;
+  if (view === 'annual') {
     return (
       <AnnualOverview
         availability={state.days}
@@ -57,7 +57,7 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
       />
     );
   }
-  if (view === 'estatisticas') {
+  if (view === 'statistics') {
     return (
       <QuestionStats
         questions={state.questions}

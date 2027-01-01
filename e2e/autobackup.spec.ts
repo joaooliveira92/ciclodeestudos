@@ -35,50 +35,50 @@ const written = (page: Page) =>
   page.evaluate(async () => (await (await (await navigator.storage.getDirectory()).getFileHandle('auto.json')).getFile()).text());
 
 async function addTopic(page: Page, name: string) {
-  await open(page, '#questoes');
-  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  await open(page, '#questions');
+  await page.getByRole('button', { name: 'New topic' }).first().click();
   const add = page.getByRole('dialog');
-  await add.getByRole('textbox', { name: 'Assunto' }).fill(name);
-  await add.getByRole('button', { name: 'Adicionar' }).click();
+  await add.getByRole('textbox', { name: 'Topic' }).fill(name);
+  await add.getByRole('button', { name: 'Add' }).click();
   await expect(add).toBeHidden();
 }
 
 test('the picked file follows the data, across visits, until a reset', async ({ page }) => {
   await stubPicker(page);
   await open(page);
-  await addSubject(page, 'Redes');
-  await addTopic(page, 'Roteamento');
+  await addSubject(page, 'Networks');
+  await addTopic(page, 'Routing');
 
-  await open(page, '#hoje');
-  const reminder = page.getByRole('region', { name: 'Guarde uma cópia do seu histórico' });
-  await reminder.getByRole('button', { name: 'Fazer automaticamente' }).click();
+  await open(page, '#today');
+  const reminder = page.getByRole('region', { name: 'Keep a copy of your history' });
+  await reminder.getByRole('button', { name: 'Make it automatic' }).click();
   await expect(reminder).toHaveCount(0);
-  await expect.poll(() => written(page)).toContain('Roteamento');
+  await expect.poll(() => written(page)).toContain('Routing');
 
-  await addTopic(page, 'Sub-redes');
-  await expect.poll(() => written(page)).toContain('Sub-redes');
+  await addTopic(page, 'Subnets');
+  await expect.poll(() => written(page)).toContain('Subnets');
 
   // A later visit without the permission: nothing is written until it is given again.
   await page.evaluate(() => localStorage.setItem('deny', '1'));
   await page.reload();
   await addTopic(page, 'Camadas');
-  await open(page, '#hoje');
-  const stopped = page.getByRole('region', { name: 'O backup automático parou' });
+  await open(page, '#today');
+  const stopped = page.getByRole('region', { name: 'Automatic backup stopped' });
   await expect(stopped).toBeVisible();
   // Unlike the reminder, it stays above the study box.
-  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText(['O backup automático parou', 'Estude agora']);
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText(['Automatic backup stopped', 'Study now']);
   expect(await written(page)).not.toContain('Camadas');
-  await stopped.getByRole('button', { name: 'Reativar' }).click();
+  await stopped.getByRole('button', { name: 'Resume' }).click();
   await expect(stopped).toHaveCount(0);
   await expect.poll(() => written(page)).toContain('Camadas');
 
-  const dialog = page.getByRole('dialog', { name: 'Configurações' });
-  await page.getByRole('button', { name: 'Configurações' }).click();
-  await dialog.getByRole('button', { name: 'Dados e backup' }).click();
-  await expect(dialog).toContainText('Gravando em “auto.json”');
-  await dialog.getByRole('button', { name: 'Restaurar padrões' }).click();
-  await page.getByRole('alertdialog').getByRole('button', { name: 'Apagar tudo' }).click();
-  await expect(page.getByText('O backup automático foi desligado')).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'Escolher arquivo' })).toBeVisible();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await dialog.getByRole('button', { name: 'Data and backup' }).click();
+  await expect(dialog).toContainText('Writing to “auto.json”');
+  await dialog.getByRole('button', { name: 'Restore defaults' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Erase everything' }).click();
+  await expect(page.getByText('Automatic backup was turned off')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Choose file' })).toBeVisible();
   expect(await written(page)).toContain('Camadas');
 });

@@ -7,7 +7,7 @@ import { accuracyTone, checkRound, dueDates, formatAccuracy, passCount, roundSta
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
 
-const input: QuestionTopicInput = { topic: 'ITIL v4', priority: 'alta', subjectId: null, studyDate: '2025-03-07' };
+const input: QuestionTopicInput = { topic: 'ITIL v4', priority: 'high', subjectId: null, studyDate: '2025-03-07' };
 const empty: Round = { date: null, total: null, correct: null };
 const stored = () => repo.getState(db).questions;
 
@@ -39,12 +39,12 @@ describe('question ledger', () => {
     expect(() => repo.setQuestionRound(db, id, 1, { date: null, total: 1, correct: 2 })).toThrow();
     expect(() => repo.setQuestionRound(db, id, 1, { date: null, total: 1, correct: null })).toThrow();
     for (const [total, correct] of [[10, 2.5], [2.5, 1], [10, -1]]) {
-      expect(() => repo.setQuestionRound(db, id, 1, { date: null, total, correct })).toThrow('números inteiros');
+      expect(() => repo.setQuestionRound(db, id, 1, { date: null, total, correct })).toThrow('whole numbers');
     }
   });
 
   it('follows the cycle subject, and survives its removal', () => {
-    repo.addSubject(db, 'Redes');
+    repo.addSubject(db, 'Networks');
     const subjectId = repo.getState(db).subjects[0].id;
     repo.addQuestionTopic(db, { ...input, subjectId });
     expect(stored()[0].subject_id).toBe(subjectId);
@@ -60,13 +60,13 @@ describe('question ledger', () => {
       CREATE TABLE question_topics (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         topic TEXT NOT NULL CHECK (trim(topic) <> ''),
-        priority TEXT CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
+        priority TEXT CHECK (priority IS NULL OR priority IN ('high', 'medium', 'low')),
         target INTEGER CHECK (target IS NULL OR target >= 0),
         area TEXT NOT NULL DEFAULT '',
         questions_total INTEGER NOT NULL DEFAULT 0 CHECK (questions_total >= 0),
         questions_correct INTEGER NOT NULL DEFAULT 0 CHECK (questions_correct BETWEEN 0 AND questions_total)
       );
-      INSERT INTO question_topics (topic, questions_total, questions_correct) VALUES ('Redes', 10, 7);
+      INSERT INTO question_topics (topic, questions_total, questions_correct) VALUES ('Networks', 10, 7);
     `);
     repo.migrate(db);
     repo.migrate(db);
@@ -107,7 +107,7 @@ describe('review schedule', () => {
         round INTEGER NOT NULL CHECK (round BETWEEN 0 AND 4),
         date TEXT, total INTEGER, correct INTEGER, PRIMARY KEY (topic_id, round)
       );
-      INSERT INTO question_topics (topic) VALUES ('Redes');
+      INSERT INTO question_topics (topic) VALUES ('Networks');
       INSERT INTO question_rounds VALUES (1, 4, '2025-01-01', 10, 7);
     `);
     repo.migrate(db);
@@ -128,18 +128,18 @@ describe('review schedule', () => {
     expect(roundStatus(empty, '2025-03-08', '2025-03-08')).toBe('today');
     expect(roundStatus(empty, '2025-03-09', '2025-03-08')).toBe('upcoming');
     expect(roundStatus({ date: null, total: 5, correct: 5 }, '2025-03-07', '2025-03-08')).toBe('done');
-    expect(topicStatus({ id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, accuracy_target: null, rounds: rounds('2025-03-07') }, '2025-03-08', GAPS)).toBe('today');
+    expect(topicStatus({ id: 1, topic: 'ITIL v4', priority: 'high' as const, subject_id: null, accuracy_target: null, rounds: rounds('2025-03-07') }, '2025-03-08', GAPS)).toBe('today');
   });
 
-  it('sums every pass, in pt-BR and in the spreadsheet colours', () => {
-    const topic = { id: 1, topic: 'ITIL v4', priority: 'alta' as const, subject_id: null, accuracy_target: null, rounds: rounds('2025-03-07') };
+  it('sums every pass, with the spreadsheet colours', () => {
+    const topic = { id: 1, topic: 'ITIL v4', priority: 'high' as const, subject_id: null, accuracy_target: null, rounds: rounds('2025-03-07') };
     topic.rounds[0] = { date: '2025-03-07', total: 3190, correct: 2476 };
     topic.rounds[1] = { date: null, total: 569, correct: 465 };
     const totals = summarize([topic], '2025-03-08', GAPS);
     expect(totals).toMatchObject({ topics: 1, studied: 1, total: 3759, correct: 2941, late: 0 });
-    expect(formatAccuracy(totals.accuracy, 2)).toBe('78,24%');
+    expect(formatAccuracy(totals.accuracy, 2)).toBe('78.24%');
     expect([0.857, 0.85, 0.7, 0.676].map((r) => accuracyTone(r))).toEqual(['text-ok', 'text-ok', 'text-caution', 'text-danger']);
     expect([0.6, 0.57, 0.44].map((r) => accuracyTone(r, 60))).toEqual(['text-ok', 'text-caution', 'text-danger']);
-    expect([targetFor('alta'), targetFor('media'), targetFor(null)]).toEqual([100, 50, 30]);
+    expect([targetFor('high'), targetFor('medium'), targetFor(null)]).toEqual([100, 50, 30]);
   });
 });

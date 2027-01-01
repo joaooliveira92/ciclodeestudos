@@ -11,7 +11,7 @@ import * as repo from '../src/db/repository';
 import { DEFAULT_REVIEW_GAPS as GAPS, type Config, Day, QuestionTopic, Round, Subject } from '../src/db/types';
 import { buildCycle, isTooShort } from '../src/domain/calc';
 import { addMonths, inSameMonth, monthGrid, weekdayIndex } from '../src/domain/calendar';
-import { CATALOG, normalize, searchCatalog } from '../src/domain/catalog';
+import { catalog, normalize, searchCatalog } from '../src/domain/catalog';
 import { dateOf, isoOf } from '../src/domain/date';
 import { formatForInput } from '../src/domain/format';
 import { clampHours, commitCounter, commitEmphasis, commitHours, commitPoints, commitWeight, parseDecimal } from '../src/domain/parse';
@@ -226,7 +226,7 @@ describe('cycle', () => {
   const week = (hours: number[]): Day[] => hours.map((net_hours, i) => ({ day_index: i, day_label: `d${i}`, net_hours }));
   const config: Config = { cycle_divisor: 3, target_subject_count: 7, ideal_min_minutes: 50, ideal_max_minutes: 90, review_gaps: GAPS, accuracy_target: 85 };
 
-  it('suggested ênfases are in range for ordinary points and weights', () => {
+  it('suggested emphases are in range for ordinary points and weights', () => {
     const next = random(5);
     for (let run = 0; run < 2000; run++) {
       const subjects = Array.from({ length: 1 + next(10) }, (_, i) =>
@@ -238,7 +238,7 @@ describe('cycle', () => {
     }
   });
 
-  it.fails('suggested ênfases are numbers for any accepted points and weight', () => {
+  it.fails('suggested emphases are numbers for any accepted points and weight', () => {
     const points = commitPoints('1' + '0'.repeat(308))!;
     const [change] = suggestEmphases([subject(1, 'A', { points, weight: commitWeight('2')! })]);
     expect(change.emphasis).not.toBeNaN();
@@ -282,11 +282,11 @@ describe('subjects', () => {
 
   it('two subjects never share a name', () => {
     const db = fresh();
-    repo.addSubject(db, 'Redes');
-    repo.addSubject(db, 'Bancos');
-    expect(() => repo.updateSubject(db, repo.getState(db).subjects[1].id, { name: ' redes ' })).toThrow();
-    expect(() => repo.addSubject(db, 'REDES')).toThrow();
-    repo.updateSubject(db, repo.getState(db).subjects[0].id, { name: 'REDES' });
+    repo.addSubject(db, 'Networks');
+    repo.addSubject(db, 'Banks');
+    expect(() => repo.updateSubject(db, repo.getState(db).subjects[1].id, { name: ' networks ' })).toThrow();
+    expect(() => repo.addSubject(db, 'NETWORKS')).toThrow();
+    repo.updateSubject(db, repo.getState(db).subjects[0].id, { name: 'NETWORKS' });
     const names = repo.getState(db).subjects.map((s) => normalize(s.name));
     expect(new Set(names).size).toBe(names.length);
   });
@@ -295,17 +295,17 @@ describe('subjects', () => {
   const optionId = (name: string) => normalize(name).replace(/\W+/g, '-');
 
   it('catalog suggestions have distinct option ids', () => {
-    const ids = CATALOG.flatMap((g) => g.names).map(optionId);
+    const ids = catalog().flatMap((g) => g.names).map(optionId);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('suggestions on screen have distinct option ids, the typed name included', () => {
-    const catalog = CATALOG.flatMap((g) => g.names);
+    const names = catalog().flatMap((g) => g.names);
     // Every catalog name, retyped with other spacing, punctuation, case and word order.
-    for (const name of catalog) {
+    for (const name of names) {
       const words = name.split(' ');
       for (const typed of [...['  ', ' - ', '-', ', ', '\u00a0'].map((gap) => words.join(gap)), name.toUpperCase(), words.reverse().join(' ')]) {
-        const known = catalog.some((n) => normalize(n) === normalize(typed));
+        const known = names.some((n) => normalize(n) === normalize(typed));
         const listed = searchCatalog(typed).flatMap((g) => g.names);
         const ids = [...listed, ...(known ? [] : [typed])].map(optionId);
         expect(new Set(ids).size, typed).toBe(ids.length);

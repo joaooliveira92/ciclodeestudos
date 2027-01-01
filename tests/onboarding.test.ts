@@ -2,7 +2,7 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import type { OnboardingInput } from '../src/db/types';
-import { CAREER_AREAS } from '../src/domain/areas';
+import { careerAreas } from '../src/domain/areas';
 import { isNameTaken } from '../src/domain/catalog';
 import { needsOnboarding, rampSchedule } from '../src/domain/onboarding';
 
@@ -17,13 +17,13 @@ beforeEach(() => {
 const TODAY = '2026-03-02';
 const input: OnboardingInput = {
   fullName: ' Ana ',
-  targetArea: 'Fiscal',
-  goal: 'Receita Federal',
-  level: 'iniciante',
+  targetArea: 'Tax',
+  goal: 'Revenue Service',
+  level: 'beginner',
   examDate: null,
   dailyHours: 5,
   rampUp: true,
-  subjects: ['Auditoria', 'Direito Tributário'],
+  subjects: ['Auditing', 'Tax Law'],
 };
 const hours = () => repo.getState(db).days.map((d) => d.net_hours);
 const week = (h: number) => Array(7).fill(h);
@@ -47,7 +47,7 @@ describe('ramp-up schedule', () => {
 
 describe('career areas', () => {
   it('name each subject once', () => {
-    for (const { subjects } of CAREER_AREAS) {
+    for (const { subjects } of careerAreas()) {
       subjects.forEach((name, i) => expect(isNameTaken(subjects.slice(0, i).map((s, id) => ({ id, name: s })), name)).toBe(false));
     }
   });
@@ -59,7 +59,7 @@ describe('first set-up', () => {
     repo.updateDay(db, 0, 2);
     expect(needsOnboarding(repo.getState(db))).toBe(false);
     repo.updateDay(db, 0, 0);
-    repo.addSubject(db, 'Redes');
+    repo.addSubject(db, 'Networks');
     expect(needsOnboarding(repo.getState(db))).toBe(false);
     repo.resetDefaults(db);
     repo.completeOnboarding(db, input, TODAY);
@@ -72,9 +72,9 @@ describe('first set-up', () => {
     repo.completeOnboarding(db, input, TODAY);
     expect(repo.getState(db).profile).toMatchObject({
       full_name: 'Ana',
-      target_area: 'Fiscal',
-      next_exam: 'Receita Federal',
-      experience_level: 'iniciante',
+      target_area: 'Tax',
+      next_exam: 'Revenue Service',
+      experience_level: 'beginner',
       exam_date: null,
       target_daily_hours: 5,
       ramp_start: TODAY,
@@ -83,12 +83,12 @@ describe('first set-up', () => {
       onboarded_on: TODAY,
     });
     expect(hours()).toEqual(week(3));
-    expect(repo.getState(db).subjects.map((s) => s.name)).toEqual(['Auditoria', 'Direito Tributário']);
+    expect(repo.getState(db).subjects.map((s) => s.name)).toEqual(['Auditing', 'Tax Law']);
   });
 
   it.each([
     ['declined', { rampUp: false }],
-    ['not a beginner', { level: 'avancado' as const }],
+    ['not a beginner', { level: 'advanced' as const }],
   ])('keeps the target when the ramp-up is %s', (_, patch) => {
     repo.completeOnboarding(db, { ...input, ...patch }, TODAY);
     expect(hours()).toEqual(week(5));

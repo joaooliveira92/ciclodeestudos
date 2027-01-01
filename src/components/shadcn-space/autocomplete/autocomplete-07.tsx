@@ -4,11 +4,10 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { useEffect, useId, useState } from 'preact/hooks';
 import { normalize } from '../../../domain/catalog';
 import { messages } from '../../../i18n/locale';
+import en from '../../../locales/en-US/components/shadcn-space/autocomplete/autocomplete-07';
+import pt from '../../../locales/pt-BR/components/shadcn-space/autocomplete/autocomplete-07';
 
-const msg = messages(
-  { list: 'Disciplinas', none: 'Nenhuma disciplina encontrada' },
-  { list: 'Subjects', none: 'No subject found' },
-);
+const msg = messages(en, pt);
 
 export interface Choice {
   value: string;

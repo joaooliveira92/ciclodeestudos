@@ -2,61 +2,39 @@
  * The careers a student can prepare for, each with the subjects its exams lean on: first the dominant axis,
  * then what tells it apart. The first set-up adds them to the cycle, where they can be renamed or removed.
  */
-import { locale } from '../i18n/locale';
-import { ENGLISH_NAMES } from './catalog';
+import { localized } from '../i18n/locale';
+import en from '../locales/en-US/areas';
+import pt from '../locales/pt-BR/areas';
+import catalogEn from '../locales/en-US/catalog';
+import catalogPt from '../locales/pt-BR/catalog';
+import type { SubjectId } from './catalog';
 
-const AREAS: [area: string, english: string, subjects: string[]][] = [
-  ['Fiscal', 'Tax', ['Direito Tributário', 'Contabilidade Geral', 'Auditoria', 'Matemática', 'Estatística', 'Análise de Dados']],
-  ['Tribunais', 'Courts', ['Direito Processual Civil', 'Direito Processual Penal', 'Direito Processual do Trabalho', 'Direito Eleitoral', 'Regimento Interno']],
-  ['Magistratura', 'Judiciary', ['Direito Civil', 'Direito Penal', 'Direito Constitucional', 'Direito Processual Civil', 'Direito Processual Penal', 'Jurisprudência', 'Prática de Sentença']],
-  ['Legislativo', 'Legislature', ['Processo Legislativo', 'Regimento Interno', 'Administração Financeira e Orçamentária', 'Técnica Legislativa', 'Políticas Públicas']],
-  ['Medicina', 'Medicine', ['Especialidade Médica', 'Clínica Médica', 'Saúde Pública e SUS', 'Epidemiologia']],
-  ['Controle (TCU, TCE, CGU)', 'Audit courts (TCU, TCE, CGU)', ['Auditoria Governamental', 'Administração Financeira e Orçamentária', 'Contabilidade Pública', 'Controle Externo', 'Licitações e Contratos', 'Análise de Dados']],
-  ['Policial (PF, PRF, PC, PM)', 'Police (PF, PRF, PC, PM)', ['Direito Penal', 'Direito Processual Penal', 'Legislação Penal Especial', 'Contabilidade Geral', 'Informática', 'Legislação de Trânsito', 'Teste de Aptidão Física (TAF)']],
-  ['Administrativa (Executivos e Autarquias)', 'Administrative (executive bodies)', ['Administração Geral', 'Administração Pública', 'Administração Financeira e Orçamentária', 'Arquivologia', 'Licitações e Contratos', 'Gestão de Pessoas']],
-  ['Tecnologia da Informação (TI)', 'Information technology (IT)', ['Engenharia de Software', 'Banco de Dados', 'Redes de Computadores', 'Segurança da Informação', 'Computação em Nuvem', 'Análise de Dados', 'Governança de TI']],
-  ['Bancária (BB, Caixa, BNDES)', 'Banking (BB, Caixa, BNDES)', ['Conhecimentos Bancários', 'Mercado Financeiro', 'Vendas e Negociação', 'Matemática Financeira', 'Atualidades']],
-  ['Agências Reguladoras', 'Regulatory agencies', ['Regulação', 'Direito Administrativo', 'Economia', 'Políticas Públicas', 'Legislação Específica']],
-  ['Diplomacia (CACD)', 'Diplomacy (CACD)', ['História', 'Política Internacional', 'Economia', 'Língua Portuguesa', 'Redação', 'Língua Inglesa', 'Língua Espanhola', 'Língua Francesa']],
-  ['Educação (Professores e Pedagogos)', 'Education (teachers)', ['Didática', 'Lei de Diretrizes e Bases (LDB)', 'Base Nacional Comum Curricular (BNCC)', 'Conhecimentos Pedagógicos', 'Conhecimento Específico da Disciplina']],
+type AreaId = keyof typeof en.areas;
+type Subject = SubjectId | keyof typeof en.subjects;
+
+const AREAS: { id: AreaId; subjects: Subject[] }[] = [
+  { id: 'tax', subjects: ['taxLaw', 'generalAccounting', 'auditing', 'mathematics', 'statistics', 'dataAnalysis'] },
+  { id: 'courts', subjects: ['civilProcedure', 'criminalProcedure', 'laborProcedure', 'electoralLaw', 'rulesOfProcedure'] },
+  { id: 'judiciary', subjects: ['civilLaw', 'criminalLaw', 'constitutionalLaw', 'civilProcedure', 'criminalProcedure', 'caseLaw', 'judgmentDrafting'] },
+  { id: 'legislature', subjects: ['legislativeProcess', 'rulesOfProcedure', 'publicFinancialManagementAndBudgeting', 'legislativeDrafting', 'publicPolicy'] },
+  { id: 'medicine', subjects: ['medicalSpecialty', 'internalMedicine', 'publicHealthAndTheSus', 'epidemiology'] },
+  { id: 'auditCourts', subjects: ['governmentAuditing', 'publicFinancialManagementAndBudgeting', 'publicSectorAccounting', 'externalOversight', 'publicProcurement', 'dataAnalysis'] },
+  { id: 'police', subjects: ['criminalLaw', 'criminalProcedure', 'specialCriminalLaws', 'generalAccounting', 'computingBasics', 'trafficLaw', 'physicalFitnessTest'] },
+  { id: 'administrative', subjects: ['generalManagement', 'publicAdministration', 'publicFinancialManagementAndBudgeting', 'archivalScience', 'publicProcurement', 'peopleManagement'] },
+  { id: 'informationTechnology', subjects: ['softwareEngineering', 'databases', 'computerNetworks', 'informationSecurity', 'cloudComputing', 'dataAnalysis', 'itGovernance'] },
+  { id: 'banking', subjects: ['bankingKnowledge', 'financialMarkets', 'salesAndNegotiation', 'financialMathematics', 'currentAffairs'] },
+  { id: 'regulatoryAgencies', subjects: ['regulation', 'administrativeLaw', 'economics', 'publicPolicy', 'specificLegislation'] },
+  { id: 'diplomacy', subjects: ['history', 'internationalPolitics', 'economics', 'portugueseLanguage', 'essayWriting', 'englishLanguage', 'spanishLanguage', 'frenchLanguage'] },
+  { id: 'education', subjects: ['didactics', 'educationFrameworkLaw', 'nationalCurriculum', 'pedagogy', 'subjectMatterKnowledge'] },
 ];
 
-/** English for the subjects the catalog doesn't have. */
-const ENGLISH: Record<string, string> = {
-  'Análise de Dados': 'Data Analysis',
-  'Regimento Interno': 'Rules of Procedure',
-  'Jurisprudência': 'Case Law',
-  'Prática de Sentença': 'Judgment Drafting',
-  'Processo Legislativo': 'Legislative Process',
-  'Técnica Legislativa': 'Legislative Drafting',
-  'Políticas Públicas': 'Public Policy',
-  'Especialidade Médica': 'Medical Specialty',
-  'Clínica Médica': 'Internal Medicine',
-  'Epidemiologia': 'Epidemiology',
-  'Auditoria Governamental': 'Government Auditing',
-  'Licitações e Contratos': 'Public Procurement',
-  'Legislação Penal Especial': 'Special Criminal Laws',
-  'Legislação de Trânsito': 'Traffic Law',
-  'Teste de Aptidão Física (TAF)': 'Physical Fitness Test (TAF)',
-  'Redes de Computadores': 'Computer Networks',
-  'Computação em Nuvem': 'Cloud Computing',
-  'Conhecimentos Bancários': 'Banking Knowledge',
-  'Mercado Financeiro': 'Financial Markets',
-  'Vendas e Negociação': 'Sales and Negotiation',
-  'Regulação': 'Regulation',
-  'História': 'History',
-  'Política Internacional': 'International Politics',
-  'Língua Francesa': 'French Language',
-  'Didática': 'Didactics',
-  'Lei de Diretrizes e Bases (LDB)': 'Education Framework Law (LDB)',
-  'Base Nacional Comum Curricular (BNCC)': 'National Curriculum (BNCC)',
-  'Conhecimento Específico da Disciplina': 'Subject Matter Knowledge',
-};
-
-const english = locale === 'en-US';
-
-/** In the app's language, as the subjects will be stored. */
-export const CAREER_AREAS = AREAS.map(([area, translated, subjects]) => ({
-  area: english ? translated : area,
-  subjects: english ? subjects.map((name) => ENGLISH_NAMES[name] ?? ENGLISH[name]) : subjects,
-}));
+/** Named in the app's language, as the subjects will be stored. */
+export const careerAreas = localized((locale) => {
+  const [text, catalog] = locale === 'pt-BR' ? [pt, catalogPt] : [en, catalogEn];
+  const extra: Record<string, string> = text.subjects;
+  return AREAS.map(({ id, subjects }) => ({
+    id,
+    name: text.areas[id],
+    subjects: subjects.map((subject) => extra[subject] ?? catalog.subjects[subject as SubjectId].name),
+  }));
+});

@@ -2,25 +2,12 @@ import { QUESTION_TYPES, type QuestionType } from '../db/types';
 import { Field } from './Field';
 import { SelectMenu } from './SelectMenu';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/QuestionFields';
+import pt from '../locales/pt-BR/components/QuestionFields';
 
-const msg = messages(
-  {
-    done: 'Exercícios feitos',
-    correct: 'Acertos',
-    type: 'Tipo de questão (opcional)',
-    types: { multiple_choice: 'Múltipla escolha', right_wrong: 'Certo ou errado' } as Record<QuestionType, string>,
-    note: 'Opcional. Com um assunto, a sessão já registra o primeiro estudo ou a revisão vencida: não é preciso lançar de novo.',
-  },
-  {
-    done: 'Questions done',
-    correct: 'Correct answers',
-    type: 'Question type (optional)',
-    types: { multiple_choice: 'Multiple choice', right_wrong: 'Right/wrong' } as Record<QuestionType, string>,
-    note: 'Optional. With a topic, the session records its first study or the review due: no need to enter them again.',
-  },
-);
+const msg = messages(en, pt);
 
-export const QUESTION_TYPE_LABELS = msg.types;
+export const questionTypeLabels = () => msg.types;
 
 interface Props {
   total: string;

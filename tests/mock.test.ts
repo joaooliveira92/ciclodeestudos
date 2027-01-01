@@ -6,13 +6,13 @@ import { evolution, mockProblem, mockResults } from '../src/domain/mock';
 import { bySubject } from '../src/domain/stats';
 
 const sqlite3 = await sqlite3InitModule();
-const exam: MockExamInput = { date: '2026-03-01', title: 'Simulado 1', total: 50, correct: 30, score: null, notes: '', results: [] };
+const exam: MockExamInput = { date: '2026-03-01', title: 'Mock 1', total: 50, correct: 30, score: null, notes: '', results: [] };
 const share = (subjectId: number | null, total: number, correct: number) => ({ subjectId, total, correct });
 
 function withSubject() {
   const db = new sqlite3.oo1.DB();
   repo.migrate(db);
-  repo.addSubject(db, 'Redes');
+  repo.addSubject(db, 'Networks');
   return { db, id: repo.getState(db).subjects[0].id };
 }
 
@@ -23,16 +23,16 @@ describe('mockProblem', () => {
   });
 
   it.each([
-    [{ title: ' ' }, 'título'],
-    [{ total: 0, correct: 0 }, 'pelo menos 1'],
-    [{ correct: 51 }, 'não podem passar'],
-    [{ correct: 2.5 }, 'inteiros'],
-    [{ score: NaN }, 'nota'],
-    [{ results: [share(1, 10, 11)] }, 'não podem passar'],
-    [{ results: [share(1, 1, 1), share(1, 1, 1)] }, 'uma vez só'],
-    [{ results: [share(1, 51, 1)] }, 'mais exercícios'],
-    [{ results: [share(1, 40, 31)] }, 'mais acertos'],
-    [{ results: [share(1, 21, 0)] }, 'mais erros'],
+    [{ title: ' ' }, 'title'],
+    [{ total: 0, correct: 0 }, 'at least 1'],
+    [{ correct: 51 }, 'can’t exceed'],
+    [{ correct: 2.5 }, 'whole numbers'],
+    [{ score: NaN }, 'score'],
+    [{ results: [share(1, 10, 11)] }, 'can’t exceed'],
+    [{ results: [share(1, 1, 1), share(1, 1, 1)] }, 'only once'],
+    [{ results: [share(1, 51, 1)] }, 'more questions'],
+    [{ results: [share(1, 40, 31)] }, 'more correct answers'],
+    [{ results: [share(1, 21, 0)] }, 'more wrong answers'],
   ])('refuses %j', (patch, why) => {
     expect(mockProblem({ ...exam, ...patch })).toContain(why);
   });
@@ -74,8 +74,8 @@ describe('mock exams', () => {
 
   it('are refused without a real date or a known subject', () => {
     const { db } = withSubject();
-    expect(() => repo.addMockExam(db, { ...exam, date: '2026-02-30' })).toThrow('data');
-    expect(() => repo.addMockExam(db, { ...exam, results: [share(999, 1, 1)] })).toThrow('disciplina');
+    expect(() => repo.addMockExam(db, { ...exam, date: '2026-02-30' })).toThrow('date');
+    expect(() => repo.addMockExam(db, { ...exam, results: [share(999, 1, 1)] })).toThrow('subject');
     expect(repo.getState(db).mockExams).toEqual([]);
   });
 });

@@ -1,4 +1,4 @@
-# Ciclo Pré
+# Study Cycle
 
 [![Test](https://github.com/joaooliveira92/ciclodeestudos/actions/workflows/test.yml/badge.svg)](https://github.com/joaooliveira92/ciclodeestudos/actions/workflows/test.yml)
 [![Feature requests](https://img.shields.io/github/issues/joaooliveira92/ciclodeestudos/enhancement.svg)](https://github.com/joaooliveira92/ciclodeestudos/issues?q=is%3Aopen+is%3Aissue+label%3Aenhancement+sort%3Areactions-%2B1-desc)
@@ -7,15 +7,15 @@
 
 ## The repository
 
-This repository is where Ciclo Pré is developed. Besides the code, it holds the [roadmap](docs/ROADMAP.md), the
+This repository is where Study Cycle is developed. Besides the code, it holds the [roadmap](docs/ROADMAP.md), the
 [invariants the code relies on](docs/INVARIANTS.md) and the [issues](https://github.com/joaooliveira92/ciclodeestudos/issues).
 The source is available under the [MIT license](LICENSE).
 
-## Ciclo Pré
+## Study Cycle
 
-![Weekly availability, cycle duration and the generated study cycle](docs/screenshots/ciclo-pre.png)
+![Weekly availability, cycle duration and the generated study cycle](docs/screenshots/study-cycle.png)
 
-Ciclo Pré is a study cycle planner that runs entirely in your browser. It turns your weekly hours and subjects into a
+Study Cycle is a study cycle planner that runs entirely in your browser. It turns your weekly hours and subjects into a
 study cycle, then helps you follow it:
 
 - **Plan** the cycle and see what to study today.
@@ -24,7 +24,7 @@ study cycle, then helps you follow it:
 - **Measure** progress against the plan, with a projected score.
 
 Your data stays on your device, in SQLite stored by the browser, and the built app opens without a connection. Export a
-backup to keep a copy or move it elsewhere. It is available in Portuguese and English.
+backup to keep a copy or move it elsewhere. It is available in English and Portuguese.
 
 The [user guide](docs/USER_GUIDE.md) covers every feature, with more screenshots (the data shown is made up).
 

@@ -26,85 +26,10 @@ import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/QuestionStats';
+import pt from '../locales/pt-BR/components/QuestionStats';
 
-const msg = messages(
-  {
-    emptyTitle: 'Sem dados ainda',
-    emptyAction: 'Cadastrar no Controle de Questões',
-    emptyText: 'As estatísticas saem das questões e das horas que você registra.',
-    weekOf: (date: string) => `Semana de ${date}`,
-    today: 'Hoje',
-    tomorrow: 'Amanhã',
-    focusLabel: 'Disciplina em foco',
-    stats: 'Estatísticas',
-    inPeriod: 'Questões no período',
-    period: 'Período',
-    last30: 'Últimos 30 dias',
-    last90: 'Últimos 90 dias',
-    fromStart: 'Desde o início',
-    pick: 'Escolher datas',
-    from: 'De',
-    to: 'Até',
-    questions: 'Questões',
-    correct: 'Acertos',
-    accuracy: '% de acerto',
-    perDay: 'Questões por dia',
-    perWeek: 'Questões por semana',
-    summary: (from: string, to: string, studied: number, days: number) => `${from} a ${to}: ${studied} de ${days} dias com questões.`,
-    inverted: 'A data inicial é depois da final.',
-    undated: (n: string) => `${n} questões sem data de estudo ficam de fora.`,
-    nothing: 'Nenhuma questão datada neste período.',
-    groupBy: 'Agrupar por',
-    cumulative: 'Acumulado',
-    day: 'Dia',
-    week: 'Semana',
-    detail: (when: string, total: number, correct: number) => `${when}: ${total} questões, ${correct} acertos`,
-    asTable: 'Questões em tabela',
-    percent: '% acerto',
-    reviews: 'Revisões',
-    nextDays: 'Próximos dias',
-    lateOne: 'revisão atrasada',
-    lateMany: 'revisões atrasadas',
-  },
-  {
-    emptyTitle: 'No data yet',
-    emptyAction: 'Add them in the Question Tracker',
-    emptyText: 'Statistics come from the questions and the hours you log.',
-    weekOf: (date: string) => `Week of ${date}`,
-    today: 'Today',
-    tomorrow: 'Tomorrow',
-    focusLabel: 'Subject in focus',
-    stats: 'Statistics',
-    inPeriod: 'Questions in the period',
-    period: 'Period',
-    last30: 'Last 30 days',
-    last90: 'Last 90 days',
-    fromStart: 'Since the start',
-    pick: 'Choose dates',
-    from: 'From',
-    to: 'To',
-    questions: 'Questions',
-    correct: 'Correct',
-    accuracy: '% correct',
-    perDay: 'Questions per day',
-    perWeek: 'Questions per week',
-    summary: (from: string, to: string, studied: number, days: number) => `${from} to ${to}: questions on ${studied} of ${days} days.`,
-    inverted: 'The start date is after the end date.',
-    undated: (n: string) => `${n} questions without a study date are left out.`,
-    nothing: 'No dated questions in this period.',
-    groupBy: 'Group by',
-    cumulative: 'Cumulative',
-    day: 'Day',
-    week: 'Week',
-    detail: (when: string, total: number, correct: number) => `${when}: ${total} questions, ${correct} correct`,
-    asTable: 'Questions as a table',
-    percent: '% correct',
-    reviews: 'Reviews',
-    nextDays: 'Coming days',
-    lateOne: 'late review',
-    lateMany: 'late reviews',
-  },
-);
+const msg = messages(en, pt);
 
 
 type Period = '30' | '90' | 'all' | 'custom';
@@ -149,7 +74,7 @@ type Props = {
 };
 
 const focusOn = (id: number | null) => {
-  location.hash = id === null ? 'estatisticas' : `estatisticas/${id}`;
+  location.hash = id === null ? 'statistics' : `statistics/${id}`;
 };
 
 /**
@@ -307,7 +232,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
           icon={ChartColumn}
           title={msg.emptyTitle}
           action={
-            <a class="btn-primary" href="#questoes">
+            <a class="btn-primary" href="#questions">
               {msg.emptyAction}
             </a>
           }

@@ -31,56 +31,21 @@ import { useView, type View } from './state/useView';
 import { ExecutionViews, preloadView, QuestionControl, Today } from './views';
 import { useToday } from './state/useToday';
 import { setPageTitle } from './state/title';
-import { messages } from './i18n/locale';
+import { locale, messages } from './i18n/locale';
+import en from './locales/en-US/app';
+import pt from './locales/pt-BR/app';
 
-const msg = messages(
-  {
-    titles: {
-      hoje: 'Hoje',
-      ciclo: 'Ciclo Pré',
-      questoes: 'Controle de Questões',
-      execucao: 'Retomada e avanço',
-      atividades: 'Atividades',
-      historico: 'Histórico de atividades',
-      'nova-atividade': 'Registrar atividade',
-      atividade: 'Editar atividade',
-      acompanhamento: 'Acompanhamento',
-      anual: 'Visão anual',
-      estatisticas: 'Estatísticas',
-      simulados: 'Simulados',
-    },
-    dbFailed: 'Não foi possível iniciar o banco de dados',
-    seeCycle: 'Ver seu ciclo ↓',
-  },
-  {
-    titles: {
-      hoje: 'Today',
-      ciclo: 'Study Cycle',
-      questoes: 'Question Tracker',
-      execucao: 'Resume and progress',
-      atividades: 'Activities',
-      historico: 'Activity history',
-      'nova-atividade': 'Log activity',
-      atividade: 'Edit activity',
-      acompanhamento: 'Tracking',
-      anual: 'Year view',
-      estatisticas: 'Statistics',
-      simulados: 'Mock exams',
-    },
-    dbFailed: 'Could not start the database',
-    seeCycle: 'See your cycle ↓',
-  },
-);
+const msg = messages(en, pt);
 
-const PAGE_TITLES: Record<View, string> = msg.titles;
+const pageTitles = (): Record<View, string> => msg.titles;
 
 export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
   const { view, subjectId, activityId } = useView();
   useAutoBackup(state, actions.exportData);
-  // On "Hoje" the timer bar waits to be asked for, and leaving the page puts it away.
+  // On the today page the timer bar waits to be asked for, and leaving the page puts it away.
   const [choosing, setChoosing] = useState(false);
-  if (choosing && view !== 'hoje') setChoosing(false);
+  if (choosing && view !== 'today') setChoosing(false);
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
   useEffect(() => preloadView(view), [view]);
@@ -105,14 +70,14 @@ export function App() {
   // Before the first paint, so that the cycle doesn't show for an instant on the way there.
   useLayoutEffect(() => {
     if (!ready || location.hash || !state!.subjects.some(isActive)) return;
-    history.replaceState(null, '', '#hoje');
+    history.replaceState(null, '', '#today');
     // `replaceState` says nothing, and `useView` reads the hash on this event.
     dispatchEvent(new HashChangeEvent('hashchange'));
   }, [ready]);
 
   useEffect(() => {
-    setPageTitle(`${PAGE_TITLES[view]} · OCE`);
-  }, [view]);
+    setPageTitle(`${pageTitles()[view]} · OCE`);
+  }, [view, locale]);
 
   const computed = useMemo(
     () => state && buildCycle(state.days, state.config, state.subjects),
@@ -170,13 +135,13 @@ export function App() {
       />
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
-        {view === 'hoje' ? (
-          <Today title={PAGE_TITLES.hoje} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} />
-        ) : view !== 'ciclo' ? (
+        {view === 'today' ? (
+          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} />
+        ) : view !== 'cycle' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
-            <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
+            <h1 class="sr-only">{pageTitles()[view]}</h1>
             <SectionTabs current={view} />
-            {view === 'questoes' ? (
+            {view === 'questions' ? (
               <QuestionControl
                 questions={questions}
                 subjects={state.subjects}
@@ -214,7 +179,7 @@ export function App() {
                 />
             }
           >
-            <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
+            <h1 class="sr-only">{pageTitles()[view]}</h1>
             {!hasHistory(state) && <Welcome hasHours={cycle.weekly > 0} hasSubjects={cycle.items.length > 0} />}
             {cycle.items.length > 0 && (
               <button
@@ -258,7 +223,7 @@ export function App() {
         cursor={state.cursor}
         items={cycle.items}
         suggested={nextStudy(cycle.items, state.cursor)?.item.subject.id}
-        idleHidden={view === 'hoje' && !choosing}
+        idleHidden={view === 'today' && !choosing}
         onStart={() => setChoosing(false)}
       />
     </Catalog.Provider>

@@ -1,4 +1,4 @@
-/** What "Hoje" shows: the block to study, the reviews due and the effort so far. */
+/** What the today page shows: the block to study, the reviews due and the effort so far. */
 import type { Day, QuestionTopic, StudyCursor } from '../db/types';
 import type { CycleItem } from './calc';
 import { addDays, hoursOn, totalHours, weekDates } from './calendar';
@@ -15,7 +15,7 @@ export interface NextStudy {
 
 /**
  * The block the student stopped in, while part of it is left. Otherwise the next subject, as set in
- * "Onde continuar" or by the order of the cycle.
+ * the resume bar or by the order of the cycle.
  */
 export function nextStudy(items: CycleItem[], cursor: StudyCursor): NextStudy | null {
   if (items.length === 0) return null;

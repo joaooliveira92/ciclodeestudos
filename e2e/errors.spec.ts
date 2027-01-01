@@ -3,58 +3,58 @@ import { addSubject, expect, open, pickDate, test, removeSubject } from './helpe
 
 test('a delete can be undone, from inside the dialog it was made in', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Redes');
-  await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
+  await addSubject(page, 'Networks');
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
   const dialog = page.getByRole('dialog');
-  await removeSubject(dialog, 'Redes');
-  await expect(dialog.getByRole('textbox', { name: 'Nome de Redes' })).toHaveCount(0);
-  await dialog.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(dialog.getByRole('textbox', { name: 'Nome de Redes' })).toHaveValue('Redes');
+  await removeSubject(dialog, 'Networks');
+  await expect(dialog.getByRole('textbox', { name: 'Name of Networks' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await expect(dialog.getByRole('textbox', { name: 'Name of Networks' })).toHaveValue('Networks');
 });
 
 test('removing what has history is confirmed above the open dialog', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Redes');
-  await open(page, '#questoes');
-  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  await addSubject(page, 'Networks');
+  await open(page, '#questions');
+  await page.getByRole('button', { name: 'New topic' }).first().click();
   const add = page.getByRole('dialog');
-  await add.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
-  await pickDate(page, 'Data do estudo', '10/03/2020');
-  await add.getByRole('button', { name: 'Adicionar' }).click();
+  await add.getByRole('textbox', { name: 'Topic' }).fill('Routing');
+  await pickDate(page, 'Study date', '03/10/2020');
+  await add.getByRole('button', { name: 'Add' }).click();
 
-  await page.getByRole('button', { name: 'Configurações' }).click();
-  await page.getByRole('button', { name: 'Disciplinas e assuntos' }).click();
-  const settings = page.getByRole('dialog', { name: 'Configurações' });
-  const remove = settings.getByRole('button', { name: 'Remover assunto Roteamento' });
-  const question = page.getByRole('alertdialog', { name: 'Excluir assunto?' });
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Subjects and topics' }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  const remove = settings.getByRole('button', { name: 'Remove topic Routing' });
+  const question = page.getByRole('alertdialog', { name: 'Delete topic?' });
   await remove.click();
   // Esc answers the question only, and the dialog under it stays.
   await page.keyboard.press('Escape');
   await expect(question).toBeHidden();
   await expect(settings).toBeVisible();
   await remove.click();
-  await question.getByRole('button', { name: 'Excluir' }).click();
+  await question.getByRole('button', { name: 'Delete' }).click();
   await expect(remove).toHaveCount(0);
-  await settings.getByRole('button', { name: 'Desfazer' }).click();
+  await settings.getByRole('button', { name: 'Undo' }).click();
   await expect(remove).toBeVisible();
 });
 
 // The database also logs the refusal, which the shared fixture would count as a failure.
 plain('a refused write says why', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Redes');
-  await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
+  await addSubject(page, 'Networks');
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
   const dialog = page.getByRole('dialog');
-  await removeSubject(dialog, 'Redes');
+  await removeSubject(dialog, 'Networks');
   // Until the row is gone, the search counts the name as taken.
-  await expect(dialog.getByRole('textbox', { name: 'Nome de Redes' })).toHaveCount(0);
+  await expect(dialog.getByRole('textbox', { name: 'Name of Networks' })).toHaveCount(0);
   // Takes the name back before undoing, so the database has to refuse.
-  const search = dialog.getByRole('combobox', { name: /Adicionar disciplina/ }).first();
-  await search.fill('Redes');
+  const search = dialog.getByRole('combobox', { name: /Add subject/ }).first();
+  await search.fill('Networks');
   await search.press('Enter');
-  await expect(dialog.getByRole('textbox', { name: 'Nome de Redes' })).toBeVisible();
-  await dialog.getByRole('button', { name: 'Desfazer' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('Já existe uma disciplina chamada “Redes”');
+  await expect(dialog.getByRole('textbox', { name: 'Name of Networks' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Undo' }).click();
+  await expect(dialog.getByRole('alert')).toContainText('There is already a subject called “Networks”');
 });
 
 // Without the fixture too: this one breaks a request on purpose.
@@ -65,11 +65,11 @@ plain('a part missing after a deploy reloads the page once, then says so', async
   await page.route('**/assets/SubjectManager-*.js', (route) => route.fulfill({ status: 404, body: '' }));
   await open(page);
 
-  const manage = page.getByRole('button', { name: 'Gerenciar disciplinas' });
+  const manage = page.getByRole('button', { name: 'Manage subjects' });
   await manage.click();
   await expect.poll(() => loads).toBe(2);
-  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
   await manage.click();
-  await expect(page.getByRole('alert')).toContainText('Não foi possível carregar esta parte');
+  await expect(page.getByRole('alert')).toContainText('This part could not be loaded');
   expect(loads).toBe(2);
 });

@@ -1,45 +1,13 @@
 import type { ComponentChildren } from 'preact';
 import { chooseLocale, locale, LOCALES, messages, type Locale } from '../../i18n/locale';
-import { reopenAfterReload } from '../../state/settings';
 import { useTheme, type ThemeChoice } from '../../state/theme';
 import { chooseShowElapsed, useShowElapsed } from '../../state/timer';
 import { toast } from '../../state/toast';
 import { ChoiceCards } from './ChoiceCards';
+import en from '../../locales/en-US/components/settings/PreferenceSections';
+import pt from '../../locales/pt-BR/components/settings/PreferenceSections';
 
-const msg = messages(
-  {
-    theme: 'Tema',
-    themes: { system: 'Igual ao sistema', light: 'Claro', dark: 'Escuro' },
-    themeHints: { system: 'Acompanha o aparelho', light: 'Para ambientes iluminados', dark: 'Para estudar à noite' },
-    clock: 'O relógio mostra',
-    timeLeft: 'Tempo restante',
-    timeLeftHint: 'Quanto falta para acabar o bloco',
-    timeElapsed: 'Tempo decorrido',
-    timeElapsedHint: 'Quanto você já estudou no bloco',
-    left: 'faltam',
-    elapsed: 'decorridos',
-    language: 'Idioma',
-    hello: 'Olá!',
-    helloIn: { 'pt-BR': 'Bons estudos', 'en-US': 'Happy studying' },
-    languageNotKept: 'O navegador não deixa guardar a escolha do idioma.',
-  },
-  {
-    theme: 'Theme',
-    themes: { system: 'Same as system', light: 'Light', dark: 'Dark' },
-    themeHints: { system: 'Follows the device', light: 'For bright rooms', dark: 'For studying at night' },
-    clock: 'The clock shows',
-    timeLeft: 'Time left',
-    timeLeftHint: 'How long until the block ends',
-    timeElapsed: 'Elapsed time',
-    timeElapsedHint: 'How long you have studied in the block',
-    left: 'left',
-    elapsed: 'elapsed',
-    language: 'Language',
-    hello: 'Hello!',
-    helloIn: { 'pt-BR': 'Bons estudos', 'en-US': 'Happy studying' },
-    languageNotKept: 'The browser doesn’t allow the language choice to be saved.',
-  },
-);
+const msg = messages(en, pt);
 
 export const themeName = (theme: ThemeChoice) => msg.themes[theme];
 export const clockName = (elapsed: boolean) => (elapsed ? msg.timeElapsed : msg.timeLeft);
@@ -144,10 +112,7 @@ export function Clock() {
 }
 
 /** Each in its own language, so that it can be found by someone who reads only that one. */
-const LANGUAGES: Record<Locale, { name: string; hello: string }> = {
-  'pt-BR': { name: 'Português (Brasil)', hello: 'Olá!' },
-  'en-US': { name: 'English (US)', hello: 'Hello!' },
-};
+const LANGUAGES: Record<Locale, { name: string; hello: string; wish: string }> = { 'en-US': en.own, 'pt-BR': pt.own };
 
 export function Language() {
   return (
@@ -155,7 +120,6 @@ export function Language() {
       label={msg.language}
       value={locale}
       onChange={(value) => {
-        reopenAfterReload('idioma');
         if (!chooseLocale(value)) toast({ tone: 'error', title: msg.languageNotKept });
       }}
       choices={LOCALES.map((value) => ({
@@ -165,7 +129,7 @@ export function Language() {
         preview: (
           <span class="flex h-28 flex-col items-center justify-center">
             <span class="text-3xl font-semibold tracking-tight">{LANGUAGES[value].hello}</span>
-            <span class="mt-1 text-xs text-fg-3">{msg.helloIn[value]}</span>
+            <span class="mt-1 text-xs text-fg-3">{LANGUAGES[value].wish}</span>
           </span>
         ),
       }))}

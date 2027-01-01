@@ -1,0 +1,18 @@
+export default {
+  range: (max: number) => `Use whole numbers of days, from 1 to ${max}.`,
+  daysUntil: (pass: string) => `Days until ${pass}`,
+  days: 'days',
+  remove: (pass: string) => `Remove ${pass}`,
+  less: (pass: string) => `One day less for ${pass}`,
+  more: (pass: string) => `One day more for ${pass}`,
+  add: 'Add review',
+  timeline: 'Your timeline',
+  timelineHint: 'Days counted from the study of a topic.',
+  day: (n: number) => `day ${n}`,
+  schedule: 'Reviews',
+  scheduleHint: 'Each interval counts from the previous pass.',
+  after: (pass: string) => `after ${pass}`,
+  presets: 'Templates',
+  preset: { default: 'Default', intense: 'Intensive', spaced: 'Spaced out' },
+  note: 'On saving, pending reviews move to new dates. Recorded results and dates chosen by hand stay.',
+};

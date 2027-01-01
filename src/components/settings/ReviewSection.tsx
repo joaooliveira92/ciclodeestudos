@@ -4,50 +4,15 @@ import { Button } from '@/components/ui/button';
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from '@/components/ui/input-group';
 import { DEFAULT_REVIEW_GAPS, MAX_REVIEW_GAP, MAX_REVIEWS } from '../../db/types';
 import { commitGap } from '../../domain/parse';
-import { ROUND_LABELS } from '../../domain/questions';
+import { roundLabels } from '../../domain/questions';
 import { common } from '../../i18n/common';
 import { messages } from '../../i18n/locale';
 import { Panel } from './Panel';
 import { SaveBar } from './SaveBar';
+import en from '../../locales/en-US/components/settings/ReviewSection';
+import pt from '../../locales/pt-BR/components/settings/ReviewSection';
 
-const msg = messages(
-  {
-    range: (max: number) => `Use números inteiros de dias, de 1 a ${max}.`,
-    daysUntil: (pass: string) => `Dias até ${pass}`,
-    days: 'dias',
-    remove: (pass: string) => `Remover ${pass}`,
-    less: (pass: string) => `Um dia a menos em ${pass}`,
-    more: (pass: string) => `Um dia a mais em ${pass}`,
-    add: 'Adicionar revisão',
-    timeline: 'Sua linha do tempo',
-    timelineHint: 'Dias contados do estudo de um assunto.',
-    day: (n: number) => `dia ${n}`,
-    schedule: 'Revisões',
-    scheduleHint: 'Cada intervalo conta a partir da passagem anterior.',
-    after: (pass: string) => `depois de ${pass}`,
-    presets: 'Modelos',
-    preset: { default: 'Padrão', intense: 'Intensivo', spaced: 'Espaçado' },
-    note: 'Ao salvar, as revisões pendentes mudam de data. Resultados já registrados e datas escolhidas à mão continuam.',
-  },
-  {
-    range: (max: number) => `Use whole numbers of days, from 1 to ${max}.`,
-    daysUntil: (pass: string) => `Days until ${pass}`,
-    days: 'days',
-    remove: (pass: string) => `Remove ${pass}`,
-    less: (pass: string) => `One day less for ${pass}`,
-    more: (pass: string) => `One day more for ${pass}`,
-    add: 'Add review',
-    timeline: 'Your timeline',
-    timelineHint: 'Days counted from the study of a topic.',
-    day: (n: number) => `day ${n}`,
-    schedule: 'Reviews',
-    scheduleHint: 'Each interval counts from the previous pass.',
-    after: (pass: string) => `after ${pass}`,
-    presets: 'Templates',
-    preset: { default: 'Default', intense: 'Intensive', spaced: 'Spaced out' },
-    note: 'On saving, pending reviews move to new dates. Recorded results and dates chosen by hand stay.',
-  },
-);
+const msg = messages(en, pt);
 
 const PRESETS = [
   ['default', DEFAULT_REVIEW_GAPS],
@@ -99,7 +64,7 @@ export function ReviewSection({ gaps, onSave }: { gaps: number[]; onSave: (gaps:
                 {i === 0 ? '★' : `R${i}`}
               </span>
               <span class="text-[11px] whitespace-nowrap text-fg-2">
-                {i === 0 ? ROUND_LABELS[0] : <span class="num">{day === null ? '—' : msg.day(day)}</span>}
+                {i === 0 ? roundLabels()[0] : <span class="num">{day === null ? '—' : msg.day(day)}</span>}
               </span>
             </li>
           ))}
@@ -129,7 +94,7 @@ export function ReviewSection({ gaps, onSave }: { gaps: number[]; onSave: (gaps:
       >
         <ul class="divide-y divide-line">
           {rows.map((row, i) => {
-            const pass = ROUND_LABELS[i + 1];
+            const pass = roundLabels()[i + 1];
             return (
               <li key={row.key} class="flex items-center gap-2 py-2 first:pt-0 sm:gap-3">
                 <span class="num flex size-8 shrink-0 items-center justify-center rounded-md bg-surface text-xs font-semibold">{pass}</span>
@@ -155,7 +120,7 @@ export function ReviewSection({ gaps, onSave }: { gaps: number[]; onSave: (gaps:
                   </InputGroupAddon>
                 </InputGroup>
                 <span class="min-w-0 flex-1 truncate text-xs text-fg-3">
-                  {msg.days} <span class="max-sm:hidden">{msg.after(ROUND_LABELS[i])}</span>
+                  {msg.days} <span class="max-sm:hidden">{msg.after(roundLabels()[i])}</span>
                 </span>
                 <Button
                   variant="ghost"

@@ -7,11 +7,10 @@ import { locale } from '../i18n/locale';
 import { dateOf, isoOf, MIN_DATE, todayInSaoPaulo } from '../domain/date';
 import { SelectMenu } from './SelectMenu';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/DatePopup';
+import pt from '../locales/pt-BR/components/DatePopup';
 
-const msg = messages(
-  { clear: 'Limpar data' },
-  { clear: 'Clear date' },
-);
+const msg = messages(en, pt);
 
 export interface DatePopupProps {
   anchor: RefObject<HTMLButtonElement | null>;

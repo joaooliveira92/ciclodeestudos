@@ -16,61 +16,10 @@ import { SubjectSearch } from './SubjectSearch';
 import { TargetInput } from './TargetInput';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/SubjectSettings';
+import pt from '../locales/pt-BR/components/SubjectSettings';
 
-const msg = messages(
-  {
-    count: (n: number) => (n === 1 ? '1 assunto' : `${n} assuntos`),
-    deleteQuestion: 'Excluir assunto?',
-    deleteWarning: (name: string) => `“${name}” e todo o seu histórico serão apagados.`,
-    topicsOf: (name: string) => `Assuntos de ${name}`,
-    subjectTarget: 'Meta de acerto da disciplina',
-    subjectTargetHint: 'Vale para os assuntos sem meta própria.',
-    topicColumn: 'Assunto',
-    targetColumn: 'Meta',
-    targetOf: (name: string) => `Meta de acerto de ${name}`,
-    emptyTitle: 'Nenhum assunto ainda',
-    emptyText: 'Cadastre os tópicos do edital desta disciplina para acompanhar as questões de cada um.',
-    topicName: (name: string) => `Nome do assunto ${name}`,
-    topicTarget: (name: string) => `Meta de acerto do assunto ${name}`,
-    removeTopic: (name: string) => `Remover assunto ${name}`,
-    suggestions: 'Sugestões de assuntos',
-    suggestionsHint: 'Tópicos comuns em editais. Confira com o edital da sua prova.',
-    addSuggestion: (name: string) => `Adicionar o assunto ${name}`,
-    addAll: 'Adicionar todos',
-    newTopicOf: (name: string) => `Novo assunto de ${name}`,
-    newTopic: 'Novo assunto',
-    addSubject: 'Adicionar disciplina',
-    subjects: 'Disciplinas',
-    noneTitle: 'Nenhuma disciplina ainda',
-    noneText: 'Adicione uma disciplina para cadastrar os assuntos dela.',
-  },
-  {
-    count: (n: number) => (n === 1 ? '1 topic' : `${n} topics`),
-    deleteQuestion: 'Delete topic?',
-    deleteWarning: (name: string) => `“${name}” and all its history will be erased.`,
-    topicsOf: (name: string) => `Topics of ${name}`,
-    subjectTarget: 'Subject accuracy target',
-    subjectTargetHint: 'Applies to topics without their own.',
-    topicColumn: 'Topic',
-    targetColumn: 'Target',
-    targetOf: (name: string) => `Accuracy target of ${name}`,
-    emptyTitle: 'No topics yet',
-    emptyText: 'Add this subject’s topics from the exam notice to track the questions of each one.',
-    topicName: (name: string) => `Name of topic ${name}`,
-    topicTarget: (name: string) => `Accuracy target of topic ${name}`,
-    removeTopic: (name: string) => `Remove topic ${name}`,
-    suggestions: 'Suggested topics',
-    suggestionsHint: 'Topics common in exam notices. Check them against your exam’s notice.',
-    addSuggestion: (name: string) => `Add the topic ${name}`,
-    addAll: 'Add all',
-    newTopicOf: (name: string) => `New topic of ${name}`,
-    newTopic: 'New topic',
-    addSubject: 'Add subject',
-    subjects: 'Subjects',
-    noneTitle: 'No subjects yet',
-    noneText: 'Add a subject to register its topics.',
-  },
-);
+const msg = messages(en, pt);
 
 export interface SettingsActions {
   onAddSubject: (name: string) => void;

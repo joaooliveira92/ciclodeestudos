@@ -1,0 +1,21 @@
+export default {
+  sections: {
+    subjects: { title: 'Subjects and topics', description: 'Subjects go into the study cycle, topics into the Question Tracker.', terms: 'disciplines syllabus exam notice add' },
+    reviews: { title: 'Review intervals', description: 'How many days after the previous pass each review is due.', terms: 'days schedule spaced repetition' },
+    target: { title: 'Accuracy target', description: 'The share of correct answers you want to reach. Colors, points at stake and charts use this target. Each subject or topic can have its own, under Subjects and topics.', terms: 'percentage questions goal' },
+    timer: { title: 'Timer', description: 'What the clock shows during a countdown, on this device. Double-clicking the clock switches it too.', terms: 'clock time left remaining elapsed countdown' },
+    profile: { title: 'Student profile', description: 'Your details and your next exam.', terms: 'name education birth date approvals weekly hours' },
+    appearance: { title: 'Appearance', description: 'How the app looks on this device.', terms: 'theme light dark colors' },
+    language: { title: 'Language', description: 'The language of the app on this device. What you typed is not translated.', terms: 'portuguese english' },
+    data: { title: 'Data and backup', description: 'Everything is saved in this browser. Export a backup so you lose nothing, or to move to another device.', terms: 'export import restore defaults erase json' },
+  },
+  groups: { study: 'Study', you: 'You and the app', data: 'Your data' },
+  gapsSaved: 'Review intervals saved.',
+  targetSaved: 'Accuracy target saved.',
+  heading: 'Settings',
+  search: 'Search settings',
+  clearSearch: 'Clear search',
+  categories: 'Categories',
+  nothing: 'Nothing found',
+  noMatch: (query: string) => `No setting matches “${query}”.`,
+};

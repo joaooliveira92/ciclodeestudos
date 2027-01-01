@@ -2,53 +2,27 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import type { Activity } from '../db/types';
 import { byDay, countLabel, dayTotals, formatMinutes } from '../domain/activity';
-import { addMonths, monthGrid, WEEKDAY_SHORT_NAMES } from '../domain/calendar';
+import { addMonths, monthGrid, weekdayShortNames } from '../domain/calendar';
 import { formatDate } from '../domain/date';
 import { lazy, loadFailed } from '../lazy';
 import { useToday } from '../state/useToday';
 import { ActivityRow } from './ActivityRow';
 import { PanelHeader } from './PanelHeader';
 import { common } from '../i18n/common';
-import { locale, messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/components/ActivityCalendar';
+import pt from '../locales/pt-BR/components/ActivityCalendar';
+import { unit } from '../domain/format';
 
-const msg = messages(
-  {
-    activities: 'Atividades',
-    title: 'Calendário',
-    previous: 'Mês anterior',
-    next: 'Próximo mês',
-    none: 'sem atividades',
-    noneThisMonth: 'Nenhuma atividade neste mês.',
-    thisMonth: (time: string) => `${time} neste mês.`,
-    recent: 'Recentes',
-    history: 'Ver histórico',
-    noneAtAll: 'Nenhuma atividade registrada.',
-    recentList: 'Atividades recentes',
-    noneThisDay: 'Nenhuma atividade neste dia.',
-  },
-  {
-    activities: 'Activities',
-    title: 'Calendar',
-    previous: 'Previous month',
-    next: 'Next month',
-    none: 'no activities',
-    noneThisMonth: 'No activities this month.',
-    thisMonth: (time: string) => `${time} this month.`,
-    recent: 'Recent',
-    history: 'See history',
-    noneAtAll: 'No activities logged.',
-    recentList: 'Recent activities',
-    noneThisDay: 'No activities on this day.',
-  },
-);
+const msg = messages(en, pt);
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 
 const RECENT = 8;
-const monthName = new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const monthName = localized((locale) => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }));
 
 /** Short enough for a day cell on a phone. */
-const short = (minutes: number) => (minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`);
+const short = (minutes: number) => (minutes < 60 ? unit.compactMinutes(minutes) : unit.compact(Math.floor(minutes / 60), String(minutes % 60).padStart(2, '0')));
 
 export function ActivityCalendar({ activities }: { activities: Activity[] }) {
   const today = useToday();
@@ -59,14 +33,14 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
   const days = new Map(byDay(activities).map((d) => [d.date, d]));
   const recent = activities.slice(-RECENT).reverse();
   const opened = open === null ? undefined : (days.get(open)?.activities ?? []);
-  const title = monthName.format(new Date(`${month}T00:00:00Z`));
+  const title = monthName().format(new Date(`${month}T00:00:00Z`));
   const inMonth = [...days.values()].filter((d) => d.date.slice(0, 7) === month.slice(0, 7));
   const monthTotal = inMonth.reduce((n, d) => n + d.minutes, 0);
 
   return (
     <>
       <div class="flex justify-end">
-        <a class="btn-primary gap-1.5" href="#nova-atividade" data-cmd="new-activity">
+        <a class="btn-primary gap-1.5" href="#new-activity" data-cmd="new-activity">
           <Plus size={14} aria-hidden="true" />
           {common.registerActivity}
         </a>
@@ -87,7 +61,7 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
             </div>
           </PanelHeader>
           <div class="grid grid-cols-7 border-b border-line text-center text-xs text-fg-3" aria-hidden="true">
-            {WEEKDAY_SHORT_NAMES.map((d) => (
+            {weekdayShortNames().map((d) => (
               <span key={d} class="py-2">
                 {d}
               </span>
@@ -128,7 +102,7 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
 
         <section class="panel" aria-labelledby="recent-title">
           <PanelHeader id="recent-title" eyebrow={msg.activities} title={msg.recent}>
-            <a class="btn" href="#historico" data-cmd="go-historico">
+            <a class="btn" href="#history" data-cmd="go-history">
               {msg.history}
             </a>
           </PanelHeader>

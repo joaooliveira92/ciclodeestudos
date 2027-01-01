@@ -1,4 +1,6 @@
-const KEY = 'ciclo-pre-reloaded';
+import { STORAGE_ID } from './i18n/storage';
+
+const KEY = `${STORAGE_ID}-reloaded`;
 
 /**
  * A new deploy removes the files an open page would still ask for, and a browser keeps a failed

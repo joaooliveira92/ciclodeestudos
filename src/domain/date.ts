@@ -1,17 +1,23 @@
-import { locale } from '../i18n/locale';
+import { localized } from '../i18n/locale';
 
 /** Dates are stored as ISO `YYYY-MM-DD` and shown in the order of the language. String handling avoids timezone shifts. */
 
 export function formatDate(iso: string | null): string {
   if (iso === null) return '';
-  return `${formatDayMonth(iso)}/${iso.split('-')[0]}`;
+  return fullDate().format(dateOfUtc(iso));
 }
 
 /** A date without its year. */
 export function formatDayMonth(iso: string): string {
-  const [, month, day] = iso.split('-');
-  return locale === 'en-US' ? `${month}/${day}` : `${day}/${month}`;
+  return dayMonth().format(dateOfUtc(iso));
 }
+
+const dateOfUtc = (iso: string) => new Date(`${iso}T00:00:00Z`);
+
+const numericDate = (options: Intl.DateTimeFormatOptions) =>
+  localized((locale) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: '2-digit', day: '2-digit', ...options }));
+const fullDate = numericDate({ year: 'numeric' });
+const dayMonth = numericDate({});
 
 /** The oldest date any field accepts. */
 export const MIN_DATE = '1900-01-01';
@@ -43,5 +49,5 @@ export function todayInSaoPaulo(now = new Date()): string {
 
 const saoPauloTime = new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
-/** `HH:MM` in São Paulo. */
+/** `HH:MM` in Sao Paulo. */
 export const timeInSaoPaulo = (now = new Date()) => saoPauloTime.format(now);

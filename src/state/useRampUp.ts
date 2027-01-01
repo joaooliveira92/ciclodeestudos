@@ -3,18 +3,11 @@ import type { AppState } from '../db/types';
 import { formatDecimal } from '../domain/format';
 import { rampStep } from '../domain/onboarding';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/state/useRampUp';
+import pt from '../locales/pt-BR/state/useRampUp';
 import { toast } from './toast';
 
-const msg = messages(
-  {
-    title: (week: number) => `Rampa de estudos: semana ${week}`,
-    now: (hours: string) => `Sua meta agora é de ${hours} h por dia.`,
-  },
-  {
-    title: (week: number) => `Study ramp-up: week ${week}`,
-    now: (hours: string) => `Your goal is now ${hours} h a day.`,
-  },
-);
+const msg = messages(en, pt);
 
 /** Moves the availability along the beginner's ramp-up as its weeks arrive, saying so. */
 export function useRampUp(state: AppState | null, today: string, advance: (today: string) => unknown) {

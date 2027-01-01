@@ -20,7 +20,7 @@ import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/compone
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Config, Subject } from '../db/types';
 import { isTooShort } from '../domain/calc';
-import { formatDecimal, formatEmphasis, formatHoursMinutes } from '../domain/format';
+import { formatDecimal, formatEmphasis, formatHoursMinutes, unit } from '../domain/format';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { formatAccuracy } from '../domain/questions';
 import type { bySubject } from '../domain/stats';
@@ -32,69 +32,10 @@ import { SlidingNumber } from './SlidingNumber';
 import { SubjectColors, SubjectMark } from './SubjectMark';
 import { Tip } from './Tip';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/SubjectCycleRow';
+import pt from '../locales/pt-BR/components/SubjectCycleRow';
 
-const msg = messages(
-  {
-    noTime: 'Sem tempo calculado ainda',
-    weightOf: (name: string, value: string) => `Peso de ${name}: ${value}x`,
-    weight: 'Peso',
-    adjust: 'Ajustar ênfase',
-    emphasisOf: (name: string) => `Ênfase de ${name}`,
-    emphasisInCycle: (name: string) => `Ênfase de ${name} no ciclo`,
-    valueInCycle: (name: string) => `Valor da ênfase de ${name} no ciclo`,
-    timerBusy: 'Cronômetro em uso',
-    startTimer: 'Iniciar cronômetro',
-    seeQuestions: 'Ver questões',
-    seeStats: 'Ver estatísticas',
-    emphasis: 'Ênfase',
-    up: 'Mover para cima',
-    down: 'Mover para baixo',
-    actionsOf: (name: string) => `Ações de ${name}`,
-    actions: 'Ações',
-    noTopics: 'Nenhum assunto cadastrado ainda.',
-    studied: 'Assuntos estudados',
-    of: 'de',
-    correct: 'Acertos',
-    target: 'Meta de acerto',
-    lateTopics: 'Assuntos com atraso',
-    record: 'Registrar questões',
-    topic: 'assunto',
-    topics: 'assuntos',
-    questions: 'questões',
-    late: 'com atraso',
-    accuracy: 'Acerto nas questões',
-  },
-  {
-    noTime: 'No time calculated yet',
-    weightOf: (name: string, value: string) => `Weight of ${name}: ${value}x`,
-    weight: 'Weight',
-    adjust: 'Adjust emphasis',
-    emphasisOf: (name: string) => `Emphasis of ${name}`,
-    emphasisInCycle: (name: string) => `Emphasis of ${name} in the cycle`,
-    valueInCycle: (name: string) => `Emphasis value of ${name} in the cycle`,
-    timerBusy: 'Timer in use',
-    startTimer: 'Start timer',
-    seeQuestions: 'See questions',
-    seeStats: 'See statistics',
-    emphasis: 'Emphasis',
-    up: 'Move up',
-    down: 'Move down',
-    actionsOf: (name: string) => `Actions for ${name}`,
-    actions: 'Actions',
-    noTopics: 'No topics registered yet.',
-    studied: 'Topics studied',
-    of: 'of',
-    correct: 'Correct answers',
-    target: 'Accuracy target',
-    lateTopics: 'Topics behind',
-    record: 'Record questions',
-    topic: 'topic',
-    topics: 'topics',
-    questions: 'questions',
-    late: 'late',
-    accuracy: 'Accuracy on questions',
-  },
-);
+const msg = messages(en, pt);
 
 const FLOATING = 'floating border border-line-strong bg-panel shadow-lg';
 const ITEM = 'cursor-pointer gap-2 px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11';
@@ -113,11 +54,11 @@ interface Props {
   onMoveDown?: () => void;
 }
 
-/** "média × ênfase = tempo", which is how a subject's minutes come about. */
+/** "average × emphasis = time", which is how a subject's minutes come about. */
 function sum(allocated: number | null, saved: number, emphasis: number) {
   if (allocated === null) return msg.noTime;
   const base = allocated / saved;
-  return `${formatDecimal(base)} min × ${formatEmphasis(emphasis)} = ${formatDecimal(Math.round(base * emphasis))} min`;
+  return `${formatDecimal(base)} ${unit.minute} × ${formatEmphasis(emphasis)} = ${formatDecimal(Math.round(base * emphasis))} ${unit.minute}`;
 }
 
 /** The weight, typed or dragged without leaving the cycle. */
@@ -198,7 +139,7 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
         <ContextMenuLabel className="flex items-center gap-2 px-2.5 py-1.5">
           <SubjectMark id={subject.id} />
           <span class="min-w-0 flex-1 truncate text-fg">{subject.name}</span>
-          {allocated !== null && <span class="num font-normal">{formatDecimal(Math.round(allocated))} min</span>}
+          {allocated !== null && <span class="num font-normal">{formatDecimal(Math.round(allocated))} {unit.minute}</span>}
         </ContextMenuLabel>
       </ContextMenuGroup>
       <ContextMenuSeparator />
@@ -208,12 +149,12 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
         {session ? msg.timerBusy : msg.startTimer}
         <MenuKeys id="menu-timer" />
       </ContextMenuItem>
-      <ContextMenuItem className={ITEM} data-menu-cmd="menu-questions" onClick={go(`questoes/${subject.id}`)}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="menu-questions" onClick={go(`questions/${subject.id}`)}>
         <ListChecks aria-hidden="true" />
         {msg.seeQuestions}
         <MenuKeys id="menu-questions" />
       </ContextMenuItem>
-      <ContextMenuItem className={ITEM} data-menu-cmd="menu-stats" onClick={go(`estatisticas/${subject.id}`)}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="menu-stats" onClick={go(`statistics/${subject.id}`)}>
         <BarChart3 aria-hidden="true" />
         {msg.seeStats}
         <MenuKeys id="menu-stats" />
@@ -236,7 +177,7 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
                   <span class="num">{formatEmphasis(value)}x</span>
                   {minutes !== null && (
                     <span class={`num ml-auto text-xs ${isTooShort(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
-                      {formatDecimal(Math.round(minutes))} min
+                      {formatDecimal(Math.round(minutes))} {unit.minute}
                     </span>
                   )}
                   <MenuKeys id={`menu-emphasis-${i + 1}`} />
@@ -371,7 +312,7 @@ function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDow
               <HoverCardTrigger
                 delay={600}
                 data-primary
-                href={`#questoes/${subject.id}`}
+                href={`#questions/${subject.id}`}
                 className="outline-none! after:absolute after:inset-0 after:rounded-md after:ring-focus after:ring-inset focus-visible:after:ring-2"
               >
                 {subject.name}
@@ -381,7 +322,7 @@ function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDow
           </span>
           <span class="num shrink-0 text-right">
             {extra && <span class="mr-2 text-xs text-fg-3"><SlidingNumber value={extra} /></span>}
-            {rounded === null ? <span class="text-fg-3">—</span> : <SlidingNumber value={`${formatDecimal(rounded)} min`} />}
+            {rounded === null ? <span class="text-fg-3">—</span> : <SlidingNumber value={`${formatDecimal(rounded)} ${unit.minute}`} />}
           </span>
         </div>
         <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">

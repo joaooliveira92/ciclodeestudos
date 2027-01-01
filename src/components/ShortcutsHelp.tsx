@@ -1,27 +1,14 @@
 import { X } from 'lucide-preact';
 import { useLayoutEffect, useRef } from 'preact/hooks';
-import { COMMANDS, GROUP_TITLES, GROUPS } from '../keys/keymap';
+import { COMMANDS, groupTitles, GROUPS } from '../keys/keymap';
 import type { View } from '../state/useView';
 import { Keys } from './Keys';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/ShortcutsHelp';
+import pt from '../locales/pt-BR/components/ShortcutsHelp';
 
-const msg = messages(
-  {
-    title: 'Atalhos de teclado',
-    vim: 'No estilo do Vim. Aperte',
-    or: 'ou',
-    toClose: 'para fechar.',
-    here: 'nesta página',
-  },
-  {
-    title: 'Keyboard shortcuts',
-    vim: 'Vim style. Press',
-    or: 'or',
-    toClose: 'to close.',
-    here: 'on this page',
-  },
-);
+const msg = messages(en, pt);
 
 /** A native modal dialog, so that `?` opens it over any other one. */
 export function ShortcutsHelp({ view, onClose }: { view: View; onClose: () => void }) {
@@ -67,7 +54,7 @@ export function ShortcutsHelp({ view, onClose }: { view: View; onClose: () => vo
             return (
               <section key={group} class="mb-5 break-inside-avoid">
                 <h3 class="mb-2 text-[11px] font-medium tracking-wider text-fg-3 uppercase">
-                  {GROUP_TITLES[group]}
+                  {groupTitles()[group]}
                   {here && <span class="ml-2 text-ok">{msg.here}</span>}
                 </h3>
                 <dl class="space-y-1">

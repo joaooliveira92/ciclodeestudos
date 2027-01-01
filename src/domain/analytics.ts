@@ -13,7 +13,7 @@ export const MIN_PASS_SAMPLE = 10;
 export interface SubjectRow {
   id: number;
   name: string;
-  /** What it is worth: its exam points, or its ênfase while no subject has points. */
+  /** What it is worth: its exam points, or its emphasis while no subject has points. */
   value: number | null;
   weight: number;
   total: number;
@@ -28,7 +28,7 @@ export interface SubjectRow {
   extra: PracticeResult[];
 }
 
-/** Points are what the exam notice says; without any, the ênfase of the cycle stands in. */
+/** Points are what the exam notice says; without any, the emphasis of the cycle stands in. */
 export const scoresByPoints = (subjects: Subject[]) => subjects.some((s) => isActive(s) && s.points !== null);
 
 export function subjectRows(
@@ -196,7 +196,7 @@ export function topicStates(topics: QuestionTopic[], today: string, gaps: number
   return count;
 }
 
-const URGENCY: Record<Priority | 'none', number> = { alta: 0, media: 1, baixa: 2, none: 2 };
+const URGENCY: Record<Priority | 'none', number> = { high: 0, medium: 1, low: 2, none: 2 };
 
 /**
  * The review backlog over the coming days at `perDay` reviews a day, most urgent first. Each entry

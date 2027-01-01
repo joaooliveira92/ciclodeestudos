@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'preact/hooks';
+import { STORAGE_ID } from '../i18n/storage';
 
 /** Kept per device, like the theme: a backup file says nothing about where else copies were made. */
-const KEYS = { last: 'ciclo-pre.backup-on', snoozed: 'ciclo-pre.backup-snoozed' };
+const KEYS = { last: `${STORAGE_ID}.backup-on`, snoozed: `${STORAGE_ID}.backup-snoozed` };
 
 function load(key: string) {
   try {

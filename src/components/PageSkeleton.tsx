@@ -1,9 +1,8 @@
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/PageSkeleton';
+import pt from '../locales/pt-BR/components/PageSkeleton';
 
-const msg = messages(
-  { loading: 'Carregando...' },
-  { loading: 'Loading...' },
-);
+const msg = messages(en, pt);
 const Block = ({ class: size }: { class: string }) => <div class={`panel motion-safe:animate-pulse ${size}`} />;
 
 /** Holds the page's shape while its data or code arrives. */

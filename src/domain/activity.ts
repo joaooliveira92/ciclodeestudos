@@ -1,22 +1,13 @@
 import type { Activity } from '../db/types';
-import { formatHoursMinutes } from './format';
+import { formatHoursMinutes, unit } from './format';
 import { formatAccuracy } from './questions';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/domain/activity';
+import pt from '../locales/pt-BR/domain/activity';
 
-const msg = messages(
-  {
-    totals: (count: string, focus: string, pauses: string, efficiency: string) =>
-      `${count} · Tempo de foco: ${focus} · Pausas: ${pauses} · Eficiência: ${efficiency}`,
-    count: (n: number) => (n === 1 ? '1 atividade' : `${n} atividades`),
-  },
-  {
-    totals: (count: string, focus: string, pauses: string, efficiency: string) =>
-      `${count} · Focus time: ${focus} · Pauses: ${pauses} · Efficiency: ${efficiency}`,
-    count: (n: number) => (n === 1 ? '1 activity' : `${n} activities`),
-  },
-);
+const msg = messages(en, pt);
 
-export const formatMinutes = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} min`;
+export const formatMinutes = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} ${unit.minute}`;
 
 /** `01:02:03`, for a running timer. */
 export const formatClock = (seconds: number) =>

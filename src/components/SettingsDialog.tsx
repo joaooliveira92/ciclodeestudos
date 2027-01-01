@@ -6,7 +6,7 @@ import type { Backup, ProfilePatch, QuestionTopic, StudentProfile, Subject } fro
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
 import { common } from '../i18n/common';
-import { locale, messages } from '../i18n/locale';
+import { locale, localized, messages } from '../i18n/locale';
 import type { SettingsAction, SettingsSection } from '../state/settings';
 import { useTheme } from '../state/theme';
 import { useShowElapsed } from '../state/timer';
@@ -18,51 +18,10 @@ import { ProfileSection } from './settings/ProfileSection';
 import { ReviewSection } from './settings/ReviewSection';
 import { TargetSection } from './settings/TargetSection';
 import { SubjectSettings, type SettingsActions } from './SubjectSettings';
+import en from '../locales/en-US/components/SettingsDialog';
+import pt from '../locales/pt-BR/components/SettingsDialog';
 
-const msg = messages(
-  {
-    sections: {
-      materias: { title: 'Disciplinas e assuntos', description: 'As disciplinas entram no ciclo de estudos, e os assuntos no Controle de Questões.', terms: 'matérias tópicos edital adicionar' },
-      revisoes: { title: 'Intervalos de revisão', description: 'Quantos dias depois da passagem anterior vence cada revisão.', terms: 'dias prazo repetição espaçada' },
-      meta: { title: 'Meta de acerto', description: 'O percentual de acerto que você quer alcançar. As cores, os pontos em jogo e os gráficos usam esta meta. Cada disciplina ou assunto pode ter a própria, em Disciplinas e assuntos.', terms: 'porcentagem questões objetivo' },
-      cronometro: { title: 'Cronômetro', description: 'O que o relógio mostra numa contagem regressiva, neste aparelho. Clicar duas vezes no relógio também alterna.', terms: 'relógio tempo restante decorrido regressiva' },
-      perfil: { title: 'Perfil do aluno', description: 'Seus dados e a próxima prova.', terms: 'nome formação nascimento data aprovações carga horária ch semanal' },
-      aparencia: { title: 'Aparência', description: 'Como o app aparece neste aparelho.', terms: 'tema claro escuro cores' },
-      idioma: { title: 'Idioma', description: 'O idioma do app neste aparelho. Trocar recarrega a página; o que você digitou não é traduzido.', terms: 'language língua português inglês english' },
-      dados: { title: 'Dados e backup', description: 'Tudo fica salvo neste navegador. Exporte um backup para não perder nada ou para levar a outro aparelho.', terms: 'exportar importar restaurar padrões apagar json' },
-    },
-    groups: { study: 'Estudo', you: 'Você e o app', data: 'Seus dados' },
-    gapsSaved: 'Intervalos de revisão salvos.',
-    targetSaved: 'Meta de acerto salva.',
-    heading: 'Configurações',
-    search: 'Buscar configurações',
-    clearSearch: 'Limpar busca',
-    categories: 'Categorias',
-    nothing: 'Nada encontrado',
-    noMatch: (query: string) => `Nenhuma configuração corresponde a “${query}”.`,
-  },
-  {
-    sections: {
-      materias: { title: 'Subjects and topics', description: 'Subjects go into the study cycle, topics into the Question Tracker.', terms: 'disciplines syllabus exam notice add' },
-      revisoes: { title: 'Review intervals', description: 'How many days after the previous pass each review is due.', terms: 'days schedule spaced repetition' },
-      meta: { title: 'Accuracy target', description: 'The share of correct answers you want to reach. Colors, points at stake and charts use this target. Each subject or topic can have its own, under Subjects and topics.', terms: 'percentage questions goal' },
-      cronometro: { title: 'Timer', description: 'What the clock shows during a countdown, on this device. Double-clicking the clock switches it too.', terms: 'clock time left remaining elapsed countdown' },
-      perfil: { title: 'Student profile', description: 'Your details and your next exam.', terms: 'name education birth date approvals weekly hours' },
-      aparencia: { title: 'Appearance', description: 'How the app looks on this device.', terms: 'theme light dark colors' },
-      idioma: { title: 'Language', description: 'The language of the app on this device. Changing it reloads the page; what you typed is not translated.', terms: 'idioma portuguese english português' },
-      dados: { title: 'Data and backup', description: 'Everything is saved in this browser. Export a backup so you lose nothing, or to move to another device.', terms: 'export import restore defaults erase json' },
-    },
-    groups: { study: 'Study', you: 'You and the app', data: 'Your data' },
-    gapsSaved: 'Review intervals saved.',
-    targetSaved: 'Accuracy target saved.',
-    heading: 'Settings',
-    search: 'Search settings',
-    clearSearch: 'Clear search',
-    categories: 'Categories',
-    nothing: 'Nothing found',
-    noMatch: (query: string) => `No setting matches “${query}”.`,
-  },
-);
+const msg = messages(en, pt);
 
 export interface PreferenceProps extends SettingsActions {
   subjects: Subject[];
@@ -87,18 +46,20 @@ interface Props extends PreferenceProps {
 }
 
 /** `terms` are the other words a search may use for a section; `hue` is the colour of its icon. */
-const SECTIONS = (
-  [
-    ['materias', BookOpen, 'study', 1],
-    ['revisoes', CalendarClock, 'study', 3],
-    ['meta', Target, 'study', 6],
-    ['cronometro', Timer, 'study', 4],
-    ['perfil', UserRound, 'you', 7],
-    ['aparencia', SunMoon, 'you', 5],
-    ['idioma', Languages, 'you', 2],
-    ['dados', Database, 'data', 1],
-  ] as const
-).map(([id, Icon, group, hue]) => ({ id, Icon, group, hue, ...msg.sections[id] }));
+const SECTIONS = localized(() =>
+  (
+    [
+      ['subjects', BookOpen, 'study', 1],
+      ['reviews', CalendarClock, 'study', 3],
+      ['target', Target, 'study', 6],
+      ['timer', Timer, 'study', 4],
+      ['profile', UserRound, 'you', 7],
+      ['appearance', SunMoon, 'you', 5],
+      ['language', Languages, 'you', 2],
+      ['data', Database, 'data', 1],
+    ] as const
+  ).map(([id, Icon, group, hue]) => ({ id, Icon, group, hue, ...msg.sections[id] })),
+);
 
 const GROUPS = ['study', 'you', 'data'] as const;
 
@@ -113,12 +74,12 @@ function useValues({ subjects, reviewGaps, accuracyTarget }: PreferenceProps): P
   const { choice } = useTheme();
   const elapsed = useShowElapsed();
   return {
-    materias: String(subjects.filter(isActive).length),
-    revisoes: `${reviewGaps.length}×`,
-    meta: `${accuracyTarget}%`,
-    cronometro: clockName(elapsed).split(' ').at(-1),
-    aparencia: themeName(choice).split(' ').at(-1),
-    idioma: locale.slice(0, 2).toUpperCase(),
+    subjects: String(subjects.filter(isActive).length),
+    reviews: `${reviewGaps.length}×`,
+    target: `${accuracyTarget}%`,
+    timer: clockName(elapsed).split(' ').at(-1),
+    appearance: themeName(choice).split(' ').at(-1),
+    language: locale.slice(0, 2).toUpperCase(),
   };
 }
 
@@ -132,7 +93,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
   const values = useValues(props);
   const backup = useBackupSummary();
   const words = normalize(query).split(' ').filter(Boolean);
-  const matches = SECTIONS.filter((s) => {
+  const matches = SECTIONS().filter((s) => {
     const text = normalize(`${s.title} ${s.description} ${s.terms}`);
     return words.every((word) => text.includes(word));
   });
@@ -222,7 +183,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
             className="h-auto w-full justify-start gap-2 px-1.5 py-1.5 text-xs font-normal text-fg-2"
             onClick={() => {
               setQuery('');
-              setChosen('dados');
+              setChosen('data');
             }}
           >
             <span class={`mx-2 size-2 rounded-full ${backup.tone === 'ok' ? 'bg-ok' : 'bg-warn'}`} aria-hidden="true" />
@@ -255,7 +216,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
               <p class="mt-0.5 max-w-2xl text-xs text-pretty text-fg-2">{section.description}</p>
             </div>
           </header>
-          {section.id === 'materias' ? (
+          {section.id === 'subjects' ? (
             <SubjectSettings
               subjects={props.subjects}
               questions={props.questions}
@@ -268,7 +229,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
           ) : (
             <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
               <div key={section.id} class="view-enter mx-auto max-w-2xl">
-                {section.id === 'revisoes' && (
+                {section.id === 'reviews' && (
                   <ReviewSection
                     gaps={props.reviewGaps}
                     onSave={(gaps) => {
@@ -277,7 +238,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
                     }}
                   />
                 )}
-                {section.id === 'meta' && (
+                {section.id === 'target' && (
                   <TargetSection
                     target={props.accuracyTarget}
                     onSave={(percent) => {
@@ -286,11 +247,11 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
                     }}
                   />
                 )}
-                {section.id === 'cronometro' && <Clock />}
-                {section.id === 'perfil' && <ProfileSection profile={props.profile} weekly={props.weekly} onChange={props.onUpdateProfile} />}
-                {section.id === 'aparencia' && <Appearance />}
-                {section.id === 'idioma' && <Language />}
-                {section.id === 'dados' && <DataSection action={props.action} onExport={props.onExport} onImport={props.onImport} onReset={props.onReset} />}
+                {section.id === 'timer' && <Clock />}
+                {section.id === 'profile' && <ProfileSection profile={props.profile} weekly={props.weekly} onChange={props.onUpdateProfile} />}
+                {section.id === 'appearance' && <Appearance />}
+                {section.id === 'language' && <Language />}
+                {section.id === 'data' && <DataSection action={props.action} onExport={props.onExport} onImport={props.onImport} onReset={props.onReset} />}
               </div>
             </div>
           )}

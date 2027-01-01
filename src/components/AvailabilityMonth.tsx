@@ -10,11 +10,10 @@ import type { Day } from '../db/types';
 import { addDays, hoursOn, monthGrid } from '../domain/calendar';
 import { hoursLabel } from './HourControls';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/AvailabilityMonth';
+import pt from '../locales/pt-BR/components/AvailabilityMonth';
 
-const msg = messages(
-  { off: 'Folga', chip: 'dd/MM' },
-  { off: 'Off', chip: 'MM/dd' },
-);
+const msg = messages(en, pt);
 
 const TIME_ZONE = 'America/Sao_Paulo';
 
@@ -39,7 +38,7 @@ export function AvailabilityMonth({ days, date, onOpenDay }: { days: Day[]; date
           color: hours ? 'var(--fg)' : 'var(--fg-3)',
         };
       }),
-    [days, date],
+    [days, date, locale],
   );
 
   return (
@@ -52,7 +51,7 @@ export function AvailabilityMonth({ days, date, onOpenDay }: { days: Day[]; date
       weekStartsOn={1}
       interactions={{ drag: false, resize: false, selectSlot: false }}
       // The chip is read out as "4 h, 05/01".
-      i18n={{ functions: { formatEventTime: (start) => format(start, msg.chip) } }}
+      i18n={{ labels: msg.labels, functions: { formatEventTime: (start) => format(start, msg.chip) } }}
       onEventClick={(occurrence, e) => {
         e.preventDefault();
         onOpenDay(occurrence.eventId);

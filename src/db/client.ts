@@ -1,10 +1,9 @@
 import type { WorkerAction, Requests, WorkerResponse } from './types';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/db/client';
+import pt from '../locales/pt-BR/db/client';
 
-const msg = messages(
-  { loadFailed: 'O banco de dados não pôde ser carregado.' },
-  { loadFailed: 'The database could not be loaded.' },
-);
+const msg = messages(en, pt);
 
 /** Started by the built page itself, see `vite.config.ts`. */
 type EarlyWorker = Worker & { failed?: string };

@@ -2,11 +2,10 @@ import { X } from 'lucide-preact';
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { addHost, dismiss, hold, subscribe, toastsFor } from '../state/toast';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/Toaster';
+import pt from '../locales/pt-BR/components/Toaster';
 
-const msg = messages(
-  { region: 'Notificações', dismiss: 'Dispensar aviso' },
-  { region: 'Notifications', dismiss: 'Dismiss notification' },
-);
+const msg = messages(en, pt);
 
 export function Toaster() {
   const [host] = useState(() => Symbol());

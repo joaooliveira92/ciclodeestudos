@@ -16,7 +16,8 @@ How the code is put together. See also [`INVARIANTS.md`](INVARIANTS.md) for what
 
 - `src/db` — worker, typed client, schema and SQL
 - `src/domain` — calculations, formatting and input parsing
-- `src/i18n` — the two languages
+- `src/i18n` — the active language and how texts and formatters follow it
+- `src/locales` — the texts, one folder per language, mirroring `src/`
 - `src/components`, `src/state` — UI
 - `docs/INVARIANTS.md`, `verify/` — what the code relies on, proved or disproved
 
@@ -29,11 +30,12 @@ that into the screen. A new write has to name every slice it can change, foreign
 
 | Folder | May import of our own code |
 |---|---|
-| `i18n` | `i18n` |
-| `domain` | `domain`, `i18n`, `db/types` |
-| `db` (runs in a worker) | `db`, `domain`, `i18n` |
-| `state` | `state`, `domain`, `i18n`, `db/types`, `db/client`, `db/patch` |
-| `keys` | `keys`, `state`, `i18n` |
+| `i18n` | `i18n`, `locales` |
+| `locales` | `locales`, `db/types` |
+| `domain` | `domain`, `i18n`, `locales`, `db/types` |
+| `db` (runs in a worker) | `db`, `domain`, `i18n`, `locales` |
+| `state` | `state`, `domain`, `i18n`, `locales`, `db/types`, `db/client`, `db/patch` |
+| `keys` | `keys`, `state`, `i18n`, `locales` |
 | the rest (UI) | anything, but from `db` only `db/types` |
 
 `domain`, `db` and `i18n` use no UI library, and only `db` opens SQLite.
@@ -51,7 +53,7 @@ stored pool when it fails to start.
 
 ## Loading and headers
 
-Only `Ciclo Pré` is in the first script; `Hoje`, other pages and dialogs are fetched on first use (`src/views.tsx`,
+Only the study cycle page is in the first script; the today page, other pages and dialogs are fetched on first use (`src/views.tsx`,
 `src/lazy.tsx`). The build adds a Content-Security-Policy to `index.html`, so a new external host has to be
 listed in `vite.config.ts`. `public/_headers` sets caching and security headers on Netlify and Cloudflare Pages;
 other hosts need the same in their own config, plus Brotli or gzip for `.js`, `.css` and `.wasm`.
@@ -74,9 +76,17 @@ fails to load reloads the page once per build, unless offline.
 
 ## Translations
 
-Each file keeps its own texts, both languages side by side, in `messages(pt, en)` (`src/i18n/locale.ts`), and the
-type check refuses a key missing from either. Shared words are in `src/i18n/common.ts`. The database worker is told
-the language when it starts, so its refusals match the page's.
+`src/locales/en-US` and `src/locales/pt-BR` hold one file for each file of `src/` that has text, with the same keys:
+the Portuguese object is typed as the English one, so a missing or extra key fails the type check. A file joins its
+two with `messages(en, pt)` (`src/i18n/locale.ts`), which picks the language when a text is read. Anything built from
+the language, such as an `Intl` formatter or a list of labels, is wrapped in `localized`.
+
+Choosing a language notifies `src/state/useLocale.ts`, which renders the screen again without reloading the data, and
+tells the database worker, so its refusals match. So no module may read a text while loading
+(`tests/locales.test.ts`).
+
+`src/locales/pt-BR/legacy.ts` is not a translation: it holds the Portuguese values the app once stored or linked to, so
+that saved data, backups and bookmarks keep working.
 
 ## Keyboard commands
 

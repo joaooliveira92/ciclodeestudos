@@ -4,7 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { QuestionTopic, Round } from '../db/types';
 import { formatDate, formatDayMonth, todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
-import { accuracy, checkRound, daysBetween, dueDates, formatAccuracy, passCount, ROUND_LABELS, roundStatus } from '../domain/questions';
+import { accuracy, checkRound, daysBetween, dueDates, formatAccuracy, passCount, roundLabels, roundStatus } from '../domain/questions';
 import { Plus } from 'lucide-preact';
 import { TooltipContent } from '@/components/ui/tooltip';
 import { useTone } from '../state/target';
@@ -12,37 +12,10 @@ import { DatePicker } from './DatePicker';
 import { RoundScorecard, type Draft } from './RoundScorecard';
 import { SlidingNumber } from './SlidingNumber';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/RoundCell';
+import pt from '../locales/pt-BR/components/RoundCell';
 
-const msg = messages(
-  {
-    late: 'Atrasado',
-    today: 'Hoje',
-    inDays: (n: number) => `em ${n} d`,
-    name: (pass: string, topic: string) => `${pass} de ${topic}`,
-    integers: 'Use apenas números inteiros, a partir de zero.',
-    missingTotal: 'Falta o total de questões.',
-    missingCorrect: 'Falta o número de acertos.',
-    tooMany: 'Os acertos não podem passar do total de questões.',
-    record: 'Lançar',
-    noDate: 'sem data',
-    score: (correct: number | null, total: number | null) => `${correct} de ${total} acertos`,
-    dateOf: (name: string) => `${name}: data`,
-  },
-  {
-    late: 'Late',
-    today: 'Today',
-    inDays: (n: number) => `in ${n} d`,
-    name: (pass: string, topic: string) => `${pass} of ${topic}`,
-    integers: 'Use whole numbers only, zero or more.',
-    missingTotal: 'The number of questions is missing.',
-    missingCorrect: 'The number of correct answers is missing.',
-    tooMany: 'Correct answers can’t exceed the number of questions.',
-    record: 'Record',
-    noDate: 'no date',
-    score: (correct: number | null, total: number | null) => `${correct} of ${total} correct`,
-    dateOf: (name: string) => `${name}: date`,
-  },
-);
+const msg = messages(en, pt);
 
 const STATUS_STYLE = {
   late: 'bg-danger/10 font-medium text-danger',
@@ -84,7 +57,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   const label =
     status === 'late' ? msg.late : status === 'today' ? msg.today : status === 'upcoming' ? msg.inDays(daysBetween(today, due!)) : '';
   const ratio = status === 'done' ? accuracy(round.correct!, round.total!) : null;
-  const name = msg.name(ROUND_LABELS[index], topic.topic);
+  const name = msg.name(roundLabels()[index], topic.topic);
   const next = topic.rounds.reduce((after, r, i) => (r.total === null ? after : i + 1), 0);
   const shown = draft ?? { total: String(round.total ?? ''), correct: String(round.correct ?? '') };
 

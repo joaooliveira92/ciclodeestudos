@@ -10,11 +10,11 @@ const fresh = () => {
   return db;
 };
 
-/** "BACEN, Perfil 2": two modules of four subjects each. */
+/** "BACEN, profile 2": two modules of four subjects each. */
 function perfil2() {
   const db = fresh();
-  repo.addModule(db, 'Módulo I');
-  repo.addModule(db, 'Módulo II');
+  repo.addModule(db, 'Module I');
+  repo.addModule(db, 'Module II');
   const [one, two] = repo.getState(db).modules;
   [10, 8, 6, 6, 20, 10, 10, 20].forEach((points, i) => {
     repo.addSubject(db, `D${i}`, i < 4 ? one.id : two.id);

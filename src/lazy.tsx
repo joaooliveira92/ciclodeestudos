@@ -4,11 +4,10 @@ import { reloadForMissingPart } from './chunkReload';
 import { toast } from './state/toast';
 import { common } from './i18n/common';
 import { messages } from './i18n/locale';
+import en from './locales/en-US/lazy';
+import pt from './locales/pt-BR/lazy';
 
-const msg = messages(
-  { loadError: 'Não foi possível carregar esta parte. Recarregue a página.' },
-  { loadError: 'This part could not be loaded. Reload the page.' },
-);
+const msg = messages(en, pt);
 
 const registry: (() => void)[] = [];
 

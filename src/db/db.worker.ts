@@ -2,9 +2,10 @@ import sqlite3InitModule, { type Database, type Sqlite3Static } from '@sqlite.or
 import { adoptLocale } from '../i18n/locale';
 import * as repo from './repository';
 import type { BlockReason, InitResult, Requests, StatePatch, WorkerRequest, WorkerResponse } from './types';
+import { STORAGE_ID } from '../i18n/storage';
 
-const POOL_DIRECTORY = '/ciclo-pre-pool';
-const DB_PATH = '/ciclo-pre.sqlite3';
+const POOL_DIRECTORY = `/${STORAGE_ID}-pool`;
+const DB_PATH = `/${STORAGE_ID}.sqlite3`;
 /** A reloading page can find the previous worker still releasing its handles. */
 const LOCK_RETRIES = 4;
 const LOCK_RETRY_MS = 150;
@@ -69,6 +70,10 @@ async function handle(request: WorkerRequest): Promise<Requests[WorkerRequest['m
   if (request.method === 'init') {
     adoptLocale(request.args[0]);
     return init();
+  }
+  if (request.method === 'setLocale') {
+    adoptLocale(request.args[0]);
+    return null;
   }
   if (request.method === 'getState') return repo.getState(db);
   if (request.method === 'exportData') return repo.exportData(db);

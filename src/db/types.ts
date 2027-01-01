@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n/locale';
+import type { STORAGE_ID } from '../i18n/storage';
 
 export interface Day {
   day_index: number;
@@ -33,7 +34,7 @@ export interface Subject {
   color: number | null;
 }
 
-/** A block of subjects, such as "Conhecimentos Gerais (Módulo I)". */
+/** A block of subjects, such as "General knowledge (Module I)". */
 export interface StudyModule {
   id: number;
   name: string;
@@ -65,7 +66,7 @@ export interface StudentProfile {
   onboarded_on: string | null;
 }
 
-export const EXPERIENCE_LEVELS = ['iniciante', 'intermediario', 'avancado'] as const;
+export const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
 export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
 
 export interface OnboardingInput {
@@ -205,7 +206,7 @@ export interface StudyCursor {
   updated_on: string | null;
 }
 
-export const PRIORITIES = ['alta', 'media', 'baixa'] as const;
+export const PRIORITIES = ['high', 'medium', 'low'] as const;
 
 export type Priority = (typeof PRIORITIES)[number];
 
@@ -278,7 +279,7 @@ export type StatePatch = Partial<AppState> & { topic?: QuestionTopic; removedTop
 
 /** Every stored row, as written to a backup file. */
 export interface Backup {
-  app: 'ciclo-pre';
+  app: typeof STORAGE_ID;
   version: 1;
   exportedAt: string;
   tables: Record<string, Record<string, string | number | null>[]>;
@@ -354,6 +355,8 @@ export interface EmphasisChange {
 export interface Requests {
   /** The language is the page's: the worker can't read where it is kept. */
   init: { args: [locale: Locale]; result: InitResult };
+  /** Sent when the language changes, so that refusals stay in the language of the page. */
+  setLocale: { args: [locale: Locale]; result: null };
   getState: { args: []; result: AppState };
   updateDay: { args: [dayIndex: number, netHours: number]; result: StatePatch };
   updateConfig: { args: [patch: Pick<Config, 'target_subject_count'>]; result: StatePatch };

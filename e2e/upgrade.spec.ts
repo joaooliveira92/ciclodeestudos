@@ -11,6 +11,6 @@ test('a failed upgrade says the data is still there, not an empty app', async ({
     await route.fulfill({ response, body: script.replace('PRAGMA secure_delete = ON', 'NOT SQL') });
   });
   await page.goto('/');
-  await expect(page.getByRole('alert')).toContainText('Não foi possível atualizar seus dados');
-  await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toHaveCount(0);
+  await expect(page.getByRole('alert')).toContainText('Your data could not be upgraded');
+  await expect(page.getByRole('button', { name: 'Manage subjects' })).toHaveCount(0);
 });

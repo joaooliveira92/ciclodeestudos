@@ -1,12 +1,11 @@
 import { Area, AreaChart, Bar as Column, BarChart as Chart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import { ChartContainer, ChartTooltip, type ChartConfig } from './ui/chart';
 import { focusable } from './stats/kit';
-import { locale, messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/components/BarChart';
+import pt from '../locales/pt-BR/components/BarChart';
 
-const msg = messages(
-  { questions: 'Questões', soFar: (n: string) => `${n} até aqui` },
-  { questions: 'Questions', soFar: (n: string) => `${n} so far` },
-);
+const msg = messages(en, pt);
 
 export interface Bar {
   key: string;
@@ -17,9 +16,9 @@ export interface Bar {
   detail: string;
 }
 
-const config = { value: { label: msg.questions, color: 'var(--series)' } } satisfies ChartConfig;
+const config = localized(() => ({ value: { label: msg.questions, color: 'var(--series)' } }) satisfies ChartConfig);
 
-const number = new Intl.NumberFormat(locale);
+const number = localized((locale) => new Intl.NumberFormat(locale));
 
 /** A single series of columns on one baseline; the title around it says what is plotted. */
 export function BarChart({ bars, label, cumulative }: { bars: Bar[]; label: string; cumulative?: boolean }) {
@@ -33,7 +32,7 @@ export function BarChart({ bars, label, cumulative }: { bars: Bar[]; label: stri
         return (
           <div class="num rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs shadow-xl" role="status">
             {datum.detail}
-            {datum.sum !== undefined && <p class="text-fg-2">{msg.soFar(number.format(datum.sum))}</p>}
+            {datum.sum !== undefined && <p class="text-fg-2">{msg.soFar(number().format(datum.sum))}</p>}
           </div>
         );
       }}
@@ -42,11 +41,11 @@ export function BarChart({ bars, label, cumulative }: { bars: Bar[]; label: stri
   const axes = [
     <CartesianGrid key="grid" vertical={false} />,
     <XAxis key="x" dataKey="key" tickLine={false} axisLine={false} minTickGap={24} tickFormatter={(key) => bars.find((b) => b.key === key)?.tick ?? ''} />,
-    <YAxis key="y" width={32} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(n) => number.format(n)} />,
+    <YAxis key="y" width={32} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(n) => number().format(n)} />,
   ];
   return (
     <figure aria-label={label}>
-      <ChartContainer config={config} className="aspect-auto h-52 w-full">
+      <ChartContainer config={config()} className="aspect-auto h-52 w-full">
         {/* The accessibility layer makes the plot focusable and moves the tooltip with the arrow keys. */}
         {cumulative ? (
           <AreaChart ref={focusable} accessibilityLayer data={data} margin={{ top: 8, right: 0, bottom: 0, left: 0 }}>

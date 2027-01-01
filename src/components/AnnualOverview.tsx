@@ -3,114 +3,31 @@ import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import type { Activity, StudyLogEntry, Subject, Day } from '../db/types';
 import { formatMinutes } from '../domain/activity';
 import { compareYears, currentStreak, heatYear, leadingCells, longestStreak, restDays, studiedDays, yearTotals, type HeatDay, type Streak } from '../domain/annual';
-import { addDays, WEEKDAY_SHORT_NAMES } from '../domain/calendar';
+import { addDays, weekdayShortNames } from '../domain/calendar';
 import { formatDate, formatDayMonth } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { formatAccuracy } from '../domain/questions';
 import type { Bucket } from '../domain/stats';
 import { common } from '../i18n/common';
-import { locale, messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
 import { useToday } from '../state/useToday';
 import { ActivityRow } from './ActivityRow';
 import { PanelHeader } from './PanelHeader';
 import { SubjectColors, SubjectMark } from './SubjectMark';
+import en from '../locales/en-US/components/AnnualOverview';
+import pt from '../locales/pt-BR/components/AnnualOverview';
 
-const msg = messages(
-  {
-    title: 'Visão anual',
-    activities: 'Atividades',
-    previousYear: 'Ano anterior',
-    nextYear: 'Próximo ano',
-    totals: 'Totais do ano',
-    time: 'Tempo',
-    exercises: 'Exercícios',
-    pages: 'Páginas',
-    efficiency: 'Eficiência',
-    daysStudied: (days: string) => `${days} com estudo`,
-    correct: (n: string) => `${n} acertos`,
-    pagesHint: 'lidas nas atividades',
-    noTimed: 'Sem sessões cronometradas.',
-    efficiencyHint: (timed: number, all: number) => `foco ÷ (foco + pausas), ${timed} de ${all} atividades`,
-    comparison: 'Comparação com o ano anterior',
-    toDate: (year: number, until: string) => `Tempo até hoje, comparado com ${year} até ${until}`,
-    whole: (year: number, previous: number) => `Tempo de ${year} comparado com ${previous}`,
-    nothingUntil: (year: number) => `Sem base de comparação: nenhum tempo no mesmo período de ${year}.`,
-    nothingIn: (year: number) => `Sem base de comparação: nenhum tempo em ${year}.`,
-    against: (now: string, before: string) => `${now} contra ${before}`,
-    streaks: 'Sequências',
-    inYear: (year: number) => `Maior sequência em ${year}`,
-    ever: 'Maior sequência de todas',
-    current: 'Sequência atual',
-    currentHint: 'Até hoje ou ontem; dias sem horas no plano não quebram.',
-    day: '1 dia',
-    days: (n: string) => `${n} dias`,
-    noDay: 'Nenhum dia estudado.',
-    range: (from: string, to: string) => `${from} a ${to}`,
-    eyebrow: 'Constância',
-    heatTitle: 'Tempo de estudo por dia',
-    less: 'Menos',
-    more: 'Mais',
-    daysOf: (year: number) => `Dias de ${year}`,
-    noStudy: 'sem estudo',
-    pick: 'Escolha um dia para ver o que foi registrado.',
-    details: (date: string) => `Detalhes de ${date}`,
-    nothingRecorded: 'sem estudo registrado',
-    bySubject: 'Tempo por disciplina no dia',
-    sessions: 'Atividades do dia',
-    noSessions: 'Nenhuma atividade neste dia.',
-  },
-  {
-    title: 'Year view',
-    activities: 'Activities',
-    previousYear: 'Previous year',
-    nextYear: 'Next year',
-    totals: 'Year totals',
-    time: 'Time',
-    exercises: 'Exercises',
-    pages: 'Pages',
-    efficiency: 'Efficiency',
-    daysStudied: (days: string) => `${days} with study`,
-    correct: (n: string) => `${n} correct`,
-    pagesHint: 'read in activities',
-    noTimed: 'No timed sessions.',
-    efficiencyHint: (timed: number, all: number) => `focus ÷ (focus + pauses), ${timed} of ${all} activities`,
-    comparison: 'Comparison with the year before',
-    toDate: (year: number, until: string) => `Time so far, against ${year} up to ${until}`,
-    whole: (year: number, previous: number) => `Time in ${year} against ${previous}`,
-    nothingUntil: (year: number) => `Nothing to compare with: no time in the same period of ${year}.`,
-    nothingIn: (year: number) => `Nothing to compare with: no time in ${year}.`,
-    against: (now: string, before: string) => `${now} against ${before}`,
-    streaks: 'Streaks',
-    inYear: (year: number) => `Longest streak in ${year}`,
-    ever: 'Longest streak ever',
-    current: 'Current streak',
-    currentHint: 'Up to today or yesterday; days with no hours planned don’t break it.',
-    day: '1 day',
-    days: (n: string) => `${n} days`,
-    noDay: 'No day studied.',
-    range: (from: string, to: string) => `${from} to ${to}`,
-    eyebrow: 'Consistency',
-    heatTitle: 'Study time by day',
-    less: 'Less',
-    more: 'More',
-    daysOf: (year: number) => `Days of ${year}`,
-    noStudy: 'no study',
-    pick: 'Choose a day to see what was recorded.',
-    details: (date: string) => `Details of ${date}`,
-    nothingRecorded: 'no study recorded',
-    bySubject: 'Time by subject on the day',
-    sessions: 'Activities of the day',
-    noSessions: 'No activity on this day.',
-  },
-);
+const msg = messages(en, pt);
 
-const MONTH = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
-const MONTHS = Array.from({ length: 12 }, (_, i) => {
-  const name = MONTH.format(new Date(Date.UTC(2000, i, 1))).replace('.', '');
-  return name.charAt(0).toUpperCase() + name.slice(1);
+const months = localized((locale) => {
+  const format = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+  return Array.from({ length: 12 }, (_, i) => {
+    const name = format.format(new Date(Date.UTC(2000, i, 1))).replace('.', '');
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  });
 });
 /** Every other one is named, to fit beside cells this small. */
-const WEEKDAYS = WEEKDAY_SHORT_NAMES.map((name, i) => (i % 2 ? '' : name));
+const weekdayLabels = () => weekdayShortNames().map((name, i) => (i % 2 ? '' : name));
 const CELL = 'size-[13px] rounded-[3px]';
 
 const fill = (level: number) => (level ? { background: `color-mix(in srgb, var(--series) ${level * 25}%, var(--line))` } : undefined);
@@ -159,7 +76,7 @@ function Heatmap({ days, year, today, selected, onSelect }: { days: HeatDay[]; y
       <div class="inline-grid grid-cols-[auto_auto] gap-x-2 gap-y-1 p-1 text-[10px] text-fg-3">
         <span />
         <div class="grid grid-flow-col gap-[3px]" style={{ gridAutoColumns: '13px' }} aria-hidden="true">
-          {MONTHS.map((month, i) => {
+          {months().map((month, i) => {
             const first = days.findIndex((d) => d.date === `${year}-${String(i + 1).padStart(2, '0')}-01`);
             return (
               <span key={month} class="whitespace-nowrap" style={{ gridColumnStart: Math.floor((first + lead) / 7) + 1, gridRowStart: 1 }}>
@@ -169,7 +86,7 @@ function Heatmap({ days, year, today, selected, onSelect }: { days: HeatDay[]; y
           })}
         </div>
         <div class="grid grid-rows-7 gap-[3px] leading-[13px]" aria-hidden="true">
-          {WEEKDAYS.map((day, i) => (
+          {weekdayLabels().map((day, i) => (
             <span key={i} class="h-[13px]">
               {day}
             </span>

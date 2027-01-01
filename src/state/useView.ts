@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'preact/hooks';
+import legacy from '../locales/pt-BR/legacy';
 
-export const PROGRESS_VIEWS = ['execucao'] as const;
-export const ACTIVITY_VIEWS = ['atividades', 'historico', 'acompanhamento', 'anual'] as const;
+export const PROGRESS_VIEWS = ['progress'] as const;
+export const ACTIVITY_VIEWS = ['activities', 'history', 'timeline', 'annual'] as const;
 /** Reached from the activity pages, without tabs of their own. */
-export const ACTIVITY_FORMS = ['nova-atividade', 'atividade'] as const;
+export const ACTIVITY_FORMS = ['new-activity', 'activity'] as const;
 
-const PAGES = ['hoje', ...PROGRESS_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS, 'estatisticas', 'simulados'] as const;
+const PAGES = ['today', ...PROGRESS_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS, 'statistics', 'mocks'] as const;
 
-export type View = 'ciclo' | 'questoes' | (typeof PAGES)[number];
+export type View = 'cycle' | 'questions' | (typeof PAGES)[number];
 
-/** `#questoes/3` opens the questions of subject 3, `#estatisticas/3` its statistics, `#atividade/3` activity 3. */
+/** `#questions/3` opens the questions of subject 3, `#statistics/3` its statistics, `#activity/3` activity 3. */
 function fromHash() {
-  const [name, argument] = location.hash.slice(1).split('/');
-  const view: View = name === 'questoes' ? name : (PAGES.find((v) => v === name) ?? 'ciclo');
-  const narrows = view === 'questoes' || view === 'estatisticas';
+  const [written, argument] = location.hash.slice(1).split('/');
+  const name = (legacy.views as Record<string, string>)[written] ?? written;
+  const view: View = name === 'questions' ? name : (PAGES.find((v) => v === name) ?? 'cycle');
+  const narrows = view === 'questions' || view === 'statistics';
   return {
     view,
     subjectId: narrows && argument ? Number(argument) : null,
-    activityId: view === 'atividade' ? Number(argument) : null,
+    activityId: view === 'activity' ? Number(argument) : null,
   };
 }
 

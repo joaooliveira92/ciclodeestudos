@@ -1,29 +1,10 @@
 import type { Day } from '../db/types';
 import { formatDayMonth } from './date';
-import { locale, messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/domain/calendar';
+import pt from '../locales/pt-BR/domain/calendar';
 
-const msg = messages(
-  {
-    week: (from: string, to: string, year: string) => `${from} a ${to} de ${year}`,
-    everyWeekday: [
-      'todas as segundas-feiras',
-      'todas as terças-feiras',
-      'todas as quartas-feiras',
-      'todas as quintas-feiras',
-      'todas as sextas-feiras',
-      'todos os sábados',
-      'todos os domingos',
-    ],
-    weekdays: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'],
-    weekdaysShort: ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'],
-  },
-  {
-    week: (from: string, to: string, year: string) => `${from} to ${to}, ${year}`,
-    everyWeekday: ['every Monday', 'every Tuesday', 'every Wednesday', 'every Thursday', 'every Friday', 'every Saturday', 'every Sunday'],
-    weekdays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
-    weekdaysShort: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
-  },
-);
+const msg = messages(en, pt);
 
 /**
  * Availability repeats every week, so a calendar date takes the hours of its weekday.
@@ -48,7 +29,7 @@ export function addMonths(iso: string, amount: number): string {
   return toIso(new Date(Date.UTC(year, month - 1 + amount, Math.min(day, last))));
 }
 
-/** 0 = Segunda … 6 = Domingo, matching `daily_availability.day_index`. */
+/** 0 = Monday … 6 = Sunday, matching `daily_availability.day_index`. */
 export const weekdayIndex = (iso: string) => (toDate(iso).getUTCDay() + 6) % 7;
 
 export const weekDates = (iso: string) => {
@@ -78,7 +59,8 @@ export function shift(view: CalendarView, iso: string, direction: -1 | 1): strin
 }
 
 // Built once: constructing a formatter costs far more than using one.
-const titleFormat = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options });
+const titleFormat = (options: Intl.DateTimeFormatOptions) =>
+  localized((locale) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', ...options }));
 const monthTitle = titleFormat({ month: 'long', year: 'numeric' });
 const dayTitle = titleFormat({ weekday: 'long', day: 'numeric', month: 'long' });
 
@@ -92,16 +74,16 @@ function weekTitle(iso: string) {
 
 export function periodTitle(view: CalendarView, iso: string): string {
   const title =
-    view === 'month' ? monthTitle.format(toDate(iso)) : view === 'day' ? dayTitle.format(toDate(iso)) : weekTitle(iso);
+    view === 'month' ? monthTitle().format(toDate(iso)) : view === 'day' ? dayTitle().format(toDate(iso)) : weekTitle(iso);
   return title.charAt(0).toUpperCase() + title.slice(1);
 }
 
 /** Says which dates an edit reaches. */
-export const EVERY_WEEKDAY = msg.everyWeekday;
+export const everyWeekdayNames = () => msg.everyWeekday;
 
-/** By `weekdayIndex`. The stored `day_label` stays in Portuguese whatever the language. */
-export const WEEKDAY_NAMES = msg.weekdays;
-export const WEEKDAY_SHORT_NAMES = msg.weekdaysShort;
+/** By `weekdayIndex`. The stored `day_label` is not shown. */
+export const weekdayNames = () => msg.weekdays;
+export const weekdayShortNames = () => msg.weekdaysShort;
 
 /** Number of hour blocks to draw: at least a working day, at most a whole one. */
 export const blockScale = (days: Day[]) =>

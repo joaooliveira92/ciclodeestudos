@@ -13,29 +13,10 @@ import { PanelHeader } from './PanelHeader';
 import { SelectMenu } from './SelectMenu';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/ActivityHistory';
+import pt from '../locales/pt-BR/components/ActivityHistory';
 
-const msg = messages(
-  {
-    filters: 'Filtros',
-    allTopics: 'Todos',
-    from: 'De',
-    to: 'Até',
-    activities: 'Atividades',
-    title: 'Histórico',
-    inverted: 'A data inicial é depois da final.',
-    on: (date: string) => `Atividades de ${date}`,
-  },
-  {
-    filters: 'Filters',
-    allTopics: 'All',
-    from: 'From',
-    to: 'To',
-    activities: 'Activities',
-    title: 'History',
-    inverted: 'The start date is after the end date.',
-    on: (date: string) => `Activities on ${date}`,
-  },
-);
+const msg = messages(en, pt);
 
 export function ActivityHistory({ activities }: { activities: Activity[] }) {
   const { subjects, questions } = useContext(Catalog);
@@ -92,7 +73,7 @@ export function ActivityHistory({ activities }: { activities: Activity[] }) {
 
       <section class="panel" aria-labelledby="history-title">
         <PanelHeader id="history-title" eyebrow={msg.activities} title={msg.title}>
-          <a class="btn" href="#nova-atividade" data-cmd="new-activity">
+          <a class="btn" href="#new-activity" data-cmd="new-activity">
             {common.registerActivity}
           </a>
         </PanelHeader>

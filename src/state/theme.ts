@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
+import { STORAGE_ID } from '../i18n/storage';
 
-const KEY = 'ciclo-pre-theme';
+const KEY = `${STORAGE_ID}-theme`;
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 

@@ -1,0 +1,18 @@
+export default {
+  views: { day: 'Day', week: 'Week', month: 'Month' },
+  today: ', today',
+  hour: 'net hour',
+  hours: 'net hours',
+  presets: 'Hour shortcuts',
+  inMonth: 'this month',
+  inWeek: 'this week',
+  title: 'Availability',
+  collapse: 'Collapse calendar',
+  collapseTip: 'Collapse',
+  view: 'View',
+  previous: 'Previous period',
+  todayButton: 'Today',
+  next: 'Next period',
+  appliesTo: (weekdays: string) => `The change applies to ${weekdays}.`,
+  repeats: 'The hours repeat every week.',
+};

@@ -1,10 +1,9 @@
 import { Button } from '@/components/ui/button';
 import { messages } from '../../i18n/locale';
+import en from '../../locales/en-US/components/settings/SaveBar';
+import pt from '../../locales/pt-BR/components/settings/SaveBar';
 
-const msg = messages(
-  { unsaved: 'Alterações não salvas', clean: 'Nada a salvar', discard: 'Descartar' },
-  { unsaved: 'Unsaved changes', clean: 'Nothing to save', discard: 'Discard' },
-);
+const msg = messages(en, pt);
 
 /** The foot of a form that is saved on request: says whether there is anything to save, and stays in reach. */
 export function SaveBar({ dirty, onDiscard, label }: { dirty: boolean; onDiscard: () => void; label: string }) {

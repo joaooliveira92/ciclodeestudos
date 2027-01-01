@@ -8,13 +8,13 @@ const sqlite3 = await sqlite3InitModule();
 function filled() {
   const db = new sqlite3.oo1.DB();
   repo.migrate(db);
-  repo.addModule(db, 'Módulo I');
+  repo.addModule(db, 'Module I');
   const [module] = repo.getState(db).modules;
   ['A', 'B', 'C'].forEach((name) => repo.addSubject(db, name, module.id));
   const [, b, c] = repo.getState(db).subjects;
   repo.updateSubjectProgress(db, b.id, { currentLesson: 3, studiedMinutes: 90 }, '2026-01-05');
   repo.updateCursor(db, { stoppedSubjectId: b.id, nextSubjectId: c.id });
-  const topic = repo.addQuestionTopic(db, { topic: 'T', priority: 'alta', subjectId: b.id, studyDate: '2026-01-05' });
+  const topic = repo.addQuestionTopic(db, { topic: 'T', priority: 'high', subjectId: b.id, studyDate: '2026-01-05' });
   repo.setQuestionRound(db, topic, 1, { date: '2026-01-06', total: 10, correct: 7 });
   repo.addActivity(db, { date: '2026-01-07', subjectId: b.id, topicId: topic, startTime: '09:30', seconds: 1500, mode: 'timer', notes: 'n' });
   repo.addMockExam(db, { date: '2026-01-08', title: 'S1', total: 20, correct: 12, score: 8.5, notes: '', results: [{ subjectId: b.id, total: 10, correct: 7 }] });
@@ -51,7 +51,7 @@ describe('restore', () => {
     const deleted = repo.deleteSubject(db, b.id)!;
     repo.addSubject(db, 'b');
     const before = repo.getState(db);
-    expect(() => repo.restore(db, deleted)).toThrow('Já existe');
+    expect(() => repo.restore(db, deleted)).toThrow('already');
     expect(repo.getState(db)).toEqual(before);
   });
 

@@ -1,112 +1,112 @@
 import { addSubject, choose, expect, fillWeek, open, pickDate, test } from './helpers';
 
-test('"Hoje" guides a new student to the cycle, then opens the app on the next block', async ({ page }) => {
+test('the today page guides a new student to the cycle, then opens the app on the next block', async ({ page }) => {
   await open(page);
-  await expect(page).not.toHaveURL(/#hoje/);
-  await open(page, '#hoje');
-  await page.getByRole('button', { name: 'Montar o ciclo' }).click();
-  await expect(page.getByRole('dialog', { name: 'Perfil do Estudante' })).toBeVisible();
-  await page.getByRole('button', { name: 'Fechar' }).click();
-  await open(page, '#ciclo');
-  await addSubject(page, 'Redes');
+  await expect(page).not.toHaveURL(/#today/);
+  await open(page, '#today');
+  await page.getByRole('button', { name: 'Build the cycle' }).click();
+  await expect(page.getByRole('dialog', { name: 'Student profile' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await open(page, '#cycle');
+  await addSubject(page, 'Networks');
 
   await open(page);
-  await expect(page).toHaveURL(/#hoje$/);
-  const study = page.getByRole('region', { name: 'Estude agora' });
-  await expect(study).toContainText('Redes');
-  await study.getByRole('button', { name: /^Começar/ }).click();
+  await expect(page).toHaveURL(/#today$/);
+  const study = page.getByRole('region', { name: 'Study now' });
+  await expect(study).toContainText('Networks');
+  await study.getByRole('button', { name: /^Start/ }).click();
   await expect(page.getByRole('timer')).toBeVisible();
-  await expect(study.getByRole('status')).toContainText('Sessão em andamento');
+  await expect(study.getByRole('status')).toContainText('Session under way');
 });
 
-test('a review due today is recorded from "Hoje"', async ({ page }) => {
+test('a review due today is recorded from the today page', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await open(page);
-  await addSubject(page, 'Redes');
-  await open(page, '#questoes');
-  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  await addSubject(page, 'Networks');
+  await open(page, '#questions');
+  await page.getByRole('button', { name: 'New topic' }).first().click();
   const add = page.getByRole('dialog');
-  await add.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
-  await pickDate(page, 'Data do estudo', '10/03/2030');
-  await add.getByRole('button', { name: 'Adicionar' }).click();
+  await add.getByRole('textbox', { name: 'Topic' }).fill('Routing');
+  await pickDate(page, 'Study date', '03/10/2030');
+  await add.getByRole('button', { name: 'Add' }).click();
   await expect(add).toBeHidden();
 
-  await page.getByRole('link', { name: 'Hoje', exact: true }).click();
-  const reviews = page.getByRole('region', { name: 'Revisões de hoje' });
-  await reviews.getByRole('button', { name: /^R1 de Roteamento,/ }).click();
-  const popover = page.getByRole('dialog', { name: 'R1 de Roteamento', exact: true });
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
+  const reviews = page.getByRole('region', { name: 'Today’s reviews' });
+  await reviews.getByRole('button', { name: /^R1 of Routing,/ }).click();
+  const popover = page.getByRole('dialog', { name: 'R1 of Routing', exact: true });
   await popover.getByRole('textbox').first().fill('10');
   await popover.getByRole('textbox').nth(1).fill('9');
   await popover.getByRole('textbox').nth(1).press('Enter');
-  await expect(reviews).toContainText('Nenhuma revisão pendente.');
+  await expect(reviews).toContainText('No reviews pending.');
 });
 
-test('"Hoje" asks for a backup once there is history, until one is exported', async ({ page }) => {
+test('the today page asks for a backup once there is history, until one is exported', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Redes');
-  await open(page, '#hoje');
-  const reminder = page.getByRole('region', { name: 'Guarde uma cópia do seu histórico' });
+  await addSubject(page, 'Networks');
+  await open(page, '#today');
+  const reminder = page.getByRole('region', { name: 'Keep a copy of your history' });
   await expect(reminder).toHaveCount(0);
 
-  await open(page, '#questoes');
-  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  await open(page, '#questions');
+  await page.getByRole('button', { name: 'New topic' }).first().click();
   const add = page.getByRole('dialog');
-  await add.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
-  await add.getByRole('button', { name: 'Adicionar' }).click();
+  await add.getByRole('textbox', { name: 'Topic' }).fill('Routing');
+  await add.getByRole('button', { name: 'Add' }).click();
   await expect(add).toBeHidden();
 
-  await open(page, '#hoje');
+  await open(page, '#today');
   // Studying comes first: the reminder is below the day's reviews.
   await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText([
-    'Estude agora',
-    'Revisões de hoje',
-    'Guarde uma cópia do seu histórico',
+    'Study now',
+    'Today’s reviews',
+    'Keep a copy of your history',
   ]);
   const downloading = page.waitForEvent('download');
-  await reminder.getByRole('button', { name: 'Exportar backup' }).click();
+  await reminder.getByRole('button', { name: 'Export backup' }).click();
   await downloading;
   await expect(reminder).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole('region', { name: 'Estude agora' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Study now' })).toBeVisible();
   await expect(reminder).toHaveCount(0);
 });
 
-test('"Hoje" says how the week stands against the plan once something was studied', async ({ page }) => {
+test('the today page says how the week stands against the plan once something was studied', async ({ page }) => {
   // A Wednesday.
   await page.clock.install({ time: new Date('2030-03-13T15:00:00Z') });
   await open(page);
-  await addSubject(page, 'Redes');
+  await addSubject(page, 'Networks');
   await fillWeek(page, 2);
-  await open(page, '#hoje');
+  await open(page, '#today');
   // 14 hours a week over the divisor of 3, all for one subject: a block of 280 minutes.
-  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('Bloco de 280 min: 4 sessões de 70,');
-  await expect(page.getByRole('region', { name: 'Estude agora' })).not.toContainText('Faltam');
-  const effort = page.getByRole('region', { name: 'Seu ritmo' });
-  await expect(effort).not.toContainText('plano');
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('280-min block: 4 sessions of 70,');
+  await expect(page.getByRole('region', { name: 'Study now' })).not.toContainText('left in this block');
+  const effort = page.getByRole('region', { name: 'Your pace' });
+  await expect(effort).not.toContainText('plan');
 
-  await page.getByRole('button', { name: /^Começar \d/ }).click();
+  await page.getByRole('button', { name: /^Start \d/ }).click();
   await page.clock.fastForward('01:00');
-  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
-  await bar.getByRole('button', { name: 'Pausar' }).click();
-  await bar.getByRole('button', { name: 'Salvar' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Salvar atividade' }).click();
-  await expect(effort).toContainText('em dia com o plano');
-  await expect(effort).toContainText('por dia nos 5 dias de estudo que restam');
+  const bar = page.getByRole('contentinfo', { name: 'Timer' });
+  await bar.getByRole('button', { name: 'Pause' }).click();
+  await bar.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save activity' }).click();
+  await expect(effort).toContainText('on plan');
+  await expect(effort).toContainText('a day over the 5 study days left');
   // The block is now halfway, so what is left of it is what counts.
-  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('Faltam 279 min deste bloco: faça em 4 sessões');
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('279 min left in this block: take it in 4 sessions');
 });
 
-test('"Hoje" words the split of a new block in English, with uneven sessions as a ceiling', async ({ page }) => {
+test('the today page words the split of a new block in English, with uneven sessions as a ceiling', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Redes');
+  await addSubject(page, 'Networks');
   await fillWeek(page, 2);
-  const monday = page.getByRole('textbox', { name: 'Horas líq. de Segunda' });
+  const monday = page.getByRole('textbox', { name: 'Net hours on Monday' });
   await monday.fill('1');
   await monday.press('Enter');
   await expect(monday).toHaveValue('1');
-  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
-  await page.getByRole('button', { name: 'Configurações' }).click();
-  await page.getByRole('dialog', { name: 'Configurações' }).getByRole('button', { name: 'Idioma' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Language' }).click();
   await page.getByRole('radio', { name: 'English (US)' }).click();
   // The page reloads with Settings open again; wait for it before closing it.
   const settings = page.getByRole('dialog', { name: 'Settings' });
@@ -115,41 +115,41 @@ test('"Hoje" words the split of a new block in English, with uneven sessions as 
   await expect(settings).toBeHidden();
 
   // `open` waits for Portuguese text. 13 hours a week over the divisor of 3: a block of 260 minutes.
-  await page.goto('/#hoje');
+  await page.goto('/#today');
   await expect(page.getByRole('region', { name: 'Study now' })).toContainText('260-min block: 3 sessions of up to 87,');
 });
 
-test('"Hoje" offers one way to start, and brings the timer bar on request', async ({ page }) => {
+test('the today page offers one way to start, and brings the timer bar on request', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Redes');
-  await addSubject(page, 'Bancos');
-  await open(page, '#hoje');
-  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
-  const study = page.getByRole('region', { name: 'Estude agora' });
-  const other = study.getByRole('button', { name: 'Estudar outra coisa' });
+  await addSubject(page, 'Networks');
+  await addSubject(page, 'Banks');
+  await open(page, '#today');
+  const bar = page.getByRole('contentinfo', { name: 'Timer' });
+  const study = page.getByRole('region', { name: 'Study now' });
+  const other = study.getByRole('button', { name: 'Study something else' });
   await expect(bar).toBeHidden();
 
   await other.click();
-  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), 'Bancos');
+  await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Banks');
   await other.click();
   await expect(bar).toBeHidden();
 
   // The choice is kept, and the key starts what was picked.
   await other.click();
-  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('');
+  await bar.getByRole('textbox', { name: /Countdown in minutes/ }).fill('');
   await page.locator('h1').click({ force: true });
   await page.keyboard.press('s');
-  await expect(bar.getByRole('button', { name: 'Pausar' })).toBeVisible();
-  await expect(bar).toContainText('Bancos');
+  await expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(bar).toContainText('Banks');
 
   // A paused session keeps the bar; discarding it puts it away again.
-  await bar.getByRole('button', { name: 'Pausar' }).click();
+  await bar.getByRole('button', { name: 'Pause' }).click();
   await expect(bar).toBeVisible();
-  await bar.getByRole('button', { name: 'Descartar sessão' }).click();
-  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await bar.getByRole('button', { name: 'Discard session' }).click();
+  await page.getByRole('button', { name: 'Discard', exact: true }).click();
   await expect(bar).toBeHidden();
 
   // With the bar away, the key starts the card's block.
   await page.keyboard.press('s');
-  await expect(bar).toContainText('Redes');
+  await expect(bar).toContainText('Networks');
 });

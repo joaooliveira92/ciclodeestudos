@@ -7,31 +7,10 @@ import { SelectMenu } from './SelectMenu';
 import SubjectAutocomplete from './shadcn-space/autocomplete/autocomplete-07';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/SubjectTopicFields';
+import pt from '../locales/pt-BR/components/SubjectTopicFields';
 
-const msg = messages(
-  {
-    newSubject: '+ Nova disciplina…',
-    editSubject: 'Editar disciplina…',
-    topicOptional: 'Assunto (opcional)',
-    newTopic: '+ Novo assunto…',
-    editTopic: 'Editar assunto…',
-    title: (edit: boolean, what: 'subject' | 'topic'): string =>
-      what === 'subject' ? (edit ? 'Editar disciplina' : 'Nova disciplina') : edit ? 'Editar assunto' : 'Novo assunto',
-    enterName: 'Informe o nome.',
-    name: 'Nome',
-  },
-  {
-    newSubject: '+ New subject…',
-    editSubject: 'Edit subject…',
-    topicOptional: 'Topic (optional)',
-    newTopic: '+ New topic…',
-    editTopic: 'Edit topic…',
-    title: (edit: boolean, what: 'subject' | 'topic'): string =>
-      what === 'subject' ? (edit ? 'Edit subject' : 'New subject') : edit ? 'Edit topic' : 'New topic',
-    enterName: 'Enter the name.',
-    name: 'Name',
-  },
-);
+const msg = messages(en, pt);
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 

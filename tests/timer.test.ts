@@ -1,3 +1,4 @@
+import { STORAGE_ID } from '../src/i18n/storage';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { efficiency, formatPauses, pauseSummary } from '../src/domain/activity';
 import type { Activity } from '../src/db/types';
@@ -6,7 +7,7 @@ const load = async () => {
   vi.resetModules();
   return import('../src/state/timer');
 };
-const stored = () => JSON.parse(localStorage.getItem('ciclo-pre.timer')!);
+const stored = () => JSON.parse(localStorage.getItem(`${STORAGE_ID}.timer`)!);
 const minutes = (n: number) => vi.advanceTimersByTime(n * 60_000);
 
 beforeEach(() => {
@@ -39,7 +40,7 @@ describe('pauses of a session', () => {
   });
 
   it('are unknown for a session begun before they were kept', async () => {
-    localStorage.setItem('ciclo-pre.timer', JSON.stringify({ subjectId: 1, topicId: null, startedAt: 0, elapsed: 60_000, since: null }));
+    localStorage.setItem(`${STORAGE_ID}.timer`, JSON.stringify({ subjectId: 1, topicId: null, startedAt: 0, elapsed: 60_000, since: null }));
     const timer = await load();
     timer.resumeSession();
     minutes(1);
@@ -53,12 +54,12 @@ describe('the draft about a session', () => {
   it('outlives a reload, belongs to that session only and goes with it', async () => {
     const timer = await load();
     timer.startSession(1, null);
-    timer.keepDraft(stored(), { ...timer.sessionDraft(stored()), notes: 'Rever NAT', total: '5' });
+    timer.keepDraft(stored(), { ...timer.sessionDraft(stored()), notes: 'Review NAT', total: '5' });
     const reopened = await load();
-    expect(reopened.sessionDraft(stored())).toMatchObject({ notes: 'Rever NAT', total: '5', choice: null });
+    expect(reopened.sessionDraft(stored())).toMatchObject({ notes: 'Review NAT', total: '5', choice: null });
     expect(reopened.sessionDraft({ ...stored(), startedAt: 1 }).notes).toBe('');
     reopened.discardSession();
-    expect(localStorage.getItem('ciclo-pre.timer-draft')).toBeNull();
+    expect(localStorage.getItem(`${STORAGE_ID}.timer-draft`)).toBeNull();
   });
 });
 
@@ -145,7 +146,7 @@ describe('a countdown', () => {
 describe('time with the app not running', () => {
   it('is left out until answered, then dropped or counted', async () => {
     for (const [count, seconds] of [[false, 720], [true, 4320]] as const) {
-      localStorage.removeItem('ciclo-pre.timer');
+      localStorage.removeItem(`${STORAGE_ID}.timer`);
       const timer = await load();
       timer.startSession(1, null);
       open(timer, 10);
@@ -185,13 +186,13 @@ describe('the answer for time away', () => {
 
   it('is counted by default only while it fits in the countdown', async () => {
     expect((await gone(15, true)).fits).toBe(true);
-    localStorage.removeItem('ciclo-pre.timer');
+    localStorage.removeItem(`${STORAGE_ID}.timer`);
     expect((await gone(60, true)).fits).toBe(false);
   });
 
   it('can be taken back, whichever it was', async () => {
     for (const [away, count] of [[15, true], [15, false], [60, true], [60, false]] as const) {
-      localStorage.removeItem('ciclo-pre.timer');
+      localStorage.removeItem(`${STORAGE_ID}.timer`);
       const { timer, undo } = await gone(away, count);
       expect(undo()).toBe(true);
       expect(stored()).toMatchObject({ away: away * 60_000, ringing: false, done: false });

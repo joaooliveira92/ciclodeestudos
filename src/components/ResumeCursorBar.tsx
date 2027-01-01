@@ -10,29 +10,11 @@ import { PanelHeader } from './PanelHeader';
 import { SelectMenu } from './SelectMenu';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/ResumeCursorBar';
+import pt from '../locales/pt-BR/components/ResumeCursorBar';
+import { unit } from '../domain/format';
 
-const msg = messages(
-  {
-    select: 'Selecione',
-    resume: 'Retomada',
-    title: 'Onde continuar',
-    advance: 'Concluir bloco e avançar',
-    stopped: 'Onde parei',
-    next: 'Próxima disciplina',
-    elapsed: 'Tempo decorrido (min)',
-    remaining: 'Tempo restante',
-  },
-  {
-    select: 'Select',
-    resume: 'Resume',
-    title: 'Where to continue',
-    advance: 'Finish block and advance',
-    stopped: 'Where I stopped',
-    next: 'Next subject',
-    elapsed: 'Time elapsed (min)',
-    remaining: 'Time remaining',
-  },
-);
+const msg = messages(en, pt);
 
 interface Props {
   cursor: StudyCursor;
@@ -97,10 +79,10 @@ export function ResumeCursorBar({ cursor, items, onChange, onAdvance }: Props) {
           <p class="flex h-9 items-center gap-2 lg:justify-end">
             {excess > 0 && (
               <span class="num rounded-full border border-warn px-2 py-0.5 text-[11px] whitespace-nowrap text-warn">
-                +{excess} min
+                +{excess} {unit.minute}
               </span>
             )}
-            <span class="num text-xl font-medium whitespace-nowrap">{remaining === null ? '—' : `${remaining} min`}</span>
+            <span class="num text-xl font-medium whitespace-nowrap">{remaining === null ? '—' : `${remaining} ${unit.minute}`}</span>
           </p>
         </div>
       </div>

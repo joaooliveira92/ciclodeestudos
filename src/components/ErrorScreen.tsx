@@ -1,11 +1,10 @@
 import { useState } from 'preact/hooks';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/ErrorScreen';
+import pt from '../locales/pt-BR/components/ErrorScreen';
 
-const msg = messages(
-  { copied: 'Erro copiado', copy: 'Copiar erro' },
-  { copied: 'Error copied', copy: 'Copy error' },
-);
+const msg = messages(en, pt);
 
 interface Props {
   title: string;

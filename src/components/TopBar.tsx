@@ -1,7 +1,7 @@
 import { Keyboard, Moon, Settings, Sun } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { lazy, loadFailed } from '../lazy';
-import { onOpenSettings, takeReopened, type SettingsAction, type SettingsSection } from '../state/settings';
+import { onOpenSettings, type SettingsAction, type SettingsSection } from '../state/settings';
 import { useTheme } from '../state/theme';
 import type { SaveStatus } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
@@ -9,30 +9,14 @@ import { ExpandingDialog } from './ExpandingDialog';
 import { MainNav } from './MainNav';
 import type { PreferenceProps } from './SettingsDialog';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/TopBar';
+import pt from '../locales/pt-BR/components/TopBar';
 
-const msg = messages(
-  {
-    status: { saved: 'Alterações salvas', syncing: 'Salvando…', error: 'Erro ao salvar' },
-    darkTheme: 'Ativar tema escuro',
-    lightTheme: 'Ativar tema claro',
-    brand: 'Outro Ciclo de Estudos',
-    shortcuts: 'Atalhos de teclado',
-    settings: 'Configurações',
-  },
-  {
-    status: { saved: 'Changes saved', syncing: 'Saving…', error: 'Could not save' },
-    darkTheme: 'Switch to dark theme',
-    lightTheme: 'Switch to light theme',
-    brand: 'Another study cycle',
-    shortcuts: 'Keyboard shortcuts',
-    settings: 'Settings',
-  },
-);
+const msg = messages(en, pt);
 
 const SettingsDialog = lazy(() => import('./SettingsDialog').then((m) => m.SettingsDialog));
 
 /** Saving is the normal state, so it is only announced; a failure is also shown. */
-const STATUS: Record<SaveStatus, string> = msg.status;
 
 interface Props extends PreferenceProps {
   view: View;
@@ -41,7 +25,7 @@ interface Props extends PreferenceProps {
 
 export function TopBar({ view, status, ...preferences }: Props) {
   const [settings, setSettings] = useState<'closed' | 'open' | 'closing'>('closed');
-  const [section, setSection] = useState<SettingsSection>('materias');
+  const [section, setSection] = useState<SettingsSection>('subjects');
   const [action, setAction] = useState<SettingsAction>();
   const settingsButton = useRef<HTMLButtonElement>(null);
   // Loaded before the dialog mounts, which measures its content to animate.
@@ -57,11 +41,6 @@ export function TopBar({ view, status, ...preferences }: Props) {
     setSettings('closing');
   };
   useEffect(() => onOpenSettings((at, run) => void openSettings(at, run)), []);
-  // A change of language reloads the page: come back to where it was made.
-  useEffect(() => {
-    const at = takeReopened();
-    if (at) void openSettings(at);
-  }, []);
   const theme = useTheme();
   const themeAction = theme.light ? msg.darkTheme : msg.lightTheme;
 
@@ -75,7 +54,7 @@ export function TopBar({ view, status, ...preferences }: Props) {
         <div class="flex shrink-0 items-center gap-1">
           <p class={status === 'error' ? 'mr-2 flex items-center gap-2 text-xs text-danger' : 'sr-only'} role="status">
             {status === 'error' && <span class="size-1.5 rounded-full bg-danger" aria-hidden="true" />}
-            {STATUS[status]}
+            {msg.status[status]}
           </p>
           <button type="button" class="btn w-8 border-transparent! px-0!" onClick={theme.toggle} aria-label={themeAction} data-cmd="theme">
             <span key={String(theme.light)} class="icon-swap">
@@ -92,7 +71,7 @@ export function TopBar({ view, status, ...preferences }: Props) {
             aria-label={msg.settings}
             aria-haspopup="dialog"
             data-tip="settings-subjects settings-gaps settings-target settings-export settings-import settings-reset"
-            onClick={() => void openSettings('materias')}
+            onClick={() => void openSettings('subjects')}
             onPointerEnter={SettingsDialog.warm}
             onFocus={SettingsDialog.warm}
           >

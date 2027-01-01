@@ -8,87 +8,10 @@ import { AccuracyTicker } from '../shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from '../SlidingNumber';
 import { common } from '../../i18n/common';
 import { messages } from '../../i18n/locale';
+import en from '../../locales/en-US/components/stats/Verdict';
+import pt from '../../locales/pt-BR/components/stats/Verdict';
 
-const msg = messages(
-  {
-    points: 'pontos',
-    emphasis: 'de ênfase',
-    projected: 'Nota projetada',
-    projectedQuestion: 'Se a prova fosse hoje, quanto eu acertaria do que vale?',
-    measureFirst: (min: number, byPoints: boolean) => `Medir primeiro: faltam disciplinas com ${min} questões${byPoints ? ' e pontos' : ''}.`,
-    band: 'faixa de',
-    to: 'a',
-    of: 'de',
-    measured: 'medidos',
-    pt: 'pt',
-    em: 'ênf.',
-    noPoints: 'sem pontos',
-    measure: 'medir primeiro',
-    pointsAtStake: 'Pontos em jogo',
-    emphasisAtStake: 'Ênfase em jogo',
-    stakeQuestion: (goal: string) => `Onde há mais a ganhar? Valor × distância até ${goal}.`,
-    eachTarget: 'a meta de cada disciplina',
-    sharedTarget: (n: number) => `${n}% de acerto`,
-    addSubjects: 'Cadastre as disciplinas do ciclo.',
-    questions: 'Questões',
-    percent: '% acerto',
-    atStake: 'Em jogo',
-    ratio: (share: string, correct: number, total: number) => `${share} · ${correct} de ${total} questões`,
-    noPointsSet: 'sem pontos cadastrados',
-    worth: (value: string, byPoints: boolean) => `vale ${value}${byPoints ? ' pontos' : ' de ênfase'}`,
-    target: (n: number) => `meta ${n}%`,
-    inPlay: (label: string) => `em jogo: ${label}`,
-    steps: 'Próximos passos',
-    stepsQuestion: 'A fila acima, transformada em trabalho.',
-    allDone: 'Na meta e sem atrasos. Mantenha as revisões.',
-    doLate: (n: number) => `faça ${n === 1 ? 'a revisão atrasada' : `as ${n} revisões atrasadas`}`,
-    solve: (n: number) => `resolva mais ${n === 1 ? '1 questão' : `${n} questões`} para medir`,
-    setPoints: 'informe os pontos da disciplina para medir',
-    block: 'faça um bloco de 30 questões',
-    upTo: 'até',
-    openOf: (name: string) => `Abrir questões de ${name}`,
-    open: 'Abrir →',
-  },
-  {
-    points: 'points',
-    emphasis: 'emphasis',
-    projected: 'Projected score',
-    projectedQuestion: 'If the exam were today, how much of what counts would I get right?',
-    measureFirst: (min: number, byPoints: boolean) => `Measure first: no subject has ${min} questions${byPoints ? ' and points' : ''} yet.`,
-    band: 'range from',
-    to: 'to',
-    of: 'of',
-    measured: 'measured',
-    pt: 'pt',
-    em: 'emph.',
-    noPoints: 'no points',
-    measure: 'measure first',
-    pointsAtStake: 'Points at stake',
-    emphasisAtStake: 'Emphasis at stake',
-    stakeQuestion: (goal: string) => `Where is there most to gain? Value × distance to ${goal}.`,
-    eachTarget: 'each subject’s target',
-    sharedTarget: (n: number) => `${n}% correct`,
-    addSubjects: 'Add the subjects of the cycle.',
-    questions: 'Questions',
-    percent: '% correct',
-    atStake: 'At stake',
-    ratio: (share: string, correct: number, total: number) => `${share} · ${correct} of ${total} questions`,
-    noPointsSet: 'no points set',
-    worth: (value: string, byPoints: boolean) => `worth ${value}${byPoints ? ' points' : ' of emphasis'}`,
-    target: (n: number) => `target ${n}%`,
-    inPlay: (label: string) => `at stake: ${label}`,
-    steps: 'Next steps',
-    stepsQuestion: 'The queue above, turned into work.',
-    allDone: 'On target with nothing late. Keep up the reviews.',
-    doLate: (n: number) => `do ${n === 1 ? 'the late review' : `the ${n} late reviews`}`,
-    solve: (n: number) => `answer ${n} more ${n === 1 ? 'question' : 'questions'} to measure`,
-    setPoints: 'enter the subject’s points to measure it',
-    block: 'do a block of 30 questions',
-    upTo: 'up to',
-    openOf: (name: string) => `Open the questions of ${name}`,
-    open: 'Open →',
-  },
-);
+const msg = messages(en, pt);
 
 export interface VerdictProps {
   rows: SubjectRow[];
@@ -234,7 +157,7 @@ function Steps({ rows, byPoints, target, focus }: VerdictProps) {
                 {msg.upTo} {one(stake)} {byPoints ? msg.pt : msg.em}
               </span>
             )}
-            <a class="ml-auto text-fg-2 hover:text-fg" href={`#questoes/${row.id}`} aria-label={msg.openOf(row.name)}>
+            <a class="ml-auto text-fg-2 hover:text-fg" href={`#questions/${row.id}`} aria-label={msg.openOf(row.name)}>
               {msg.open}
             </a>
           </li>

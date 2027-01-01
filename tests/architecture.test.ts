@@ -70,21 +70,22 @@ const tally = (count: (file: Source) => number, among = files) =>
 describe('layers', () => {
   // What each folder may import of our own code. Anything else in src/ is the UI.
   const layers: Record<string, { may: string[]; fix: string }> = {
-    i18n: { may: ['i18n/'], fix: 'i18n/ depends on nothing: pass the value in as an argument.' },
+    i18n: { may: ['i18n/', 'locales/'], fix: 'i18n/ depends on nothing: pass the value in as an argument.' },
+    locales: { may: ['locales/', 'db/types'], fix: 'locales/ holds texts only.' },
     domain: {
-      may: ['domain/', 'i18n/', 'db/types'],
+      may: ['domain/', 'i18n/', 'locales/', 'db/types'],
       fix: 'domain/ is pure rules: take the data as an argument, and leave state, storage and rendering to the caller.',
     },
-    db: { may: ['db/', 'domain/', 'i18n/'], fix: 'db/ runs in a worker: move what both sides need into domain/.' },
+    db: { may: ['db/', 'domain/', 'i18n/', 'locales/'], fix: 'db/ runs in a worker: move what both sides need into domain/.' },
     state: {
-      may: ['state/', 'domain/', 'i18n/', 'db/types', 'db/client', 'db/patch'],
+      may: ['state/', 'domain/', 'i18n/', 'locales/', 'db/types', 'db/client', 'db/patch'],
       fix: 'state/ talks to the database through db/client and knows no components: let the component pass it in.',
     },
-    keys: { may: ['keys/', 'state/', 'i18n/'], fix: 'keys/ is below the components: have the component pass it in.' },
+    keys: { may: ['keys/', 'state/', 'i18n/', 'locales/'], fix: 'keys/ is below the components: have the component pass it in.' },
   };
   const ui = { may: null, fix: 'The UI takes only types and limits from db/: read and write through state/.' };
 
-  const ours = (target: string) => /^(app|backup|chunkReload|components|db|domain|i18n|keys|lazy|main|offline|state|views)(\/|$)/.test(target);
+  const ours = (target: string) => /^(app|backup|chunkReload|components|db|domain|i18n|keys|lazy|locales|main|offline|page|state|views)(\/|$)/.test(target);
   const allowed = (may: string[] | null, target: string) =>
     may === null
       ? !target.startsWith('db/') || target === 'db/types'
@@ -102,7 +103,7 @@ describe('layers', () => {
 
   it('keeps UI libraries out of domain/, db/ and i18n/', () => {
     const broken = files
-      .filter(({ path }) => /^(domain|db|i18n)\//.test(path))
+      .filter(({ path }) => /^(domain|db|i18n|locales)\//.test(path))
       .flatMap(({ path, imports }) =>
         imports
           .filter((target) => /^(preact|react|motion|recharts|lucide|@base-ui)/.test(target))
@@ -136,7 +137,7 @@ describe('effects', () => {
     'components/SubjectSettings.tsx': 2,
     'components/TimerBar.tsx': 5,
     'components/Toaster.tsx': 2,
-    'components/TopBar.tsx': 2,
+    'components/TopBar.tsx': 1,
     'components/settings/DataSection.tsx': 1,
     'lazy.tsx': 1,
   };

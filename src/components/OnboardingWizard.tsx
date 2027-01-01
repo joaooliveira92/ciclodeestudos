@@ -9,106 +9,28 @@ import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EXPERIENCE_LEVELS, type ExperienceLevel, type OnboardingInput } from '../db/types';
-import { CAREER_AREAS } from '../domain/areas';
+import { careerAreas } from '../domain/areas';
 import { formatDate } from '../domain/date';
 import { formatDecimal, formatForInput } from '../domain/format';
 import { RAMP_CAP, RAMP_WEEKS, rampAdvised, rampSchedule } from '../domain/onboarding';
 import { clampHours, HOURS_MAX, parseDecimal } from '../domain/parse';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/OnboardingWizard';
+import pt from '../locales/pt-BR/components/OnboardingWizard';
 import { useToday } from '../state/useToday';
 import { DatePicker } from './DatePicker';
 import { Modal } from './Modal';
 
-const msg = messages(
-  {
-    titles: ['Perfil do Estudante', 'Objetivo e Rotina'],
-    step: (n: number, total: number) => `Passo ${n} de ${total}`,
-    progress: 'Progresso',
-    name: 'Nome',
-    namePlaceholder: 'Como podemos chamar você?',
-    area: 'Área ou carreira',
-    areaPlaceholder: 'Escolha a área',
-    otherArea: 'Outra',
-    subjects: 'Disciplinas que vamos adicionar',
-    subjectsHint: 'Você pode renomear ou remover depois, no Ciclo Pré.',
-    noSubjects: 'Você adiciona as disciplinas depois, no Ciclo Pré.',
-    goal: 'Objetivo de estudo',
-    goalPlaceholder: 'Concurso ou órgão. Ex.: Receita Federal',
-    level: 'Experiência com estudos',
-    levels: { iniciante: 'Iniciante', intermediario: 'Intermediário', avancado: 'Avançado' } as Record<ExperienceLevel, string>,
-    examDate: 'Data da prova',
-    undecided: 'Ainda não tenho data',
-    hours: 'Horas de estudo por dia',
-    hoursHint: 'Vale para os 7 dias. Depois você ajusta dia a dia, inclusive as folgas.',
-    weekly: (hours: string) => `${hours} h por semana`,
-    weeklyRamp: (first: string, target: string) => `Semanas 1–${RAMP_WEEKS}: ${first} h por semana. Meta: ${target} h.`,
-    adviceTitle: 'Comece leve e ganhe constância',
-    advice: `Sugerimos no máximo ${RAMP_CAP} h por dia nas ${RAMP_WEEKS} primeiras semanas, subindo aos poucos depois.`,
-    apply: 'Aplicar rampa progressiva',
-    keep: (hours: string) => `Manter ${hours} h por dia`,
-    capped: (hours: string) => `Semanas 1–${RAMP_WEEKS}: ${hours} h por dia.`,
-    rises: (hours: string, week: number) => `Depois sobe aos poucos até ${hours} h na semana ${week}.`,
-    noRoom: (date: string) => `A prova é em ${date}: não há semanas para subir depois disso.`,
-    back: 'Voltar',
-    next: 'Avançar',
-    finish: 'Concluir e montar o ciclo',
-    errors: {
-      name: 'Informe seu nome.',
-      area: 'Informe a área ou carreira.',
-      goal: 'Informe seu objetivo de estudo.',
-      noExamDate: 'Escolha a data ou marque que ainda não tem.',
-      pastExamDate: 'A data da prova precisa ser depois de hoje.',
-      hours: `Informe de 0,25 a ${HOURS_MAX} horas.`,
-    },
-  },
-  {
-    titles: ['Student profile', 'Goal and routine'],
-    step: (n: number, total: number) => `Step ${n} of ${total}`,
-    progress: 'Progress',
-    name: 'Name',
-    namePlaceholder: 'What should we call you?',
-    area: 'Field or career',
-    areaPlaceholder: 'Choose the field',
-    otherArea: 'Other',
-    subjects: 'Subjects we will add',
-    subjectsHint: 'You can rename or remove them later, in Study Cycle.',
-    noSubjects: 'You add your subjects later, in Study Cycle.',
-    goal: 'Study goal',
-    goalPlaceholder: 'Exam or organization',
-    level: 'Study experience',
-    levels: { iniciante: 'Beginner', intermediario: 'Intermediate', avancado: 'Advanced' } as Record<ExperienceLevel, string>,
-    examDate: 'Exam date',
-    undecided: 'No date yet',
-    hours: 'Study hours a day',
-    hoursHint: 'Applies to all 7 days. You can adjust each one later, days off included.',
-    weekly: (hours: string) => `${hours} h a week`,
-    weeklyRamp: (first: string, target: string) => `Weeks 1–${RAMP_WEEKS}: ${first} h a week. Goal: ${target} h.`,
-    adviceTitle: 'Start light and build consistency',
-    advice: `We suggest at most ${RAMP_CAP} h a day for the first ${RAMP_WEEKS} weeks, rising gradually after that.`,
-    apply: 'Apply gradual ramp-up',
-    keep: (hours: string) => `Keep ${hours} h a day`,
-    capped: (hours: string) => `Weeks 1–${RAMP_WEEKS}: ${hours} h a day.`,
-    rises: (hours: string, week: number) => `Then it rises gradually to ${hours} h in week ${week}.`,
-    noRoom: (date: string) => `The exam is on ${date}: there are no weeks left to rise after that.`,
-    back: 'Back',
-    next: 'Next',
-    finish: 'Finish and build the cycle',
-    errors: {
-      name: 'Enter your name.',
-      area: 'Enter the field or career.',
-      goal: 'Enter your study goal.',
-      noExamDate: 'Pick a date, or mark that you have none yet.',
-      pastExamDate: 'The exam date must be after today.',
-      hours: `Enter from 0.25 to ${HOURS_MAX} hours.`,
-    },
-  },
-);
+const msg = messages(en, pt);
 
 interface Props {
   open: boolean;
   onClose: () => void;
   onComplete: (input: OnboardingInput) => Promise<void>;
 }
+
+/** An area outside the list: it adds no subjects. */
+const OTHER = 'other';
 
 /** What is wrong with a control, and the link from the control to it. */
 const invalid = (id: string, error: unknown) =>
@@ -129,9 +51,10 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fullName, setFullName] = useState('');
-  const [targetArea, setTargetArea] = useState('');
+  // The area's id, or `OTHER`: its name follows the language.
+  const [area, setArea] = useState('');
   const [goal, setGoal] = useState('');
-  const [level, setLevel] = useState<ExperienceLevel>('iniciante');
+  const [level, setLevel] = useState<ExperienceLevel>('beginner');
   const [examDate, setExamDate] = useState<string | null>(null);
   const [undecided, setUndecided] = useState(false);
   const [hoursText, setHoursText] = useState(formatForInput(2));
@@ -139,19 +62,22 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const form = useRef<HTMLFormElement>(null);
 
   // None for an area outside the list.
-  const subjects = CAREER_AREAS.find((a) => a.area === targetArea)?.subjects ?? [];
+  const areas = careerAreas();
+  const chosen = areas.find((a) => a.id === area);
+  const areaName = (id: string) => areas.find((a) => a.id === id)?.name ?? msg.otherArea;
+  const subjects = chosen?.subjects ?? [];
   const parsed = parseDecimal(hoursText);
   const hours = parsed !== null && parsed >= 0.25 && parsed <= HOURS_MAX ? clampHours(parsed) : null;
   const date = undecided ? null : examDate;
   const errors = [
     {
       name: !fullName.trim() && msg.errors.name,
-      area: !targetArea && msg.errors.area,
+      area: !area && msg.errors.area,
     },
     {
       goal: !goal.trim() && msg.errors.goal,
       exam: !undecided && (examDate === null ? msg.errors.noExamDate : examDate <= today && msg.errors.pastExamDate),
-      hours: hours === null && msg.errors.hours,
+      hours: hours === null && msg.errors.hours(HOURS_MAX),
     },
   ] as const;
   const [profile, routine] = errors;
@@ -173,7 +99,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
     setTried(false);
     if (!last) return setStep(step + 1);
     setSaving(true);
-    await onComplete({ fullName, targetArea, goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects });
+    await onComplete({ fullName, targetArea: areaName(area), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects });
     setSaving(false);
   };
 
@@ -206,20 +132,20 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
             </Field>
             <Field data-invalid={tried && !!profile.area}>
               <FieldLabel htmlFor="onboarding-area">{msg.area}</FieldLabel>
-              <Select value={targetArea || null} onValueChange={(value) => setTargetArea(value as string)}>
+              <Select value={area || null} onValueChange={(value) => setArea(value as string)}>
                 <SelectTrigger id="onboarding-area" className="h-10 w-full rounded-lg pointer-coarse:h-11" {...invalid('onboarding-area', tried && profile.area)}>
-                  <SelectValue>{(value: string | null) => value ?? <span class="text-fg-3">{msg.areaPlaceholder}</span>}</SelectValue>
+                  <SelectValue>{(value: string | null) => (value ? areaName(value) : <span class="text-fg-3">{msg.areaPlaceholder}</span>)}</SelectValue>
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
-                  {[...CAREER_AREAS.map((a) => a.area), msg.otherArea].map((area) => (
-                    <SelectItem key={area} value={area}>
-                      {area}
+                  {[...areas.map((a) => a.id), OTHER].map((id) => (
+                    <SelectItem key={id} value={id}>
+                      {areaName(id)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
               <Wrong id="onboarding-area" error={tried && profile.area} />
-              {targetArea && subjects.length === 0 && <FieldDescription>{msg.noSubjects}</FieldDescription>}
+              {area && subjects.length === 0 && <FieldDescription>{msg.noSubjects}</FieldDescription>}
             </Field>
             {subjects.length > 0 && (
               <section class="rounded-lg border border-line bg-surface p-4" aria-labelledby="onboarding-subjects">
@@ -302,7 +228,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
                 {hours !== null && (
                   <output for="onboarding-hours" class="num text-sm font-semibold">
                     {ramping
-                      ? msg.weeklyRamp(formatDecimal(schedule[0] * 7), formatDecimal(hours * 7))
+                      ? msg.weeklyRamp(RAMP_WEEKS, formatDecimal(schedule[0] * 7), formatDecimal(hours * 7))
                       : msg.weekly(formatDecimal(hours * 7))}
                   </output>
                 )}
@@ -314,10 +240,10 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
                 <Sprout class="text-ok" aria-hidden="true" />
                 <AlertTitle>{msg.adviceTitle}</AlertTitle>
                 <AlertDescription>
-                  <p>{msg.advice}</p>
+                  <p>{msg.advice(RAMP_CAP, RAMP_WEEKS)}</p>
                   {ramping && (
                     <p class="mt-2 text-foreground" role="status">
-                      {msg.capped(formatDecimal(schedule[0]))}{' '}
+                      {msg.capped(RAMP_WEEKS, formatDecimal(schedule[0]))}{' '}
                       {schedule.at(-1) === hours ? msg.rises(formatDecimal(hours!), schedule.length) : msg.noRoom(formatDate(date))}
                     </p>
                   )}

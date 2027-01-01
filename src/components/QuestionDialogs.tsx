@@ -9,34 +9,19 @@ import {
   type Subject,
 } from '../db/types';
 import { todayInSaoPaulo } from '../domain/date';
-import { checkRound, PRIORITY_LABELS, targetFor } from '../domain/questions';
+import { checkRound, priorityLabels, targetFor } from '../domain/questions';
 import { AccuracyTarget } from '../state/target';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { Modal } from './Modal';
 import { SelectMenu } from './SelectMenu';
-import { parseTarget, TARGET_RANGE } from './TargetInput';
+import { parseTarget, targetRange } from './TargetInput';
 import { common } from '../i18n/common';
-import { messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/components/QuestionDialogs';
+import pt from '../locales/pt-BR/components/QuestionDialogs';
 
-const msg = messages(
-  {
-    priority: 'Prioridade',
-    studyDate: 'Data do estudo',
-    target: 'Meta de acerto (%)',
-    priorityTarget: (n: number) => `Meta pela prioridade: ${n} questões.`,
-    add: 'Novo assunto',
-    edit: 'Editar assunto',
-  },
-  {
-    priority: 'Priority',
-    studyDate: 'Study date',
-    target: 'Accuracy target (%)',
-    priorityTarget: (n: number) => `Target for this priority: ${n} questions.`,
-    add: 'New topic',
-    edit: 'Edit topic',
-  },
-);
+const msg = messages(en, pt);
 
 const Footer = ({ error, submit }: { error: string; submit: string }) => (
   <>
@@ -98,7 +83,7 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
           if ('error' in checked) return setError(checked.error);
         }
         const accuracyTarget = parseTarget(draft.target);
-        if (accuracyTarget === undefined) return setError(TARGET_RANGE);
+        if (accuracyTarget === undefined) return setError(targetRange());
         onSave({
           accuracyTarget,
           topic: draft.topic.trim(),
@@ -121,7 +106,7 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
         <Field label={msg.priority}>
           <SelectMenu
             {...choose('priority')}
-            options={[{ value: '', label: '—' }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
+            options={[{ value: '', label: '—' }, ...PRIORITIES.map((p) => ({ value: p, label: priorityLabels()[p] }))]}
           />
         </Field>
         <Field label={msg.studyDate}>
@@ -148,10 +133,10 @@ export interface QuestionActions {
   onDelete: (id: number) => void;
 }
 
-const TITLES = {
+const TITLES = localized(() => ({
   add: msg.add,
   edit: msg.edit,
-};
+}));
 
 type DialogsProps = QuestionActions & {
   dialog: QuestionDialog | null;
@@ -172,7 +157,7 @@ export function QuestionDialogs({ dialog, subjects, subjectId, gaps, onClose, ..
     onClose();
   };
   return (
-    <Modal open={dialog !== null} onClose={onClose} title={TITLES[shown.kind]}>
+    <Modal open={dialog !== null} onClose={onClose} title={TITLES()[shown.kind]}>
       {shown.kind === 'add' && (
         <TopicForm gaps={gaps} topic={null} subjects={subjects} subjectId={subjectId} onSave={(input) => done(() => actions.onAdd(input))} />
       )}

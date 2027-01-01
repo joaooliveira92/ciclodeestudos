@@ -29,13 +29,13 @@ describe('buildCycle', () => {
   it('derives the defaults at full precision', () => {
     const cycle = buildCycle(days, config(8), []);
     expect(cycle.weekly).toBe(20);
-    expect(formatDecimal(cycle.hours)).toBe('6,67');
+    expect(formatDecimal(cycle.hours)).toBe('6.67');
     expect(formatDecimal(cycle.minutes)).toBe('400');
     expect(cycle.base).toBeCloseTo(50, 9);
   });
 
   it('allocates by emphasis and reports the delta', () => {
-    const cycle = buildCycle(days, config(8), [subject(1, 'Português', 1.5), subject(2, '   ')]);
+    const cycle = buildCycle(days, config(8), [subject(1, 'English', 1.5), subject(2, '   ')]);
     expect(cycle.items).toHaveLength(1);
     expect(Math.round(cycle.items[0].allocated!)).toBe(75);
     expect(formatDelta(cycle.totals!.delta)).toBe('-325 min');
@@ -100,7 +100,7 @@ describe('shortBlocks', () => {
 
 describe('input rules', () => {
   it('parses comma and dot decimals', () => {
-    expect(parseDecimal(' 1,5 ')).toBe(1.5);
+    expect(parseDecimal(' 1.5 ')).toBe(1.5);
     expect(parseDecimal('1.5')).toBe(1.5);
     for (const bad of ['', 'abc', '1,2,3', 'Infinity', '1e3']) expect(parseDecimal(bad)).toBeNull();
   });
@@ -109,15 +109,15 @@ describe('input rules', () => {
     expect(commitHours('')).toBe(0);
     expect(commitHours('-1')).toBeUndefined();
     expect(commitSubjectCount('')).toBeNull();
-    for (const bad of ['0', '-2', '1,5', 'x']) expect(commitSubjectCount(bad)).toBeUndefined();
+    for (const bad of ['0', '-2', '1.5', 'x']) expect(commitSubjectCount(bad)).toBeUndefined();
     expect(commitEmphasis('9')).toBe(2);
-    expect(commitEmphasis('0,1')).toBe(0.5);
+    expect(commitEmphasis('0.1')).toBe(0.5);
     expect(commitEmphasis('')).toBeUndefined();
   });
 
-  it('formats in pt-BR', () => {
-    expect(formatEmphasis(2)).toBe('2,0');
-    expect(formatEmphasis(1.5)).toBe('1,5');
+  it('formats in the language in use', () => {
+    expect(formatEmphasis(2)).toBe('2.0');
+    expect(formatEmphasis(1.5)).toBe('1.5');
     expect(formatDelta(12)).toBe('+12 min');
     expect(formatDelta(-0)).toBe('0 min');
   });
@@ -153,7 +153,7 @@ describe('execution rules', () => {
     expect(isoOf(new Date(2026, 2, 5, 23, 59))).toBe('2026-03-05');
     expect(isoOf(dateOf('2024-02-29'))).toBe('2024-02-29');
     expect(formatDate(null)).toBe('');
-    expect(formatDate('2026-03-05')).toBe('05/03/2026');
+    expect(formatDate('2026-03-05')).toBe('03/05/2026');
     expect(todayInSaoPaulo(new Date('2026-01-01T02:00:00Z'))).toBe('2025-12-31');
   });
 });

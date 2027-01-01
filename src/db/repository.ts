@@ -47,61 +47,16 @@ import {
   MAX_REVIEWS,
   MIN_ACCURACY_TARGET,
   ROUND_COUNT,
-  QUESTION_TYPES,
+  PRIORITIES, QUESTION_TYPES,
 } from './types';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/db/repository';
+import pt from '../locales/pt-BR/db/repository';
+import { STORAGE_ID } from '../i18n/storage';
+import legacy from '../locales/pt-BR/legacy';
 
-const msg = messages(
-  {
-    badGaps: 'Intervalos de revisão inválidos.',
-    badTarget: 'Meta de acerto inválida.',
-    badOnboarding: 'Confira os dados do perfil e da rotina.',
-    studiedBelow: (minutes: number) => `As atividades desta disciplina já somam ${minutes} min. Exclua uma atividade para diminuir o total.`,
-    missingResult: 'Informe o total de questões e o número de acertos.',
-    integers: 'Use apenas números inteiros, a partir de zero.',
-    tooManyCorrect: 'Os acertos não podem passar do total de questões.',
-    activityDate: 'Informe a data da atividade.',
-    startTime: 'Informe o horário de início.',
-    duration: (max: number) => `O tempo vai de 1 a ${max} minutos.`,
-    notesLength: (max: number) => `As anotações vão até ${max} caracteres.`,
-    foreignTopic: 'O assunto não é desta disciplina.',
-    badPauses: 'Pausas inválidas.',
-    pages: (max: number) => `As páginas lidas vão de 0 a ${max}.`,
-    goneActivity: 'Esta atividade não existe mais.',
-    cursorMoved: 'A posição no ciclo já mudou: não dá mais para desfazer.',
-    mockDate: 'Informe a data do simulado.',
-    goneMock: 'Este simulado não existe mais.',
-    goneSubject: 'A disciplina desta atividade não existe mais.',
-    notABackup: 'O arquivo não é um backup do Ciclo Pré.',
-    badBackup: 'O backup tem dados inválidos. Nada foi alterado.',
-    newerBackup: 'O backup foi feito por uma versão mais nova do app. Recarregue a página e tente de novo.',
-  },
-  {
-    badGaps: 'Invalid review intervals.',
-    badTarget: 'Invalid accuracy target.',
-    badOnboarding: 'Check your profile and schedule.',
-    studiedBelow: (minutes: number) => `This subject’s activities already add up to ${minutes} min. Delete an activity to lower the total.`,
-    missingResult: 'Enter the number of questions and of correct answers.',
-    integers: 'Use whole numbers only, zero or more.',
-    tooManyCorrect: 'Correct answers can’t exceed the number of questions.',
-    activityDate: 'Enter the date of the activity.',
-    startTime: 'Enter the start time.',
-    duration: (max: number) => `The time must be from 1 to ${max} minutes.`,
-    notesLength: (max: number) => `Notes can have up to ${max} characters.`,
-    foreignTopic: 'The topic doesn’t belong to this subject.',
-    badPauses: 'Invalid pauses.',
-    pages: (max: number) => `Pages read must be from 0 to ${max}.`,
-    goneActivity: 'This activity no longer exists.',
-    cursorMoved: 'The place in the cycle has changed: this can no longer be undone.',
-    mockDate: 'Enter the date of the mock exam.',
-    goneMock: 'This mock exam no longer exists.',
-    goneSubject: 'The subject of this activity no longer exists.',
-    notABackup: 'The file is not a Ciclo Pré backup.',
-    badBackup: 'The backup has invalid data. Nothing was changed.',
-    newerBackup: 'The backup was made by a newer version of the app. Reload the page and try again.',
-  },
-);
+const msg = messages(en, pt);
 
 const ROUNDS_TABLE = `
   topic_id INTEGER NOT NULL REFERENCES question_topics(id) ON DELETE CASCADE,
@@ -172,7 +127,7 @@ CREATE TABLE IF NOT EXISTS study_cursor (
 CREATE TABLE IF NOT EXISTS question_topics (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   topic TEXT NOT NULL CHECK (trim(topic) <> ''),
-  priority TEXT CHECK (priority IS NULL OR priority IN ('alta', 'media', 'baixa')),
+  priority TEXT CHECK (priority IS NULL OR priority IN (${PRIORITIES.map((p) => `'${p}'`).join(', ')})),
   subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL
 );
 
@@ -293,7 +248,7 @@ function addMissingColumns(db: Database) {
 }
 
 /** A new week has no hours: the student says which they have. */
-const DAY_LABELS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+const DAY_LABELS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
 /** The first ledger kept one running total per topic; it becomes the first study. */
 function moveQuestionTotals(db: Database) {
@@ -321,6 +276,48 @@ function widenRounds(db: Database) {
   `);
 }
 
+/** Values that were stored in Portuguese, and what each is called now. */
+const RENAMED = [
+  { table: 'question_topics', column: 'priority', names: legacy.priorities, next: PRIORITIES },
+  { table: 'student_profile', column: 'experience_level', names: legacy.experienceLevels, next: EXPERIENCE_LEVELS },
+] as const;
+
+/** Their CHECK lists the values, so each table has to be built again. */
+function renameStoredValues(db: Database) {
+  for (const { table, column, names, next } of RENAMED) {
+    const [{ sql }] = rows<{ sql: string }>(db, `SELECT sql FROM sqlite_master WHERE name = '${table}'`);
+    const old = Object.keys(names);
+    if (!sql.includes(`'${old[0]}'`)) continue;
+    const columns = rows<{ name: string }>(db, `PRAGMA table_info(${table})`).map((c) => c.name);
+    const cases = Object.entries(names).map(([from, to]) => `WHEN '${from}' THEN '${to}'`).join(' ');
+    const values = columns.map((name) => (name === column ? `CASE ${column} ${cases} ELSE ${column} END` : name));
+    const definition = sql
+      .replace(table, `${table}_next`)
+      .replace(old.map((v) => `'${v}'`).join(', '), next.map((v) => `'${v}'`).join(', '));
+    // With foreign keys on, dropping the old table would delete every row that hangs from its rows.
+    db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.exec(definition);
+        db.exec(`INSERT INTO ${table}_next (${columns.join(', ')}) SELECT ${values.join(', ')} FROM ${table}`);
+        db.exec(`DROP TABLE ${table}`);
+        db.exec(`ALTER TABLE ${table}_next RENAME TO ${table}`);
+      });
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
+  }
+}
+
+/** The same renaming for the rows of a backup written before it. */
+function renamedRow(table: string, row: object) {
+  const renamed = RENAMED.find((r) => r.table === table);
+  if (!renamed) return row;
+  const value = (row as Record<string, unknown>)[renamed.column];
+  const names: Record<string, string> = renamed.names;
+  return typeof value === 'string' && Object.hasOwn(names, value) ? { ...row, [renamed.column]: names[value] } : row;
+}
+
 function seedDefaults(db: Database) {
   DAY_LABELS.forEach((label, index) => {
     db.exec({ sql: 'INSERT OR IGNORE INTO daily_availability (day_index, day_label) VALUES (?, ?)', bind: [index, label] });
@@ -344,7 +341,7 @@ function limitStoredNumbers(db: Database) {
 export function migrate(db: Database) {
   // Per connection, and ignored inside a transaction, so it runs first.
   db.exec('PRAGMA foreign_keys = ON');
-  // Overwrites deleted rows, so "Restaurar padrões" leaves no personal data in the file.
+  // Overwrites deleted rows, so restoring the defaults leaves no personal data in the file.
   db.exec('PRAGMA secure_delete = ON');
   db.transaction(() => {
     db.exec(SCHEMA);
@@ -355,6 +352,7 @@ export function migrate(db: Database) {
     limitStoredNumbers(db);
     completeActivities(db);
   });
+  renameStoredValues(db);
 }
 
 function rows<T>(db: Database, sql: string): T[] {
@@ -1195,7 +1193,7 @@ const ADDED_TABLES = new Set(['activities', 'mock_exams', 'mock_exam_results']);
 
 export function exportData(db: Database): Backup {
   const tables = Object.fromEntries(TABLES.map((t) => [t, rows<Backup['tables'][string][number]>(db, `SELECT * FROM ${t}`)]));
-  return { app: 'ciclo-pre', version: 1, exportedAt: new Date().toISOString(), tables };
+  return { app: STORAGE_ID, version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
 const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on', 'ramp_start', 'onboarded_on', 'review_set_date']);
@@ -1217,7 +1215,7 @@ function fits(value: unknown, column: string, type: string) {
 
 /** Replaces everything with the content of a backup, or changes nothing. */
 export function importData(db: Database, data: unknown) {
-  if (!isObject(data) || data.app !== 'ciclo-pre' || !isObject(data.tables)) throw new Error(msg.notABackup);
+  if (!isObject(data) || data.app !== STORAGE_ID || !isObject(data.tables)) throw new Error(msg.notABackup);
   const tables = data.tables;
   if (data.version !== 1 || Object.keys(tables).some((t) => !TABLES.includes(t))) throw new Error(msg.newerBackup);
   const checked = TABLES.map((table) => {
@@ -1240,7 +1238,7 @@ export function importData(db: Database, data: unknown) {
   try {
     db.transaction(() => {
       for (const table of [...TABLES].reverse()) db.exec(`DELETE FROM ${table}`);
-      for (const [table, list] of checked) for (const row of list) insert(db, table, row);
+      for (const [table, list] of checked) for (const row of list) insert(db, table, renamedRow(table, row));
       seedDefaults(db);
       limitStoredNumbers(db);
       completeActivities(db);
@@ -1253,7 +1251,7 @@ export function importData(db: Database, data: unknown) {
   }
 }
 
-type Writes = Exclude<keyof Requests, 'init' | 'getState' | 'exportData'>;
+type Writes = Exclude<keyof Requests, 'init' | 'setLocale' | 'getState' | 'exportData'>;
 
 /**
  * Every write with what it has to send back. A slice belongs in the list if the write, or a foreign

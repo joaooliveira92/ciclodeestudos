@@ -26,9 +26,9 @@ import {
   dueDates,
   formatAccuracy,
   passCount,
-  PRIORITY_LABELS,
+  priorityLabels,
   PRIORITY_RANK,
-  ROUND_LABELS,
+  roundLabels,
   summarize,
   targetFor,
   topicStatus,
@@ -47,126 +47,11 @@ import { SelectMenu } from './SelectMenu';
 import { Tip } from './Tip';
 import { TopicPreview } from './TopicPreview';
 import { common } from '../i18n/common';
-import { locale, messages } from '../i18n/locale';
+import { locale, localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/components/QuestionControl';
+import pt from '../locales/pt-BR/components/QuestionControl';
 
-const msg = messages(
-  {
-    topicHeading: 'Assunto',
-    priority: 'Prioridade',
-    study: 'Estudo',
-    questions: 'Questões',
-    accuracy: '% acerto',
-    noQuestions: 'Sem questões',
-    hit: 'acerto',
-    hits: 'acertos',
-    outOf: 'em',
-    target: 'meta',
-    counts: (correct: string, total: string, target: number) => `${correct} acertos em ${total} questões · meta ${target}`,
-    performance: (accuracy: string, counts: string) => `Desempenho: ${accuracy}, ${counts}`,
-    bySignup: 'Ordem de cadastro',
-    passTotal: (correct: string, total: string, accuracy: string) => `${correct} acertos em ${total} questões · ${accuracy}`,
-    passNone: 'Nenhuma questão lançada',
-    dateSort: (pass: string) => `Data: ${pass}`,
-    deleteQuestion: 'Excluir assunto?',
-    deleteWarning: (name: string) => `“${name}” e todo o seu histórico serão apagados.`,
-    practice: 'Prática',
-    title: 'Controle de Questões',
-    newTopic: 'Novo assunto',
-    fromCycle: 'As disciplinas vêm do Ciclo Pré.',
-    addFirst: 'Cadastre a primeira',
-    toRegister: 'para registrar assuntos.',
-    cycleSubjects: 'Disciplinas do ciclo',
-    lateTitle: (n: number) => `${n} com revisão atrasada`,
-    noSubjectsTitle: 'Nenhuma disciplina ainda',
-    noSubjectsText: 'As disciplinas vêm do Ciclo Pré. Cadastre a primeira para registrar assuntos.',
-    noTopicsTitle: 'Nenhum assunto ainda',
-    noTopicsText: 'Use “Novo assunto” para adicionar o primeiro e acompanhar as revisões.',
-    studied: 'Assuntos estudados',
-    of: 'de',
-    accuracyStat: '% de acerto',
-    reviews: 'Revisões',
-    lateOne: 'atrasada',
-    lateMany: 'atrasadas',
-    forToday: 'para hoje',
-    filterTopic: 'Filtrar por assunto',
-    filterPriority: 'Filtrar por prioridade',
-    allPriorities: 'Todas as prioridades',
-    filterStatus: 'Filtrar por situação',
-    allStatuses: 'Todas as situações',
-    statusLate: 'Atrasado',
-    statusToday: 'Revisar hoje',
-    statusOk: 'Em dia',
-    sortBy: 'Ordenar por',
-    descending: 'Ordem decrescente. Mudar para crescente',
-    ascending: 'Ordem crescente. Mudar para decrescente',
-    nothing: 'Nenhum assunto aqui. Ajuste os filtros ou adicione um.',
-    performanceHeading: 'Desempenho',
-    actions: 'Ações',
-    priorityTip: (priority: string) => `Prioridade ${priority}`,
-    perPage: 'Linhas por página',
-    page: (at: number, pages: number) => `Página ${at} de ${pages}`,
-    previousPage: 'Página anterior',
-    nextPage: 'Próxima página',
-  },
-  {
-    topicHeading: 'Topic',
-    priority: 'Priority',
-    study: 'Study',
-    questions: 'Questions',
-    accuracy: '% correct',
-    noQuestions: 'No questions',
-    hit: 'correct',
-    hits: 'correct',
-    outOf: 'of',
-    target: 'target',
-    counts: (correct: string, total: string, target: number) => `${correct} correct of ${total} questions · target ${target}`,
-    performance: (accuracy: string, counts: string) => `Performance: ${accuracy}, ${counts}`,
-    bySignup: 'Order added',
-    passTotal: (correct: string, total: string, accuracy: string) => `${correct} correct of ${total} questions · ${accuracy}`,
-    passNone: 'No questions recorded',
-    dateSort: (pass: string) => `Date: ${pass}`,
-    deleteQuestion: 'Delete topic?',
-    deleteWarning: (name: string) => `“${name}” and all its history will be erased.`,
-    practice: 'Practice',
-    title: 'Question Tracker',
-    newTopic: 'New topic',
-    fromCycle: 'Subjects come from the Study Cycle.',
-    addFirst: 'Add the first one',
-    toRegister: 'to register topics.',
-    cycleSubjects: 'Subjects of the cycle',
-    lateTitle: (n: number) => `${n} with a late review`,
-    noSubjectsTitle: 'No subjects yet',
-    noSubjectsText: 'Subjects come from the Study Cycle. Add the first one to register topics.',
-    noTopicsTitle: 'No topics yet',
-    noTopicsText: 'Use “New topic” to add the first one and follow its reviews.',
-    studied: 'Topics studied',
-    of: 'of',
-    accuracyStat: '% correct',
-    reviews: 'Reviews',
-    lateOne: 'late',
-    lateMany: 'late',
-    forToday: 'for today',
-    filterTopic: 'Filter by topic',
-    filterPriority: 'Filter by priority',
-    allPriorities: 'All priorities',
-    filterStatus: 'Filter by status',
-    allStatuses: 'All statuses',
-    statusLate: 'Late',
-    statusToday: 'Review today',
-    statusOk: 'Up to date',
-    sortBy: 'Sort by',
-    descending: 'Descending order. Change to ascending',
-    ascending: 'Ascending order. Change to descending',
-    nothing: 'No topics here. Adjust the filters or add one.',
-    performanceHeading: 'Performance',
-    actions: 'Actions',
-    priorityTip: (priority: string) => `${priority} priority`,
-    perPage: 'Rows per page',
-    page: (at: number, pages: number) => `Page ${at} of ${pages}`,
-    previousPage: 'Previous page',
-    nextPage: 'Next page',
-  },
-);
+const msg = messages(en, pt);
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -181,8 +66,8 @@ type TopicRow = Row<typeof features, QuestionTopic>;
 
 const column = createColumnHelper<typeof features, QuestionTopic>();
 
-const collator = new Intl.Collator(locale, { numeric: true, sensitivity: 'base' });
-const byText = (a: TopicRow, b: TopicRow, id: string) => collator.compare(a.getValue(id), b.getValue(id));
+const collator = localized((locale) => new Intl.Collator(locale, { numeric: true, sensitivity: 'base' }));
+const byText = (a: TopicRow, b: TopicRow, id: string) => collator().compare(a.getValue(id), b.getValue(id));
 const byNumber = (a: TopicRow, b: TopicRow, id: string) => a.getValue<number>(id) - b.getValue<number>(id);
 
 const numeric = { sortFn: byNumber, sortUndefined: 'last', sortDescFirst: true } as const;
@@ -226,7 +111,7 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, 
   ...reviewIndexes(passes).map((i) =>
     column.accessor((t) => dueDates(t.rounds, gaps)[i] ?? undefined, {
       id: `round${i}`,
-      header: ROUND_LABELS[i],
+      header: roundLabels()[i],
       sortFn: byText,
       sortUndefined: 'last',
     }),
@@ -324,7 +209,7 @@ function TopicCard({ topic, subject, today, gaps, menu, onSetRound }: {
       </div>
       <Performance topic={topic} />
       <ul class="grid grid-cols-[repeat(auto-fill,minmax(6rem,1fr))] gap-2">
-        {ROUND_LABELS.slice(0, passCount([topic], gaps)).map((label, i) => (
+        {roundLabels().slice(0, passCount([topic], gaps)).map((label, i) => (
           <li key={label} class="min-w-0 rounded-md border border-line px-2 py-2">
             <span class="mb-1 block text-[11px] font-medium text-fg-2" aria-hidden="true">
               {label}
@@ -338,20 +223,20 @@ function TopicCard({ topic, subject, today, gaps, menu, onSetRound }: {
 }
 
 const PriorityBadge = ({ priority }: { priority: Priority }) => (
-  <span class={`rounded-full border px-1.5 text-[11px] ${priority === 'alta' ? 'border-warn text-warn' : 'border-line-strong text-fg-3'}`}>
-    {PRIORITY_LABELS[priority]}
+  <span class={`rounded-full border px-1.5 text-[11px] ${priority === 'high' ? 'border-warn text-warn' : 'border-line-strong text-fg-3'}`}>
+    {priorityLabels()[priority]}
   </span>
 );
 
 /** The orders that have no column heading of their own. */
-const SORTS = [
+const SORTS = localized(() => [
   ['index', msg.bySignup],
   ['topic', msg.topicHeading],
   ['priority', msg.priority],
   ['subject', common.subject],
   ['total', msg.questions],
   ['accuracy', msg.accuracy],
-];
+]);
 
 /** A pass's tooltip: what the listed topics scored on it. */
 const roundTotal = ({ total, correct, accuracy: ratio }: { total: number; correct: number; accuracy: number | null }) =>
@@ -367,7 +252,7 @@ type Props = QuestionActions & {
 };
 
 const showSubject = (id: number | null) => {
-  location.hash = id === null ? 'questoes' : `questoes/${id}`;
+  location.hash = id === null ? 'questions' : `questions/${id}`;
 };
 
 export function QuestionControl({ questions, subjects, subjectId, gaps, ...actions }: Props) {
@@ -382,9 +267,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   const columns = useMemo(() => {
     const names = new Map(named.map((s) => [s.id, s.name]));
     return buildColumns((id) => (id === null ? undefined : names.get(id)), gaps, passes, today);
-  }, [named, gaps, passes, today]);
+  }, [named, gaps, passes, today, locale]);
   // Rows remember their cell values; a new schedule or a new day has to start them over.
-  const data = useMemo(() => questions.slice(), [questions, gaps, today]);
+  const data = useMemo(() => questions.slice(), [questions, gaps, today, locale]);
   const selected = named.some((s) => s.id === subjectId) ? subjectId : null;
   const targets = useMemo(() => new Map(named.map((s) => [s.id, s.accuracy_target])), [named]);
   const subjectTarget = (id: number | null) => targets.get(id!) ?? general;
@@ -420,7 +305,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   const { pageIndex, pageSize } = table.state.pagination;
   const pages = Math.max(1, table.getPageCount());
   const sort = table.state.sorting[0];
-  const sorts = [...SORTS, ...ROUND_LABELS.slice(0, passes).map((label, i) => [`round${i}`, msg.dateSort(label)])];
+  const sorts = [...SORTS(), ...roundLabels().slice(0, passes).map((label, i) => [`round${i}`, msg.dateSort(label)])];
 
   // A shorter schedule can take away the column the table is sorted by.
   useEffect(() => {
@@ -511,7 +396,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
       {named.length === 0 && questions.length > 0 && (
         <p class="border-b border-line px-5 py-4 text-center text-fg-2">
           {msg.fromCycle}{' '}
-          <a class="text-fg underline" href="#ciclo">
+          <a class="text-fg underline" href="#cycle">
             {msg.addFirst}
           </a>{' '}
           {msg.toRegister}
@@ -544,7 +429,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
             icon={Table2}
             title={msg.noSubjectsTitle}
             action={
-              <a class="btn-primary" href="#ciclo">
+              <a class="btn-primary" href="#cycle">
                 {common.goToCycle}
               </a>
             }
@@ -591,7 +476,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               class="field max-sm:w-full"
               aria-label={msg.filterPriority}
               value={filterOf('priority')}
-              options={[{ value: '', label: msg.allPriorities }, ...PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }))]}
+              options={[{ value: '', label: msg.allPriorities }, ...PRIORITIES.map((p) => ({ value: p, label: priorityLabels()[p] }))]}
               onChange={(value) => setFilter('priority', value)}
             />
             <SelectMenu
@@ -649,7 +534,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                 <colgroup>
                   <col />
                   <col style={{ width: '8rem' }} />
-                  {ROUND_LABELS.slice(0, passes).map((label) => (
+                  {roundLabels().slice(0, passes).map((label) => (
                     <col key={label} style={{ width: '6.5rem' }} />
                   ))}
                   <col style={{ width: '3.5rem' }} />
@@ -658,7 +543,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                   <tr class="border-b border-line-strong bg-panel">
                     {heading('topic', msg.topicHeading)}
                     {heading('accuracy', msg.performanceHeading)}
-                    {ROUND_LABELS.slice(0, passes).map((label, i) => heading(`round${i}`, label, roundTotal(totals.byRound[i])))}
+                    {roundLabels().slice(0, passes).map((label, i) => heading(`round${i}`, label, roundTotal(totals.byRound[i])))}
                     <th class="sticky right-0 bg-panel px-3">
                       <span class="sr-only">{msg.actions}</span>
                     </th>
@@ -683,9 +568,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                                 </button>
                               </TopicPreview>
                               {t.priority && (
-                                <Tip text={msg.priorityTip(PRIORITY_LABELS[t.priority].toLowerCase())}>
-                                  <button type="button" class="shrink-0 cursor-default" aria-label={msg.priorityTip(PRIORITY_LABELS[t.priority].toLowerCase())}>
-                                    <Flag size={12} class={t.priority === 'alta' ? 'text-warn' : 'text-fg-3'} aria-hidden="true" />
+                                <Tip text={msg.priorityTip(priorityLabels()[t.priority].toLowerCase())}>
+                                  <button type="button" class="shrink-0 cursor-default" aria-label={msg.priorityTip(priorityLabels()[t.priority].toLowerCase())}>
+                                    <Flag size={12} class={t.priority === 'high' ? 'text-warn' : 'text-fg-3'} aria-hidden="true" />
                                   </button>
                                 </Tip>
                               )}
@@ -696,7 +581,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
                           <td class="px-3 py-2.5">
                             <CompactPerformance topic={t} />
                           </td>
-                          {ROUND_LABELS.slice(0, passes).map((label, i) => (
+                          {roundLabels().slice(0, passes).map((label, i) => (
                             <td key={label} class="px-1 py-2.5">
                               <RoundCell topic={t} index={i} today={today} gaps={gaps} onSave={(round) => actions.onSetRound(t.id, i, round)} />
                             </td>

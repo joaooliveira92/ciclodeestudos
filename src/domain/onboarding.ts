@@ -33,7 +33,7 @@ export function rampSchedule(target: number, start: string, examDate: string | n
 }
 
 /** Whether the ramp-up is worth offering. */
-export const rampAdvised = (level: StudentProfile['experience_level'], hours: number) => level === 'iniciante' && hours > RAMP_CAP;
+export const rampAdvised = (level: StudentProfile['experience_level'], hours: number) => level === 'beginner' && hours > RAMP_CAP;
 
 /**
  * The hours the ramp-up asks for today, if the availability still has to follow it: only days that hold what

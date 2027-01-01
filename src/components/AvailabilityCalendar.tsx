@@ -5,7 +5,7 @@ import type { Day } from '../db/types';
 import {
   blockScale,
   dayNumber,
-  EVERY_WEEKDAY,
+  everyWeekdayNames,
   inSameMonth,
   monthGrid,
   periodTitle,
@@ -13,60 +13,25 @@ import {
   totalHours,
   weekDates,
   weekdayIndex,
-  WEEKDAY_NAMES,
+  weekdayNames,
   type CalendarView,
 } from '../domain/calendar';
-import { formatDecimal } from '../domain/format';
+import { formatDecimal, unit } from '../domain/format';
 import { AvailabilityMonth } from './AvailabilityMonth';
 import { HourBlocks, hoursLabel, HourStepper } from './HourControls';
 import { useToday } from '../state/useToday';
 import { SlidingNumber } from './SlidingNumber';
-import { messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/components/AvailabilityCalendar';
+import pt from '../locales/pt-BR/components/AvailabilityCalendar';
 
-const msg = messages(
-  {
-    views: { day: 'Dia', week: 'Semana', month: 'Mês' },
-    today: ', hoje',
-    hour: 'hora líquida',
-    hours: 'horas líquidas',
-    presets: 'Atalhos de horas',
-    inMonth: 'no mês',
-    inWeek: 'na semana',
-    title: 'Disponibilidade',
-    collapse: 'Recolher calendário',
-    collapseTip: 'Recolher',
-    view: 'Visualização',
-    previous: 'Período anterior',
-    todayButton: 'Hoje',
-    next: 'Próximo período',
-    appliesTo: (weekdays: string) => `A alteração vale para ${weekdays}.`,
-    repeats: 'As horas se repetem toda semana.',
-  },
-  {
-    views: { day: 'Day', week: 'Week', month: 'Month' },
-    today: ', today',
-    hour: 'net hour',
-    hours: 'net hours',
-    presets: 'Hour shortcuts',
-    inMonth: 'this month',
-    inWeek: 'this week',
-    title: 'Availability',
-    collapse: 'Collapse calendar',
-    collapseTip: 'Collapse',
-    view: 'View',
-    previous: 'Previous period',
-    todayButton: 'Today',
-    next: 'Next period',
-    appliesTo: (weekdays: string) => `The change applies to ${weekdays}.`,
-    repeats: 'The hours repeat every week.',
-  },
-);
+const msg = messages(en, pt);
 
-const VIEWS: [CalendarView, string][] = [
+const VIEWS = localized((): [CalendarView, string][] => [
   ['day', msg.views.day],
   ['week', msg.views.week],
   ['month', msg.views.month],
-];
+]);
 
 const PRESETS = [0, 1, 2, 4, 6, 8];
 
@@ -88,19 +53,19 @@ function WeekView({ days, date, today, onChange, onOpenDay }: ViewProps & { onOp
         return (
           <li key={day.day_index} class="flex min-h-0 min-w-0 items-center gap-3 p-3 lg:flex-col lg:items-stretch" data-date={d} style={{ '--col': day.day_index }}>
             <button type="button" class="w-20 shrink-0 rounded-md py-1 text-left hover:bg-surface lg:w-auto" onClick={() => onOpenDay(d)}>
-              <span class="block truncate text-xs text-fg-2">{WEEKDAY_NAMES[day.day_index]}</span>
+              <span class="block truncate text-xs text-fg-2">{weekdayNames()[day.day_index]}</span>
               <span class={`num inline-block text-2xl font-semibold ${d === today ? '-ml-1.5 rounded-md bg-fg px-1.5 text-canvas' : ''}`}>
                 {dayNumber(d)}
               </span>
               {d === today && <span class="sr-only">{msg.today}</span>}
             </button>
             <div class="hidden min-h-0 flex-1 lg:block">
-              <HourBlocks hours={day.net_hours} scale={scale} name={WEEKDAY_NAMES[day.day_index]} onChange={set} />
+              <HourBlocks hours={day.net_hours} scale={scale} name={weekdayNames()[day.day_index]} onChange={set} />
             </div>
             <span class="h-2 min-w-0 flex-1 rounded-full bg-line lg:hidden" aria-hidden="true">
               <span class="meter block h-full rounded-full bg-fg" style={{ width: `${Math.min(1, day.net_hours / scale) * 100}%` }} />
             </span>
-            <HourStepper hours={day.net_hours} name={WEEKDAY_NAMES[day.day_index]} onChange={set} />
+            <HourStepper hours={day.net_hours} name={weekdayNames()[day.day_index]} onChange={set} />
           </li>
         );
       })}
@@ -118,12 +83,12 @@ function DayView({ days, date, onChange }: ViewProps) {
         <p class="flex flex-wrap items-baseline gap-x-3">
           <span class="num text-7xl leading-none font-semibold sm:text-8xl"><SlidingNumber value={formatDecimal(day.net_hours)} /></span>
           <span class="text-fg-2">
-            {day.net_hours === 1 ? msg.hour : msg.hours}, <SlidingNumber value={formatDecimal(day.net_hours * 60)} /> min
+            {day.net_hours === 1 ? msg.hour : msg.hours}, <SlidingNumber value={formatDecimal(day.net_hours * 60)} /> {unit.minute}
           </span>
         </p>
         <div>
           <div class="h-24 sm:h-32">
-            <HourBlocks hours={day.net_hours} scale={scale} name={WEEKDAY_NAMES[day.day_index]} onChange={set} horizontal />
+            <HourBlocks hours={day.net_hours} scale={scale} name={weekdayNames()[day.day_index]} onChange={set} horizontal />
           </div>
           <div class="num mt-2 flex justify-between text-[11px] text-fg-3" aria-hidden="true">
             <span>0 h</span>
@@ -131,7 +96,7 @@ function DayView({ days, date, onChange }: ViewProps) {
           </div>
         </div>
         <div class="flex flex-wrap items-center justify-between gap-4">
-          <HourStepper hours={day.net_hours} name={WEEKDAY_NAMES[day.day_index]} onChange={set} />
+          <HourStepper hours={day.net_hours} name={weekdayNames()[day.day_index]} onChange={set} />
           <div class="grid w-full grid-cols-6 gap-1 sm:flex sm:w-auto" role="group" aria-label={msg.presets}>
             {PRESETS.map((h) => (
               <button
@@ -141,7 +106,7 @@ function DayView({ days, date, onChange }: ViewProps) {
                 aria-pressed={day.net_hours === h}
                 onClick={() => set(h)}
               >
-                {h} h
+                {h} {unit.hour}
               </button>
             ))}
           </div>
@@ -190,7 +155,7 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
           </p>
           <div class="flex flex-wrap items-center gap-3">
             <div ref={views.ref} class="thumbed thumb-solid flex rounded-md border border-line p-0.5" role="group" aria-label={msg.view}>
-              {VIEWS.map(([value, label]) => (
+              {VIEWS().map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
@@ -227,7 +192,7 @@ export function AvailabilityCalendar({ titleId, days, onChange, onClose }: Props
       <footer class="flex flex-wrap items-baseline justify-between gap-2 border-t border-line px-4 py-3 sm:px-6">
         <p class="text-xs text-fg-2">
           {view === 'day'
-            ? msg.appliesTo(EVERY_WEEKDAY[weekdayIndex(date)])
+            ? msg.appliesTo(everyWeekdayNames()[weekdayIndex(date)])
             : msg.repeats}
         </p>
         <p>
