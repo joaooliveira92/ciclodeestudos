@@ -230,7 +230,10 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   await expect(left).toBeVisible();
   await page.clock.runFor('02:00');
   await expect(bar.getByRole('alert')).toContainText('Bloco concluído');
-  await expect(bar.getByRole('timer')).toHaveText('00:02:00');
+  // The break is on the clock, and the block can no longer be resumed.
+  await expect(bar.getByRole('timer', { name: 'Tempo de pausa' })).toHaveText(/^00:0[34]:\d\d$/);
+  await expect(bar).toContainText('Estudado 00:02:00');
+  await expect(bar.getByRole('button', { name: 'Retomar' })).toBeHidden();
   expect(await page.evaluate(() => (window as { beeps?: number }).beeps)).toBeGreaterThan(0);
   await bar.getByRole('button', { name: 'Silenciar' }).click();
   await expect(bar.getByRole('alert')).toBeHidden();
@@ -239,6 +242,15 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   const dialog = page.getByRole('dialog', { name: 'Como foi a sessão?' });
   await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(dialog).toBeHidden();
+  // The next session waits for the break to end.
+  await page.goto('/#hoje');
+  const study = page.getByRole('region', { name: 'Estude agora' });
+  await expect(study).toContainText('Pausa:');
+  await expect(study.getByRole('button', { name: /^Começar/ })).toBeHidden();
+  await expect(bar.getByRole('button', { name: 'Iniciar' })).toBeHidden();
+  await page.clock.runFor('05:00');
+  await expect(study.getByRole('button', { name: /^Começar/ })).toBeVisible();
+  await expect(bar.getByRole('button', { name: 'Iniciar' })).toBeVisible();
   await page.goto('/#execucao');
   const resume = page.getByRole('region', { name: 'Onde continuar' });
   await expect(resume.getByRole('textbox', { name: 'Tempo decorrido (min)' })).toHaveValue('2');

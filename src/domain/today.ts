@@ -107,3 +107,6 @@ export function nextSession(minutes: number, max: number) {
   const sessions = max > 0 ? Math.ceil(minutes / max) : 1;
   return { sessions, minutes: Math.ceil(minutes / sessions) };
 }
+
+/** The break a block of `minutes` earns: a fifth of it, from 5 to 15 minutes. */
+export const breakMinutes = (minutes: number) => Math.min(15, Math.max(5, Math.round(minutes / 5)));
