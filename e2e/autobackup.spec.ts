@@ -1,5 +1,17 @@
 import type { Page } from '@playwright/test';
-import { addSubject, expect, open, test } from './helpers';
+import { addSubject, expect, open, test as base } from './helpers';
+
+/**
+ * A profile on disk, unlike the other tests: in a temporary one, Chromium's headless shell crashes when it
+ * reads the stand-in file below back from IndexedDB after a reload.
+ */
+const test = base.extend({
+  context: async ({ playwright, launchOptions, contextOptions, baseURL }, use) => {
+    const context = await playwright.chromium.launchPersistentContext('', { ...launchOptions, ...contextOptions, baseURL });
+    await use(context);
+    await context.close();
+  },
+});
 
 /**
  * The picker is the browser's own window, which a test can't drive, so it hands out a file of the
