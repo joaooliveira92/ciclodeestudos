@@ -26,7 +26,8 @@ loading.catch(() => {});
 
 function classify(error: unknown): BlockReason {
   const { name, message } = error as Error;
-  return name === 'NoModificationAllowedError' || /access ?handle/i.test(message ?? '') && !/missing/i.test(message)
+  // A file another tab holds is `NoModificationAllowedError`, but `InvalidStateError` in WebKit.
+  return name === 'NoModificationAllowedError' || name === 'InvalidStateError' || /access ?handle/i.test(message ?? '') && !/missing/i.test(message)
     ? 'locked_other_tab'
     : 'unsupported';
 }
