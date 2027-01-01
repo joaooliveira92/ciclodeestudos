@@ -15,20 +15,18 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Day } from '../db/types';
-import { blockScale, weekdayNames, weekdayShortNames, weekdayIndex } from '../domain/calendar';
+import { weekdayNames, weekdayIndex } from '../domain/calendar';
 import { weeklyHours } from '../domain/calc';
-import { formatForInput } from '../domain/format';
-import { commitHours } from '../domain/parse';
 import { useKeyCommands } from '../keys/row';
 import { lazy, loadFailed } from '../lazy';
 import { toast } from '../state/toast';
-import { CommitInput } from './CommitInput';
 import { ExpandingDialog } from './ExpandingDialog';
-import { HourBlocks, hoursLabel } from './HourControls';
+import { hoursLabel } from './HourControls';
 import { MenuKeys } from './Keys';
 import { PanelHeader } from './PanelHeader';
 import { useToday } from '../state/useToday';
 import { SlidingNumber } from './SlidingNumber';
+import { WeekChart } from './WeekChart';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/AvailabilityPanel';
 import pt from '../locales/pt-BR/components/AvailabilityPanel';
@@ -44,7 +42,6 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   const [mode, setMode] = useState<'compact' | 'open' | 'closing'>('compact');
   const panel = useRef<HTMLElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const scale = blockScale(days);
   const today = weekdayIndex(useToday());
 
   // Loaded before the dialog mounts, which measures its content to animate.
@@ -75,6 +72,17 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   const weekdays = days.filter((d) => d.day_index < 5);
   const same = (targets: Day[], hours: number) => targets.every((d) => d.net_hours === hours);
   const clearWeek = () => setDays(days, 0, msg.weekCleared);
+
+  const total = weeklyHours(days);
+  const studied = days.filter((d) => d.net_hours > 0).length;
+  const oneDecimal = (hours: number) => hoursLabel(Math.round(hours * 10) / 10);
+  const stats = [
+    [msg.perDay, oneDecimal(studied ? total / studied : 0)],
+    [msg.onWorkdays, oneDecimal(weeklyHours(weekdays))],
+    [msg.onWeekend, oneDecimal(total - weeklyHours(weekdays))],
+    // An average month has 52 / 12 weeks.
+    [msg.perMonth, `≈ ${hoursLabel(Math.round((total * 52) / 12))}`],
+  ];
 
   useKeyCommands((command) => {
     if (command === 'week-clear' && !same(days, 0)) clearWeek();
@@ -162,7 +170,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
         <PanelHeader id="availability-title" title={msg.title}>
           <div class="flex items-center gap-4">
             <p>
-              <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(weeklyHours(days))} /></span>{' '}
+              <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(total)} /></span>{' '}
               <span class="text-xs text-fg-3">{msg.net}</span>
             </p>
             <button ref={trigger} type="button" class="btn" data-cmd="availability" onClick={open} onPointerEnter={AvailabilityCalendar.warm} onFocus={AvailabilityCalendar.warm} aria-haspopup="dialog">
@@ -186,33 +194,17 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
             </DropdownMenu>
           </div>
         </PanelHeader>
-        <ul class="grid grid-cols-7 gap-1 px-3 py-4 sm:gap-2 sm:px-5">
-          {days.map((day) => (
-            <li key={day.day_index} data-day={day.day_index} class="flex min-w-0 flex-col items-center gap-2" style={{ '--col': day.day_index }}>
-              <div class="h-20 w-full">
-                <HourBlocks hours={day.net_hours} scale={scale} name={weekdayNames()[day.day_index]} onChange={(h) => onChange(day.day_index, h)} />
-              </div>
-              <label
-                for={`day-${day.day_index}`}
-                class={`rounded-full px-1.5 text-xs ${day.day_index === today ? 'bg-fg font-medium text-canvas' : 'text-fg-2'}`}
-                title={day.day_index === today ? msg.today(weekdayNames()[day.day_index]) : weekdayNames()[day.day_index]}
-              >
-                {weekdayShortNames()[day.day_index]}
-              </label>
-              <CommitInput
-                id={`day-${day.day_index}`}
-                class={`field num w-full min-w-0 px-0! text-center ${day.net_hours === 0 ? 'text-fg-3!' : ''}`}
-                inputMode="decimal"
-                aria-label={msg.netHours(weekdayNames()[day.day_index])}
-                value={formatForInput(day.net_hours)}
-                onCommit={(raw) => {
-                  const hours = commitHours(raw);
-                  if (hours !== undefined) onChange(day.day_index, hours);
-                }}
-              />
-            </li>
+        <WeekChart days={days} today={today} onChange={onChange} />
+        <dl class="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
+          {stats.map(([label, value]) => (
+            <div key={label} class="bg-panel px-5 py-3">
+              <dt class="text-xs text-fg-3">{label}</dt>
+              <dd class="num mt-0.5 text-base font-semibold">
+                <SlidingNumber value={value} />
+              </dd>
+            </div>
           ))}
-        </ul>
+        </dl>
         </ContextMenuTrigger>
         <ContextMenuContent className={`${FLOATING} w-64`}>{menuItems(day)}</ContextMenuContent>
       </ContextMenu>

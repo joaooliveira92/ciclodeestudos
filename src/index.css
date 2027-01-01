@@ -287,6 +287,28 @@
   }
 }
 
+/* A line at every hour, over the empty track and through the filled bar. */
+.week-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(to top, transparent 0 calc(var(--hour) - 1px), var(--panel) calc(var(--hour) - 1px) var(--hour));
+}
+
+.week-bar {
+  transform-origin: bottom;
+  transition: height 260ms var(--ease-glide);
+  animation: bar-in 520ms var(--ease-glide) backwards;
+  animation-delay: calc(var(--col, 0) * 40ms);
+}
+
+@keyframes bar-in {
+  from {
+    transform: scaleY(0);
+  }
+}
+
 .view-enter {
   animation: view-enter 220ms ease;
 }
@@ -364,6 +386,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .hour-block,
+  .week-bar,
   .rise-in,
   .value-swap,
   .meter,
