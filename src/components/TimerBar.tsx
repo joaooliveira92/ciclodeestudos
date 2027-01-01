@@ -1,13 +1,12 @@
 import { BellOff, Pause, Play, Save, SkipForward, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor, type QuestionType } from '../db/types';
+import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
-import { efficiency, formatClock, formatPauses } from '../domain/activity';
+import { formatClock } from '../domain/activity';
 import { formatDayMonth, timeInSaoPaulo, todayInSaoPaulo } from '../domain/date';
 import { commitPages, commitQuestions } from '../domain/parse';
 import { blockMinutes, cursorAfterSession } from '../domain/progress';
 import { nextStudy } from '../domain/today';
-import { formatAccuracy } from '../domain/questions';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { confirm } from '../state/confirm';
@@ -19,9 +18,11 @@ import {
   chooseShowElapsed,
   discardSession,
   elapsedSeconds,
+  keepDraft,
   pauseSession,
   remainingSeconds,
   resumeSession,
+  sessionDraft,
   sessionPause,
   settleAway,
   silenceAlarm,
@@ -31,6 +32,7 @@ import {
   useSession,
   useShowElapsed,
   useStale,
+  type Draft,
   type Session,
 } from '../state/timer';
 import { useTitleClock } from '../state/title';
@@ -60,8 +62,7 @@ const msg = messages(
     registered: 'Atividade registrada',
     finish: 'Como foi a sessão?',
     focus: 'Tempo de foco',
-    pauses: 'Pausas',
-    efficiency: 'Eficiência',
+    addDetails: 'Adicionar detalhes',
     notesPlaceholder: 'Reflexões, um breve resumo ou dicas para depois',
     saveActivity: 'Salvar atividade',
     timeLeft: 'Tempo restante',
@@ -105,8 +106,7 @@ const msg = messages(
     registered: 'Activity logged',
     finish: 'How was the session?',
     focus: 'Focus time',
-    pauses: 'Pauses',
-    efficiency: 'Efficiency',
+    addDetails: 'Add details',
     notesPlaceholder: 'Thoughts, a short summary or tips for later',
     saveActivity: 'Save activity',
     timeLeft: 'Time left',
@@ -449,15 +449,21 @@ function SkipBreak({ class: extra = '' }: { class?: string }) {
 /** Asks how the session went before it is stored. */
 function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { session: Session; onClose: () => void; onSaved: () => void }) {
   const { subjects, actions } = useContext(Catalog);
+  // Kept outside the dialog as it is typed, so that closing it or reloading loses nothing.
+  const [draft, setDraft] = useState(() => sessionDraft(session));
+  const update = (patch: Partial<Draft>) => {
+    const next = { ...draft, ...patch };
+    keepDraft(session, next);
+    setDraft(next);
+  };
+  const { notes, total, correct, type, pages } = draft;
   // The subject may have been deleted while the timer ran, so it can still be changed here.
-  const [chosen, setChosen] = useState<[number | null, number | null]>([session.subjectId, session.topicId]);
-  const [notes, setNotes] = useState('');
-  const [counts, setCounts] = useState<{ total: string; correct: string; type: QuestionType | '' }>({ total: '', correct: '', type: '' });
-  const [pages, setPages] = useState('');
-  // Null until the box is touched: then only the block the cycle asks for moves it.
-  const [resumeChoice, setResumeChoice] = useState<boolean | null>(null);
+  const chosen = draft.choice ?? [session.subjectId, session.topicId];
+  // Open again when something is already written there. Null until the box is touched: then only the
+  // block the cycle asks for moves it.
+  const [details, setDetails] = useState(() => !!(notes || total || correct || type || pages) || draft.resume !== null);
   const isBlock = nextStudy(items, cursor)?.item.subject.id === chosen[0];
-  const resume = resumeChoice ?? isBlock;
+  const resume = draft.resume ?? isBlock;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const seconds = Math.min(MAX_ACTIVITY_SECONDS, elapsedSeconds(session));
@@ -468,9 +474,12 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
     const [subjectId, topicId] = chosen;
     if (!subjects.some((s) => s.id === subjectId)) return setError(common.chooseSubjectError);
     if (seconds < 1) return setError(msg.tooShort);
-    const results = commitQuestions(counts.total, counts.correct);
-    if ('error' in results) return setError(results.error);
+    const results = commitQuestions(total, correct);
     const read = commitPages(pages);
+    const refused = 'error' in results ? results : 'error' in read ? read : null;
+    // The field at fault may be out of sight.
+    if (refused) setDetails(true);
+    if ('error' in results) return setError(results.error);
     if ('error' in read) return setError(read.error);
     setBusy(true);
     const started = new Date(session.startedAt);
@@ -485,7 +494,7 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
       notes: notes.trim(),
       pause,
       questions: results.questions,
-      questionType: counts.type || null,
+      questionType: type || null,
       pages: read.pages,
     });
     setBusy(false);
@@ -501,55 +510,47 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
   return (
     <Modal open onClose={onClose} title={msg.finish}>
       <form class="mt-4 space-y-3" onSubmit={submit} noValidate>
-        <dl class="grid grid-cols-3 gap-2" data-session>
-          {(
-            [
-              [msg.focus, formatClock(seconds)],
-              [msg.pauses, formatPauses(pause?.count ?? null, pause?.seconds ?? null)],
-              [msg.efficiency, formatAccuracy(efficiency(seconds, pause?.seconds ?? null))],
-            ] as const
-          ).map(([label, value]) => (
-            <div key={label} class="rounded-md border border-line px-3 py-2">
-              <dt class="text-xs text-fg-2">{label}</dt>
-              <dd class="num mt-0.5 font-semibold">{value}</dd>
-            </div>
-          ))}
+        <dl class="rounded-md border border-line px-3 py-2" data-session>
+          <dt class="text-xs text-fg-2">{msg.focus}</dt>
+          <dd class="num mt-0.5 font-semibold">{formatClock(seconds)}</dd>
         </dl>
         {elapsedSeconds(session) > MAX_ACTIVITY_SECONDS && (
           <p class="text-xs text-warn" role="alert">
             {msg.overADay}
           </p>
         )}
-        <SubjectTopicFields subjectId={chosen[0]} topicId={chosen[1]} onChange={(s, t) => {
-            if (s !== chosen[0]) setResumeChoice(null);
-            setChosen([s, t]);
-          }}
+        <SubjectTopicFields
+          subjectId={chosen[0]}
+          topicId={chosen[1]}
+          onChange={(s, t) => update({ choice: [s, t], ...(s !== chosen[0] && { resume: null }) })}
         />
-        <QuestionFields {...counts} onChange={(patch) => setCounts((c) => ({ ...c, ...patch }))} />
-        <PagesField value={pages} onChange={setPages} />
-        <label class="block">
-          <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
-          <textarea
-            class="field h-28 w-full py-2"
-            maxLength={MAX_NOTES_LENGTH}
-            placeholder={msg.notesPlaceholder}
-            value={notes}
-            onInput={(e) => setNotes(e.currentTarget.value)}
-          />
-        </label>
-        <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={resume} onChange={(e) => setResumeChoice(e.currentTarget.checked)} />
-          {isBlock ? msg.updateResume : msg.resumeFromHere}
-        </label>
+        <details open={details} onToggle={(e) => setDetails(e.currentTarget.open)}>
+          <summary class="cursor-pointer py-1 text-sm text-fg-2 hover:text-fg pointer-coarse:py-3">{msg.addDetails}</summary>
+          <div class="mt-2 space-y-3">
+            <QuestionFields total={total} correct={correct} type={type} onChange={update} />
+            <PagesField value={pages} onChange={(pages) => update({ pages })} />
+            <label class="block">
+              <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
+              <textarea
+                class="field h-28 w-full py-2"
+                maxLength={MAX_NOTES_LENGTH}
+                placeholder={msg.notesPlaceholder}
+                value={notes}
+                onInput={(e) => update({ notes: e.currentTarget.value })}
+              />
+            </label>
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={resume} onChange={(e) => update({ resume: e.currentTarget.checked })} />
+              {isBlock ? msg.updateResume : msg.resumeFromHere}
+            </label>
+          </div>
+        </details>
         {error && (
           <p class="text-xs text-danger" role="alert">
             {error}
           </p>
         )}
-        <div class="flex justify-end gap-2">
-          <button type="button" class="btn" onClick={onClose}>
-            {common.cancel}
-          </button>
+        <div class="flex justify-end">
           <button type="submit" class="btn-primary" disabled={busy}>
             {msg.saveActivity}
           </button>

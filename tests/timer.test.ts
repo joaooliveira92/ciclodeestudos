@@ -49,6 +49,19 @@ describe('pauses of a session', () => {
   });
 });
 
+describe('the draft about a session', () => {
+  it('outlives a reload, belongs to that session only and goes with it', async () => {
+    const timer = await load();
+    timer.startSession(1, null);
+    timer.keepDraft(stored(), { ...timer.sessionDraft(stored()), notes: 'Rever NAT', total: '5' });
+    const reopened = await load();
+    expect(reopened.sessionDraft(stored())).toMatchObject({ notes: 'Rever NAT', total: '5', choice: null });
+    expect(reopened.sessionDraft({ ...stored(), startedAt: 1 }).notes).toBe('');
+    reopened.discardSession();
+    expect(localStorage.getItem('ciclo-pre.timer-draft')).toBeNull();
+  });
+});
+
 describe('efficiency', () => {
   it('is focus over focus and pause, and nothing without either', () => {
     expect(efficiency(750, 150)).toBeCloseTo(5 / 6);

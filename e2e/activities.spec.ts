@@ -120,7 +120,11 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await bar.getByRole('button', { name: 'Salvar' }).click();
   const dialog = page.getByRole('dialog', { name: 'Como foi a sessão?' });
   // Five minutes paused and resumed from; the pause before saving doesn't count.
-  await expect(dialog.locator('[data-session]')).toContainText(/Tempo de foco00:12:0\dPausas1 \(00:05:0\d\)Eficiência70,\d%/);
+  await expect(dialog.locator('[data-session]')).toContainText(/Tempo de foco00:12:0\d/);
+  // Only the time, the subject, the topic and the save button show first.
+  await expect(dialog).not.toContainText(/Pausas|Eficiência/);
+  await expect(dialog.getByRole('textbox', { name: 'Anotações (opcional)' })).toBeHidden();
+  await dialog.getByText('Adicionar detalhes').click();
   await dialog.getByRole('textbox', { name: 'Anotações (opcional)' }).fill('Fluiu bem');
   await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(dialog).toBeHidden();

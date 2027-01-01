@@ -1,5 +1,5 @@
 /** That what is on record is what happened: the day of a session, the place in the cycle and the reviews. */
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { addSubject, choose, expect, fillWeek, open, roundButton, test } from './helpers';
 
 const bar = (page: Page) => page.getByRole('contentinfo', { name: 'Cronômetro' });
@@ -85,6 +85,7 @@ test('a session outside the block under way leaves the cycle where it was', asyn
   await start(page, 'Bancos');
   await study(page, 5);
   const dialog = await finish(page);
+  await dialog.getByText('Adicionar detalhes').click();
   await expect(dialog.getByRole('checkbox', { name: 'Continuar o ciclo a partir desta disciplina' })).not.toBeChecked();
   await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(dialog).toBeHidden();
@@ -93,6 +94,54 @@ test('a session outside the block under way leaves the cycle where it was', asyn
   const resume = page.getByRole('region', { name: 'Onde continuar' });
   await expect(resume.getByRole('combobox', { name: 'Onde parei' })).toHaveText('Redes');
   await expect(resume.getByRole('textbox', { name: 'Tempo decorrido (min)' })).toHaveValue('10');
+});
+
+test('what is typed about a session survives closing and a reload, until it is saved or discarded', async ({ page }) => {
+  const notes = (dialog: Locator) => dialog.getByRole('textbox', { name: 'Anotações (opcional)' });
+  await start(page, 'Redes');
+  await study(page, 10);
+  let dialog = await finish(page);
+  await dialog.getByText('Adicionar detalhes').click();
+  await notes(dialog).fill('Rever NAT');
+  await dialog.getByRole('textbox', { name: 'Páginas lidas (opcional)' }).fill('7');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+
+  // What was written shows without asking for it.
+  dialog = await finish(page);
+  await expect(notes(dialog)).toHaveValue('Rever NAT');
+  await page.reload();
+  dialog = await finish(page);
+  await expect(notes(dialog)).toHaveValue('Rever NAT');
+  await expect(dialog.getByRole('textbox', { name: 'Páginas lidas (opcional)' })).toHaveValue('7');
+
+  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await bar(page).getByRole('button', { name: 'Descartar sessão' }).click();
+  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+  // With no session under way the bar leaves Hoje until it is asked for.
+  await page.getByRole('button', { name: 'Estudar outra coisa' }).click();
+  await start(page, 'Redes');
+  await study(page, 5);
+  dialog = await finish(page);
+  await expect(notes(dialog)).toBeHidden();
+  await dialog.getByText('Adicionar detalhes').click();
+  await expect(notes(dialog)).toHaveValue('');
+  await notes(dialog).fill('Fim');
+  await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
+  await expect(dialog).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('ciclo-pre.timer-draft'))).toBeNull();
+});
+
+test('a refused count opens the details that hold it', async ({ page }) => {
+  await start(page, 'Redes');
+  await study(page, 10);
+  const dialog = await finish(page);
+  await dialog.getByText('Adicionar detalhes').click();
+  await dialog.getByRole('textbox', { name: 'Exercícios feitos' }).fill('5');
+  await dialog.getByText('Adicionar detalhes').click();
+  await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
+  await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Exercícios feitos' })).toBeVisible();
 });
 
 test('the first session of a topic schedules its review', async ({ page }) => {
