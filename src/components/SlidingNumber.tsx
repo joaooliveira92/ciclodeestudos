@@ -67,8 +67,9 @@ export function SlidingNumber({ value }: { value: string | number }) {
     mounted.current = true;
   }, []);
 
+  // One element, so that a flex parent's gap can't fall between the digits.
   return (
-    <>
+    <span>
       {parts.map((part, i) => {
         if (i % 2 === 0) return <Fragment key={`text${i}`}>{part}</Fragment>;
         const number = (i - 1) / 2;
@@ -88,6 +89,6 @@ export function SlidingNumber({ value }: { value: string | number }) {
           </Fragment>
         );
       })}
-    </>
+    </span>
   );
 }
