@@ -1,4 +1,4 @@
-import { addSubject, expect, fillWeek, open, pickDate, test } from './helpers';
+import { addSubject, choose, expect, fillWeek, open, pickDate, test } from './helpers';
 
 test('"Hoje" guides a new student to the cycle, then opens the app on the next block', async ({ page }) => {
   await open(page);
@@ -82,4 +82,39 @@ test('"Hoje" says how the week stands against the plan once something was studie
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(effort).toContainText('em dia com o plano');
   await expect(effort).toContainText('por dia nos 5 dias de estudo que restam');
+});
+
+test('"Hoje" offers one way to start, and brings the timer bar on request', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await addSubject(page, 'Bancos');
+  await open(page, '#hoje');
+  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
+  const study = page.getByRole('region', { name: 'Estude agora' });
+  const other = study.getByRole('button', { name: 'Estudar outra coisa' });
+  await expect(bar).toBeHidden();
+
+  await other.click();
+  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), 'Bancos');
+  await other.click();
+  await expect(bar).toBeHidden();
+
+  // The choice is kept, and the key starts what was picked.
+  await other.click();
+  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('');
+  await page.locator('h1').click({ force: true });
+  await page.keyboard.press('s');
+  await expect(bar.getByRole('button', { name: 'Pausar' })).toBeVisible();
+  await expect(bar).toContainText('Bancos');
+
+  // A paused session keeps the bar; discarding it puts it away again.
+  await bar.getByRole('button', { name: 'Pausar' }).click();
+  await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'Descartar sessão' }).click();
+  await page.getByRole('button', { name: 'Descartar', exact: true }).click();
+  await expect(bar).toBeHidden();
+
+  // With the bar away, the key starts the card's block.
+  await page.keyboard.press('s');
+  await expect(bar).toContainText('Redes');
 });

@@ -42,6 +42,7 @@ const msg = messages(
     onBreak: (time: string) => `Pausa: ${time}`,
     skipBreak: 'Pular pausa',
     stale: 'Há uma sessão de outro dia. Salve ou descarte na barra do cronômetro para começar.',
+    other: 'Estudar outra coisa',
     emptyTitle: 'Monte seu ciclo de estudos',
     empty: 'Informe suas horas da semana e suas disciplinas. Depois, esta tela diz o que estudar.',
     build: 'Montar o ciclo',
@@ -98,6 +99,7 @@ const msg = messages(
     onBreak: (time: string) => `Break: ${time}`,
     skipBreak: 'Skip break',
     stale: 'There is a session from another day. Save or discard it on the timer bar to start.',
+    other: 'Study something else',
     emptyTitle: 'Build your study cycle',
     empty: 'Enter your weekly hours and your subjects. This page then says what to study.',
     build: 'Build the cycle',
@@ -205,9 +207,12 @@ interface Props {
   items: CycleItem[];
   onSetRound: (id: number, index: number, round: Round) => void;
   onExport: () => Promise<Backup>;
+  /** Whether the student asked for the timer bar, to pick what to study. */
+  choosing: boolean;
+  onChoosing: (choosing: boolean) => void;
 }
 
-export function Today({ title, state, questions, extra, items, onSetRound, onExport }: Props) {
+export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing }: Props) {
   const today = useToday();
   const backup = useBackupLog();
   const auto = useAutoBackupStatus();
@@ -343,23 +348,37 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
             ) : rest !== null ? (
               <div class="flex flex-wrap items-center gap-3">
                 <p class="num font-semibold">{msg.onBreak(formatClock(rest))}</p>
-                <button type="button" class="btn gap-1.5" onClick={skipBreak}>
+                <button type="button" class="btn gap-1.5" data-cmd="timer" onClick={skipBreak}>
                   <SkipForward size={14} aria-hidden="true" />
                   {msg.skipBreak}
                 </button>
               </div>
             ) : (
-              <button
-                type="button"
-                class="btn-primary w-full justify-center gap-1.5 sm:w-auto"
-                onClick={() => {
-                  if (minutes !== null) unlockAlarm();
-                  startSession(next.item.subject.id, null, minutes);
-                }}
-              >
-                <Play size={14} aria-hidden="true" />
-                {msg.start(minutes)}
-              </button>
+              <div class="flex flex-wrap items-center gap-x-5 gap-y-3">
+                <button
+                  type="button"
+                  class="btn-primary w-full justify-center gap-1.5 sm:w-auto"
+                  // With the bar open, the key starts what was picked there.
+                  data-cmd={choosing ? undefined : 'timer'}
+                  onClick={() => {
+                    if (minutes !== null) unlockAlarm();
+                    onChoosing(false);
+                    startSession(next.item.subject.id, null, minutes);
+                  }}
+                >
+                  <Play size={14} aria-hidden="true" />
+                  {msg.start(minutes)}
+                </button>
+                <button
+                  type="button"
+                  class="text-fg-2 underline"
+                  aria-expanded={choosing}
+                  aria-controls="timer-bar"
+                  onClick={() => onChoosing(!choosing)}
+                >
+                  {msg.other}
+                </button>
+              </div>
             )}
           </div>
         )}

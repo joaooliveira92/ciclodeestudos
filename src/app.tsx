@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
 import { BlockedNotice } from './components/BlockedNotice';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
@@ -78,6 +78,9 @@ export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
   const { view, subjectId, activityId } = useView();
   useAutoBackup(state, actions.exportData);
+  // On "Hoje" the timer bar waits to be asked for, and leaving the page puts it away.
+  const [choosing, setChoosing] = useState(false);
+  if (choosing && view !== 'hoje') setChoosing(false);
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
   useEffect(() => preloadView(view), [view]);
@@ -167,7 +170,7 @@ export function App() {
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
         {view === 'hoje' ? (
-          <Today title={PAGE_TITLES.hoje} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} />
+          <Today title={PAGE_TITLES.hoje} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} />
         ) : view !== 'ciclo' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
@@ -254,6 +257,8 @@ export function App() {
         cursor={state.cursor}
         items={cycle.items}
         suggested={nextStudy(cycle.items, state.cursor)?.item.subject.id}
+        idleHidden={view === 'hoje' && !choosing}
+        onStart={() => setChoosing(false)}
       />
     </Catalog.Provider>
     </SubjectColors.Provider>

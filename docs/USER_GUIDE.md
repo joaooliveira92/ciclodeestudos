@@ -38,6 +38,9 @@ the days to the exam. A block longer than the ideal range
 goals left to meet, it also says how many questions a day they take and the average of the last 30 days. A new student
 starts with no hours on any day.
 
+The timer bar stays out of this page until a session is under way. `Estudar outra coisa`, on the block's card, opens it
+to pick another subject, topic or countdown.
+
 Once something was studied, `Hoje` also says whether the week is on plan (by what was planned up to yesterday), the
 time a day that would meet it over the study days left, and the three weeks before. Three whole weeks in a row under
 90% of the plan bring a suggestion to review the hours. Past availability isn't stored, so every week is compared with
@@ -45,7 +48,7 @@ the current one.
 
 ## Study timer
 
-The bar at the foot of every page times a session for one subject, with pauses kept apart. Given a number
+The bar at the foot of every page (on `Hoje`, once asked for or under way) times a session for one subject, with pauses kept apart. Given a number
 of minutes (or the subject's block, with `Bloco`), it counts down, ends the block at zero and sounds an alarm. A
 break then counts down: a fifth of the block, from 5 to 15 minutes. `Pular pausa` ends it at once, and the next
 session is offered when it ends or is skipped. The ended block takes no more time: save or discard it. During a
@@ -92,7 +95,7 @@ day lists its activities, and choosing an activity edits or deletes it. `Histór
 two weeks by default, filtered by subject, content and dates. The subject and content selectors can register new ones,
 and the edit screen can rename them.
 
-The timer bar at the foot of every page starts, pauses and resumes a session, and asks for notes when it is saved.
+The timer bar at the foot of the page starts, pauses and resumes a session, and asks for notes when it is saved.
 The session is kept in the browser, so a reload doesn't lose it. It also counts the
 pauses you resume from and their time, and shows the efficiency: focus time over focus plus pause time. The pause
 that ends a session isn't counted, and manual entries have no pause data, so they show a dash. A running one keeps counting while the app is
