@@ -3,6 +3,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { StudyModule, Subject, SubjectProgress } from '../db/types';
 import type { CycleItem } from '../domain/calc';
 import type { Offer } from '../domain/offer';
+import type { Split } from '../domain/split';
 import { lazy, loadFailed } from '../lazy';
 import { ExpandingDialog } from './ExpandingDialog';
 import type { ManagerActions } from './SubjectManager';
@@ -21,6 +22,7 @@ interface Props extends ManagerActions {
   planStart: string | null;
   examDate: string | null;
   offer: Offer | null;
+  splits: Map<number, Split>;
   progress: SubjectProgress[];
   items: CycleItem[];
   withProgress: Set<number>;

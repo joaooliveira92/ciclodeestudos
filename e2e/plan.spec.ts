@@ -83,6 +83,10 @@ test('finishing a reading brings the offer of the next subject to today', async 
   await expect(page).toHaveURL(/#activities$/);
 
   await open(page, '#today');
+  // All lessons read, and the one session had no questions: it was theory.
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText(
+    'Aim: 30% theory, 70% questions. Last 30 days: 100% / 0%.Do questions next.',
+  );
   const offer = page.getByRole('region', { name: 'Progressive plan' });
   await expect(offer).toContainText('Banks can join the cycle');
   await offer.getByRole('button', { name: 'Add Banks to the cycle' }).click();

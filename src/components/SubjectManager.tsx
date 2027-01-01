@@ -17,6 +17,7 @@ import { isActive, type CycleItem } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
 import type { Offer } from '../domain/offer';
+import type { Split } from '../domain/split';
 import { activeCap, isQueued, planDay, planMode } from '../domain/plan';
 import { daysBetween } from '../domain/questions';
 import { commitLessons, commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
@@ -27,6 +28,7 @@ import { useToday } from '../state/useToday';
 import { CommitInput } from './CommitInput';
 import { CycleRing } from './CycleRing';
 import { PlanOffer } from './PlanOffer';
+import { StudySplit } from './StudySplit';
 import { SubjectColors } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
@@ -62,6 +64,7 @@ interface Props extends ManagerActions {
   planStart: string | null;
   examDate: string | null;
   offer: Offer | null;
+  splits: Map<number, Split>;
   progress: SubjectProgress[];
   /** The cycle the subjects make, in the order of study. */
   items: CycleItem[];
@@ -87,6 +90,7 @@ type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'
   onQueue: (id: number) => void;
   progress: SubjectProgress | undefined;
   onLessons: Props['onLessons'];
+  split: Split | undefined;
 };
 
 interface ColorMenuProps {
@@ -335,6 +339,7 @@ function Row(props: RowProps) {
       </span>
       {/* The plan reads how far the reading got, to know when the next subject is due. */}
       {props.queued === false && <Lessons name={name} progress={props.progress} onLessons={(patch) => props.onLessons(subject.id, patch)} />}
+      {props.split && <StudySplit split={props.split} class="col-span-full pl-12 text-xs text-fg-3" />}
     </li>
   );
 }
@@ -514,6 +519,7 @@ export function SubjectManager(props: Props) {
                         queued={planStart === null || !isActive(s) ? null : isQueued(s, planStart)}
                         onActivate={activateSubject}
                         progress={props.progress.find((p) => p.subject_id === s.id)}
+                        split={props.splits.get(s.id)}
                       />
                     ))}
                   </ul>
