@@ -7,5 +7,6 @@ export default {
     anchored: 'One base block, longer or shorter by emphasis.',
   },
   block: 'Base block',
+  other: 'Custom',
   custom: 'Base block in minutes',
 };

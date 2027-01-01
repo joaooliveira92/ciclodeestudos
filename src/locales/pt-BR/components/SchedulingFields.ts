@@ -9,6 +9,7 @@ const pt: typeof en = {
     anchored: 'Um bloco base, maior ou menor conforme a ênfase.',
   },
   block: 'Bloco base',
+  other: 'Outro',
   custom: 'Bloco base em minutos',
 };
 
