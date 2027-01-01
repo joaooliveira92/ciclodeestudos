@@ -32,7 +32,9 @@ const msg = messages(
     study: 'Estude agora',
     continuing: 'Continue o bloco que ficou pela metade.',
     nextInCycle: 'Próximo bloco do seu ciclo.',
-    split: (minutes: number, sessions: number) => `Faltam ${minutes} min deste bloco: faça em ${sessions} sessões, com pausa entre elas.`,
+    split: (minutes: number, sessions: number, each: string) => `Bloco de ${minutes} min: ${sessions} sessões de ${each}, com pausa entre elas.`,
+    splitLeft: (minutes: number, sessions: number) => `Faltam ${minutes} min deste bloco: faça em ${sessions} sessões, com pausa entre elas.`,
+    upTo: (minutes: number) => `até ${minutes}`,
     questions: 'Questões por dia',
     pace: (needed: string, current: string) => `${needed} até a prova; você faz ${current}`,
     noTime: 'Informe sua disponibilidade no Ciclo Pré para saber quanto dura cada bloco.',
@@ -89,7 +91,9 @@ const msg = messages(
     study: 'Study now',
     continuing: 'Finish the block you left halfway.',
     nextInCycle: 'The next block of your cycle.',
-    split: (minutes: number, sessions: number) => `${minutes} min left in this block: take it in ${sessions} sessions, with a break between them.`,
+    split: (minutes: number, sessions: number, each: string) => `${minutes}-min block: ${sessions} sessions of ${each}, with a break between them.`,
+    splitLeft: (minutes: number, sessions: number) => `${minutes} min left in this block: take it in ${sessions} sessions, with a break between them.`,
+    upTo: (minutes: number) => `up to ${minutes}`,
     questions: 'Questions a day',
     pace: (needed: string, current: string) => `${needed} until the exam; you do ${current}`,
     noTime: 'Enter your availability in Study Cycle to know how long each block lasts.',
@@ -339,7 +343,18 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 {next.item.subject.name}
               </p>
               <p class="mt-1 text-fg-2">{next.continuing ? msg.continuing : msg.nextInCycle}</p>
-              {split && split.sessions > 1 && <p class="mt-1 text-fg-2">{msg.split(next.minutes!, split.sessions)}</p>}
+              {split && split.sessions > 1 && (
+                <p class="mt-1 text-fg-2">
+                  {next.continuing
+                    ? msg.splitLeft(next.minutes!, split.sessions)
+                    : msg.split(
+                        next.minutes!,
+                        split.sessions,
+                        // A block that doesn't divide evenly ends on a shorter session.
+                        next.minutes! % split.sessions === 0 ? String(split.minutes) : msg.upTo(split.minutes),
+                      )}
+                </p>
+              )}
               {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
             </div>
             {session ? (

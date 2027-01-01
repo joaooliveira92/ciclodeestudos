@@ -70,7 +70,8 @@ test('"Hoje" says how the week stands against the plan once something was studie
   await fillWeek(page, 2);
   await open(page, '#hoje');
   // 14 hours a week over the divisor of 3, all for one subject: a block of 280 minutes.
-  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('faça em 4 sessões');
+  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('Bloco de 280 min: 4 sessões de 70,');
+  await expect(page.getByRole('region', { name: 'Estude agora' })).not.toContainText('Faltam');
   const effort = page.getByRole('region', { name: 'Seu ritmo' });
   await expect(effort).not.toContainText('plano');
 
@@ -82,6 +83,28 @@ test('"Hoje" says how the week stands against the plan once something was studie
   await page.getByRole('dialog').getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(effort).toContainText('em dia com o plano');
   await expect(effort).toContainText('por dia nos 5 dias de estudo que restam');
+  // The block is now halfway, so what is left of it is what counts.
+  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('Faltam 279 min deste bloco: faça em 4 sessões');
+});
+
+test('"Hoje" words the split of a new block in English, with uneven sessions as a ceiling', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await fillWeek(page, 2);
+  const monday = page.getByRole('textbox', { name: 'Horas líq. de Segunda' });
+  await monday.fill('1');
+  await monday.press('Enter');
+  await expect(monday).toHaveValue('1');
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+  await page.getByRole('button', { name: 'Configurações' }).click();
+  await page.getByRole('dialog', { name: 'Configurações' }).getByRole('button', { name: 'Idioma' }).click();
+  await page.getByRole('radio', { name: 'English (US)' }).click();
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+
+  // `open` waits for Portuguese text. 13 hours a week over the divisor of 3: a block of 260 minutes.
+  await page.goto('/#hoje');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('260-min block: 3 sessions of up to 87,');
 });
 
 test('"Hoje" offers one way to start, and brings the timer bar on request', async ({ page }) => {
