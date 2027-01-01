@@ -151,7 +151,7 @@ describe('execution data', () => {
     const state = repo.getState(db);
     expect(state.profile).toEqual({
       full_name: '', education: '', birth_date: null, next_exam: '', exam_date: null, approvals: '', target_area: '',
-      experience_level: null, target_daily_hours: null, ramp_start: null, ramp_hours: '', ramp_applied: null, onboarded_on: null, plan_start: null,
+      experience_level: null, target_daily_hours: null, ramp_start: null, ramp_hours: '', ramp_applied: null, onboarded_on: null, plan_start: null, study_phase: 'pre',
     });
     expect(state.progress).toEqual([]);
     expect(state.cursor).toEqual({ stopped_subject_id: null, next_subject_id: null, elapsed_minutes: 0, updated_on: null });

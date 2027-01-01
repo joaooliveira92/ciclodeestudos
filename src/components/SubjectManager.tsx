@@ -17,14 +17,13 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { EmphasisChange, ProgressPatch, StudyModule, Subject, SubjectPatch, SubjectProgress } from '../db/types';
+import type { EmphasisChange, ProgressPatch, StudyModule, StudyPhase, Subject, SubjectPatch, SubjectProgress } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
 import type { Offer } from '../domain/offer';
 import type { Split } from '../domain/split';
-import { activeCap, CORE_CAP, CORE_DAYS, FULL_CAP, isQueued, planDay, planMode } from '../domain/plan';
-import { daysBetween } from '../domain/questions';
+import { activeCap, CORE_CAP, CORE_DAYS, FULL_CAP, isQueued, planDay } from '../domain/plan';
 import { commitLessons, commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { COLOR_SLOTS } from '../domain/subjectColor';
@@ -90,7 +89,7 @@ interface Props extends ManagerActions {
   target: number | null;
   /** Day 1 of the progressive plan; null without one. */
   planStart: string | null;
-  examDate: string | null;
+  phase: StudyPhase;
   offer: Offer | null;
   splits: Map<number, Split>;
   progress: SubjectProgress[];
@@ -518,7 +517,7 @@ export function SubjectManager(props: Props) {
 
   const taken = subjects.map((s) => s.name);
   const named = subjects.filter(isActive).length;
-  const { planStart, examDate } = props;
+  const { planStart, phase } = props;
   const today = useToday();
   const active = subjects.filter((s) => isActive(s) && !isQueued(s, planStart)).length;
   const cap = planStart === null ? null : activeCap(planStart, today);
@@ -596,7 +595,7 @@ export function SubjectManager(props: Props) {
               <p class="text-xs text-fg-2">
                 {planStart === null
                   ? msg.planOff(CORE_CAP)
-                  : `${planMode(examDate, today) === 'post' ? msg.postEdital(daysBetween(today, examDate!)) : msg.preEdital} · ${msg.planStatus(planDay(planStart, today), active, cap!)}`}
+                  : `${phase === 'post' ? msg.postEdital : msg.preEdital} · ${msg.planStatus(planDay(planStart, today), active, cap!)}`}
               </p>
             </div>
             <button type="button" class="btn" onClick={planStart === null ? () => props.onSetPlan(true) : stopPlan}>

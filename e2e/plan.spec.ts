@@ -19,7 +19,7 @@ test('a tax student starts with six subjects in the cycle and three queued, and 
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const manager = page.getByRole('dialog');
   const plan = manager.getByRole('region', { name: 'Progressive plan' });
-  await expect(plan).toContainText('Pre-Edital · day 1 · 6 of 8 active');
+  await expect(plan).toContainText('Pre-notice (pré-edital) · day 1 · 6 of 8 active');
   await manager.getByRole('button', { name: 'Activate Statistics' }).click();
   await expect(plan).toContainText('7 of 8 active');
   await page.reload();

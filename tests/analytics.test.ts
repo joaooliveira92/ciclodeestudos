@@ -10,7 +10,7 @@ const topic = (subject_id: number, rounds: Round[], priority: QuestionTopic['pri
   id: subject_id, topic: 't', priority, subject_id, accuracy_target: null, rounds: Array.from({ length: 11 }, (_, i) => rounds[i] ?? empty),
 });
 const subject = (id: number, points: number | null, patch: Partial<Subject> = {}): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, ...patch,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, ...patch,
 });
 const rows = (subjects: Subject[], topics: QuestionTopic[]) => a.subjectRows(subjects, topics, TODAY, GAPS);
 

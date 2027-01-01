@@ -19,9 +19,5 @@ export const planDay = (planStart: string, today: string) => Math.max(1, daysBet
 /** How many subjects the plan holds today. It is advice: the student may confirm past it. */
 export const activeCap = (planStart: string, today: string) => (planDay(planStart, today) <= CORE_DAYS ? CORE_CAP : FULL_CAP);
 
-/** Post-Edital while there is an exam ahead, today included; Pre-Edital with no date or a past one. */
-export const planMode = (examDate: string | null, today: string): 'pre' | 'post' =>
-  examDate !== null && examDate >= today ? 'post' : 'pre';
-
 /** The typed number of subjects, which a plan leaves aside: the cycle is shared by the active ones. */
 export const planTarget = (config: Config, planStart: string | null) => (planStart === null ? config.target_subject_count : null);

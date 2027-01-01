@@ -1,6 +1,11 @@
 import type en from '../../en-US/components/Today';
 
 const pt: typeof en = {
+  spike: (percent) => `Os últimos 7 dias ficaram ${percent}% acima das semanas recentes. Aumente o volume aos poucos para sustentá-lo.`,
+  mix: {
+    pre: 'Teoria com resumos estruturados, revisão espaçada e questões em nível progressivo.',
+    post: 'Questões cronometradas, provas anteriores, simulados, caderno de erros e lei seca.',
+  },
   planOffer: 'Plano progressivo',
   now: 'Agora',
   study: 'Estude agora',

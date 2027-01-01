@@ -7,16 +7,16 @@ const START = '2026-01-01';
 const DAY_100 = '2026-04-10';
 
 const subject = (id: number, activated_on: string | null): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0, foundation_emphasis: null,
 });
 const lessons = (id: number, current: number, total: number): SubjectProgress => ({ ...emptyProgress(id), current_lesson: current, total_lessons: total });
 const session = (subject_id: number, minutes: number, questions_total: number | null, date = DAY_100) =>
   ({ subject_id, minutes, questions_total, date }) as Activity;
 
-const splits = (given: Partial<{ subjects: Subject[]; progress: SubjectProgress[]; activities: Activity[]; exam: string; plan: string | null }>, today = DAY_100) =>
+const splits = (given: Partial<{ subjects: Subject[]; progress: SubjectProgress[]; activities: Activity[]; exam: string; plan: string | null; phase: 'pre' | 'post' }>, today = DAY_100) =>
   studySplits(
     {
-      profile: { plan_start: given.plan === undefined ? START : given.plan, exam_date: given.exam ?? null } as AppState['profile'],
+      profile: { plan_start: given.plan === undefined ? START : given.plan, exam_date: given.exam ?? null, study_phase: given.phase ?? 'pre' } as AppState['profile'],
       subjects: given.subjects ?? [subject(1, START)],
       progress: given.progress ?? [],
       activities: given.activities ?? [],
@@ -26,7 +26,7 @@ const splits = (given: Partial<{ subjects: Subject[]; progress: SubjectProgress[
 
 describe('theory and questions', () => {
   it('start at 70/30 and follow the lessons read, whatever the age', () => {
-    expect([theoryTarget(0, null), theoryTarget(0.5, null), theoryTarget(1, null), theoryTarget(3, null)]).toEqual([70, 50, 30, 30]);
+    expect([theoryTarget(0, 'pre'), theoryTarget(0.5, 'pre'), theoryTarget(1, 'pre'), theoryTarget(3, 'pre')]).toEqual([70, 50, 30, 30]);
     const old = subject(1, START);
     const late = subject(2, DAY_100);
     const targets = splits({ subjects: [old, late], progress: [lessons(1, 9, 10)] });
@@ -43,9 +43,13 @@ describe('theory and questions', () => {
     expect(splits({ subjects: [resumed] }).get(1)!.target).toBe(50);
   });
 
-  it('hold theory at 40% or below in the last 60 days before the exam', () => {
-    expect([theoryTarget(0, 61), theoryTarget(0, 60), theoryTarget(1, 10)]).toEqual([70, 40, 30]);
-    expect(splits({ subjects: [subject(1, DAY_100)], exam: '2026-05-01' }).get(1)!.target).toBe(40);
+  it('hold theory low in the sprint, and take none up in its last 14 days', () => {
+    expect([theoryTarget(0, 'post'), theoryTarget(1, 'post'), theoryTarget(0, 'post', true)]).toEqual([30, 30, 0]);
+    const given = { subjects: [subject(1, DAY_100)], exam: '2026-04-24', phase: 'post' as const };
+    expect(splits(given).get(1)!.target).toBe(0);
+    expect(splits({ ...given, exam: '2026-04-25' }).get(1)!.target).toBe(30);
+    // The phase decides, not the date alone.
+    expect(splits({ ...given, phase: 'pre' }).get(1)!.target).toBe(70);
   });
 
   it('count a session with no questions as theory, over the last 30 days', () => {
@@ -67,8 +71,9 @@ describe('theory and questions', () => {
     expect(splits({}).get(1)!.behind).toBeNull();
   });
 
-  it('are only for the active subjects of a plan', () => {
-    expect(splits({ plan: null }).size).toBe(0);
+  it('leave out the queued subjects of a plan, and age the others from their first session without one', () => {
     expect([...splits({ subjects: [subject(1, START), subject(2, null)] }).keys()]).toEqual([1]);
+    const without = splits({ plan: null, subjects: [subject(1, null)], activities: [session(1, 30, null, START)] });
+    expect(without.get(1)!.target).toBe(37);
   });
 });
