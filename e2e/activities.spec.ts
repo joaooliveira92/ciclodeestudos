@@ -68,7 +68,8 @@ test('a subject and a topic are registered from the form, and the activity is ed
   await recent.getByRole('link').click();
   await page.getByRole('button', { name: 'Excluir' }).click();
   await expect(recent).toBeHidden();
-  await page.getByRole('button', { name: 'Desfazer' }).click();
+  // The entry also moved the cycle, whose toast offers its own undo.
+  await page.locator('.toast', { hasText: 'Atividade excluída' }).getByRole('button', { name: 'Desfazer' }).click();
   await expect(recent.getByRole('listitem')).toHaveCount(1);
   await page.reload();
   await expect(recent.getByRole('listitem')).toHaveCount(1);

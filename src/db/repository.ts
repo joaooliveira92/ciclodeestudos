@@ -68,6 +68,7 @@ const msg = messages(
     badPauses: 'Pausas inválidas.',
     pages: (max: number) => `As páginas lidas vão de 0 a ${max}.`,
     goneActivity: 'Esta atividade não existe mais.',
+    cursorMoved: 'A posição no ciclo já mudou: não dá mais para desfazer.',
     mockDate: 'Informe a data do simulado.',
     goneMock: 'Este simulado não existe mais.',
     goneSubject: 'A disciplina desta atividade não existe mais.',
@@ -91,6 +92,7 @@ const msg = messages(
     badPauses: 'Invalid pauses.',
     pages: (max: number) => `Pages read must be from 0 to ${max}.`,
     goneActivity: 'This activity no longer exists.',
+    cursorMoved: 'The place in the cycle has changed: this can no longer be undone.',
     mockDate: 'Enter the date of the mock exam.',
     goneMock: 'This mock exam no longer exists.',
     goneSubject: 'The subject of this activity no longer exists.',
@@ -739,6 +741,15 @@ export function advanceCursorBlock(db: Database, todayIso: string) {
   });
 }
 
+/** Makes a move in the cycle, answering with the position it replaced when it changed anything. */
+function cursorMove(db: Database, move: () => void): StatePatch {
+  const before = SLICES.cursor(db);
+  move();
+  const after = SLICES.cursor(db);
+  const same = JSON.stringify(before) === JSON.stringify(after);
+  return { cursor: after, deleted: same ? undefined : { kind: 'cursor', before, after } };
+}
+
 /** The whole ledger, or only the topic with `id`. */
 function questionTopics(db: Database, id?: number): QuestionTopic[] {
   const where = (column: string) => (id === undefined ? '' : `WHERE ${column} = ${Number(id)}`);
@@ -1015,7 +1026,19 @@ function insert(db: Database, table: string, row: object) {
  */
 export function restore(db: Database, deleted: Deleted) {
   db.transaction(() => {
-    if (deleted.kind === 'module') {
+    if (deleted.kind === 'cursor') {
+      const { before, after } = deleted;
+      // Only the latest move: undoing an earlier one would also drop what came after it.
+      if (JSON.stringify(SLICES.cursor(db)) !== JSON.stringify(after)) throw new Error(msg.cursorMoved);
+      const known = new Set(orderedSubjects(db).map((s) => s.id));
+      const kept = (id: number | null) => (id !== null && known.has(id) ? id : null);
+      updateCursor(db, {
+        stoppedSubjectId: kept(before.stopped_subject_id),
+        nextSubjectId: kept(before.next_subject_id),
+        elapsedMinutes: before.elapsed_minutes,
+        updatedOn: before.updated_on,
+      });
+    } else if (deleted.kind === 'module') {
       insert(db, 'modules', deleted.module);
       for (const id of deleted.subjectIds) {
         db.exec({ sql: 'UPDATE subjects SET module_id = ? WHERE id = ? AND module_id IS NULL', bind: [deleted.module.id, id] });
@@ -1186,8 +1209,8 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days')),
   advanceRampUp: (db, today) => (advanceRampUp(db, today), read(db, 'profile', 'days')),
   updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
-  updateCursor: (db, patch) => (updateCursor(db, patch), read(db, 'cursor')),
-  advanceCursorBlock: (db, today) => (advanceCursorBlock(db, today), read(db, 'cursor')),
+  updateCursor: (db, patch) => cursorMove(db, () => updateCursor(db, patch)),
+  advanceCursorBlock: (db, today) => cursorMove(db, () => advanceCursorBlock(db, today)),
   addQuestionTopic: (db, input) => topicPatch(db, addQuestionTopic(db, input)),
   updateQuestionTopic: (db, id, patch) => (updateQuestionTopic(db, id, patch), topicPatch(db, id)),
   setQuestionRound: (db, id, index, round) => (setQuestionRound(db, id, index, round), topicPatch(db, id)),
@@ -1213,6 +1236,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     if (deleted.kind === 'topic') return { ...topicPatch(db, deleted.topic.id), ...read(db, 'activities') };
     if (deleted.kind === 'activity') return read(db, 'progress', 'studyLog', 'activities');
     if (deleted.kind === 'mock') return read(db, 'mockExams');
+    if (deleted.kind === 'cursor') return read(db, 'cursor');
     return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams');
   },
 };
