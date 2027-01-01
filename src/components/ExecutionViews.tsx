@@ -13,7 +13,7 @@ import { ResumeCursorBar } from './ResumeCursorBar';
 interface Props {
   subjectId: number | null;
   activityId: number | null;
-  view: Exclude<View, 'today' | 'cycle' | 'questions'>;
+  view: Exclude<View, 'today' | 'cycle' | 'length' | 'questions'>;
   state: AppState;
   cycle: ReturnType<typeof buildCycle>;
   extra: PracticeResult[];

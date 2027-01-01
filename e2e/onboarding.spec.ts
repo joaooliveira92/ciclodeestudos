@@ -54,6 +54,8 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   await expect(monday).toHaveValue('3');
 
   // The chosen style is in use, and can be changed here.
+  const tabs = page.getByRole('navigation', { name: 'Study Cycle pages' });
+  await tabs.getByRole('link', { name: 'Cycle length' }).click();
   const length = page.getByRole('region', { name: 'Cycle length' });
   await expect(length.getByRole('radio', { name: 'Fixed' })).toBeChecked();
   await expect(length).toContainText('sum of the blocks');

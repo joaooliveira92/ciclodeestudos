@@ -39,6 +39,7 @@ test('the plan asks before going over its limit, and stopping it brings every su
   await expect(manager).toBeHidden();
 
   await addSubject(page, 'Ninth');
+  await page.getByRole('navigation', { name: 'Study Cycle pages' }).getByRole('link', { name: 'Cycle length' }).click();
   const count = page.getByRole('textbox', { name: 'Number of subjects in the cycle' });
   await expect(count).toBeDisabled();
   await expect(count).toHaveAttribute('placeholder', '8');

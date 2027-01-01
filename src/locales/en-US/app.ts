@@ -2,6 +2,7 @@ export default {
   titles: {
     today: 'Today',
     cycle: 'Study Cycle',
+    length: 'Cycle length',
     questions: 'Question Tracker',
     progress: 'Resume and progress',
     activities: 'Activities',

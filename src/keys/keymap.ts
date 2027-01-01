@@ -27,7 +27,7 @@ export interface Command {
 }
 
 /** `gt` and `gT` walk the pages in this order. */
-export const PAGE_ORDER: View[] = ['today', 'cycle', 'questions', 'activities', 'history', 'progress', 'timeline', 'annual', 'statistics', 'mocks'];
+export const PAGE_ORDER: View[] = ['today', 'cycle', 'length', 'questions', 'activities', 'history', 'progress', 'timeline', 'annual', 'statistics', 'mocks'];
 
 const command = (id: CommandId, keys: string, group: Group, views?: readonly View[]): Command => ({
   id,
@@ -39,7 +39,7 @@ const command = (id: CommandId, keys: string, group: Group, views?: readonly Vie
   views,
 });
 
-const CYCLE = ['cycle'] as const;
+const CYCLE = ['cycle', 'length'] as const;
 const QUESTIONS = ['questions'] as const;
 const ACTIVITIES = ['activities', 'history'] as const;
 
@@ -63,6 +63,7 @@ export const COMMANDS: Command[] = [
 
   command('go-today', 'g d', 'goTo'),
   command('go-cycle', 'g c', 'goTo'),
+  command('go-length', 'g y', 'goTo'),
   command('go-questions', 'g q', 'goTo'),
   command('go-activities', 'g a', 'goTo'),
   command('go-history', 'g h', 'goTo'),

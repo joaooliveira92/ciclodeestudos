@@ -23,10 +23,9 @@ import { toast } from '../state/toast';
 import { ExpandingDialog } from './ExpandingDialog';
 import { hoursLabel } from './HourControls';
 import { MenuKeys } from './Keys';
-import { PanelHeader } from './PanelHeader';
 import { useToday } from '../state/useToday';
 import { SlidingNumber } from './SlidingNumber';
-import { WeekChart } from './WeekChart';
+import { WeekPlanner } from './WeekPlanner';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/AvailabilityPanel';
 import pt from '../locales/pt-BR/components/AvailabilityPanel';
@@ -34,6 +33,13 @@ import pt from '../locales/pt-BR/components/AvailabilityPanel';
 const msg = messages(en, pt);
 
 const AvailabilityCalendar = lazy(() => import('./AvailabilityCalendar').then((m) => m.AvailabilityCalendar));
+
+/** Ready-made weeks to start from, Monday first. */
+const SHAPES = [
+  ['weekdays', [2, 2, 2, 2, 2, 0, 0]],
+  ['daily', [3, 3, 3, 3, 3, 3, 3]],
+  ['weekend', [1, 1, 1, 1, 1, 5, 5]],
+] as const;
 
 const ITEM = 'cursor-pointer gap-2 px-2.5 py-1.5 text-[13px] pointer-coarse:min-h-11';
 const FLOATING = 'floating border border-line-strong bg-panel shadow-lg';
@@ -72,6 +78,17 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   const weekdays = days.filter((d) => d.day_index < 5);
   const same = (targets: Day[], hours: number) => targets.every((d) => d.net_hours === hours);
   const clearWeek = () => setDays(days, 0, msg.weekCleared);
+
+  const total = weeklyHours(days);
+  const studied = days.filter((d) => d.net_hours > 0).length;
+
+  /** Writes a whole week over this one, offering to put it back. */
+  const applyShape = (week: readonly number[], title: string) => {
+    const changed = days.filter((d) => d.net_hours !== week[d.day_index]);
+    if (!changed.length) return;
+    changed.forEach((d) => onChange(d.day_index, week[d.day_index]));
+    toast({ title, action: { label: msg.undo, run: () => changed.forEach((d) => onChange(d.day_index, d.net_hours)) } });
+  };
 
   useKeyCommands((command) => {
     if (command === 'week-clear' && !same(days, 0)) clearWeek();
@@ -156,12 +173,19 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
     <section ref={panel} class="panel" aria-labelledby="availability-title">
       <ContextMenu>
         <ContextMenuTrigger render={<div />} className="select-text pointer-coarse:select-none" onPointerDownCapture={point} onContextMenuCapture={point}>
-        <PanelHeader id="availability-title" title={msg.title}>
-          <div class="flex items-center gap-4">
-            <p>
-              <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(weeklyHours(days))} /></span>{' '}
-              <span class="text-xs text-fg-3">{msg.net}</span>
+        <header class="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+          <div>
+            <h2 id="availability-title" class="text-xs font-medium text-fg-2">
+              {msg.title}
+            </h2>
+            <p class="mt-1">
+              <span class="num text-5xl font-semibold tracking-tight"><SlidingNumber value={hoursLabel(total)} /></span>{' '}
+              <span class="text-sm text-fg-3">{msg.net}</span>
             </p>
+            {/* An average month has 52 / 12 weeks. */}
+            <p class="mt-1 text-xs text-fg-3">{msg.pace(hoursLabel(Math.round((total * 52) / 12)), hoursLabel(studied ? Math.round((total / studied) * 10) / 10 : 0))}</p>
+          </div>
+          <div class="flex items-center gap-4">
             <button ref={trigger} type="button" class="btn" data-cmd="availability" onClick={open} onPointerEnter={AvailabilityCalendar.warm} onFocus={AvailabilityCalendar.warm} aria-haspopup="dialog">
               <Maximize2 size={14} aria-hidden="true" />
               {msg.calendar}
@@ -182,8 +206,19 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </PanelHeader>
-        <WeekChart days={days} today={today} onChange={onChange} />
+        </header>
+        <div class="flex flex-wrap items-center gap-2 px-5 pt-4" role="group" aria-label={msg.shapes}>
+          <span class="mr-1 text-xs text-fg-3">{msg.shapes}</span>
+          {SHAPES.map(([id, week]) => {
+            const on = days.every((d) => d.net_hours === week[d.day_index]);
+            return (
+              <button key={id} type="button" class={`btn rounded-full! ${on ? 'border-fg! text-fg!' : ''}`} aria-pressed={on} onClick={() => applyShape(week, msg.shape[id])}>
+                {msg.shape[id]}
+              </button>
+            );
+          })}
+        </div>
+        <WeekPlanner days={days} today={today} onChange={onChange} />
         </ContextMenuTrigger>
         <ContextMenuContent className={`${FLOATING} w-64`}>{menuItems(day)}</ContextMenuContent>
       </ContextMenu>

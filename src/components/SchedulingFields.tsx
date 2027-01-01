@@ -1,3 +1,4 @@
+import { Anchor, ChartPie, Equal, type LucideIcon } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
@@ -11,6 +12,8 @@ import pt from '../locales/pt-BR/components/SchedulingFields';
 import { CommitInput } from './CommitInput';
 
 const msg = messages(en, pt);
+
+const ICONS: Record<SchedulingMode, LucideIcon> = { proportional: ChartPie, fixed: Equal, anchored: Anchor };
 
 interface Props {
   mode: SchedulingMode;
@@ -27,17 +30,25 @@ export function SchedulingFields({ mode, block, onChange }: Props) {
   return (
     <div class="space-y-3">
       <RadioGroup aria-label={msg.title} className="gap-2 sm:grid-cols-3" value={mode} onValueChange={(next) => onChange(next as SchedulingMode, block)}>
-        {SCHEDULING_MODES.map((value) => (
-          <FieldLabel key={value} htmlFor={`scheduling-${value}`} className="cursor-pointer border-line-strong transition-colors has-data-checked:border-fg dark:has-data-checked:border-fg">
-            <Field orientation="horizontal" className="items-start">
-              <RadioGroupItem value={value} id={`scheduling-${value}`} aria-label={msg.modes[value]} />
-              <span>
-                {msg.modes[value]}
-                <FieldDescription className="mt-1 text-xs font-normal">{msg.hints[value]}</FieldDescription>
-              </span>
-            </Field>
-          </FieldLabel>
-        ))}
+        {SCHEDULING_MODES.map((value) => {
+          const Icon = ICONS[value];
+          return (
+            <FieldLabel key={value} htmlFor={`scheduling-${value}`} className="cursor-pointer border-line-strong transition-colors has-data-checked:border-fg dark:has-data-checked:border-fg">
+              <Field orientation="horizontal" className="flex-wrap items-start">
+                <span class="flex w-full basis-full" aria-hidden="true">
+                  <span class="rounded-md border border-line-strong p-2">
+                    <Icon size={20} />
+                  </span>
+                </span>
+                <RadioGroupItem value={value} id={`scheduling-${value}`} aria-label={msg.modes[value]} />
+                <span class="min-w-0 flex-1">
+                  {msg.modes[value]}
+                  <FieldDescription className="mt-1 text-xs font-normal">{msg.hints[value]}</FieldDescription>
+                </span>
+              </Field>
+            </FieldLabel>
+          );
+        })}
       </RadioGroup>
       {mode !== 'proportional' && (
         <div class="flex flex-wrap items-center gap-2">
