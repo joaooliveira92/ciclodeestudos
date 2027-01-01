@@ -16,7 +16,7 @@ const fresh = () => {
 
 /** Lets every continuation of an answered request run. */
 const settle = async () => {
-  for (let i = 0; i < 10; i++) await null;
+  for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
 type Method = keyof typeof repo.WRITES;
