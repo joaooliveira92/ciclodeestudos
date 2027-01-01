@@ -1,6 +1,6 @@
 import { Settings2 } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
-import type { StudyModule, Subject, SubjectProgress } from '../db/types';
+import type { StudyModule, StudyPhase, Subject, SubjectProgress } from '../db/types';
 import type { CycleItem } from '../domain/calc';
 import type { Offer } from '../domain/offer';
 import type { Split } from '../domain/split';
@@ -20,7 +20,7 @@ interface Props extends ManagerActions {
   modules: StudyModule[];
   target: number | null;
   planStart: string | null;
-  examDate: string | null;
+  phase: StudyPhase;
   offer: Offer | null;
   splits: Map<number, Split>;
   progress: SubjectProgress[];

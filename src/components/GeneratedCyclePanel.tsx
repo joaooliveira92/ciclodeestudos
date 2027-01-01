@@ -4,9 +4,10 @@ import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
 import { useDragOrder } from '../state/useDragOrder';
 import { useFlip } from '../state/useFlip';
-import type { Config, Day } from '../db/types';
+import type { Config, Day, StudyPhase } from '../db/types';
+import { PRE_DAILY_CAP, PRE_EMPHASIS_MAX, PRE_EMPHASIS_MIN, phaseDays, phaseEmphasis } from '../domain/phase';
 import { isTooShort, raiseWeek, shortBlocks, type buildCycle, type ShortBlocks } from '../domain/calc';
-import { commitEmphasis } from '../domain/parse';
+import { commitEmphasis, HOURS_MAX } from '../domain/parse';
 import { useKeyCommands } from '../keys/row';
 import { toast } from '../state/toast';
 import { formatDecimal, formatDelta, unit } from '../domain/format';
@@ -25,6 +26,7 @@ const msg = messages(en, pt);
 type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes' | 'base'> & {
   config: Config;
   days: Day[];
+  phase: StudyPhase;
   /** The ledger by subject, as `bySubject` returns it. */
   practice: ReturnType<typeof bySubject>;
   onDayHours: (dayIndex: number, hours: number) => void;
@@ -43,7 +45,7 @@ function warning(short: ShortBlocks, min: number) {
   return `${msg.shortAverage(min)} ${msg.addHours(formatDecimal(short.hours))}${fewer}.`;
 }
 
-export function GeneratedCyclePanel({ items, totals, minutes, base, config, days, practice, onDayHours, onEmphasis, onMove, manage }: Props) {
+export function GeneratedCyclePanel({ items, totals, minutes, base, config, days, phase, practice, onDayHours, onEmphasis, onMove, manage }: Props) {
   const rows = useFlip<HTMLOListElement>();
   const proportional = config.scheduling_mode === 'proportional';
   // The typed number of subjects only sizes `proportional` blocks.
@@ -66,7 +68,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
   /** Applies the warning's fix, offering to put things back. */
   const fix = (warned: ShortBlocks) => {
     if (warned.kind === 'average') {
-      const changed = raiseWeek(days, warned.hours);
+      const changed = raiseWeek(phaseDays(days, phase), warned.hours, phase === 'pre' ? PRE_DAILY_CAP : HOURS_MAX);
       changed.forEach((d) => onDayHours(d.day_index, d.net_hours));
       const back = () => changed.forEach((d) => onDayHours(d.day_index, days.find((o) => o.day_index === d.day_index)!.net_hours));
       toast({ title: msg.hoursSet(formatDecimal(warned.hours)), action: { label: msg.undo, run: back } });
@@ -77,6 +79,8 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
       toast({ title: msg.emphasisSet(formatDecimal(warned.emphasis)), action: { label: msg.undo, run: back } });
     }
   };
+
+  const clamped = config.scheduling_mode !== 'fixed' && items.some((i) => phaseEmphasis(i.subject.emphasis, phase) !== i.subject.emphasis);
 
   return (
     <section class={SIDE_PANEL} aria-labelledby="generated-title">
@@ -93,6 +97,12 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
           {manage}
         </div>
       </PanelHeader>
+
+      {clamped && (
+        <p class="border-b border-line px-5 py-3 text-xs text-fg-2">
+          {msg.clamped(formatDecimal(PRE_EMPHASIS_MIN), formatDecimal(PRE_EMPHASIS_MAX))}
+        </p>
+      )}
 
       {short && (
         <div class="rise-in space-y-2 border-b border-line px-5 py-3">

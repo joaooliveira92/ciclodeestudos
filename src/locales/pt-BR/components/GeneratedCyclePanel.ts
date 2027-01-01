@@ -1,6 +1,7 @@
 import type en from '../../en-US/components/GeneratedCyclePanel';
 
 const pt: typeof en = {
+  clamped: (min, max) => `O pré-edital mantém as matérias próximas: a ênfase conta de ${min}x a ${max}x.`,
   result: 'Resultado',
   title: 'Seu ciclo',
   countTip: 'Quantidade informada em Duração do Ciclo',

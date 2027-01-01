@@ -66,15 +66,16 @@ export interface DueReview {
   due: string;
 }
 
-/** One review for each topic that has one due, the longest waiting first, then by priority. */
-export function dueReviews(topics: QuestionTopic[], today: string, gaps: number[]): DueReview[] {
+/** One review for each topic that has one due, the longest waiting first, then by priority; a sprint swaps the two. */
+export function dueReviews(topics: QuestionTopic[], today: string, gaps: number[], priorityFirst = false): DueReview[] {
   const list: DueReview[] = [];
   for (const topic of topics) {
     const index = reviewStatuses(topic, today, gaps).findIndex((s) => s === 'late' || s === 'today') + 1;
     if (index > 0) list.push({ topic, index, due: dueDates(topic.rounds, gaps)[index]! });
   }
   const rank = ({ topic }: DueReview) => (topic.priority ? PRIORITY_RANK[topic.priority] : 0);
-  return list.sort((a, b) => a.due.localeCompare(b.due) || rank(b) - rank(a));
+  const age = (a: DueReview, b: DueReview) => a.due.localeCompare(b.due);
+  return list.sort((a, b) => (priorityFirst ? rank(b) - rank(a) || age(a, b) : age(a, b) || rank(b) - rank(a)));
 }
 
 export interface PlanWeek {

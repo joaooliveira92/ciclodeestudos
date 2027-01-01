@@ -1,4 +1,9 @@
 export default {
+  spike: (percent: number) => `The last 7 days are ${percent}% above your recent weeks. Raise the volume gradually to keep it up.`,
+  mix: {
+    pre: 'Theory with structured summaries, spaced review and progressive question drills.',
+    post: 'Timed questions, past exam papers, mock exams, your error notebook and the letter of the law.',
+  },
   planOffer: 'Progressive plan',
   now: 'Now',
   study: 'Study now',

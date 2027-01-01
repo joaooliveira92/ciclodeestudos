@@ -1,4 +1,6 @@
 export default {
+  badPhase: 'The study phase is not valid.',
+  phaseNeedsExam: 'Set an exam date, today or later, before switching to the post-notice phase.',
   badGaps: 'Invalid review intervals.',
   badScheduling: 'Invalid block length.',
   badTarget: 'Invalid accuracy target.',

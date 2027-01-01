@@ -57,6 +57,33 @@ The last step of the set-up asks how blocks are sized; `Cycle length` on `Study 
 The base block is 30, 40 or 50 min, or a number you type. Changing the style keeps it and every emphasis. `Fixed` and
 `Anchored` don't warn about short blocks, and leave aside the typed number of subjects.
 
+### Study phase
+
+The cycle is in one of two phases, shown on `Today` and on `Study Cycle`. A new cycle starts in `Pre-notice
+(pré-edital)`, unless the first set-up gets an exam date less than 100 days away.
+
+| | `Pre-notice (pré-edital)` | `Post-notice (pós-edital)` |
+|---|---|---|
+| For | The long-horizon foundation | The sprint to a dated exam |
+| Hours a day that count | Up to 8; what you typed is kept | All of them |
+| Emphasis in the cycle | From 0.75x to 1.5x; what you set is kept | As set |
+| Theory | 70% down to 30% | At most 30%, none in the last 14 days |
+| Reviews due | Longest waiting first | Highest priority first |
+| Progressive plan | Offers subjects as readings are finished | Offers none |
+
+The phase never changes by itself. With the exam less than 100 days away, the app asks you to review the switch;
+`Notice published: switch to post-notice…` does it at any time, and needs an exam date of today or later. With 100 days
+or more left it warns that the sprint is early. Before anything is written, a window shows each subject's emphasis and
+minutes before and after. Untick a subject to keep its emphasis, and mark the ones the notice added.
+
+The suggested emphasis starts from the current one and gives more to subjects worth more points, below their accuracy
+target (from 10 answers) or new in the notice, and less to those never started that are worth no more than average.
+`Back to pre-notice…` proposes the emphases held before the sprint, and is asked for once the exam date has passed.
+
+In the post-notice phase the card counts the days down, asks for a full mock exam each week and announces the final
+review. In the pre-notice phase, `Today` warns when the last 7 days went more than 30% above the average of the three
+weeks before, once there are four weeks of history.
+
 ### Progressive plan
 
 The plan brings subjects into the cycle a few at a time. A queued subject gets no time in the cycle; its topics,
@@ -65,21 +92,20 @@ reviews and sessions work as usual. Start or stop it at the top of `Manage subje
 the queue; a moon marks the subjects waiting there. A subject activated again resumes the days it had in the cycle.
 
 The plan holds 8 active subjects in its first 60 days and 22 after; `Activate` asks before going past that. While it
-is on, the cycle is shared by the active subjects, and the typed number of subjects is left aside. The plan is shown
-as Post-Edital while there is an exam date ahead, and as Pre-Edital otherwise.
+is on, the cycle is shared by the active subjects, and the typed number of subjects is left aside.
 
 The plan offers the first subject of the queue, on `Today` and in `Manage subjects`, where it also says what is
-missing. An offer needs, over the last 28 days, 80% of the planned time studied on active subjects and every one of them studied. With no exam
-date it also needs a finished reading for each subject added: `Lessons read` up to the total, typed on each active
-subject's row in `Manage subjects`. With an
-exam date more than 90 days ahead it asks for 30 days since the last subject instead, and from 90 days on it offers
-none. `Activate` still works by hand.
+missing. An offer needs, over the last 28 days, 80% of the planned time studied on active subjects and every one of
+them studied. It also needs a finished reading for each subject added: `Lessons read` up to the total, typed on each
+active subject's row in `Manage subjects`. The post-notice [phase](#study-phase) offers none; `Activate` still works by
+hand.
 
-Each active subject of the plan has an aim for theory and questions, shown on `Today` for the subject to study and, in
+Each subject of the cycle has an aim for theory and questions, shown on `Today` for the subject to study and, in
 `Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% as its
-lessons are read. With no lessons counted it slides over the 120 days since the subject joined. In the last 60 days
-before the exam theory is at most 40%. Beside the aim is the split of the last 30 days, where a session saved without
-question counts, or with none answered, is theory. It is advice: the block's length doesn't change.
+lessons are read. With no lessons counted it slides over the 120 days since the subject joined the plan, or since its
+first session without one. The post-notice phase holds theory lower. Beside the aim is the split of the last 30 days,
+where a session saved without question counts, or with none answered, is theory. It is advice: the block's length
+doesn't change.
 
 The `Tax` area starts with the plan on: Tax Law, General Accounting, Portuguese Language, Constitutional Law,
 Administrative Law, and Logical and Mathematical Reasoning in the cycle, and Statistics, Auditing and Data Analysis

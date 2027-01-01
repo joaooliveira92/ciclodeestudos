@@ -1,4 +1,5 @@
 export default {
+  clamped: (min: string, max: string) => `Pre-notice keeps subjects close: emphasis counts from ${min}x to ${max}x.`,
   result: 'Result',
   title: 'Your cycle',
   countTip: 'Number entered under Cycle length',

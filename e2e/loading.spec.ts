@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, open, test } from './helpers';
 
 /** Parts that are not needed to show the first page. */
-const PARTS = ['QuestionControl', 'ExecutionViews', 'SubjectManager', 'AvailabilityCalendar', 'Modal', 'SettingsDialog', 'DatePopup', 'QuestionStats', 'MockExams', 'AnnualOverview', 'Tracking'];
+const PARTS = ['QuestionControl', 'ExecutionViews', 'SubjectManager', 'PhaseDialog', 'AvailabilityCalendar', 'Modal', 'SettingsDialog', 'DatePopup', 'QuestionStats', 'MockExams', 'AnnualOverview', 'Tracking'];
 
 const watchParts = (page: Page) => {
   const parts = new Set<string>();

@@ -1,4 +1,4 @@
-import { EXAM_LOCK_DAYS, PACE_DAYS, PACE_PERCENT, type Offer, type OfferBlock } from '../domain/offer';
+import { PACE_DAYS, PACE_PERCENT, type Offer, type OfferBlock } from '../domain/offer';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/PlanOffer';
 import pt from '../locales/pt-BR/components/PlanOffer';
@@ -13,11 +13,9 @@ function why(block: OfferBlock) {
     case 'limit':
       return msg.limit(block.cap);
     case 'exam':
-      return msg.exam(EXAM_LOCK_DAYS);
+      return msg.exam;
     case 'reading':
       return block.tracked ? msg.reading : msg.untracked;
-    case 'spacing':
-      return msg.spacing(block.days);
     case 'pace':
       return msg.pace(PACE_PERCENT, PACE_DAYS, block.percent);
     case 'unstudied':

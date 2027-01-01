@@ -22,7 +22,7 @@ const subject = (id: number, name: string, emphasis = 1): Subject => ({
   emphasis,
   sort_order: id,
   module_id: null,
-  accuracy_target: null, color: null, activated_on: null, active_days: 0,
+  accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null,
   points: null,
   weight: null,
 });
@@ -74,7 +74,7 @@ describe('buildCycle', () => {
 describe('scheduling style', () => {
   const set = (scheduling_mode: Config['scheduling_mode'], base_block_minutes: number): Config => ({ ...config(8), scheduling_mode, base_block_minutes });
   const five = [1, 1.25, 0.75, 1, 2].map((emphasis, i) => subject(i + 1, `S${i}`, emphasis));
-  const blocks = (c: Config, subjects = five) => buildCycle(days, c, subjects).items.map((i) => i.allocated);
+  const blocks = (c: Config, subjects = five) => buildCycle(days, c, subjects, null, 'post').items.map((i) => i.allocated);
 
   it('splits 14 h among five subjects into 56 min each when proportional', () => {
     const week = days.map((d) => ({ ...d, net_hours: 2 }));
@@ -91,7 +91,7 @@ describe('scheduling style', () => {
   });
 
   it('scales the base block by emphasis when anchored', () => {
-    const cycle = buildCycle(days, set('anchored', 40), five);
+    const cycle = buildCycle(days, set('anchored', 40), five, null, 'post');
     expect(cycle.items.map((i) => i.allocated)).toEqual([40, 50, 30, 40, 80]);
     expect(cycle.minutes).toBe(240);
   });
@@ -105,7 +105,7 @@ describe('scheduling style', () => {
 
 describe('shortBlocks', () => {
   const warn = (target: number | null, subjects: Subject[], week = days) =>
-    shortBlocks(buildCycle(week, config(target), subjects).items, buildCycle(week, config(target), subjects).base, config(target));
+    shortBlocks(buildCycle(week, config(target), subjects, null, 'post').items, buildCycle(week, config(target), subjects).base, config(target));
   const five = (emphasis = 1) => Array.from({ length: 5 }, (_, i) => subject(i + 1, `S${i + 1}`, emphasis));
   /** 24 h a week: a 480 min cycle. */
   const day24: Day[] = days.map((d, i) => ({ ...d, net_hours: i < 6 ? 4 : 0 }));

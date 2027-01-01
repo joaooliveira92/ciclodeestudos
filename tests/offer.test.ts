@@ -9,7 +9,7 @@ const TODAY = '2026-01-15';
 const days: Day[] = Array.from({ length: 7 }, (_, i) => ({ day_index: i, day_label: '', net_hours: 1 }));
 
 const subject = (id: number, activated_on: string | null): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0, foundation_emphasis: null,
 });
 const lessons = (id: number, current: number, total: number): SubjectProgress => ({ ...emptyProgress(id), current_lesson: current, total_lessons: total });
 const studied = (minutes: number, ...ids: number[]) => ids.map((subject_id) => ({ date: START, subject_id, minutes }));
@@ -18,7 +18,7 @@ interface Given {
   subjects?: Subject[];
   progress?: SubjectProgress[];
   studyLog?: AppState['studyLog'];
-  exam?: string | null;
+  phase?: 'pre' | 'post';
   plan?: string | null;
 }
 
@@ -27,7 +27,7 @@ const offer = (given: Given = {}, today = TODAY) =>
   nextOffer(
     {
       days,
-      profile: { plan_start: given.plan === undefined ? START : given.plan, exam_date: given.exam ?? null } as AppState['profile'],
+      profile: { plan_start: given.plan === undefined ? START : given.plan, study_phase: given.phase ?? 'pre' } as AppState['profile'],
       subjects: given.subjects ?? [subject(1, START), subject(2, null)],
       progress: given.progress ?? [lessons(1, 10, 10)],
       studyLog: given.studyLog ?? studied(600, 1),
@@ -75,11 +75,7 @@ describe('the next subject the plan offers', () => {
     expect(offer({ subjects: full })?.blocked).toEqual({ kind: 'limit', cap: 8 });
   });
 
-  it('with an exam ahead, spaces offers without asking for finished reading, and stops 90 days before', () => {
-    const exam = '2026-12-01';
-    expect(offer({ exam, progress: [] })?.blocked).toEqual({ kind: 'spacing', days: 20 });
-    expect(offer({ exam, progress: [], studyLog: [{ date: '2026-02-01', subject_id: 1, minutes: 2000 }] }, '2026-02-04')?.blocked).toBeNull();
-    expect(offer({ exam: '2026-04-15' })?.blocked).toEqual({ kind: 'exam' });
-    expect(offer({ exam: '2026-04-16' })?.blocked).toEqual({ kind: 'spacing', days: 20 });
+  it('takes up nothing new in the post-notice phase', () => {
+    expect(offer({ phase: 'post' })?.blocked).toEqual({ kind: 'exam' });
   });
 });

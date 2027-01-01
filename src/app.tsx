@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ErrorScreen } from './components/ErrorScreen';
 import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { PageSkeleton } from './components/PageSkeleton';
+import { PhaseCard } from './components/PhaseCard';
 import { SectionTabs } from './components/MainNav';
 import { SidePanelLayout } from './components/SidePanelLayout';
 import { SubjectManagerButton } from './components/SubjectManagerButton';
@@ -85,8 +86,8 @@ export function App() {
   }, [view, locale]);
 
   const computed = useMemo(
-    () => state && buildCycle(state.days, state.config, state.subjects, state.profile.plan_start),
-    [state?.days, state?.config, state?.subjects, state?.profile.plan_start],
+    () => state && buildCycle(state.days, state.config, state.subjects, state.profile.plan_start, state.profile.study_phase),
+    [state?.days, state?.config, state?.subjects, state?.profile.plan_start, state?.profile.study_phase],
   );
 
   // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
@@ -153,7 +154,7 @@ export function App() {
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
         {view === 'today' ? (
-          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} splits={splits} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} />
+          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} splits={splits} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} practice={practice} onSetPhase={actions.setStudyPhase} />
         ) : view !== 'cycle' && view !== 'length' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{pageTitles()[view]}</h1>
@@ -192,6 +193,7 @@ export function App() {
                   base={cycle.base}
                   config={config}
                   days={state.days}
+                  phase={state.profile.study_phase}
                   practice={practice}
                   onDayHours={actions.updateDay}
                   onEmphasis={(id, emphasis) => actions.updateSubject(id, { emphasis })}
@@ -202,7 +204,7 @@ export function App() {
                       modules={state.modules}
                       target={config.target_subject_count}
                       planStart={state.profile.plan_start}
-                      examDate={state.profile.exam_date}
+                      phase={state.profile.study_phase}
                       onSetPlan={actions.setPlan}
                       onActivate={actions.activateSubject}
                       onQueue={actions.queueSubject}
@@ -229,6 +231,7 @@ export function App() {
             <h1 class="sr-only">{pageTitles()[view]}</h1>
             <SectionTabs current={view} />
             {!hasHistory(state) && !(cycle.weekly > 0 && cycle.items.length > 0) && <Welcome hasHours={cycle.weekly > 0} hasSubjects={cycle.items.length > 0} />}
+            <PhaseCard state={state} practice={practice} onSetPhase={actions.setStudyPhase} />
             {cycle.items.length > 0 && (
               <button
                 type="button"
