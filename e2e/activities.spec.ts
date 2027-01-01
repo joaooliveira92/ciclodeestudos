@@ -273,6 +273,64 @@ test('time with the app closed is counted only if the student says so', async ({
   await expect(bar.getByRole('button', { name: 'Pausar' })).toBeVisible();
 });
 
+test('time away inside a countdown is counted by default, and the answer can be undone', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
+  await open(page);
+  await addSubject(page, 'Disciplina A');
+  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
+  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), 'Disciplina A');
+  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('60');
+  await bar.getByRole('button', { name: 'Iniciar' }).click();
+  await expect(page).toHaveTitle(/^(01:00:00|00:59:5\d) · /);
+  await page.clock.fastForward('20:00');
+  await page.reload();
+  const count = bar.getByRole('button', { name: 'Contar', exact: true });
+  await expect(count).toHaveClass(/btn-primary/);
+  await count.click();
+  await expect(bar.getByRole('timer')).toHaveText(/^00:(40:0|39:5)/);
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await bar.getByRole('button', { name: 'Não contar' }).click();
+  await expect(bar.getByRole('timer')).toHaveText(/^00:(59:|60:|01:00:)/);
+  await page.getByRole('button', { name: 'Desfazer' }).click();
+  await expect(count).toBeVisible();
+});
+
+test('a running session keeps the screen on, and the end of a countdown is notified', async ({ page }) => {
+  await page.addInitScript(() => {
+    const seen = window as { locks?: boolean[]; notices?: string[] };
+    seen.locks = [];
+    seen.notices = [];
+    // The real ones depend on the machine: a headless browser shows nothing and may refuse the lock.
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: {
+        request: async () => {
+          const index = seen.locks!.push(true) - 1;
+          const lock = { released: false, release: async () => void ((lock.released = true), (seen.locks![index] = false)) };
+          return lock;
+        },
+      },
+    });
+    Object.defineProperty(Notification, 'permission', { get: () => 'granted' });
+    ServiceWorkerRegistration.prototype.showNotification = async (title) => void seen.notices!.push(title);
+  });
+  const seen = () =>
+    page.evaluate(() => {
+      const { locks, notices } = window as { locks?: boolean[]; notices?: string[] };
+      return [locks, notices];
+    });
+  await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
+  await open(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await addSubject(page, 'Disciplina A');
+  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
+  await choose(bar.getByRole('combobox', { name: 'Disciplina' }), 'Disciplina A');
+  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('1');
+  await bar.getByRole('button', { name: 'Iniciar' }).click();
+  await expect.poll(seen).toEqual([[true], []]);
+  await page.clock.runFor('01:05');
+  await expect.poll(seen).toEqual([[false], ['Bloco concluído']]);
+});
+
 test('an alarm not yet silenced sounds again after a reload, on the first click', async ({ page }) => {
   await page.addInitScript(() => {
     const create = AudioContext.prototype.createOscillator;

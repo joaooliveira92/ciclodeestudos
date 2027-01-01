@@ -1,7 +1,9 @@
-/** Wakes the page when a countdown ends: a background tab delays its own timers by up to a minute. */
+/** Wakes the page while a session runs: a background tab delays its own timers by up to a minute. */
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-self.onmessage = ({ data }: MessageEvent<number>) => {
+/** `after` asks for one call in that many milliseconds, `every` for one each time they pass. */
+self.onmessage = ({ data }: MessageEvent<{ after: number } | { every: number }>) => {
   clearTimeout(timer);
-  timer = setTimeout(() => self.postMessage(null), data);
+  const wake = () => self.postMessage(null);
+  timer = 'after' in data ? setTimeout(wake, data.after) : setInterval(wake, data.every);
 };
