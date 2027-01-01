@@ -386,3 +386,44 @@ describe('pages of an activity', () => {
     expect(() => db.exec('UPDATE activities SET pages_read = -1')).toThrow();
   });
 });
+
+describe('the first study of a topic', () => {
+  const state = () => repo.getState(db);
+  const firstStudy = () => state().questions[0].rounds[0];
+
+  beforeEach(() => {
+    addNamed('A');
+    repo.addQuestionTopic(db, { topic: 'T', priority: null, subjectId: state().subjects[0].id, studyDate: null });
+  });
+
+  const session = (date: string, topicId: number | null = state().questions[0].id) => ({
+    date,
+    subjectId: state().subjects[0].id,
+    topicId,
+    seconds: 600,
+    startTime: '08:00',
+    notes: '',
+  });
+
+  it('is its first session, and later ones leave it', () => {
+    repo.addActivity(db, { ...session('2026-03-01'), mode: 'timer' });
+    repo.addActivity(db, { ...session('2026-03-05'), mode: 'manual' });
+    expect(firstStudy()).toEqual({ date: '2026-03-01', total: null, correct: null });
+  });
+
+  it('is noted when an edit names the topic, and not brought back by one that keeps it', () => {
+    repo.addActivity(db, { ...session('2026-03-01', null), mode: 'manual' });
+    const [{ id }] = state().activities;
+    repo.updateActivity(db, id, session('2026-03-02'));
+    expect(firstStudy().date).toBe('2026-03-02');
+    repo.updateQuestionTopic(db, state().questions[0].id, { studyDate: null });
+    repo.updateActivity(db, id, session('2026-03-02'));
+    expect(firstStudy().date).toBeNull();
+  });
+
+  it('is left alone on a topic with results', () => {
+    repo.setQuestionRound(db, state().questions[0].id, 0, { date: null, total: 10, correct: 8 });
+    repo.addActivity(db, { ...session('2026-03-01'), mode: 'timer' });
+    expect(firstStudy()).toEqual({ date: null, total: 10, correct: 8 });
+  });
+});

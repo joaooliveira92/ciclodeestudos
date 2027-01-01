@@ -3,9 +3,10 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact
 import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor, type QuestionType } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
 import { efficiency, formatClock, formatPauses } from '../domain/activity';
-import { timeInSaoPaulo, todayInSaoPaulo } from '../domain/date';
+import { formatDayMonth, timeInSaoPaulo, todayInSaoPaulo } from '../domain/date';
 import { commitPages, commitQuestions } from '../domain/parse';
 import { blockMinutes, cursorAfterSession } from '../domain/progress';
+import { nextStudy } from '../domain/today';
 import { formatAccuracy } from '../domain/questions';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
@@ -25,6 +26,7 @@ import {
   startSession,
   useSession,
   useShowElapsed,
+  useStale,
   type Session,
 } from '../state/timer';
 import { toast } from '../state/toast';
@@ -41,6 +43,7 @@ const msg = messages(
     start: 'Iniciar',
     studyTime: 'Tempo de estudo',
     paused: 'Pausado',
+    stale: (day: string) => `Sessão de ${day}: salve naquele dia ou descarte.`,
     pause: 'Pausar',
     discard: 'Descartar sessão',
     discardQuestion: 'Descartar sessão?',
@@ -69,12 +72,14 @@ const msg = messages(
     dontCount: 'Não contar',
     overADay: 'A sessão passou de 24 horas: só 24 horas serão registradas.',
     updateResume: 'Atualizar “Onde continuar”',
+    resumeFromHere: 'Continuar o ciclo a partir desta disciplina',
   },
   {
     timer: 'Timer',
     start: 'Start',
     studyTime: 'Study time',
     paused: 'Paused',
+    stale: (day: string) => `Session from ${day}: save it to that day or discard it.`,
     pause: 'Pause',
     discard: 'Discard session',
     discardQuestion: 'Discard session?',
@@ -103,6 +108,7 @@ const msg = messages(
     dontCount: 'Don’t count it',
     overADay: 'The session is over 24 hours: only 24 hours will be logged.',
     updateResume: 'Update “Where to continue”',
+    resumeFromHere: 'Continue the cycle from this subject',
   },
 );
 
@@ -186,14 +192,16 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
     };
   }, []);
 
-  // Until something is picked, the one the page suggests, or where the student stopped.
+  // Until something is picked, the block the cycle asks for, or where the student stopped.
   const [subjectId, topicId] = picked ?? [suggested ?? cursor.stopped_subject_id, null];
   const minutes = duration.trim() === '' ? null : Number(duration);
   const validMinutes = minutes === null || (Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_ACTIVITY_MINUTES);
   const startable = validMinutes && subjects.some((s) => s.id === subjectId && isActive(s));
   const item = items.find((i) => i.subject.id === subjectId);
   const block = item ? blockMinutes(item.allocated, cursor, item.subject.id) : null;
-  const remaining = session && remainingSeconds(session);
+  const stale = useStale(session);
+  // A session that can't go on has nothing left to count down.
+  const remaining = session && !stale ? remainingSeconds(session) : null;
   // The time left, when that is the figure on the clock.
   const shown = showElapsed ? null : remaining;
   const subject = subjects.find((s) => s.id === session?.subjectId);
@@ -260,8 +268,13 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
               <SubjectMark id={session.subjectId} class="mr-2" />
               <span class="font-medium">{subject?.name || common.noSubject}</span>
               {topic && <span class="ml-2 text-xs text-fg-2">{topic.topic}</span>}
-              {!running && !session.ringing && <span class="ml-2 text-xs text-warn">{msg.paused}</span>}
+              {!running && !session.ringing && !stale && <span class="ml-2 text-xs text-warn">{msg.paused}</span>}
             </p>
+            {stale && (
+              <p class="w-full text-sm text-warn" role="alert">
+                {msg.stale(formatDayMonth(todayInSaoPaulo(new Date(session.startedAt))))}
+              </p>
+            )}
             {session.ringing && (
               <p class="flex items-center gap-2 text-sm font-medium text-warn" role="alert">
                 {msg.blockDone}
@@ -308,18 +321,20 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
-                  <button
-                    type="button"
-                    class="btn"
-                    data-cmd="timer"
-                    onClick={() => {
-                      unlockAlarm();
-                      resumeSession();
-                    }}
-                  >
-                    <Play size={14} aria-hidden="true" />
-                    {msg.resume}
-                  </button>
+                  {!stale && (
+                    <button
+                      type="button"
+                      class="btn"
+                      data-cmd="timer"
+                      onClick={() => {
+                        unlockAlarm();
+                        resumeSession();
+                      }}
+                    >
+                      <Play size={14} aria-hidden="true" />
+                      {msg.resume}
+                    </button>
+                  )}
                   <button type="button" class="btn-primary gap-1.5" data-cmd="timer-save" onClick={() => {
                     silenceAlarm();
                     void Modal.need().then(() => setSaving(true), loadFailed);
@@ -348,7 +363,10 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
   const [notes, setNotes] = useState('');
   const [counts, setCounts] = useState<{ total: string; correct: string; type: QuestionType | '' }>({ total: '', correct: '', type: '' });
   const [pages, setPages] = useState('');
-  const [resume, setResume] = useState(true);
+  // Null until the box is touched: then only the block the cycle asks for moves it.
+  const [resumeChoice, setResumeChoice] = useState<boolean | null>(null);
+  const isBlock = nextStudy(items, cursor)?.item.subject.id === chosen[0];
+  const resume = resumeChoice ?? isBlock;
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const seconds = Math.min(MAX_ACTIVITY_SECONDS, elapsedSeconds(session));
@@ -365,8 +383,9 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
     if ('error' in read) return setError(read.error);
     setBusy(true);
     const started = new Date(session.startedAt);
+    const date = todayInSaoPaulo(started);
     const ok = await actions.addActivity({
-      date: todayInSaoPaulo(started),
+      date,
       startTime: timeInSaoPaulo(started),
       subjectId: subjectId!,
       topicId,
@@ -381,7 +400,7 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
     setBusy(false);
     if (!ok) return;
     const ids = items.map((i) => i.subject.id);
-    if (resume) void actions.updateCursor(cursorAfterSession(cursor, ids, subjectId!, Math.max(1, Math.round(seconds / 60)), todayInSaoPaulo()));
+    if (resume) void actions.updateCursor(cursorAfterSession(cursor, ids, subjectId!, Math.max(1, Math.round(seconds / 60)), date));
     onSaved();
     discardSession();
     onClose();
@@ -410,7 +429,11 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
             {msg.overADay}
           </p>
         )}
-        <SubjectTopicFields subjectId={chosen[0]} topicId={chosen[1]} onChange={(s, t) => setChosen([s, t])} />
+        <SubjectTopicFields subjectId={chosen[0]} topicId={chosen[1]} onChange={(s, t) => {
+            if (s !== chosen[0]) setResumeChoice(null);
+            setChosen([s, t]);
+          }}
+        />
         <QuestionFields {...counts} onChange={(patch) => setCounts((c) => ({ ...c, ...patch }))} />
         <PagesField value={pages} onChange={setPages} />
         <label class="block">
@@ -424,8 +447,8 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
           />
         </label>
         <label class="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={resume} onChange={(e) => setResume(e.currentTarget.checked)} />
-          {msg.updateResume}
+          <input type="checkbox" checked={resume} onChange={(e) => setResumeChoice(e.currentTarget.checked)} />
+          {isBlock ? msg.updateResume : msg.resumeFromHere}
         </label>
         {error && (
           <p class="text-xs text-danger" role="alert">

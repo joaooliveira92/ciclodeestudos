@@ -50,7 +50,11 @@ of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zer
 countdown, double-clicking the clock, or `Configurações` > `Cronômetro`, switches between the time left and
 the time studied. If
 the app was closed or the computer asleep for over 5 minutes during a run, it asks whether that time counts.
-Saving a session can update `Onde continuar`.
+Saving a session of the block the cycle asks for updates `Onde continuar`. A session of any
+other subject is only logged, unless you tick the box to continue the cycle from it.
+
+A session begun on an earlier day and paused for more than 3 hours takes no more time: save it, to the day it began, or
+discard it. Leaving out time the app was closed since an earlier day ends the session there too.
 
 ## Questions and mock exams
 
@@ -63,6 +67,10 @@ topic can have its own target, typed under `Disciplinas e assuntos` (a topic's a
 over its subject's, which wins over the general one. Figures about a whole subject use the subject's. Choosing a
 subject narrows the page to it (`#estatisticas/3`). `Por disciplina` ranks the subjects by share of correct
 answers, worst or best first, and each opens onto its topics, the weakest first.
+
+The first session saved with a topic, timed or typed, is that topic's first study, which schedules its first review,
+unless the topic already has a date or results. Deleting the session leaves the date; clear it in `Controle de Questões`
+if the session was a mistake.
 
 A session can also record the questions answered in it, when saved by the timer, typed by hand or edited. They
 count in the subject's totals, the charts and the topic's goal on its date, but not in the passes, the review

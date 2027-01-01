@@ -253,7 +253,7 @@ export function App() {
       <TimerBar
         cursor={state.cursor}
         items={cycle.items}
-        suggested={view === 'hoje' ? nextStudy(cycle.items, state.cursor)?.item.subject.id : undefined}
+        suggested={nextStudy(cycle.items, state.cursor)?.item.subject.id}
       />
     </Catalog.Provider>
     </SubjectColors.Provider>

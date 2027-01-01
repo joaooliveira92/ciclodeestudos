@@ -16,7 +16,7 @@ import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
 import { snoozeBackup, useBackupLog } from '../state/backupLog';
-import { startSession, useSession } from '../state/timer';
+import { startSession, useSession, useStale } from '../state/timer';
 import { useToday } from '../state/useToday';
 import { EmptyState } from './EmptyState';
 import { PanelHeader } from './PanelHeader';
@@ -37,6 +37,7 @@ const msg = messages(
     start: (minutes: number | null) => (minutes === null ? 'Começar a estudar' : `Começar ${minutes} min`),
     running: 'Sessão em andamento. Pause e salve na barra do cronômetro.',
     paused: 'Sessão pausada. Retome ou salve na barra do cronômetro.',
+    stale: 'Há uma sessão de outro dia. Salve ou descarte na barra do cronômetro para começar.',
     emptyTitle: 'Monte seu ciclo de estudos',
     empty: 'Informe suas horas da semana e suas disciplinas. Depois, esta tela diz o que estudar.',
     build: 'Montar o ciclo',
@@ -89,6 +90,7 @@ const msg = messages(
     start: (minutes: number | null) => (minutes === null ? 'Start studying' : `Start ${minutes} min`),
     running: 'Session under way. Pause and save it on the timer bar.',
     paused: 'Session paused. Resume or save it on the timer bar.',
+    stale: 'There is a session from another day. Save or discard it on the timer bar to start.',
     emptyTitle: 'Build your study cycle',
     empty: 'Enter your weekly hours and your subjects. This page then says what to study.',
     build: 'Build the cycle',
@@ -206,6 +208,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
   // Nothing to ask while the file is looked up or kept up to date.
   const remind = (auto.mode === 'unsupported' || auto.mode === 'off') && backupDue(backup.last, backup.snoozed, today);
   const session = useSession();
+  const stale = useStale(session);
   const gaps = state.config.review_gaps;
   const next = nextStudy(items, state.cursor);
   const reviews = dueReviews(questions, today, gaps);
@@ -327,7 +330,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
             </div>
             {session ? (
               <p class="text-warn" role="status">
-                {session.since === null ? msg.paused : msg.running}
+                {stale ? msg.stale : session.since === null ? msg.paused : msg.running}
               </p>
             ) : (
               <button
