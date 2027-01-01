@@ -302,7 +302,8 @@ export function keepSessionAcross(before: Named, after: Named): (() => void) | n
   else if (!sameTopic(previous.topicId)) set({ ...previous, topicId: null });
   else if (!moved) return null;
   return () => {
-    if (moved) setDraft(typed);
+    // Only the pick comes back: what was typed since then stays.
+    if (moved && draft?.startedAt === previous.startedAt) setDraft({ ...draft, choice: typed!.choice });
     set(previous);
   };
 }

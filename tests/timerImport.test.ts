@@ -31,8 +31,9 @@ describe('a running session when the stored data is replaced', () => {
     keepDraft(session, { ...sessionDraft(session), choice: [2, null], notes: 'Rever' });
     const undo = keepSessionAcross(two('Bancos'), two('Libras'));
     expect(sessionDraft(session)).toMatchObject({ choice: null, notes: 'Rever' });
+    keepDraft(session, { ...sessionDraft(session), notes: 'Rever NAT' });
     undo!();
-    expect(sessionDraft(session).choice).toEqual([2, null]);
+    expect(sessionDraft(session)).toMatchObject({ choice: [2, null], notes: 'Rever NAT' });
     vi.useRealTimers();
   });
 

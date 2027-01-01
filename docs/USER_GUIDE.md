@@ -110,7 +110,7 @@ and the edit screen can rename them.
 
 The timer bar at the foot of the page starts, pauses and resumes a session, and asks how it went when it is saved.
 The session is kept in the browser, so a reload doesn't lose it. It also counts the
-pauses you resume from and their time, and shows the efficiency: focus time over focus plus pause time. The pause
+pauses you resume from and their time, and a saved session shows them with its efficiency: focus time over focus plus pause time. The pause
 that ends a session isn't counted, and manual entries have no pause data, so they show a dash. A running one keeps counting while the app is
 closed: pause before leaving, or correct the time afterwards. The date and start time are São Paulo's.
 
