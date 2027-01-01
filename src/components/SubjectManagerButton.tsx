@@ -1,6 +1,7 @@
 import { Settings2 } from 'lucide-preact';
 import { useRef, useState } from 'preact/hooks';
 import type { StudyModule, Subject } from '../db/types';
+import type { CycleItem } from '../domain/calc';
 import { lazy, loadFailed } from '../lazy';
 import { ExpandingDialog } from './ExpandingDialog';
 import type { ManagerActions } from './SubjectManager';
@@ -16,6 +17,7 @@ interface Props extends ManagerActions {
   subjects: Subject[];
   modules: StudyModule[];
   target: number | null;
+  items: CycleItem[];
   withProgress: Set<number>;
 }
 
