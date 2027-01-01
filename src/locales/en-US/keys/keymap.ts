@@ -18,6 +18,7 @@ export default {
     forward: 'Forward in history',
     'go-today': 'Today',
     'go-cycle': 'Study Cycle',
+    'go-length': 'Cycle length',
     'go-questions': 'Question Tracker',
     'go-activities': 'Activity calendar',
     'go-history': 'History',

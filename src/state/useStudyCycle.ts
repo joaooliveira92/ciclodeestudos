@@ -216,7 +216,7 @@ export function useStudyCycle() {
       activateSubject: (id: number, override: boolean) => mutate(null, 'activateSubject', id, todayInSaoPaulo(), override),
       setLessons: (id: number, patch: Pick<ProgressPatch, 'totalLessons' | 'currentLesson'>) =>
         mutate(null, 'updateSubjectProgress', id, patch),
-      queueSubject: (id: number) => mutate(null, 'queueSubject', id),
+      queueSubject: (id: number) => mutate(null, 'queueSubject', id, todayInSaoPaulo()),
       completeOnboarding: (input: OnboardingInput) => stored('completeOnboarding', input, todayInSaoPaulo()),
       advanceRampUp: (today: string) => mutate(null, 'advanceRampUp', today),
       addActivity: (input: ActivityInput) => stored('addActivity', input),

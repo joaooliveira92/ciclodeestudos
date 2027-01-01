@@ -9,7 +9,7 @@ const TODAY = '2026-01-15';
 const days: Day[] = Array.from({ length: 7 }, (_, i) => ({ day_index: i, day_label: '', net_hours: 1 }));
 
 const subject = (id: number, activated_on: string | null): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0,
 });
 const lessons = (id: number, current: number, total: number): SubjectProgress => ({ ...emptyProgress(id), current_lesson: current, total_lessons: total });
 const studied = (minutes: number, ...ids: number[]) => ids.map((subject_id) => ({ date: START, subject_id, minutes }));
@@ -43,6 +43,10 @@ describe('the next subject the plan offers', () => {
   it('is nothing without a plan or a queue', () => {
     expect(offer({ plan: null })).toBeNull();
     expect(offer({ subjects: [subject(1, START)] })).toBeNull();
+  });
+
+  it('does not count the time on a queued subject toward the pace', () => {
+    expect(offer({ studyLog: [...studied(10, 1), ...studied(6000, 2)] })?.blocked).toMatchObject({ kind: 'pace' });
   });
 
   it('asks for one finished reading for each subject added', () => {

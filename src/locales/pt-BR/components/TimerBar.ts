@@ -1,6 +1,8 @@
 import type en from '../../en-US/components/TimerBar';
 
 const pt: typeof en = {
+  openPicker: 'Escolher o que estudar',
+  closePicker: 'Fechar a escolha do estudo',
   timer: 'Cronômetro',
   start: 'Iniciar',
   studyTime: 'Tempo de estudo',

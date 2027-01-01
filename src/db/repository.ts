@@ -184,6 +184,8 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   accuracy_target: OWN_TARGET,
   color: `INTEGER CHECK (color BETWEEN 1 AND ${COLOR_SLOTS})`,
   activated_on: "TEXT CHECK (activated_on IS NULL OR activated_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+  // Days in the cycle before the last time it was sent to the queue.
+  active_days: "INTEGER NOT NULL DEFAULT 0 CHECK (active_days >= 0)",
 };
 
 const MODULE_COLUMNS: Record<string, string> = {
@@ -372,7 +374,7 @@ function rows<T>(db: Database, sql: string): T[] {
 const orderedSubjects = (db: Database) =>
   rows<Subject>(
     db,
-    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color, activated_on
+    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color, activated_on, active_days
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
@@ -488,11 +490,12 @@ export function addSubject(db: Database, name = '', moduleId: number | null = nu
 const activate = (db: Database, id: number, today: string) =>
   db.exec({ sql: 'UPDATE subjects SET activated_on = ? WHERE id = ? AND activated_on IS NULL', bind: [today, id] });
 
-/** Starting keeps every subject already in the cycle; stopping forgets the queue and the dates. */
+/** Starting keeps in the cycle what the plan holds, in order, and queues the rest; stopping forgets the queue and the dates. */
 function writePlan(db: Database, start: string | null) {
   db.exec({ sql: 'UPDATE student_profile SET plan_start = ? WHERE id = 1', bind: [start] });
-  db.exec('UPDATE subjects SET activated_on = NULL');
-  if (start !== null) for (const subject of orderedSubjects(db).filter(isActive)) activate(db, subject.id, start);
+  db.exec('UPDATE subjects SET activated_on = NULL, active_days = 0');
+  if (start === null) return;
+  for (const subject of orderedSubjects(db).filter(isActive).slice(0, activeCap(start, start))) activate(db, subject.id, start);
 }
 
 export function setPlan(db: Database, on: boolean, today: string) {
@@ -517,8 +520,14 @@ export function activateSubject(db: Database, id: number, today: string, overrid
   });
 }
 
-export function queueSubject(db: Database, id: number) {
-  db.exec({ sql: 'UPDATE subjects SET activated_on = NULL WHERE id = ?', bind: [id] });
+/** The days it was in the cycle are kept, so that activating it again resumes its age. */
+export function queueSubject(db: Database, id: number, today: string) {
+  if (!isDay(today)) throw new Error(msg.badPlanDate);
+  db.exec({
+    sql: `UPDATE subjects SET active_days = active_days + max(0, CAST(julianday(?) - julianday(activated_on) AS INTEGER)),
+            activated_on = NULL WHERE id = ? AND activated_on IS NOT NULL`,
+    bind: [today, id],
+  });
 }
 
 const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
@@ -710,7 +719,7 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
     if (queued.length === 0) return;
     writePlan(db, today);
     for (const subject of orderedSubjects(db)) {
-      if (queued.some((name) => normalize(name) === normalize(subject.name))) queueSubject(db, subject.id);
+      if (queued.some((name) => normalize(name) === normalize(subject.name))) queueSubject(db, subject.id, today);
     }
   });
 }
@@ -1342,7 +1351,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   },
   setPlan: (db, ...args) => (setPlan(db, ...args), read(db, 'subjects', 'profile')),
   activateSubject: (db, ...args) => (activateSubject(db, ...args), read(db, 'subjects')),
-  queueSubject: (db, id) => (queueSubject(db, id), read(db, 'subjects')),
+  queueSubject: (db, ...args) => (queueSubject(db, ...args), read(db, 'subjects')),
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
   completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects', 'config')),

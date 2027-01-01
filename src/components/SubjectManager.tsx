@@ -595,7 +595,7 @@ export function SubjectManager(props: Props) {
               </div>
               <p class="text-xs text-fg-2">
                 {planStart === null
-                  ? msg.planOff
+                  ? msg.planOff(CORE_CAP)
                   : `${planMode(examDate, today) === 'post' ? msg.postEdital(daysBetween(today, examDate!)) : msg.preEdital} · ${msg.planStatus(planDay(planStart, today), active, cap!)}`}
               </p>
             </div>

@@ -46,9 +46,11 @@ export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
   const { view, subjectId, activityId } = useView();
   useAutoBackup(state, actions.exportData);
-  // On the today page the timer bar waits to be asked for, and leaving the page puts it away.
-  const [choosing, setChoosing] = useState(false);
-  if (choosing && view !== 'today') setChoosing(false);
+  // The page the timer bar was asked for on; leaving it puts the bar away.
+  const [choosingOn, setChoosingOn] = useState<View | null>(null);
+  if (choosingOn !== null && choosingOn !== view) setChoosingOn(null);
+  const choosing = choosingOn === view;
+  const setChoosing = (open: boolean) => setChoosingOn(open ? view : null);
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
   useEffect(() => preloadView(view), [view]);
@@ -152,7 +154,7 @@ export function App() {
       <ErrorBoundary resetKey={view}>
         {view === 'today' ? (
           <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} splits={splits} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} />
-        ) : view !== 'cycle' ? (
+        ) : view !== 'cycle' && view !== 'length' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{pageTitles()[view]}</h1>
             <SectionTabs current={view} />
@@ -225,6 +227,7 @@ export function App() {
             }
           >
             <h1 class="sr-only">{pageTitles()[view]}</h1>
+            <SectionTabs current={view} />
             {!hasHistory(state) && !(cycle.weekly > 0 && cycle.items.length > 0) && <Welcome hasHours={cycle.weekly > 0} hasSubjects={cycle.items.length > 0} />}
             {cycle.items.length > 0 && (
               <button
@@ -235,26 +238,30 @@ export function App() {
                 {msg.seeCycle}
               </button>
             )}
-            <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
-            <CycleSummaryCard
-              config={config}
-              planned={state.profile.plan_start !== null}
-              weekly={cycle.weekly}
-              minutes={cycle.minutes}
-              base={cycle.base}
-              items={cycle.items}
-              onTargetChange={actions.setTargetCount}
-              onSchedulingChange={actions.setScheduling}
-            />
+            {view === 'cycle' ? (
+              <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
+            ) : (
+              <CycleSummaryCard
+                config={config}
+                planned={state.profile.plan_start !== null}
+                weekly={cycle.weekly}
+                minutes={cycle.minutes}
+                base={cycle.base}
+                items={cycle.items}
+                onTargetChange={actions.setTargetCount}
+                onSchedulingChange={actions.setScheduling}
+              />
+            )}
           </SidePanelLayout>
         )}
       </ErrorBoundary>
       <TimerBar
+        view={view}
         cursor={state.cursor}
         items={cycle.items}
         suggested={nextStudy(cycle.items, state.cursor)?.item.subject.id}
-        idleHidden={view === 'today' && !choosing}
-        onStart={() => setChoosing(false)}
+        choosing={choosing}
+        onChoosing={setChoosing}
       />
     </Catalog.Provider>
     </SubjectColors.Provider>

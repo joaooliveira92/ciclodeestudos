@@ -6,6 +6,8 @@ export default {
   resume: 'Resume and progress',
   today: 'Today',
   cycle: 'Study Cycle',
+  availability: 'Weekly availability',
+  length: 'Cycle length',
   questions: 'Questions',
   questionControl: 'Question Tracker',
   topics: 'Topics',

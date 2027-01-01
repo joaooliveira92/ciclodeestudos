@@ -1,6 +1,6 @@
 export default {
   plan: 'Progressive plan',
-  planOff: 'Subjects join the cycle a few at a time, from a queue. Those you have now stay in it.',
+  planOff: (cap: number) => `Subjects join the cycle a few at a time, from a queue. Your first ${cap} stay in it; any others wait in the queue.`,
   startPlan: 'Start plan',
   stopPlan: 'Stop plan',
   stopQuestion: 'Stop the plan?',

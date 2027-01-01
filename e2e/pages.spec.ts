@@ -82,7 +82,7 @@ test('the cycle has times before a number of subjects is typed, and a way down t
   await addSubject(page, 'Networks');
   // The pointer is left over a menu that opens on hover.
   await page.reload();
-  await open(page, '#cycle');
+  await open(page, '#length');
   const cycle = page.getByRole('region', { name: 'Your cycle' });
   await expect(cycle.getByRole('listitem')).toContainText(/\d+ min/);
   await expect(page.getByText('Following the registered subjects')).toBeVisible();
@@ -94,4 +94,17 @@ test('the cycle has times before a number of subjects is typed, and a way down t
 test('Tracking with no time recorded shows its empty state', async ({ page }) => {
   await open(page, '#timeline');
   await expect(page.getByText('No time logged')).toBeVisible();
+});
+
+test('on a phone the links are at the foot, beside a button that opens the timer', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#cycle');
+  const bar = page.locator('#timer-bar');
+  await expect(page.locator('header').getByRole('link', { name: 'Activities' })).toBeHidden();
+  await expect(bar.getByRole('button', { name: 'Start' })).toBeHidden();
+  await bar.getByRole('button', { name: 'Choose what to study' }).click();
+  await expect(bar.getByRole('button', { name: 'Start' })).toBeVisible();
+  // Leaving the page puts the picker away.
+  await bar.getByRole('link', { name: 'Activities' }).click();
+  await expect(bar.getByRole('button', { name: 'Start' })).toBeHidden();
 });

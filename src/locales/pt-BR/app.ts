@@ -4,6 +4,7 @@ const pt: typeof en = {
   titles: {
     today: 'Hoje',
     cycle: 'Ciclo Pré',
+    length: 'Duração do Ciclo',
     questions: 'Controle de Questões',
     progress: 'Retomada e avanço',
     activities: 'Atividades',

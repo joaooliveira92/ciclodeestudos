@@ -31,17 +31,37 @@ const activateAll = (today: string, override = false) => queued().forEach((id) =
 
 describe('progressive plan', () => {
   it('keeps the subjects already there in the cycle and queues the ones added after', () => {
-    add(10);
+    add(8);
     repo.setPlan(db, true, DAY_1);
     add(1);
-    expect(inCycle()).toHaveLength(10);
+    expect(inCycle()).toHaveLength(8);
     expect(queued()).toHaveLength(1);
     // Starting again must not move Day 1.
     repo.setPlan(db, true, DAY_61);
     expect(repo.getState(db).profile.plan_start).toBe(DAY_1);
     repo.setPlan(db, false, DAY_61);
-    expect(inCycle()).toHaveLength(11);
+    expect(inCycle()).toHaveLength(9);
     expect(subjects().every((s) => s.activated_on === null)).toBe(true);
+  });
+
+  it('queues what is past the cap when it starts', () => {
+    add(23);
+    repo.setPlan(db, true, DAY_1);
+    expect(inCycle()).toEqual(['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7']);
+    expect(queued()).toHaveLength(15);
+  });
+
+  it('keeps the days a subject had in the cycle while it waits in the queue', () => {
+    add(1);
+    repo.setPlan(db, true, DAY_1);
+    const { id } = subjects()[0];
+    repo.queueSubject(db, id, DAY_60);
+    // Queuing it again adds nothing.
+    repo.queueSubject(db, id, DAY_61);
+    repo.activateSubject(db, id, DAY_61);
+    expect(subjects()[0]).toMatchObject({ activated_on: DAY_61, active_days: 59 });
+    repo.setPlan(db, false, DAY_61);
+    expect(subjects()[0].active_days).toBe(0);
   });
 
   it('holds 8 subjects for 60 days and 22 after, unless confirmed', () => {
@@ -67,7 +87,7 @@ describe('progressive plan', () => {
     expect(subjects().map((s) => s.activated_on)).toEqual([DAY_1, DAY_61, null]);
     const { days, config } = repo.getState(db);
     expect(buildCycle(days, config, subjects(), DAY_1).items.map((i) => i.allocated)).toEqual([60, 60]);
-    repo.queueSubject(db, b);
+    repo.queueSubject(db, b, DAY_61);
     expect(queued()).toEqual([b, c]);
   });
 

@@ -7,7 +7,7 @@ const START = '2026-01-01';
 const DAY_100 = '2026-04-10';
 
 const subject = (id: number, activated_on: string | null): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0,
 });
 const lessons = (id: number, current: number, total: number): SubjectProgress => ({ ...emptyProgress(id), current_lesson: current, total_lessons: total });
 const session = (subject_id: number, minutes: number, questions_total: number | null, date = DAY_100) =>
@@ -36,6 +36,11 @@ describe('theory and questions', () => {
   it('follow the subject’s own age when no lessons are counted', () => {
     const targets = splits({ subjects: [subject(1, START), subject(2, '2026-02-09'), subject(3, DAY_100)] });
     expect([...targets.values()].map((s) => s.target)).toEqual([37, 50, 70]);
+  });
+
+  it('add the days before a stay in the queue to the age', () => {
+    const resumed = { ...subject(1, DAY_100), active_days: 60 };
+    expect(splits({ subjects: [resumed] }).get(1)!.target).toBe(50);
   });
 
   it('hold theory at 40% or below in the last 60 days before the exam', () => {

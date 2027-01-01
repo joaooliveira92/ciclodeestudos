@@ -62,7 +62,7 @@ export function studySplits({ subjects, profile, progress, activities }: Read, t
     if (!isActive(subject) || isQueued(subject, start)) continue;
     const { total_lessons: total, current_lesson: done } = lessons.get(subject.id) ?? { total_lessons: null, current_lesson: 0 };
     // Lessons say how far it got; without them only its own age can, never the plan's.
-    const reached = total ? done / total : daysBetween(subject.activated_on!, today) / AGE_DAYS;
+    const reached = total ? done / total : (subject.active_days + daysBetween(subject.activated_on!, today)) / AGE_DAYS;
     const target = theoryTarget(reached, daysLeft);
     const sum = minutes.get(subject.id);
     const actual = sum ? Math.round((sum.theory * 100) / sum.all) : null;

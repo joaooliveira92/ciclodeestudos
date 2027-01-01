@@ -20,6 +20,7 @@ const pt: typeof en = {
     forward: 'Avançar no histórico',
     'go-today': 'Hoje',
     'go-cycle': 'Ciclo Pré',
+    'go-length': 'Duração do Ciclo',
     'go-questions': 'Controle de Questões',
     'go-activities': 'Calendário de atividades',
     'go-history': 'Histórico',
