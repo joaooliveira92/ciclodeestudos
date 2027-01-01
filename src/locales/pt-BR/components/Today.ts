@@ -1,6 +1,7 @@
 import type en from '../../en-US/components/Today';
 
 const pt: typeof en = {
+  planOffer: 'Plano progressivo',
   now: 'Agora',
   study: 'Estude agora',
   continuing: 'Continue o bloco que ficou pela metade.',

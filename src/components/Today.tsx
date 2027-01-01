@@ -12,6 +12,7 @@ import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
 import { daysBetween, roundLabels } from '../domain/questions';
 import { pace } from '../domain/analytics';
+import type { Offer } from '../domain/offer';
 import { needsOnboarding } from '../domain/onboarding';
 import type { PracticeResult } from '../domain/practice';
 import { dueReviews, lastStudy, nextSession, nextStudy, weekReview, withSession, type WeekReview } from '../domain/today';
@@ -26,6 +27,7 @@ import { loadFailed } from '../lazy';
 import { OnboardingWizard } from '../views';
 import { EmptyState } from './EmptyState';
 import { PanelHeader } from './PanelHeader';
+import { PlanOffer } from './PlanOffer';
 import { RoundCell } from './RoundCell';
 import { SIDE_PANEL, SidePanelLayout } from './SidePanelLayout';
 import { SubjectMark } from './SubjectMark';
@@ -110,9 +112,11 @@ interface Props {
   onChoosing: (choosing: boolean) => void;
   /** Resolves to whether the first set-up was stored. */
   onCompleteOnboarding: (input: OnboardingInput) => Promise<boolean>;
+  offer: Offer | null;
+  onActivate: (id: number) => void;
 }
 
-export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding }: Props) {
+export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate }: Props) {
   const today = useToday();
   // Mounted from the first opening on, so that closing it keeps what was typed.
   const [wizard, setWizard] = useState<'unused' | 'open' | 'closed'>('unused');
@@ -205,6 +209,12 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
           <button type="button" class="btn-primary" onClick={() => void resumeAutoBackup()}>
             {msg.resume}
           </button>
+        </section>
+      )}
+      {/* Only an offer ready to take: what holds one back is told in the subject manager. */}
+      {offer && !offer.blocked && (
+        <section class="panel px-5 py-4" aria-label={msg.planOffer}>
+          <PlanOffer offer={offer} onActivate={onActivate} />
         </section>
       )}
       <section class="panel" aria-labelledby="today-study">

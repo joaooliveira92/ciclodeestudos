@@ -53,6 +53,13 @@ The plan holds 8 active subjects in its first 60 days and 22 after; `Activate` a
 is on, the cycle is shared by the active subjects, and the typed number of subjects is left aside. The plan is shown
 as Post-Edital while there is an exam date ahead, and as Pre-Edital otherwise.
 
+The plan offers the first subject of the queue, on `Today` and in `Manage subjects`, where it also says what is
+missing. An offer needs, over the last 28 days, 80% of the planned time and every active subject studied. With no exam
+date it also needs a finished reading for each subject added: `Lessons read` up to the total, typed on each active
+subject's row in `Manage subjects`. With an
+exam date more than 90 days ahead it asks for 30 days since the last subject instead, and from 90 days on it offers
+none. `Activate` still works by hand.
+
 The `Tax` area starts with the plan on: Tax Law, General Accounting, Portuguese Language, Constitutional Law,
 Administrative Law, and Logical and Mathematical Reasoning in the cycle, and Statistics, Auditing and Data Analysis
 queued.

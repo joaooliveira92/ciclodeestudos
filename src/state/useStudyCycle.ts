@@ -10,6 +10,7 @@ import type {
   BlockReason,
   OnboardingInput,
   ProfilePatch,
+  ProgressPatch,
   QuestionTopicInput,
   Requests,
   Round,
@@ -205,6 +206,8 @@ export function useStudyCycle() {
         }, 'resetDefaults'),
       setPlan: (on: boolean) => mutate(null, 'setPlan', on, todayInSaoPaulo()),
       activateSubject: (id: number, override: boolean) => mutate(null, 'activateSubject', id, todayInSaoPaulo(), override),
+      setLessons: (id: number, patch: Pick<ProgressPatch, 'totalLessons' | 'currentLesson'>) =>
+        mutate(null, 'updateSubjectProgress', id, patch),
       queueSubject: (id: number) => mutate(null, 'queueSubject', id),
       completeOnboarding: (input: OnboardingInput) => stored('completeOnboarding', input, todayInSaoPaulo()),
       advanceRampUp: (today: string) => mutate(null, 'advanceRampUp', today),

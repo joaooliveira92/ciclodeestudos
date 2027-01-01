@@ -54,3 +54,37 @@ test('the plan asks before going over its limit, and stopping it brings every su
   await expect(plan.getByRole('button', { name: 'Start plan' })).toBeVisible();
   await expect(manager.getByText('Queued')).toHaveCount(0);
 });
+
+test('finishing a reading brings the offer of the next subject to today', async ({ page }) => {
+  await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
+  await fillWeek(page, 1);
+  await addSubject(page, 'Networks');
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  const manager = page.getByRole('dialog');
+  await manager.getByRole('button', { name: 'Start plan' }).click();
+  await manager.getByRole('button', { name: 'Close' }).click();
+  await addSubject(page, 'Banks');
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  await expect(manager.getByText('set how many each one has below')).toBeVisible();
+  for (const label of ['Total lessons of Networks', 'Lessons read of Networks']) {
+    const field = manager.getByRole('textbox', { name: label });
+    await field.fill('1');
+    await field.press('Enter');
+    await expect(field).toHaveValue('1');
+  }
+  await manager.getByRole('button', { name: 'Close' }).click();
+
+  await open(page, '#new-activity');
+  const form = page.getByRole('region', { name: 'Log activity' });
+  await choose(form.getByRole('combobox', { name: 'Subject' }), 'Networks');
+  await form.locator('input[type=time]').fill('08:00');
+  await form.getByRole('textbox', { name: 'Focus time (min)' }).fill('60');
+  await form.getByRole('button', { name: 'Log', exact: true }).click();
+  await expect(page).toHaveURL(/#activities$/);
+
+  await open(page, '#today');
+  const offer = page.getByRole('region', { name: 'Progressive plan' });
+  await expect(offer).toContainText('Banks can join the cycle');
+  await offer.getByRole('button', { name: 'Add Banks to the cycle' }).click();
+  await expect(offer).toBeHidden();
+});
