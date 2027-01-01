@@ -76,7 +76,7 @@ function serviceWorker(): Plugin {
         .filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name).slice(out.length).replaceAll('\\', '/'))
         // The app is in Portuguese: other alphabets are fetched if a name ever needs them.
-        .filter((path) => !/^\/(_headers|sw\.js)$|-(cyrillic)[-\w]*\.woff2$/.test(path))
+        .filter((path) => !/^\/(_headers|robots\.txt|sw\.js)$|-(cyrillic)[-\w]*\.woff2$/.test(path))
         .sort();
       const code = readFileSync(fileURLToPath(new URL('./src/sw.js', import.meta.url)), 'utf8');
       // The page is asked for as `/`: some hosts redirect `/index.html`, which a navigation refuses.
