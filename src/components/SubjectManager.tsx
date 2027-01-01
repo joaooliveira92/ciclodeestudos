@@ -1,6 +1,8 @@
-import { Calculator, Ellipsis, Info, MoonStar, Plus, Trash2, X } from 'lucide-preact';
+import { Calculator, Ellipsis, Info, MoonStar, Palette, Play, Plus, Target, Trash2, X } from 'lucide-preact';
+import type { ComponentChildren, VNode } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { Checkbox } from '@/components/ui/checkbox';
+import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,16 +12,18 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import type { EmphasisChange, ProgressPatch, StudyModule, Subject, SubjectPatch, SubjectProgress } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
 import type { Offer } from '../domain/offer';
 import type { Split } from '../domain/split';
-import { activeCap, isQueued, planDay, planMode } from '../domain/plan';
+import { activeCap, CORE_CAP, CORE_DAYS, FULL_CAP, isQueued, planDay, planMode } from '../domain/plan';
 import { daysBetween } from '../domain/questions';
 import { commitLessons, commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
@@ -28,11 +32,13 @@ import { confirm } from '../state/confirm';
 import { useToday } from '../state/useToday';
 import { CommitInput } from './CommitInput';
 import { CycleRing } from './CycleRing';
+import { HoverPanel } from './HoverPanel';
 import { PlanOffer } from './PlanOffer';
-import { StudySplit } from './StudySplit';
+import { describeSplit } from './StudySplit';
 import { SubjectColors } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
+import { Tip } from './Tip';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import { STORAGE_ID } from '../i18n/storage';
@@ -100,6 +106,55 @@ const ROW = 'grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_2rem] items-center gap-
 const QUIET = 'field min-w-0 border-transparent bg-transparent hover:border-line focus:bg-canvas';
 const ICON = 'btn w-8 border-transparent px-0! text-fg-3';
 
+/** A word that has an explanation behind it. */
+const TERM = 'cursor-help rounded-sm underline decoration-dotted underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50';
+
+const Explanation = ({ title, children }: { title: string; children: ComponentChildren }) => (
+  <>
+    <p class="text-[13px] font-medium text-fg">{title}</p>
+    <p class="mt-1 leading-relaxed">{children}</p>
+  </>
+);
+
+/** Outside a modal <dialog> a menu would be covered and inert. */
+function useInDialog() {
+  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
+  const onOpenChange = (open: boolean, details: { event: Event; trigger?: Element }) => {
+    const from = details.trigger ?? (details.event.target as Element | null);
+    if (open) setContainer(from?.closest('dialog') ?? undefined);
+  };
+  return [container, onOpenChange] as const;
+}
+
+/**
+ * Right click or long press on a line opens its menu. A text field keeps the browser's own menu, to paste
+ * and to select.
+ */
+interface WithMenuProps {
+  /** The element of the line, which gets `class` and `children`. */
+  row: VNode;
+  class: string;
+  menu: (container: HTMLElement | undefined) => ComponentChildren;
+  children: ComponentChildren;
+}
+
+function WithMenu({ row, class: className, menu, children }: WithMenuProps) {
+  const [container, onOpenChange] = useInDialog();
+  const keep = (e: Event) => {
+    if ((e.target as Element).closest('input')) e.stopPropagation();
+  };
+  return (
+    <ContextMenu onOpenChange={onOpenChange}>
+      <ContextMenuTrigger render={row} className={`${className} select-auto`}>
+        <div class="contents" onContextMenu={keep} onTouchStart={keep}>
+          {children}
+        </div>
+      </ContextMenuTrigger>
+      {menu(container)}
+    </ContextMenu>
+  );
+}
+
 const Caption = ({ children }: { children: string }) => <span class="shrink-0 text-xs text-fg-3 sm:hidden">{children}</span>;
 
 type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'> & {
@@ -126,57 +181,77 @@ interface ColorMenuProps {
   onChange: (color: number | null) => void;
 }
 
-function ColorMenu({ label, value, slot, none, onChange }: ColorMenuProps) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
+type ColorChoices = Omit<ColorMenuProps, 'label' | 'slot'>;
+
+function Colors({ value, none, onChange }: ColorChoices) {
+  return (
+    <DropdownMenuGroup>
+      <DropdownMenuLabel>{msg.color}</DropdownMenuLabel>
+      <DropdownMenuRadioGroup value={String(value ?? '')} onValueChange={(next: string) => onChange(next === '' ? null : Number(next))}>
+        <div class="grid grid-cols-4 gap-1 pb-1">
+          {Array.from({ length: COLOR_SLOTS }, (_, i) => (
+            <DropdownMenuRadioItem
+              key={i}
+              value={String(i + 1)}
+              closeOnClick
+              aria-label={msg.colors[i]}
+              title={msg.colors[i]}
+              // The tick, which comes first, sits over the swatch.
+              className="size-9 justify-center p-0! *:data-[slot=dropdown-menu-radio-item-indicator]:right-2.5 *:data-[slot=dropdown-menu-radio-item-indicator]:z-10 *:data-[slot=dropdown-menu-radio-item-indicator]:text-white!"
+            >
+              <span class="absolute inset-1.5 rounded-full" style={{ background: `var(--cat-${i + 1})` }} />
+            </DropdownMenuRadioItem>
+          ))}
+        </div>
+        <DropdownMenuSeparator />
+        <DropdownMenuRadioItem value="" closeOnClick>
+          {none}
+        </DropdownMenuRadioItem>
+      </DropdownMenuRadioGroup>
+    </DropdownMenuGroup>
+  );
+}
+
+function ColorSubmenu({ container, ...choices }: ColorChoices & { container: HTMLElement | undefined }) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <Palette aria-hidden="true" />
+        {msg.color}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent container={container} className="w-44">
+        <Colors {...choices} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
+  );
+}
+
+function ColorMenu({ label, slot, ...choices }: ColorMenuProps) {
+  const [container, onOpenChange] = useInDialog();
 
   return (
-    <DropdownMenu onOpenChange={(open: boolean) => open && setContainer(trigger.current?.closest('dialog') ?? undefined)}>
-      <DropdownMenuTrigger ref={trigger} className={`${ICON} shrink-0 data-[popup-open]:border-line-strong`} aria-label={label} title={label}>
-        <span
-          class={`size-3 rounded-full ${slot === undefined ? 'border border-dashed border-fg-3' : ''}`}
-          style={slot === undefined ? undefined : { background: `var(--cat-${slot})` }}
-          data-subject-color={slot}
-        />
-      </DropdownMenuTrigger>
+    <DropdownMenu onOpenChange={onOpenChange}>
+      <Tip text={label}>
+        <DropdownMenuTrigger className={`${ICON} shrink-0 data-[popup-open]:border-line-strong`} aria-label={label}>
+          <span
+            class={`size-3 rounded-full ${slot === undefined ? 'border border-dashed border-fg-3' : ''}`}
+            style={slot === undefined ? undefined : { background: `var(--cat-${slot})` }}
+            data-subject-color={slot}
+          />
+        </DropdownMenuTrigger>
+      </Tip>
       <DropdownMenuContent container={container} align="start" className="w-44">
-        <DropdownMenuGroup>
-          <DropdownMenuLabel>{msg.color}</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={String(value ?? '')} onValueChange={(next: string) => onChange(next === '' ? null : Number(next))}>
-            <div class="grid grid-cols-4 gap-1 pb-1">
-              {Array.from({ length: COLOR_SLOTS }, (_, i) => (
-                <DropdownMenuRadioItem
-                  key={i}
-                  value={String(i + 1)}
-                  closeOnClick
-                  aria-label={msg.colors[i]}
-                  title={msg.colors[i]}
-                  // The tick, which comes first, sits over the swatch.
-                  className="size-9 justify-center p-0! *:data-[slot=dropdown-menu-radio-item-indicator]:right-2.5 *:data-[slot=dropdown-menu-radio-item-indicator]:z-10 *:data-[slot=dropdown-menu-radio-item-indicator]:text-white!"
-                >
-                  <span class="absolute inset-1.5 rounded-full" style={{ background: `var(--cat-${i + 1})` }} />
-                </DropdownMenuRadioItem>
-              ))}
-            </div>
-            <DropdownMenuSeparator />
-            <DropdownMenuRadioItem value="" closeOnClick>
-              {none}
-            </DropdownMenuRadioItem>
-          </DropdownMenuRadioGroup>
-        </DropdownMenuGroup>
+        <Colors {...choices} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
 }
 
-/** Moving and removing, the two things done rarely, share one menu per subject. */
-type MenuProps = Pick<RowProps, 'subject' | 'modules' | 'withProgress' | 'onUpdate' | 'onDelete' | 'queued' | 'onQueue'>;
+/** What can be done to a subject, behind its button and its right click alike. */
+type MenuProps = Pick<RowProps, 'subject' | 'modules' | 'withProgress' | 'onUpdate' | 'onDelete' | 'queued' | 'onActivate' | 'onQueue'>;
 
-function RowMenu({ subject, modules, withProgress, onUpdate, onDelete, queued, onQueue }: MenuProps) {
+function RowItems({ container, subject, modules, withProgress, onUpdate, onDelete, queued, onActivate, onQueue }: MenuProps & { container: HTMLElement | undefined }) {
   const name = subject.name.trim() || common.noNameLower;
-  const trigger = useRef<HTMLButtonElement>(null);
-  // Outside a modal <dialog> the menu would be covered and inert.
-  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
 
   const remove = async () => {
     const yes =
@@ -186,43 +261,61 @@ function RowMenu({ subject, modules, withProgress, onUpdate, onDelete, queued, o
   };
 
   return (
-    <DropdownMenu onOpenChange={(open: boolean) => open && setContainer(trigger.current?.closest('dialog') ?? undefined)}>
-      <DropdownMenuTrigger ref={trigger} className={`${ICON} justify-self-end data-[popup-open]:border-line-strong data-[popup-open]:text-fg`} aria-label={msg.actionsOf(name)}>
-        <Ellipsis size={16} aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent container={container} align="end" className="w-52">
-        {modules.length > 0 && (
-          <>
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>{msg.moveTo}</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={String(subject.module_id ?? '')}
-                onValueChange={(value: string) => onUpdate(subject.id, { module_id: value === '' ? null : Number(value) })}
-              >
-                {modules.map((m) => (
-                  <DropdownMenuRadioItem key={m.id} value={String(m.id)} closeOnClick>
-                    <span class="min-w-0 truncate">{m.name || msg.unnamedModule}</span>
-                  </DropdownMenuRadioItem>
-                ))}
-                <DropdownMenuRadioItem value="" closeOnClick>
-                  {msg.noModule}
+    <DropdownMenuContent container={container} align="end" className="w-52">
+      {modules.length > 0 && (
+        <>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>{msg.moveTo}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup
+              value={String(subject.module_id ?? '')}
+              onValueChange={(value: string) => onUpdate(subject.id, { module_id: value === '' ? null : Number(value) })}
+            >
+              {modules.map((m) => (
+                <DropdownMenuRadioItem key={m.id} value={String(m.id)} closeOnClick>
+                  <span class="min-w-0 truncate">{m.name || msg.unnamedModule}</span>
                 </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-            <DropdownMenuSeparator />
-          </>
-        )}
-        {queued === false && (
-          <DropdownMenuItem onClick={() => onQueue(subject.id)}>
-            <MoonStar aria-hidden="true" />
-            {msg.toQueue}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuItem variant="destructive" onClick={remove}>
-          <Trash2 aria-hidden="true" />
-          {common.remove}
+              ))}
+              <DropdownMenuRadioItem value="" closeOnClick>
+                {msg.noModule}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+        </>
+      )}
+      <ColorSubmenu container={container} value={subject.color} none={msg.automatic} onChange={(color) => onUpdate(subject.id, { color })} />
+      {queued === true && (
+        <DropdownMenuItem onClick={() => onActivate(subject)}>
+          <Play aria-hidden="true" />
+          {msg.activate}
         </DropdownMenuItem>
-      </DropdownMenuContent>
+      )}
+      {queued === false && (
+        <DropdownMenuItem onClick={() => onQueue(subject.id)}>
+          <MoonStar aria-hidden="true" />
+          {msg.toQueue}
+        </DropdownMenuItem>
+      )}
+      <DropdownMenuItem variant="destructive" onClick={remove}>
+        <Trash2 aria-hidden="true" />
+        {common.remove}
+      </DropdownMenuItem>
+    </DropdownMenuContent>
+  );
+}
+
+function RowMenu(props: MenuProps) {
+  const name = props.subject.name.trim() || common.noNameLower;
+  const [container, onOpenChange] = useInDialog();
+
+  return (
+    <DropdownMenu onOpenChange={onOpenChange}>
+      <Tip text={msg.actionsOf(name)}>
+        <DropdownMenuTrigger className={`${ICON} justify-self-end data-[popup-open]:border-line-strong data-[popup-open]:text-fg`} aria-label={msg.actionsOf(name)}>
+          <Ellipsis size={16} aria-hidden="true" />
+        </DropdownMenuTrigger>
+      </Tip>
+      <RowItems {...props} container={container} />
     </DropdownMenu>
   );
 }
@@ -233,48 +326,33 @@ const onScale = (emphasis: number) => `${((emphasis - EMPHASIS_MIN) / (EMPHASIS_
 /** How points and weight turn into emphasis, with where each rated subject would land. */
 function HelpCard({ suggestions }: { suggestions: EmphasisChange[] }) {
   const colors = useContext(SubjectColors);
-  const trigger = useRef<HTMLButtonElement>(null);
-  // As with the menus, outside a modal <dialog> the card would be covered.
-  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
 
   return (
-    <HoverCard onOpenChange={(open: boolean) => open && setContainer(trigger.current?.closest('dialog') ?? undefined)}>
-      <HoverCardTrigger delay={150} render={<button ref={trigger} type="button" />} className={`${ICON} shrink-0 data-[popup-open]:text-fg`} aria-label={msg.help}>
-        <Info size={16} aria-hidden="true" />
-      </HoverCardTrigger>
-      <HoverCardContent
-        container={container}
-        side="top"
-        align="start"
-        alignOffset={0}
-        sideOffset={8}
-        className="floating w-80 border border-line-strong bg-panel p-4 text-xs text-fg-2 shadow-lg"
-      >
-        <p class="text-[13px] font-medium text-fg">{msg.helpTitle}</p>
-        <p class="num mt-2 rounded-md bg-surface px-3 py-2 text-center text-sm font-semibold text-fg">{msg.helpFormula}</p>
-        <div class="mx-1.5 mt-4" aria-hidden="true">
-          <div class="relative h-1.5 rounded-full bg-linear-to-r from-line to-fg-3">
-            <span class="absolute -inset-y-1 w-px bg-fg" style={{ left: onScale(1) }} />
-            {suggestions.map(({ id, emphasis }) => (
-              <span
-                key={id}
-                data-mark
-                class="absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-panel"
-                style={{ left: onScale(emphasis), background: colors.has(id) ? `var(--cat-${colors.get(id)})` : 'var(--fg-2)' }}
-              />
-            ))}
-          </div>
-          <div class="num relative mt-2 flex justify-between">
-            <span>{formatEmphasis(EMPHASIS_MIN)}</span>
-            <span class="absolute -translate-x-1/2 font-medium text-fg" style={{ left: onScale(1) }}>
-              {formatEmphasis(1)} {msg.average}
-            </span>
-            <span>{formatEmphasis(EMPHASIS_MAX)}</span>
-          </div>
+    <HoverPanel label={msg.help} class={`${ICON} shrink-0 data-[popup-open]:text-fg`} trigger={<Info size={16} aria-hidden="true" />}>
+      <p class="text-[13px] font-medium text-fg">{msg.helpTitle}</p>
+      <p class="num mt-2 rounded-md bg-surface px-3 py-2 text-center text-sm font-semibold text-fg">{msg.helpFormula}</p>
+      <div class="mx-1.5 mt-4" aria-hidden="true">
+        <div class="relative h-1.5 rounded-full bg-linear-to-r from-line to-fg-3">
+          <span class="absolute -inset-y-1 w-px bg-fg" style={{ left: onScale(1) }} />
+          {suggestions.map(({ id, emphasis }) => (
+            <span
+              key={id}
+              data-mark
+              class="absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-panel"
+              style={{ left: onScale(emphasis), background: colors.has(id) ? `var(--cat-${colors.get(id)})` : 'var(--fg-2)' }}
+            />
+          ))}
         </div>
-        <p class="mt-3 border-t border-line pt-2">{msg.helpWhen}</p>
-      </HoverCardContent>
-    </HoverCard>
+        <div class="num relative mt-2 flex justify-between">
+          <span>{formatEmphasis(EMPHASIS_MIN)}</span>
+          <span class="absolute -translate-x-1/2 font-medium text-fg" style={{ left: onScale(1) }}>
+            {formatEmphasis(1)} {msg.average}
+          </span>
+          <span>{formatEmphasis(EMPHASIS_MAX)}</span>
+        </div>
+      </div>
+      <p class="mt-3 border-t border-line pt-2">{msg.helpWhen}</p>
+    </HoverPanel>
   );
 }
 
@@ -294,7 +372,9 @@ function Lessons({ name, progress, onLessons }: { name: string; progress: Subjec
   );
   return (
     <span class="col-span-full flex items-center gap-2 pl-12 text-xs text-fg-3">
-      <span>{msg.lessons}</span>
+      <HoverPanel class={TERM} trigger={msg.lessons}>
+        <Explanation title={msg.lessons}>{msg.lessonsHelp}</Explanation>
+      </HoverPanel>
       {field(msg.lessonsDoneOf(name), progress?.current_lesson || null, (count) => onLessons({ currentLesson: count ?? 0 }))}
       <span>{msg.of}</span>
       {field(msg.lessonsTotalOf(name), progress?.total_lessons ?? null, (totalLessons) => onLessons({ totalLessons }))}
@@ -321,7 +401,7 @@ function Row(props: RowProps) {
   );
 
   return (
-    <li class={`${ROW} px-2 py-1.5`} data-subject={name}>
+    <WithMenu row={<li data-subject={name} />} class={`${ROW} px-2 py-1.5`} menu={(container) => <RowItems {...props} container={container} />}>
       <span class="col-span-2 flex min-w-0 items-center gap-1 sm:col-span-1">
         {/* The subject's colour, which follows it to the cycle, the tables and the charts. */}
         <ColorMenu
@@ -340,13 +420,24 @@ function Row(props: RowProps) {
         />
         {props.queued && (
           <>
-            <span class="shrink-0 text-fg-3" role="img" aria-label={msg.queued} title={msg.queued}>
-              <MoonStar size={16} aria-hidden="true" />
-            </span>
-            <button type="button" class="btn shrink-0" aria-label={msg.activateOf(name)} onClick={() => props.onActivate(subject)}>
-              {msg.activate}
-            </button>
+            <Tip text={msg.queued}>
+              <span class="shrink-0 text-fg-3" role="img" aria-label={msg.queued} tabIndex={0}>
+                <MoonStar size={16} aria-hidden="true" />
+              </span>
+            </Tip>
+            <Tip text={msg.activateTip}>
+              <button type="button" class="btn shrink-0" aria-label={msg.activateOf(name)} onClick={() => props.onActivate(subject)}>
+                {msg.activate}
+              </button>
+            </Tip>
           </>
+        )}
+        {props.split && (
+          <Tip text={describeSplit(props.split)}>
+            <button type="button" class={`${ICON} shrink-0 ${props.split.behind ? 'text-fg!' : ''}`} aria-label={`${msg.splitOf(name)}. ${describeSplit(props.split)}`}>
+              <Target size={16} aria-hidden="true" />
+            </button>
+          </Tip>
         )}
       </span>
       {number(msg.points, msg.pointsOf(name), subject.points, (raw) => {
@@ -363,8 +454,43 @@ function Row(props: RowProps) {
       </span>
       {/* The plan reads how far the reading got, to know when the next subject is due. */}
       {props.queued === false && <Lessons name={name} progress={props.progress} onLessons={(patch) => props.onLessons(subject.id, patch)} />}
-      {props.split && <StudySplit split={props.split} class="col-span-full pl-12 text-xs text-fg-3" />}
-    </li>
+    </WithMenu>
+  );
+}
+
+interface ModuleHeaderProps {
+  /** Null for the subjects outside any module, which has nothing to colour or remove. */
+  module: StudyModule | null;
+  onColor: Props['onModuleColor'];
+  onRemove: () => void;
+  children: ComponentChildren;
+}
+
+function ModuleHeader({ module, onColor, onRemove, children }: ModuleHeaderProps) {
+  const look = 'flex items-center gap-1 rounded-t-lg border-b border-line bg-surface px-2 py-1.5';
+  if (!module) return <header class={look}>{children}</header>;
+  const remove = msg.removeModule(module.name || msg.unnamedModule);
+  return (
+    <WithMenu
+      row={<header />}
+      class={look}
+      menu={(container) => (
+        <DropdownMenuContent container={container} className="w-52">
+          <ColorSubmenu container={container} value={module.color} none={msg.noColor} onChange={(color) => onColor(module.id, color)} />
+          <DropdownMenuItem variant="destructive" onClick={onRemove}>
+            <Trash2 aria-hidden="true" />
+            {common.remove}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      )}
+    >
+      {children}
+      <Tip text={remove}>
+        <button type="button" class={`${ICON} enabled:hover:text-danger`} aria-label={remove} onClick={onRemove}>
+          <Trash2 size={14} aria-hidden="true" />
+        </button>
+      </Tip>
+    </WithMenu>
   );
 }
 
@@ -445,9 +571,11 @@ export function SubjectManager(props: Props) {
             </button>
           ))}
         </div>
-        <button type="button" class={`${ICON} ml-auto sm:ml-0`} onClick={onClose} aria-label={common.close} title={common.close}>
-          <X size={16} aria-hidden="true" />
-        </button>
+        <Tip text={common.close}>
+          <button type="button" class={`${ICON} ml-auto sm:ml-0`} onClick={onClose} aria-label={common.close}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        </Tip>
       </header>
 
       <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6" data-scroll>
@@ -455,7 +583,16 @@ export function SubjectManager(props: Props) {
         <div ref={list} class="mx-auto max-w-3xl space-y-4" hidden={view !== 'list'}>
           <section class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2" aria-label={msg.plan}>
             <div class="min-w-0">
-              <h3 class="font-medium">{msg.plan}</h3>
+              <div class="flex items-center gap-1">
+                <h3 class="font-medium">{msg.plan}</h3>
+                <HoverPanel
+                  label={msg.planAbout}
+                  class="inline-flex size-6 cursor-help items-center justify-center rounded-md text-fg-3 outline-none hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/50"
+                  trigger={<Info size={14} aria-hidden="true" />}
+                >
+                  <Explanation title={msg.plan}>{msg.planHelp(CORE_CAP, CORE_DAYS, FULL_CAP)}</Explanation>
+                </HoverPanel>
+              </div>
               <p class="text-xs text-fg-2">
                 {planStart === null
                   ? msg.planOff
@@ -484,10 +621,20 @@ export function SubjectManager(props: Props) {
             )}
           </section>
           {subjects.length > 0 && (
-            <div class={`hidden! px-[calc(0.5rem+1px)] text-xs text-fg-3 sm:grid! ${ROW}`} aria-hidden="true">
-              <span class="pl-12">{common.subject}</span>
-              <span class="pr-3 text-right">{msg.points}</span>
-              <span class="pr-3 text-right">{msg.weight}</span>
+            <div class={`hidden! px-[calc(0.5rem+1px)] text-xs text-fg-3 sm:grid! ${ROW}`}>
+              <span class="pl-12" aria-hidden="true">
+                {common.subject}
+              </span>
+              <span class="pr-3 text-right">
+                <HoverPanel class={TERM} align="end" trigger={msg.points}>
+                  <Explanation title={msg.points}>{msg.pointsHelp}</Explanation>
+                </HoverPanel>
+              </span>
+              <span class="pr-3 text-right">
+                <HoverPanel class={TERM} align="end" trigger={msg.weight}>
+                  <Explanation title={msg.weight}>{msg.weightHelp}</Explanation>
+                </HoverPanel>
+              </span>
             </div>
           )}
           {groups.map((module) => {
@@ -500,7 +647,20 @@ export function SubjectManager(props: Props) {
               <section key={id ?? 'none'} class="rounded-lg border border-line" aria-label={modules.length > 0 ? title : common.subject}>
                 {/* Without modules there is nothing to tell apart, so the list has no heading. */}
                 {modules.length > 0 && (
-                  <header class="flex items-center gap-1 rounded-t-lg border-b border-line bg-surface px-2 py-1.5">
+                  <ModuleHeader
+                    module={module}
+                    onColor={props.onModuleColor}
+                    onRemove={async () => {
+                      const yes =
+                        members.length === 0 ||
+                        (await confirm({
+                          title: msg.removeModuleQuestion,
+                          description: msg.removeModuleWarning(title),
+                          confirmLabel: common.remove,
+                        }));
+                      if (yes) props.onDeleteModule(module!.id);
+                    }}
+                  >
                     {module && (
                       <ColorMenu
                         label={msg.colorOf(title)}
@@ -527,27 +687,7 @@ export function SubjectManager(props: Props) {
                         <SlidingNumber value={formatDecimal(subtotal)} /> {msg.pointsUnit}
                       </span>
                     )}
-                    {module && (
-                      <button
-                        type="button"
-                        class={`${ICON} enabled:hover:text-danger`}
-                        aria-label={msg.removeModule(title)}
-                        title={msg.removeModule(title)}
-                        onClick={async () => {
-                          const yes =
-                            members.length === 0 ||
-                            (await confirm({
-                              title: msg.removeModuleQuestion,
-                              description: msg.removeModuleWarning(title),
-                              confirmLabel: common.remove,
-                            }));
-                          if (yes) props.onDeleteModule(module.id);
-                        }}
-                      >
-                        <Trash2 size={14} aria-hidden="true" />
-                      </button>
-                    )}
-                  </header>
+                  </ModuleHeader>
                 )}
                 {shown.length > 0 && (
                   <ul class="divide-y divide-line border-b border-line">
@@ -607,30 +747,31 @@ export function SubjectManager(props: Props) {
             )}
           </p>
         </div>
-        <button
-          type="button"
-          class="btn"
-          title={msg.calculateTip}
-          aria-label={msg.calculateTip}
-          onClick={async () => {
-            const count = suggestions.length;
-            const yes =
-              count === 0 ||
-              (await confirm({
-                title: msg.calculateQuestion,
-                description: msg.calculateWarning(count),
-                confirmLabel: common.replace,
-                tone: 'default',
-              }));
-            if (!yes) return;
-            if (count) props.onSetEmphases(suggestions);
-            setApplied(count);
-            setRefused(null);
-          }}
-        >
-          <Calculator size={14} aria-hidden="true" />
-          {msg.calculate}
-        </button>
+        <Tip text={msg.calculateTip}>
+          <button
+            type="button"
+            class="btn"
+            aria-label={msg.calculateTip}
+            onClick={async () => {
+              const count = suggestions.length;
+              const yes =
+                count === 0 ||
+                (await confirm({
+                  title: msg.calculateQuestion,
+                  description: msg.calculateWarning(count),
+                  confirmLabel: common.replace,
+                  tone: 'default',
+                }));
+              if (!yes) return;
+              if (count) props.onSetEmphases(suggestions);
+              setApplied(count);
+              setRefused(null);
+            }}
+          >
+            <Calculator size={14} aria-hidden="true" />
+            {msg.calculate}
+          </button>
+        </Tip>
       </footer>
     </>
   );

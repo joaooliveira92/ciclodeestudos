@@ -29,7 +29,7 @@ Until the week has hours and there is a subject, `Study Cycle` opens with a shor
 subjects, then go to `Today`. It also restores a backup.
 
 `Your cycle` lists the subjects in order of study, each with its block in whole minutes; the blocks add up to the cycle
-length. `Manage subjects` adds, renames and removes them, and its `Cycle` view draws the cycle as a ring, clockwise in the
+length. `Manage subjects` adds, renames and removes them (a right click or long press on a subject or module opens its actions), and its `Cycle` view draws the cycle as a ring, clockwise in the
 order of study. Drag a row with the mouse to change its place. A row's menu (`…` or right click) changes its emphasis and
 its place too, and a weight other than 1.0 is shown on the row.
 
@@ -75,11 +75,11 @@ subject's row in `Manage subjects`. With an
 exam date more than 90 days ahead it asks for 30 days since the last subject instead, and from 90 days on it offers
 none. `Activate` still works by hand.
 
-Each active subject of the plan has an aim for theory and questions, shown in `Manage subjects` and on `Today` for
-the subject to study: 70% theory at the start, sliding to 30% as its lessons are read. With no lessons counted it
-slides over the 120 days since the subject joined. In the last 60 days before the exam theory is at most 40%. Beside
-the aim is the split of the last 30 days, where a session saved without question counts, or with none answered, is
-theory. It is advice: the block's length doesn't change.
+Each active subject of the plan has an aim for theory and questions, shown on `Today` for the subject to study and, in
+`Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% as its
+lessons are read. With no lessons counted it slides over the 120 days since the subject joined. In the last 60 days
+before the exam theory is at most 40%. Beside the aim is the split of the last 30 days, where a session saved without
+question counts, or with none answered, is theory. It is advice: the block's length doesn't change.
 
 The `Tax` area starts with the plan on: Tax Law, General Accounting, Portuguese Language, Constitutional Law,
 Administrative Law, and Logical and Mathematical Reasoning in the cycle, and Statistics, Auditing and Data Analysis

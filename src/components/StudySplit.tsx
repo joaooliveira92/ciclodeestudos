@@ -5,6 +5,12 @@ import pt from '../locales/pt-BR/components/StudySplit';
 
 const msg = messages(en, pt);
 
+/** The same, as one line of plain text. */
+export function describeSplit({ target, actual, behind }: Split) {
+  const done = actual === null ? msg.nothing(SPLIT_DAYS) : msg.actual(SPLIT_DAYS, actual, 100 - actual);
+  return [msg.target(target, 100 - target), done, behind && msg.next[behind]].filter(Boolean).join(' ');
+}
+
 /** A subject's theory and questions: the target, what was done lately and the mode that is behind. */
 export function StudySplit({ split, class: className = '' }: { split: Split; class?: string }) {
   const { target, actual, behind } = split;
