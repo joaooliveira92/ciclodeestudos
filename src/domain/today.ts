@@ -1,6 +1,7 @@
 /** What "Hoje" shows: the block to study, the reviews due and the effort so far. */
-import type { QuestionTopic, StudyCursor } from '../db/types';
+import type { Day, QuestionTopic, StudyCursor } from '../db/types';
 import type { CycleItem } from './calc';
+import { addDays, hoursOn, totalHours, weekDates } from './calendar';
 import { blockTime } from './progress';
 import { dueDates, PRIORITY_RANK, reviewStatuses } from './questions';
 
@@ -45,4 +46,55 @@ export function dueReviews(topics: QuestionTopic[], today: string, gaps: number[
   }
   const rank = ({ topic }: DueReview) => (topic.priority ? PRIORITY_RANK[topic.priority] : 0);
   return list.sort((a, b) => a.due.localeCompare(b.due) || rank(b) - rank(a));
+}
+
+export interface PlanWeek {
+  /** The Monday. */
+  from: string;
+  /** Minutes the availability gives the week, from the first day with study on. */
+  planned: number;
+  done: number;
+}
+
+export interface WeekReview {
+  /** This week first, then up to three before it, none from before the first study. */
+  weeks: PlanWeek[];
+  /** Minutes short of what was planned up to yesterday. Today can still be studied. */
+  behind: number;
+  /** Minutes to go to meet this week's plan. */
+  left: number;
+  /** Days from today to Sunday that have hours planned. */
+  daysLeft: number;
+  /** The last three weeks, all of them whole, ended under `ON_PLAN` of the plan. */
+  keepsMissing: boolean;
+}
+
+const ON_PLAN = 0.9;
+
+/**
+ * The plan against what was studied, week by week from Monday. Null with nothing to compare: no hours
+ * planned or nothing studied yet. Past availability is not stored, so past weeks are held to today's.
+ */
+export function weekReview(days: Day[], studied: Map<string, number>, today: string): WeekReview | null {
+  let start: string | null = null;
+  for (const [date, minutes] of studied) if (minutes > 0 && (start === null || date < start)) start = date;
+  if (start === null || days.every((d) => d.net_hours === 0)) return null;
+
+  const planned = (dates: string[]) => Math.round(totalHours(days, dates.filter((d) => d >= start)) * 60);
+  const weeks: PlanWeek[] = [];
+  for (let back = 0; back < 4; back++) {
+    const dates = weekDates(addDays(today, -7 * back));
+    if (dates[6] < start) break;
+    weeks.push({ from: dates[0], planned: planned(dates), done: dates.reduce((sum, d) => sum + (studied.get(d) ?? 0), 0) });
+  }
+
+  const [current, ...past] = weeks;
+  const dates = weekDates(today);
+  return {
+    weeks,
+    behind: Math.max(0, planned(dates.filter((d) => d < today)) - current.done),
+    left: Math.max(0, current.planned - current.done),
+    daysLeft: dates.filter((d) => d >= today && hoursOn(days, d) > 0).length,
+    keepsMissing: past.length === 3 && past.every((w) => w.from >= start && w.done < w.planned * ON_PLAN),
+  };
 }

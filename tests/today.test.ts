@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ROUND_COUNT, type QuestionTopic, type StudyCursor } from '../src/db/types';
+import { ROUND_COUNT, type Day, type QuestionTopic, type StudyCursor } from '../src/db/types';
 import type { CycleItem } from '../src/domain/calc';
-import { dueReviews, nextStudy } from '../src/domain/today';
+import { dueReviews, nextStudy, weekReview } from '../src/domain/today';
 
 const items = [1, 2, 3].map((id) => ({ subject: { id, name: `S${id}` }, allocated: 60 }) as CycleItem);
 const cursor = (stopped: number | null, elapsed = 0, next: number | null = null): StudyCursor => ({
@@ -64,5 +64,45 @@ describe('dueReviews', () => {
       [3, 1, '2030-01-10'],
       [1, 1, '2030-01-10'],
     ]);
+  });
+});
+
+// Two hours on weekdays, none at the weekend: ten a week.
+const days = [2, 2, 2, 2, 2, 0, 0].map((net_hours, day_index) => ({ day_index, day_label: '', net_hours }) as Day);
+const studied = (entries: Record<string, number>) => new Map(Object.entries(entries));
+const WEDNESDAY = '2030-03-13';
+
+describe('weekReview', () => {
+  it('has nothing to say before the first study or without hours', () => {
+    expect(weekReview(days, studied({}), WEDNESDAY)).toBeNull();
+    expect(weekReview(days.map((d) => ({ ...d, net_hours: 0 })), studied({ [WEDNESDAY]: 60 }), WEDNESDAY)).toBeNull();
+  });
+
+  it('counts the shortfall up to yesterday and spreads the rest over the study days left', () => {
+    const review = weekReview(days, studied({ '2030-03-04': 60, '2030-03-11': 90 }), WEDNESDAY)!;
+    expect(review).toMatchObject({ behind: 150, left: 510, daysLeft: 3 });
+    expect(review.weeks).toEqual([
+      { from: '2030-03-11', planned: 600, done: 90 },
+      { from: '2030-03-04', planned: 600, done: 60 },
+    ]);
+  });
+
+  it('plans the first week from the first study on', () => {
+    const review = weekReview(days, studied({ [WEDNESDAY]: 30 }), WEDNESDAY)!;
+    expect(review).toMatchObject({ behind: 0, left: 330 });
+    expect(review.weeks).toHaveLength(1);
+  });
+
+  it('has no study day left at the weekend', () => {
+    expect(weekReview(days, studied({ '2030-03-11': 60 }), '2030-03-16')).toMatchObject({ behind: 540, daysLeft: 0 });
+  });
+
+  it('says the plan keeps being missed only after three whole weeks under 90%', () => {
+    const short = { '2030-02-18': 60, '2030-02-25': 60, '2030-03-04': 60 };
+    expect(weekReview(days, studied(short), WEDNESDAY)!.keepsMissing).toBe(true);
+    expect(weekReview(days, studied({ ...short, '2030-03-04': 540 }), WEDNESDAY)!.keepsMissing).toBe(false);
+    // Starting on a Tuesday leaves that week out.
+    const late = { '2030-02-19': 60, '2030-02-25': 60, '2030-03-04': 60 };
+    expect(weekReview(days, studied(late), WEDNESDAY)!.keepsMissing).toBe(false);
   });
 });
