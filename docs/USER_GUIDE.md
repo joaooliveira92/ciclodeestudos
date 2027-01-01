@@ -29,11 +29,14 @@ Until something is recorded, `Ciclo Pré` opens with a short guide: enter each d
 `Hoje`. It also restores a backup.
 
 In a brand-new app (no name, no subject, no hours), `Montar o ciclo` on `Hoje` first asks for the profile (name and
-field) and then the goal, experience level, exam date (or that there is none yet) and hours a day, which go to all
+area) and then the goal, experience level, exam date (or that there is none yet) and hours a day, which go to all
 seven days. A beginner asking for more than 3 hours a day is offered a ramp-up: at most 3 hours in the first two
 weeks, then half an hour more each week up to the target, in larger steps when the exam is close. It is optional. As
 its weeks arrive the app raises the days that still hold the ramp-up's hours; a day changed by hand stays as it is.
 Once set up, `Montar o ciclo` goes straight to `Ciclo Pré`.
+
+Each area of the list (Fiscal, Tribunais, Magistratura, Policial, TI and so on) brings its usual subjects, shown
+before you go on and added to the cycle when you finish, to rename or remove there. `Outra` adds none.
 
 ## Hoje
 

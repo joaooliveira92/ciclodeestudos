@@ -78,6 +78,8 @@ export interface OnboardingInput {
   dailyHours: number;
   /** Whether the beginner's ramp-up was accepted. */
   rampUp: boolean;
+  /** Names to start the cycle with, those of the area. */
+  subjects: string[];
 }
 
 export interface SubjectProgress {

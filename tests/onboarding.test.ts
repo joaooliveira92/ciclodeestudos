@@ -2,6 +2,8 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import type { OnboardingInput } from '../src/db/types';
+import { CAREER_AREAS } from '../src/domain/areas';
+import { isNameTaken } from '../src/domain/catalog';
 import { needsOnboarding, rampSchedule } from '../src/domain/onboarding';
 
 const sqlite3 = await sqlite3InitModule();
@@ -21,6 +23,7 @@ const input: OnboardingInput = {
   examDate: null,
   dailyHours: 5,
   rampUp: true,
+  subjects: ['Auditoria', 'Direito Tributário'],
 };
 const hours = () => repo.getState(db).days.map((d) => d.net_hours);
 const week = (h: number) => Array(7).fill(h);
@@ -39,6 +42,14 @@ describe('ramp-up schedule', () => {
   it('stays at the cap with no week left to rise in', () => {
     expect(rampSchedule(6, TODAY, '2026-03-16')).toEqual([3, 3]);
     expect(rampSchedule(6, TODAY, '2026-03-05')).toEqual([3]);
+  });
+});
+
+describe('career areas', () => {
+  it('name each subject once', () => {
+    for (const { subjects } of CAREER_AREAS) {
+      subjects.forEach((name, i) => expect(isNameTaken(subjects.slice(0, i).map((s, id) => ({ id, name: s })), name)).toBe(false));
+    }
   });
 });
 
@@ -72,6 +83,7 @@ describe('first set-up', () => {
       onboarded_on: TODAY,
     });
     expect(hours()).toEqual(week(3));
+    expect(repo.getState(db).subjects.map((s) => s.name)).toEqual(['Auditoria', 'Direito Tributário']);
   });
 
   it.each([

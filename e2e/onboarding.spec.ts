@@ -1,4 +1,4 @@
-import { dateButton, expect, open, pickDate, test } from './helpers';
+import { choose, dateButton, expect, open, pickDate, test } from './helpers';
 
 test('a brand-new student is set up step by step, with a gradual start', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
@@ -9,7 +9,8 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   await wizard.getByRole('button', { name: 'Avançar' }).click();
   await expect(wizard.getByText('Informe seu nome.')).toBeVisible();
   await wizard.getByRole('textbox', { name: 'Nome' }).fill('Ana');
-  await wizard.getByRole('textbox', { name: 'Área ou carreira' }).fill('Fiscal');
+  await choose(wizard.getByRole('combobox', { name: 'Área ou carreira' }), 'Fiscal');
+  await expect(wizard.getByRole('listitem').filter({ hasText: 'Direito Tributário' })).toBeVisible();
   await wizard.getByRole('button', { name: 'Avançar' }).click();
 
   const routine = page.getByRole('dialog', { name: 'Objetivo e Rotina' });
@@ -37,14 +38,30 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   const monday = page.getByRole('textbox', { name: 'Horas líq. de Segunda' });
   await expect(monday).toHaveValue('3');
 
-  // Set up once: from here on the button goes straight to the cycle.
+  // The subjects of the area are there to study.
   await page.getByRole('link', { name: 'Hoje', exact: true }).click();
-  await page.getByRole('link', { name: 'Montar o ciclo' }).click();
-  await expect(page).toHaveURL(/#ciclo$/);
+  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('Direito Tributário');
 
   // Two weeks later the ramp-up takes its first step.
   await page.clock.setSystemTime(new Date('2030-03-25T15:00:00Z'));
-  await open(page);
+  await open(page, '#ciclo');
   await page.reload();
   await expect(monday).toHaveValue('3,5');
+});
+
+test('an area outside the list adds no subjects, and the button then goes straight to the cycle', async ({ page }) => {
+  await open(page, '#hoje');
+  await page.getByRole('button', { name: 'Montar o ciclo' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Nome' }).fill('Bia');
+  await choose(dialog.getByRole('combobox', { name: 'Área ou carreira' }), 'Outra');
+  await dialog.getByRole('button', { name: 'Avançar' }).click();
+  await dialog.getByRole('textbox', { name: 'Objetivo de estudo' }).fill('Vestibular');
+  await dialog.getByRole('checkbox', { name: 'Ainda não tenho data' }).click();
+  await dialog.getByRole('button', { name: 'Concluir e montar o ciclo' }).click();
+  await expect(page).toHaveURL(/#ciclo$/);
+
+  await page.getByRole('link', { name: 'Hoje', exact: true }).click();
+  await page.getByRole('link', { name: 'Montar o ciclo' }).click();
+  await expect(page).toHaveURL(/#ciclo$/);
 });

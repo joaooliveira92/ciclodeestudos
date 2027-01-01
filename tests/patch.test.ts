@@ -59,7 +59,7 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
     resetDefaults: () => [],
     updateProfile: () => [{ fullName: `p${next(9)}` }],
     completeOnboarding: () => [
-      { fullName: `p${next(9)}`, targetArea: 'Fiscal', goal: 'Prova', level: 'iniciante', examDate: orNone('2026-06-01'), dailyHours: next(9), rampUp: next(2) === 1 },
+      { fullName: `p${next(9)}`, targetArea: 'Fiscal', goal: 'Prova', level: 'iniciante', examDate: orNone('2026-06-01'), dailyHours: next(9), rampUp: next(2) === 1, subjects: [`s${next(9)}`, `s${next(9)}`] },
       '2026-01-01',
     ],
     advanceRampUp: () => [`2026-0${1 + next(9)}-15`],
