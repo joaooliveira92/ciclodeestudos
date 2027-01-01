@@ -1,4 +1,4 @@
-import { BellOff, Pause, Play, Save, SkipForward, Trash2 } from 'lucide-preact';
+import { BellOff, ChevronDown, Pause, Play, Save, SkipForward, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
@@ -38,6 +38,8 @@ import {
 import { useTitleClock } from '../state/title';
 import { toast } from '../state/toast';
 import { useWakeLock } from '../state/useWakeLock';
+import type { View } from '../state/useView';
+import { MainNav } from './MainNav';
 import { PagesField } from './PagesField';
 import { QuestionCounts, QuestionNote, QuestionTypeField } from './QuestionFields';
 import { SubjectMark } from './SubjectMark';
@@ -108,8 +110,16 @@ interface Props {
   items: CycleItem[];
 }
 
-/** The study timer, at the foot of every page. */
-export function TimerBar({ cursor, items, suggested, idleHidden, onStart }: Props & { suggested?: number; idleHidden: boolean; onStart: () => void }) {
+interface BarProps extends Props {
+  view: View;
+  suggested?: number;
+  /** Whether the student asked for the bar, to pick what to study. */
+  choosing: boolean;
+  onChoosing: (choosing: boolean) => void;
+}
+
+/** The study timer, at the foot of every page; on a phone, the links and a button that opens it are under it. */
+export function TimerBar({ view, cursor, items, suggested, choosing, onChoosing }: BarProps) {
   const { subjects, questions } = useContext(Catalog);
   const session = useSession();
   const showElapsed = useShowElapsed();
@@ -157,6 +167,11 @@ export function TimerBar({ cursor, items, suggested, idleHidden, onStart }: Prop
   const figure = seconds === null ? null : formatClock(seconds);
   useTitleClock(figure);
   const countFirst = session !== null && awayFitsCountdown(session);
+  // Nothing under way: the bar is then only a way to start.
+  const idle = session === null && rest === null;
+  // The today page has its own way to start, and a phone has the play button: both wait to be asked.
+  // A break is not shown on the today page.
+  const away = session === null && view === 'today' && !choosing;
   const answerAway = (count: boolean) => {
     const undo = settleAway(count);
     if (!undo) return;
@@ -170,12 +185,10 @@ export function TimerBar({ cursor, items, suggested, idleHidden, onStart }: Prop
     <footer
       ref={bar}
       id="timer-bar"
-      class="timer-bar border-t border-line-strong bg-panel"
+      class={`timer-bar border-t border-line-strong bg-panel ${away ? 'md:hidden' : ''}`}
       aria-label={msg.timer}
-      // A page with its own way to start keeps the bar for a session under way.
-      hidden={session === null && idleHidden}
     >
-      <div class="shell flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2">
+      <div class={`shell min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2 ${away ? 'hidden' : idle && !choosing ? 'hidden md:flex' : 'flex'}`}>
         {session === null && rest !== null ? (
           <>
             <span class="live-dot size-2 rounded-full bg-ok" aria-hidden="true" />
@@ -223,7 +236,7 @@ export function TimerBar({ cursor, items, suggested, idleHidden, onStart }: Prop
                   askToNotify();
                 }
                 startSession(subjectId!, topicId, minutes);
-                onStart();
+                onChoosing(false);
               }}
             >
               <Play size={14} aria-hidden="true" />
@@ -343,6 +356,20 @@ export function TimerBar({ cursor, items, suggested, idleHidden, onStart }: Prop
             </div>
           </>
         )}
+      </div>
+      <div class={`flex items-center gap-1 border-line px-2 py-1.5 md:hidden ${away || (idle && !choosing) ? '' : 'border-t'}`}>
+        <MainNav current={view} className="min-w-0 flex-1" />
+        <button
+          type="button"
+          class="btn-primary size-11 shrink-0 rounded-full px-0! disabled:opacity-35"
+          aria-label={choosing ? msg.closePicker : msg.openPicker}
+          aria-expanded={idle && choosing}
+          // Under way, the bar above already has the clock and its buttons.
+          disabled={!idle}
+          onClick={() => onChoosing(!choosing)}
+        >
+          {idle && choosing ? <ChevronDown size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+        </button>
       </div>
       {saving && session && (
         <FinishDialog session={session} cursor={cursor} items={items} onClose={() => setSaving(false)} onSaved={() => setPicked(null)} />
