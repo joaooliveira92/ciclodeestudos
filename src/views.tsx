@@ -18,16 +18,16 @@ export const Tracking = lazy(() => import('./components/Tracking').then((m) => m
 export const DatePopup = lazy(() => import('./components/DatePopup').then((m) => m.DatePopup));
 
 const PARTS: Partial<Record<View, { warm: () => void }>> = {
-  estatisticas: QuestionStats,
-  simulados: MockExams,
-  anual: AnnualOverview,
-  acompanhamento: Tracking,
+  statistics: QuestionStats,
+  mocks: MockExams,
+  annual: AnnualOverview,
+  timeline: Tracking,
 };
 
 export function preloadView(view: View) {
-  if (view === 'questoes') QuestionControl.warm();
-  else if (view === 'hoje') Today.warm();
-  else if (view !== 'ciclo') {
+  if (view === 'questions') QuestionControl.warm();
+  else if (view === 'today') Today.warm();
+  else if (view !== 'cycle') {
     ExecutionViews.warm();
     PARTS[view]?.warm();
   }

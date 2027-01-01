@@ -25,11 +25,11 @@ const arrow = (key: 'ArrowDown' | 'ArrowUp') => document.activeElement!.dispatch
 
 function run({ id }: Command, count: number, view: View) {
   if (id.startsWith('go-')) location.hash = id.slice(3);
-  else if (id === 'profile') openSettings('perfil');
-  else if (id === 'settings-subjects') openSettings('materias');
-  else if (id === 'settings-gaps') openSettings('revisoes');
-  else if (id === 'settings-target') openSettings('meta');
-  else if (id === 'settings-export' || id === 'settings-import' || id === 'settings-reset') openSettings('dados', id);
+  else if (id === 'profile') openSettings('profile');
+  else if (id === 'settings-subjects') openSettings('subjects');
+  else if (id === 'settings-gaps') openSettings('reviews');
+  else if (id === 'settings-target') openSettings('target');
+  else if (id === 'settings-export' || id === 'settings-import' || id === 'settings-reset') openSettings('data', id);
   else if (id === 'next-page' || id === 'prev-page') {
     const at = Math.max(0, PAGE_ORDER.indexOf(view));
     location.hash = PAGE_ORDER[(at + (id === 'next-page' ? 1 : PAGE_ORDER.length - 1)) % PAGE_ORDER.length];
@@ -85,7 +85,7 @@ function tipFor(target: EventTarget | null, view: View): Tip | null {
   const control = target.closest<HTMLElement>('[data-cmd], [data-tip]');
   if (control) return { anchor: control, ids: (control.dataset.cmd ?? control.dataset.tip)!.split(' ') };
   if (!target.matches('[data-row]')) return null;
-  const own = COMMANDS.filter((c) => c.group === 'row' && c.views?.includes(view) && (view !== 'ciclo' || (target as HTMLElement).dataset.row === 'subject'));
+  const own = COMMANDS.filter((c) => c.group === 'row' && c.views?.includes(view) && (view !== 'cycle' || (target as HTMLElement).dataset.row === 'subject'));
   return { anchor: target as HTMLElement, ids: ['open', ...own.map((c) => c.id)] };
 }
 

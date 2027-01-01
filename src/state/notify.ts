@@ -1,12 +1,12 @@
 /** The notification that the countdown ended, for a student who is not looking at the page. */
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/state/notify';
+import pt from '../locales/pt-BR/state/notify';
+import { STORAGE_ID } from '../i18n/storage';
 
-const msg = messages(
-  { title: 'Bloco concluído', body: 'Hora de parar ou revisar.' },
-  { title: 'Block finished', body: 'Time to stop or review.' },
-);
+const msg = messages(en, pt);
 
-const TAG = 'ciclo-pre.countdown';
+const TAG = `${STORAGE_ID}.countdown`;
 
 const allowed = () => typeof Notification !== 'undefined' && Notification.permission === 'granted';
 

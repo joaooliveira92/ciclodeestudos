@@ -1,22 +1,11 @@
 import { Check, Plus, Search } from 'lucide-preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
-import { CATALOG, normalize, searchCatalog } from '../domain/catalog';
+import { catalog, normalize, searchCatalog } from '../domain/catalog';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/SubjectSearch';
+import pt from '../locales/pt-BR/components/SubjectSearch';
 
-const msg = messages(
-  {
-    added: 'adicionada',
-    suggestions: 'Sugestões de disciplinas',
-    addNamed: (name: string) => `Adicionar “${name}”`,
-    already: 'Essa disciplina já está no ciclo.',
-  },
-  {
-    added: 'added',
-    suggestions: 'Suggested subjects',
-    addNamed: (name: string) => `Add “${name}”`,
-    already: 'That subject is already in the cycle.',
-  },
-);
+const msg = messages(en, pt);
 
 interface Props {
   /** Names already in the cycle, which are shown but cannot be picked again. */
@@ -48,7 +37,7 @@ export function SubjectSearch({ taken, onPick, label, placeholder, quiet }: Prop
   const used = new Set(taken.map(normalize));
   const groups = searchCatalog(query);
   const typed = query.trim();
-  const known = [...taken, ...CATALOG.flatMap((g) => g.names)].some((n) => normalize(n) === normalize(typed));
+  const known = [...taken, ...catalog().flatMap((g) => g.names)].some((n) => normalize(n) === normalize(typed));
   const custom = typed !== '' && !known ? typed : null;
 
   // Keyboard order: every pickable suggestion, then the typed name itself.

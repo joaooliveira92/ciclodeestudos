@@ -1,3 +1,5 @@
+import { subscribeLocale } from '../i18n/locale';
+
 export interface Toast {
   title: string;
   description?: string;
@@ -7,7 +9,7 @@ export interface Toast {
 
 export type ShownToast = Toast & { id: number };
 
-/** Long enough to read and to reach "Desfazer". An error stays until it is closed. */
+/** Long enough to read and to reach "Undo". An error stays until it is closed. */
 const DURATION_MS = 10_000;
 const MAX_SHOWN = 3;
 
@@ -64,6 +66,9 @@ export function hold(next: boolean) {
   if (held) stopTimers();
   else startTimers();
 }
+
+// Their texts were built in the language being left.
+subscribeLocale(() => keep([]));
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => (document.hidden ? stopTimers() : startTimers()));

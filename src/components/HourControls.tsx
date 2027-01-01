@@ -1,25 +1,16 @@
 import { Minus, Plus } from 'lucide-preact';
-import { formatDecimal, formatForInput } from '../domain/format';
+import { formatDecimal, formatForInput, unit } from '../domain/format';
 import { clampHours, commitHours, HOURS_MAX } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/HourControls';
+import pt from '../locales/pt-BR/components/HourControls';
 
-const msg = messages(
-  {
-    less: (name: string) => `Menos meia hora em ${name}`,
-    hours: (name: string) => `Horas em ${name}`,
-    more: (name: string) => `Mais meia hora em ${name}`,
-  },
-  {
-    less: (name: string) => `Half an hour less on ${name}`,
-    hours: (name: string) => `Hours on ${name}`,
-    more: (name: string) => `Half an hour more on ${name}`,
-  },
-);
+const msg = messages(en, pt);
 
 interface Props {
   hours: number;
-  /** Names the control, e.g. "Segunda". */
+  /** Names the control, e.g. "Monday". */
   name: string;
   onChange: (hours: number) => void;
 }
@@ -80,4 +71,4 @@ export function HourStepper({ hours, name, onChange }: Props) {
   );
 }
 
-export const hoursLabel = (hours: number) => `${formatDecimal(hours)} h`;
+export const hoursLabel = (hours: number) => `${formatDecimal(hours)} ${unit.hour}`;

@@ -6,27 +6,10 @@ import { common } from '../../i18n/common';
 import { messages } from '../../i18n/locale';
 import { Panel } from './Panel';
 import { SaveBar } from './SaveBar';
+import en from '../../locales/en-US/components/settings/TargetSection';
+import pt from '../../locales/pt-BR/components/settings/TargetSection';
 
-const msg = messages(
-  {
-    range: (min: number, max: number) => `Use um número inteiro de ${min} a ${max}.`,
-    label: 'Meta de acerto em porcentagem',
-    slider: 'Ajustar a meta de acerto',
-    title: 'Sua meta geral',
-    hint: 'Arraste, escolha um atalho ou digite o número.',
-    shortcuts: 'Atalhos',
-    meaning: (right: number) => `É o mesmo que acertar ${right} de cada 20 questões.`,
-  },
-  {
-    range: (min: number, max: number) => `Use a whole number from ${min} to ${max}.`,
-    label: 'Accuracy target in percent',
-    slider: 'Adjust the accuracy target',
-    title: 'Your overall target',
-    hint: 'Drag, pick a shortcut or type the number.',
-    shortcuts: 'Shortcuts',
-    meaning: (right: number) => `That is ${right} correct out of every 20 questions.`,
-  },
-);
+const msg = messages(en, pt);
 
 const SHORTCUTS = [70, 80, 85, 90];
 const ARC = Math.PI * 80;

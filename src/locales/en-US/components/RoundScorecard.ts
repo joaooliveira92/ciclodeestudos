@@ -1,0 +1,17 @@
+export default {
+  target: (n: number) => `target ${n}%`,
+  less: (what: string) => `Decrease ${what}`,
+  more: (what: string) => `Increase ${what}`,
+  ask: 'How many did you get right?',
+  perfect: 'Perfect score!',
+  reached: 'Target reached',
+  missing: (n: number) => `${n === 1 ? '1 more correct answer' : `${n} more correct answers`} to reach the target`,
+  same: (pass: string) => `Same as ${pass}`,
+  done: 'Done',
+  doneLabel: 'questions done',
+  right: 'Correct',
+  rightLabel: 'correct answers',
+  rightCount: (n: number) => `${n} right`,
+  wrongCount: (n: number) => `${n} wrong`,
+  keys: '↑ ↓ adjust · Enter saves · Esc discards',
+};

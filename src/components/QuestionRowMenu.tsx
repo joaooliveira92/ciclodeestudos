@@ -3,15 +3,14 @@ import { Menu } from '@base-ui/react/menu';
 import { Check, ChevronRight, Flag, MoreHorizontal, Pencil, Trash2 } from 'lucide-preact';
 import type { ComponentChildren, VNode } from 'preact';
 import { PRIORITIES, type Priority, type QuestionTopic } from '../db/types';
-import { PRIORITY_LABELS } from '../domain/questions';
+import { priorityLabels } from '../domain/questions';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 
-const msg = messages(
-  { priority: 'Prioridade', none: 'Nenhuma', actionsOf: (name: string) => `Ações de ${name}` },
-  { priority: 'Priority', none: 'None', actionsOf: (name: string) => `Actions for ${name}` },
-);
+const msg = messages(en, pt);
 import { MenuKeys } from './Keys';
+import en from '../locales/en-US/components/QuestionRowMenu';
+import pt from '../locales/pt-BR/components/QuestionRowMenu';
 
 export interface RowMenuActions {
   onEdit: () => void;
@@ -51,7 +50,7 @@ function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic
                             <Check size={14} aria-hidden="true" />
                           </Menu.RadioItemIndicator>
                         </span>
-                        {value ? PRIORITY_LABELS[value as Priority] : msg.none}
+                        {value ? priorityLabels()[value as Priority] : msg.none}
                         <MenuKeys id={`menu-priority-${i}`} />
                       </Menu.RadioItem>
                     ))}

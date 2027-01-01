@@ -34,24 +34,24 @@ export { expect };
 /** Opens a page and waits for the database. */
 export async function open(page: Page, hash = '') {
   await page.goto(`/${hash}`);
-  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
 }
 
 export async function addSubject(page: Page, name: string) {
-  await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
   const dialog = page.getByRole('dialog');
-  const search = dialog.getByRole('combobox', { name: /Adicionar disciplina/ }).first();
+  const search = dialog.getByRole('combobox', { name: /Add subject/ }).first();
   await search.fill(name);
   await search.press('Enter');
-  await expect(dialog.getByRole('textbox', { name: `Nome de ${name}` })).toHaveValue(name);
-  await dialog.getByRole('button', { name: 'Fechar' }).click();
+  await expect(dialog.getByRole('textbox', { name: `Name of ${name}` })).toHaveValue(name);
+  await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
 }
 
 /** Removes a subject through its menu in the subject manager. */
 export async function removeSubject(dialog: Locator, name: string) {
-  await dialog.getByRole('button', { name: `Ações de ${name}` }).click();
-  await dialog.getByRole('menuitem', { name: 'Remover' }).click();
+  await dialog.getByRole('button', { name: `Actions for ${name}` }).click();
+  await dialog.getByRole('menuitem', { name: 'Remove' }).click();
 }
 
 /** Opens a select and takes the option named `name`. */
@@ -75,7 +75,7 @@ export async function pickDate(page: Page, label: string, date: string) {
 
 export const dateButton = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
 
-/** The value of a pass in the table or the cards, such as `R1 de Redes`; its name carries date and result. */
+/** The value of a pass in the table or the cards, such as `R1 de Networks`; its name carries date and result. */
 export const roundButton = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name},`) });
 
 /** Opens the popover where a pass's result and date are typed. */
@@ -86,13 +86,13 @@ export async function openRound(page: Page, name: string) {
   return popover;
 }
 
-/** Types the hours of the same weekdays on every day, on `Ciclo Pré`; a new week has none. */
+/** Types the hours of the same weekdays on every day, on the cycle page; a new week has none. */
 export async function fillWeek(page: Page, hours: number) {
-  await open(page, '#ciclo');
-  for (const day of ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']) {
-    const field = page.getByRole('textbox', { name: `Horas líq. de ${day}` });
+  await open(page, '#cycle');
+  for (const day of ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']) {
+    const field = page.getByRole('textbox', { name: `Net hours on ${day}` });
     await field.fill(String(hours));
     await field.press('Enter');
   }
-  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
 }

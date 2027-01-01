@@ -19,7 +19,7 @@ const topic = (id: number, subject_id: number | null, first: Round = empty): Que
 });
 const activity = (subject_id: number, topic_id: number | null, total: number | null, correct: number | null) =>
   ({ date: TODAY, subject_id, topic_id, questions_total: total, questions_correct: correct }) as Activity;
-const subjects = [{ id: 1, name: 'Redes', emphasis: 1, points: null, weight: null }] as Subject[];
+const subjects = [{ id: 1, name: 'Networks', emphasis: 1, points: null, weight: null }] as Subject[];
 
 const ledger = [topic(1, 1, { date: TODAY, total: 10, correct: 5 }), topic(2, 1)];
 // One with the topic, one without, one of a topic since deleted, one with no questions.
@@ -48,7 +48,7 @@ describe('session results', () => {
 
   it('of a subject that is gone stay apart', () => {
     const lost = sessionResults([activity(7, null, 3, 1)], []);
-    expect(bySubject(subjects, [], TODAY, GAPS, lost).at(-1)).toMatchObject({ id: null, name: 'Sem disciplina', total: 3 });
+    expect(bySubject(subjects, [], TODAY, GAPS, lost).at(-1)).toMatchObject({ id: null, name: 'No subject', total: 3 });
   });
 });
 

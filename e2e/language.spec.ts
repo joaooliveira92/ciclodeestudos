@@ -2,9 +2,9 @@ import { addSubject, expect, open, test } from './helpers';
 
 test('the language is changed in the settings, stays after a reload, and can be changed back', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Direito Penal');
-  await page.getByRole('button', { name: 'Configurações' }).click();
-  await page.getByRole('dialog', { name: 'Configurações' }).getByRole('button', { name: 'Idioma' }).click();
+  await addSubject(page, 'Criminal Law');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Language' }).click();
   await page.getByRole('radio', { name: 'English (US)' }).click();
 
   // The page reloads and comes back to where the choice was made.
@@ -25,7 +25,7 @@ test('the language is changed in the settings, stays after a reload, and can be 
 
   await page.getByRole('button', { name: 'Settings' }).click();
   await settings.getByRole('button', { name: 'Language' }).click();
-  await settings.getByRole('radio', { name: 'Português (Brasil)' }).click();
-  await expect(page.getByRole('dialog', { name: 'Configurações' })).toBeVisible();
+  await settings.getByRole('radio', { name: 'English (US)' }).click();
+  await expect(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
 });

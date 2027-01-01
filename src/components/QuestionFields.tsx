@@ -2,25 +2,12 @@ import { QUESTION_TYPES, type QuestionType } from '../db/types';
 import { Field } from './Field';
 import { SelectMenu } from './SelectMenu';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/QuestionFields';
+import pt from '../locales/pt-BR/components/QuestionFields';
 
-const msg = messages(
-  {
-    done: 'Exercícios feitos',
-    correct: 'Acertos',
-    type: 'Tipo de questão (opcional)',
-    types: { multiple_choice: 'Múltipla escolha', right_wrong: 'Certo ou errado' } as Record<QuestionType, string>,
-    note: 'Opcional. Não repita o que já lançou no Controle de Questões: contaria duas vezes.',
-  },
-  {
-    done: 'Questions done',
-    correct: 'Correct answers',
-    type: 'Question type (optional)',
-    types: { multiple_choice: 'Multiple choice', right_wrong: 'Right/wrong' } as Record<QuestionType, string>,
-    note: 'Optional. Don’t repeat what you already recorded in the Question Tracker: it would count twice.',
-  },
-);
+const msg = messages(en, pt);
 
-export const QUESTION_TYPE_LABELS = msg.types;
+export const questionTypeLabels = () => msg.types;
 
 interface Props {
   total: string;

@@ -1,55 +1,16 @@
 import { CircleAlert } from 'lucide-preact';
 import type { Config } from '../db/types';
 import { shortBlocks, type CycleItem, type ShortBlocks } from '../domain/calc';
-import { formatDecimal } from '../domain/format';
+import { formatDecimal, unit } from '../domain/format';
 import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { PanelHeader } from './PanelHeader';
 import { SlidingNumber } from './SlidingNumber';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/CycleSummaryCard';
+import pt from '../locales/pt-BR/components/CycleSummaryCard';
 
-const msg = messages(
-  {
-    step: 'Etapas 2 e 3',
-    title: 'Duração do Ciclo',
-    weekly: 'Horas de estudo por semana',
-    hour: ['hora', 'horas'] as [string, string],
-    total: 'Duração total do Ciclo',
-    divisor: (value: string) => `divisor ${value} fixo`,
-    totalMinutes: 'Duração total em min',
-    minute: ['minuto', 'minutos'] as [string, string],
-    count: 'Qtde de disciplinas do Ciclo',
-    following: 'Acompanhando as disciplinas cadastradas',
-    average: 'Tempo médio para cada disciplina',
-    register: 'Cadastre as disciplinas ou informe a quantidade',
-    ideal: (min: number, max: number) => `Faixa ideal: ${min}–${max} min/ciclo`,
-    shortAverage: (min: number) => `Blocos abaixo de ${min} min.`,
-    addHours: (hours: string) => `Aumente a disponibilidade para ${hours} h por semana`,
-    orFewer: (count: number) => ` ou deixe até ${count} ${count === 1 ? 'disciplina' : 'disciplinas'} no ciclo`,
-    shortSubjects: (min: number, names: string) => `Blocos abaixo de ${min} min: ${names}.`,
-    raiseEmphasis: (value: string) => `Aumente a ênfase para pelo menos ${value}x.`,
-  },
-  {
-    step: 'Steps 2 and 3',
-    title: 'Cycle length',
-    weekly: 'Study hours per week',
-    hour: ['hour', 'hours'] as [string, string],
-    total: 'Total cycle length',
-    divisor: (value: string) => `fixed divisor ${value}`,
-    totalMinutes: 'Total length in min',
-    minute: ['minute', 'minutes'] as [string, string],
-    count: 'Number of subjects in the cycle',
-    following: 'Following the registered subjects',
-    average: 'Average time per subject',
-    register: 'Add your subjects or enter how many',
-    ideal: (min: number, max: number) => `Ideal range: ${min}–${max} min/cycle`,
-    shortAverage: (min: number) => `Blocks under ${min} min.`,
-    addHours: (hours: string) => `Raise your availability to ${hours} h a week`,
-    orFewer: (count: number) => ` or keep up to ${count} ${count === 1 ? 'subject' : 'subjects'} in the cycle`,
-    shortSubjects: (min: number, names: string) => `Blocks under ${min} min: ${names}.`,
-    raiseEmphasis: (value: string) => `Raise the emphasis to at least ${value}x.`,
-  },
-);
+const msg = messages(en, pt);
 
 interface Props {
   config: Config;
@@ -125,7 +86,7 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, 
             <p class="mt-2 text-fg-3">{msg.register}</p>
           ) : (
             <p class="num mt-2">
-              <span class="text-2xl font-medium"><SlidingNumber value={formatDecimal(base)} /></span> <span class="text-xs text-fg-3">min</span>
+              <span class="text-2xl font-medium"><SlidingNumber value={formatDecimal(base)} /></span> <span class="text-xs text-fg-3">{unit.minute}</span>
             </p>
           )}
         </div>

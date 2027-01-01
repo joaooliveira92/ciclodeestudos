@@ -12,16 +12,16 @@ test('the app opens and saves without a connection', async ({ page, context }) =
 
   await page.reload();
   await open(page);
-  await addSubject(page, 'Redes');
+  await addSubject(page, 'Networks');
   // Parts fetched only on use, the charts among them.
-  for (const [hash, heading] of [['#questoes', 'Controle de Questões'], ['#estatisticas', 'Estatísticas']]) {
+  for (const [hash, heading] of [['#questions', 'Question Tracker'], ['#statistics', 'Statistics']]) {
     await open(page, hash);
     await page.reload();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
-    await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+    await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
   }
-  await open(page, '#ciclo');
-  await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toBeVisible();
+  await open(page, '#cycle');
+  await expect(page.getByRole('button', { name: 'Manage subjects' })).toBeVisible();
 });
 
 test('a stored app opens from the copy, not the network', async ({ page }) => {

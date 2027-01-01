@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Ciclo de Estudos",
-  "short_name": "Ciclo Pré",
-  "lang": "pt-BR",
+  "name": "Study Cycle",
+  "short_name": "Study Cycle",
+  "lang": "en-US",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

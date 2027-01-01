@@ -2,35 +2,10 @@
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH, type MockExam, type MockExamInput } from '../db/types';
 import type { PracticeResult } from './practice';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/domain/mock';
+import pt from '../locales/pt-BR/domain/mock';
 
-const msg = messages(
-  {
-    title: 'Informe o título.',
-    titleLength: (max: number) => `O título vai até ${max} caracteres.`,
-    notesLength: (max: number) => `As anotações vão até ${max} caracteres.`,
-    score: 'Informe a nota como um número.',
-    integers: 'Use apenas números inteiros, a partir de zero.',
-    atLeastOne: 'Cada total de exercícios precisa ser pelo menos 1.',
-    tooManyCorrect: 'Os acertos não podem passar dos exercícios feitos.',
-    repeated: 'Cada disciplina aparece uma vez só.',
-    sumDone: 'As disciplinas somam mais exercícios que o simulado.',
-    sumCorrect: 'As disciplinas somam mais acertos que o simulado.',
-    sumWrong: 'As disciplinas somam mais erros que o simulado.',
-  },
-  {
-    title: 'Enter a title.',
-    titleLength: (max: number) => `The title can have up to ${max} characters.`,
-    notesLength: (max: number) => `Notes can have up to ${max} characters.`,
-    score: 'Enter the score as a number.',
-    integers: 'Use whole numbers only, zero or more.',
-    atLeastOne: 'Each number of questions must be at least 1.',
-    tooManyCorrect: 'Correct answers can’t exceed the questions done.',
-    repeated: 'Each subject appears only once.',
-    sumDone: 'The subjects add up to more questions than the mock exam.',
-    sumCorrect: 'The subjects add up to more correct answers than the mock exam.',
-    sumWrong: 'The subjects add up to more wrong answers than the mock exam.',
-  },
-);
+const msg = messages(en, pt);
 
 const whole = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const sum = (list: number[]) => list.reduce((a, b) => a + b, 0);

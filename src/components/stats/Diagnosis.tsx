@@ -17,109 +17,16 @@ import {
 } from 'recharts';
 import type { QuestionTopic } from '../../db/types';
 import { effortGap, mastery, retention, TOPIC_STATES, topicStates, type SubjectRow, type TopicState } from '../../domain/analytics';
-import { formatAccuracy, ROUND_LABELS } from '../../domain/questions';
+import { formatAccuracy, roundLabels } from '../../domain/questions';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './kit';
 import { SlidingNumber } from '../SlidingNumber';
 import { common } from '../../i18n/common';
-import { messages } from '../../i18n/locale';
+import { localized, messages } from '../../i18n/locale';
+import en from '../../locales/en-US/components/stats/Diagnosis';
+import pt from '../../locales/pt-BR/components/stats/Diagnosis';
 
-const msg = messages(
-  {
-    ofPoints: 'dos pontos',
-    ofEmphasis: 'da ênfase',
-    effort: 'Esforço × prova',
-    effortQuestion: (what: string) => `Fatia das minhas questões menos a fatia ${what}, em pontos percentuais.`,
-    effortEmpty: 'Registre questões em disciplinas do ciclo.',
-    shareOfQuestions: '% das questões',
-    share: (what: string) => `% ${what}`,
-    difference: 'Diferença',
-    ofQuestions: (value: string) => `${value} das questões`,
-    valueOf: (value: string, what: string) => `${value} ${what}`,
-    moreEffort: 'mais esforço do que vale',
-    moreValue: 'vale mais do que recebe',
-    retention: 'Curva de retenção',
-    retentionQuestion: 'As revisões estão funcionando? Acerto em cada passagem.',
-    retentionEmpty: 'Poucas questões por passagem para traçar a curva.',
-    pass: 'Passagem',
-    questions: 'Questões',
-    percent: '% acerto',
-    fewQuestions: 'poucas questões',
-    ofAccuracy: (value: string) => `${value} de acerto`,
-    nQuestions: (n: number) => `${n} questões`,
-    target: (n: number) => `meta ${n}%`,
-    eachTarget: 'a meta de cada disciplina',
-    sharedTarget: (n: number) => `a meta de ${n}%`,
-    inTotal: (value: string) => `${value} no total`,
-    recentShare: (value: string) => `${value} nos últimos 30 dias`,
-    beforeShare: (value: string) => `${value} antes`,
-    before: 'antes',
-    recent: 'últimos 30 dias',
-    accuracy: 'acerto',
-    mastery: 'Perfil de domínio',
-    masteryQuestion: (goal: string) => `Acerto por disciplina contra ${goal}.`,
-    masteryEmpty: 'Nenhuma disciplina medida ainda.',
-    total: 'Total',
-    beforeHead: 'Antes',
-    days30: '30 dias',
-    targetHead: 'Meta',
-    targetLegend: 'meta',
-    states: { done: 'Concluídos', ok: 'Em dia', late: 'Com atraso', new: 'Não estudados' },
-    statesTitle: 'Estado dos assuntos',
-    statesQuestion: 'Quanto do conteúdo eu já cobri?',
-    statesEmpty: 'Nenhum assunto cadastrado.',
-    ofTopics: (value: number, total: number) => `${value} de ${total} assuntos`,
-    topic: 'assunto',
-    topics: 'assuntos',
-  },
-  {
-    ofPoints: 'of points',
-    ofEmphasis: 'of emphasis',
-    effort: 'Effort × exam',
-    effortQuestion: (what: string) => `Share of my questions minus share ${what}, in percentage points.`,
-    effortEmpty: 'Record questions in subjects of the cycle.',
-    shareOfQuestions: '% of questions',
-    share: (what: string) => `% ${what}`,
-    difference: 'Difference',
-    ofQuestions: (value: string) => `${value} of the questions`,
-    valueOf: (value: string, what: string) => `${value} ${what}`,
-    moreEffort: 'more effort than it is worth',
-    moreValue: 'worth more than it gets',
-    retention: 'Retention curve',
-    retentionQuestion: 'Are the reviews working? Accuracy on each pass.',
-    retentionEmpty: 'Too few questions per pass to draw the curve.',
-    pass: 'Pass',
-    questions: 'Questions',
-    percent: '% correct',
-    fewQuestions: 'too few questions',
-    ofAccuracy: (value: string) => `${value} correct`,
-    nQuestions: (n: number) => `${n} questions`,
-    target: (n: number) => `target ${n}%`,
-    eachTarget: 'each subject’s target',
-    sharedTarget: (n: number) => `the ${n}% target`,
-    inTotal: (value: string) => `${value} overall`,
-    recentShare: (value: string) => `${value} in the last 30 days`,
-    beforeShare: (value: string) => `${value} before`,
-    before: 'before',
-    recent: 'last 30 days',
-    accuracy: 'accuracy',
-    mastery: 'Mastery profile',
-    masteryQuestion: (goal: string) => `Accuracy by subject against ${goal}.`,
-    masteryEmpty: 'No subject measured yet.',
-    total: 'Total',
-    beforeHead: 'Before',
-    days30: '30 days',
-    targetHead: 'Target',
-    targetLegend: 'target',
-    states: { done: 'Finished', ok: 'Up to date', late: 'Behind', new: 'Not studied' },
-    statesTitle: 'Where the topics stand',
-    statesQuestion: 'How much of the content have I covered?',
-    statesEmpty: 'No topics registered.',
-    ofTopics: (value: number, total: number) => `${value} of ${total} topics`,
-    topic: 'topic',
-    topics: 'topics',
-  },
-);
+const msg = messages(en, pt);
 
 interface Props {
   rows: SubjectRow[];
@@ -197,7 +104,7 @@ function Effort({ rows, byPoints, focus, onFocus }: Props) {
 function Retention({ topics, focusTarget: target, gaps }: Props) {
   const data = retention(topics, gaps).map((p) => ({
     ...p,
-    name: ROUND_LABELS[p.pass],
+    name: roundLabels()[p.pass],
     percent: p.accuracy === null ? null : p.accuracy * 100,
   }));
   return (
@@ -331,16 +238,16 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
   );
 }
 
-const STATES: Record<TopicState, { label: string; color: string }> = {
+const STATES = localized((): Record<TopicState, { label: string; color: string }> => ({
   done: { label: msg.states.done, color: 'var(--series)' },
   ok: { label: msg.states.ok, color: 'var(--ok)' },
   late: { label: msg.states.late, color: 'var(--danger)' },
   new: { label: msg.states.new, color: 'var(--line-strong)' },
-};
+}));
 
 function States({ topics, today, gaps }: Props) {
   const count = topicStates(topics, today, gaps);
-  const data = TOPIC_STATES.map((s) => ({ name: STATES[s].label, value: count[s], fill: STATES[s].color }));
+  const data = TOPIC_STATES.map((s) => ({ name: STATES()[s].label, value: count[s], fill: STATES()[s].color }));
   return (
     <ChartCard
       class="lg:col-span-2"

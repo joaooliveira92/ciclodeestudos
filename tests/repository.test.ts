@@ -187,7 +187,7 @@ describe('activities', () => {
     const { id } = state().subjects[0];
     add(30);
     repo.updateSubjectProgress(db, id, { studiedMinutes: 100 }, '2026-03-02');
-    expect(() => repo.updateSubjectProgress(db, id, { studiedMinutes: 29 }, '2026-03-02')).toThrow('somam 30 min');
+    expect(() => repo.updateSubjectProgress(db, id, { studiedMinutes: 29 }, '2026-03-02')).toThrow('add up to 30 min');
     repo.updateSubjectProgress(db, id, { studiedMinutes: 30 }, '2026-03-02');
     expect(totals()).toEqual([30, [['2026-03-01', 30]]]);
   });
@@ -197,7 +197,7 @@ describe('activities', () => {
     const topic = repo.addQuestionTopic(db, { topic: 'T', priority: null, subjectId: state().subjects[1].id, studyDate: null });
     for (const minutes of [0, 1 / 120, 1441]) expect(() => add(minutes)).toThrow();
     expect(() => add(10, '2026-02-30')).toThrow();
-    expect(() => add(10, '2026-03-01', topic)).toThrow('não é desta disciplina');
+    expect(() => add(10, '2026-03-01', topic)).toThrow('doesn’t belong to this subject');
     expect(state().activities).toEqual([]);
   });
 
@@ -224,7 +224,7 @@ describe('activities', () => {
 describe('own accuracy targets', () => {
   const state = () => repo.getState(db);
   const added = () => {
-    addNamed('Redes');
+    addNamed('Networks');
     const subjectId = state().subjects[0].id;
     repo.addQuestionTopic(db, { topic: 'T', priority: null, subjectId, studyDate: null });
     return { subjectId, topicId: state().questions[0].id };
@@ -243,8 +243,8 @@ describe('own accuracy targets', () => {
   it('refuse what the general target refuses', () => {
     const { subjectId, topicId } = added();
     for (const bad of [49, 101, 70.5]) {
-      expect(() => repo.updateSubject(db, subjectId, { accuracy_target: bad })).toThrow('Meta de acerto');
-      expect(() => repo.updateQuestionTopic(db, topicId, { accuracyTarget: bad })).toThrow('Meta de acerto');
+      expect(() => repo.updateSubject(db, subjectId, { accuracy_target: bad })).toThrow('accuracy target');
+      expect(() => repo.updateQuestionTopic(db, topicId, { accuracyTarget: bad })).toThrow('accuracy target');
     }
   });
 
@@ -267,7 +267,7 @@ describe('own accuracy targets', () => {
 
 describe('pauses of an activity', () => {
   const timed = () => {
-    repo.addSubject(db, 'Redes');
+    repo.addSubject(db, 'Networks');
     const subjectId = repo.getState(db).subjects[0].id;
     const input = { date: '2026-03-01', startTime: '09:00', subjectId, topicId: null, seconds: 720, notes: '' };
     repo.addActivity(db, { ...input, mode: 'timer', pause: { seconds: 300, count: 1 } });
@@ -292,7 +292,7 @@ describe('pauses of an activity', () => {
   it('are refused as halves, negatives or fractions', () => {
     const input = timed();
     for (const pause of [{ seconds: -1, count: 1 }, { seconds: 1.5, count: 1 }]) {
-      expect(() => repo.addActivity(db, { ...input, mode: 'timer', pause })).toThrow('Pausas inválidas.');
+      expect(() => repo.addActivity(db, { ...input, mode: 'timer', pause })).toThrow('Invalid pauses.');
     }
     expect(() => db.exec('UPDATE activities SET pause_count = NULL')).toThrow();
   });
@@ -300,7 +300,7 @@ describe('pauses of an activity', () => {
 
 describe('questions of an activity', () => {
   const input = () => {
-    repo.addSubject(db, 'Redes');
+    repo.addSubject(db, 'Networks');
     const subjectId = repo.getState(db).subjects[0].id;
     return { date: '2026-03-01', startTime: '09:00', subjectId, topicId: null, seconds: 600, notes: '', mode: 'manual' as const };
   };
@@ -350,7 +350,7 @@ describe('questions of an activity', () => {
 
 describe('pages of an activity', () => {
   const input = () => {
-    repo.addSubject(db, 'Redes');
+    repo.addSubject(db, 'Networks');
     const subjectId = repo.getState(db).subjects[0].id;
     return { date: '2026-03-01', startTime: '09:00', subjectId, topicId: null, seconds: 600, notes: '', mode: 'manual' as const };
   };
@@ -381,7 +381,7 @@ describe('pages of an activity', () => {
 
   it('are refused negative, in halves or past the limit', () => {
     const base = input();
-    for (const pages of [-1, 1.5, 10001]) expect(() => repo.addActivity(db, { ...base, pages })).toThrow('As páginas lidas');
+    for (const pages of [-1, 1.5, 10001]) expect(() => repo.addActivity(db, { ...base, pages })).toThrow('Pages read');
     repo.addActivity(db, base);
     expect(() => db.exec('UPDATE activities SET pages_read = -1')).toThrow();
   });

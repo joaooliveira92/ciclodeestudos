@@ -5,6 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import tailwindcss from '@tailwindcss/vite';
+import legacy from './src/locales/pt-BR/legacy';
+
+/** The inline script of `index.html` can't import it. Goes before the policy, which hashes the result. */
+function storageId(): Plugin {
+  return {
+    name: 'storage-id',
+    transformIndexHtml: { order: 'pre', handler: (html) => html.replaceAll('%STORAGE_ID%', legacy.storageId) },
+  };
+}
 
 /**
  * Added to the built page only: the dev server needs inline scripts and a socket.
@@ -75,7 +84,7 @@ function serviceWorker(): Plugin {
       const files = readdirSync(out, { recursive: true, withFileTypes: true })
         .filter((entry) => entry.isFile())
         .map((entry) => join(entry.parentPath, entry.name).slice(out.length).replaceAll('\\', '/'))
-        // The app is in Portuguese: other alphabets are fetched if a name ever needs them.
+        // The app is written in the Latin alphabet: others are fetched if a name ever needs them.
         .filter((path) => !/^\/(_headers|robots\.txt|sw\.js)$|-(cyrillic)[-\w]*\.woff2$/.test(path))
         .sort();
       const code = readFileSync(fileURLToPath(new URL('./src/sw.js', import.meta.url)), 'utf8');
@@ -83,14 +92,14 @@ function serviceWorker(): Plugin {
       const urls = files.map((path) => (path === '/index.html' ? '/' : path));
       const hash = createHash('sha256').update(code);
       files.forEach((path) => hash.update(path).update(readFileSync(join(out, path))));
-      const header = `const CACHE = 'ciclo-pre-${hash.digest('hex').slice(0, 12)}';\nconst FILES = ${JSON.stringify(urls)};\n`;
+      const header = `const PREFIX = '${legacy.storageId}-';\nconst CACHE = PREFIX + '${hash.digest('hex').slice(0, 12)}';\nconst FILES = ${JSON.stringify(urls)};\n`;
       writeFileSync(join(out, 'sw.js'), header + code);
     },
   };
 }
 
 export default defineConfig({
-  plugins: [preact(), tailwindcss(), earlyDatabase(), contentSecurityPolicy(), serviceWorker()],
+  plugins: [storageId(), preact(), tailwindcss(), earlyDatabase(), contentSecurityPolicy(), serviceWorker()],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     modulePreload: { polyfill: false },

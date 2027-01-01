@@ -4,7 +4,7 @@ import { useMemo } from 'preact/hooks';
 import { useFlip } from '../state/useFlip';
 import type { Config } from '../db/types';
 import type { buildCycle } from '../domain/calc';
-import { formatDecimal, formatDelta } from '../domain/format';
+import { formatDecimal, formatDelta, unit } from '../domain/format';
 import type { bySubject } from '../domain/stats';
 import { PanelHeader } from './PanelHeader';
 import { SIDE_PANEL } from './SidePanelLayout';
@@ -12,37 +12,10 @@ import { SlidingNumber } from './SlidingNumber';
 import { SubjectCycleRow } from './SubjectCycleRow';
 import { Tip } from './Tip';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/GeneratedCyclePanel';
+import pt from '../locales/pt-BR/components/GeneratedCyclePanel';
 
-const msg = messages(
-  {
-    result: 'Resultado',
-    title: 'Seu ciclo',
-    countTip: 'Quantidade informada em Duração do Ciclo',
-    of: 'de',
-    filled: 'disciplinas preenchidas',
-    emptyTitle: 'Seu ciclo está vazio',
-    emptyText: 'Cadastre as disciplinas e elas aparecem aqui, com o tempo de cada uma.',
-    allocated: 'Total alocado',
-    length: 'Duração do Ciclo',
-    differenceTip: 'Total alocado menos a duração do Ciclo',
-    difference: 'Diferença',
-    rounded: 'Valores arredondados por disciplina',
-  },
-  {
-    result: 'Result',
-    title: 'Your cycle',
-    countTip: 'Number entered under Cycle length',
-    of: 'of',
-    filled: 'subjects filled in',
-    emptyTitle: 'Your cycle is empty',
-    emptyText: 'Add your subjects and they show up here, each with its time.',
-    allocated: 'Total allocated',
-    length: 'Cycle length',
-    differenceTip: 'Total allocated minus the cycle length',
-    difference: 'Difference',
-    rounded: 'Values rounded per subject',
-  },
-);
+const msg = messages(en, pt);
 
 type Props = Pick<ReturnType<typeof buildCycle>, 'items' | 'totals' | 'minutes'> & {
   config: Config;
@@ -99,11 +72,11 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice, 
           <dl class="space-y-1.5">
             <div class="flex justify-between">
               <dt class="text-fg-2">{msg.allocated}</dt>
-              <dd class="num"><SlidingNumber value={formatDecimal(totals.total)} /> min</dd>
+              <dd class="num"><SlidingNumber value={formatDecimal(totals.total)} /> {unit.minute}</dd>
             </div>
             <div class="flex justify-between">
               <dt class="text-fg-2">{msg.length}</dt>
-              <dd class="num"><SlidingNumber value={formatDecimal(Math.round(minutes))} /> min</dd>
+              <dd class="num"><SlidingNumber value={formatDecimal(Math.round(minutes))} /> {unit.minute}</dd>
             </div>
             <div class="flex justify-between border-t border-line pt-1.5">
               <dt class="text-fg-2">

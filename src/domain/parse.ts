@@ -1,23 +1,10 @@
 import { MAX_ACTIVITY_PAGES, MAX_REVIEW_GAP } from '../db/types';
 import { locale } from '../i18n/locale';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/domain/parse';
+import pt from '../locales/pt-BR/domain/parse';
 
-const msg = messages(
-  {
-    integers: 'Use apenas números inteiros, a partir de zero.',
-    pages: (max: number) => `As páginas lidas vão de 0 a ${max}.`,
-    missingTotal: 'Falta o total de exercícios feitos.',
-    missingCorrect: 'Falta o número de acertos.',
-    tooManyCorrect: 'Os acertos não podem passar dos exercícios feitos.',
-  },
-  {
-    integers: 'Use whole numbers only, zero or more.',
-    pages: (max: number) => `Pages read must be from 0 to ${max}.`,
-    missingTotal: 'The number of questions done is missing.',
-    missingCorrect: 'The number of correct answers is missing.',
-    tooManyCorrect: 'Correct answers can’t exceed the questions done.',
-  },
-);
+const msg = messages(en, pt);
 
 export const EMPHASIS_MIN = 0.5;
 export const EMPHASIS_MAX = 2.0;

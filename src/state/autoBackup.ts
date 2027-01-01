@@ -7,6 +7,7 @@ import type { AppState, Backup } from '../db/types';
 import { hasHistory } from '../domain/backup';
 import { todayInSaoPaulo } from '../domain/date';
 import { noteBackup } from './backupLog';
+import { STORAGE_ID } from '../i18n/storage';
 
 type Permission = { mode: 'readwrite' };
 
@@ -42,7 +43,7 @@ function set(next: Partial<AutoBackup>) {
 /** The handle can't be a string, so it can't live in `localStorage`. */
 function stored<T>(mode: IDBTransactionMode, ask: (store: IDBObjectStore) => IDBRequest<T>) {
   return new Promise<T>((resolve, reject) => {
-    const open = indexedDB.open('ciclo-pre.auto-backup', 1);
+    const open = indexedDB.open(`${STORAGE_ID}.auto-backup`, 1);
     open.onupgradeneeded = () => open.result.createObjectStore('file');
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
@@ -101,7 +102,7 @@ function write(read: () => Promise<Backup>) {
 export async function chooseAutoBackup() {
   let file: FileHandle;
   try {
-    file = await picker()!({ suggestedName: 'ciclo-pre-auto.json', types: [{ accept: { 'application/json': ['.json'] } }] });
+    file = await picker()!({ suggestedName: `${STORAGE_ID}-auto.json`, types: [{ accept: { 'application/json': ['.json'] } }] });
   } catch {
     return;
   }

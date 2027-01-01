@@ -15,7 +15,7 @@ import {
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Day } from '../db/types';
-import { blockScale, WEEKDAY_NAMES, WEEKDAY_SHORT_NAMES, weekdayIndex } from '../domain/calendar';
+import { blockScale, weekdayNames, weekdayShortNames, weekdayIndex } from '../domain/calendar';
 import { weeklyHours } from '../domain/calc';
 import { formatForInput } from '../domain/format';
 import { commitHours } from '../domain/parse';
@@ -30,49 +30,10 @@ import { PanelHeader } from './PanelHeader';
 import { useToday } from '../state/useToday';
 import { SlidingNumber } from './SlidingNumber';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/AvailabilityPanel';
+import pt from '../locales/pt-BR/components/AvailabilityPanel';
 
-const msg = messages(
-  {
-    step: 'Etapa 1',
-    title: 'Disponibilidade semanal',
-    net: 'líquidas',
-    calendar: 'Calendário',
-    today: (day: string) => `${day}, hoje`,
-    netHours: (day: string) => `Horas líq. de ${day}`,
-    actions: 'Ações',
-    actionsLabel: 'Ações da disponibilidade',
-    toWeekdays: 'Copiar para dias úteis',
-    toAllDays: 'Copiar para todos os dias',
-    rest: 'Dia de descanso',
-    openCalendar: 'Abrir calendário',
-    clearWeek: 'Zerar semana',
-    onWeekdays: (hours: string) => `${hours} de segunda a sexta`,
-    onAllDays: (hours: string) => `${hours} em todos os dias`,
-    dayOff: (day: string) => `${day} sem estudo`,
-    weekCleared: 'Semana zerada',
-    undo: 'Desfazer',
-  },
-  {
-    step: 'Step 1',
-    title: 'Weekly availability',
-    net: 'net',
-    calendar: 'Calendar',
-    today: (day: string) => `${day}, today`,
-    netHours: (day: string) => `Net hours on ${day}`,
-    actions: 'Actions',
-    actionsLabel: 'Availability actions',
-    toWeekdays: 'Copy to weekdays',
-    toAllDays: 'Copy to every day',
-    rest: 'Rest day',
-    openCalendar: 'Open calendar',
-    clearWeek: 'Clear the week',
-    onWeekdays: (hours: string) => `${hours} from Monday to Friday`,
-    onAllDays: (hours: string) => `${hours} on every day`,
-    dayOff: (day: string) => `No study on ${day}`,
-    weekCleared: 'Week cleared',
-    undo: 'Undo',
-  },
-);
+const msg = messages(en, pt);
 
 const AvailabilityCalendar = lazy(() => import('./AvailabilityCalendar').then((m) => m.AvailabilityCalendar));
 
@@ -142,7 +103,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
         {msg.toAllDays}
         <MenuKeys id="menu-all-days" />
       </ContextMenuItem>
-      <ContextMenuItem className={ITEM} data-menu-cmd="menu-rest" disabled={from.net_hours === 0} onClick={() => setDays([from], 0, msg.dayOff(WEEKDAY_NAMES[from.day_index]))}>
+      <ContextMenuItem className={ITEM} data-menu-cmd="menu-rest" disabled={from.net_hours === 0} onClick={() => setDays([from], 0, msg.dayOff(weekdayNames()[from.day_index]))}>
         <Coffee aria-hidden="true" />
         {msg.rest}
         <MenuKeys id="menu-rest" />
@@ -157,7 +118,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
         <>
           <ContextMenuGroup>
             <ContextMenuLabel className="flex items-center gap-2 px-2.5 py-1.5">
-              <span class="min-w-0 flex-1 truncate text-fg">{WEEKDAY_NAMES[from.day_index]}</span>
+              <span class="min-w-0 flex-1 truncate text-fg">{weekdayNames()[from.day_index]}</span>
               <span class="num font-normal">{hoursLabel(from.net_hours)}</span>
             </ContextMenuLabel>
           </ContextMenuGroup>
@@ -182,7 +143,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
           {days.map((d) => (
             <ContextMenuSub key={d.day_index}>
               <ContextMenuSubTrigger className={ITEM} data-menu-cmd={`menu-day-${d.day_index}`}>
-                <span class="w-20">{WEEKDAY_NAMES[d.day_index]}</span>
+                <span class="w-20">{weekdayNames()[d.day_index]}</span>
                 <span class="num text-fg-3">{hoursLabel(d.net_hours)}</span>
                 <MenuKeys id={`menu-day-${d.day_index}`} />
               </ContextMenuSubTrigger>
@@ -229,20 +190,20 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
           {days.map((day) => (
             <li key={day.day_index} data-day={day.day_index} class="flex min-w-0 flex-col items-center gap-2" style={{ '--col': day.day_index }}>
               <div class="h-40 w-full">
-                <HourBlocks hours={day.net_hours} scale={scale} name={WEEKDAY_NAMES[day.day_index]} onChange={(h) => onChange(day.day_index, h)} />
+                <HourBlocks hours={day.net_hours} scale={scale} name={weekdayNames()[day.day_index]} onChange={(h) => onChange(day.day_index, h)} />
               </div>
               <label
                 for={`day-${day.day_index}`}
                 class={`rounded-full px-1.5 text-xs ${day.day_index === today ? 'bg-fg font-medium text-canvas' : 'text-fg-2'}`}
-                title={day.day_index === today ? msg.today(WEEKDAY_NAMES[day.day_index]) : WEEKDAY_NAMES[day.day_index]}
+                title={day.day_index === today ? msg.today(weekdayNames()[day.day_index]) : weekdayNames()[day.day_index]}
               >
-                {WEEKDAY_SHORT_NAMES[day.day_index]}
+                {weekdayShortNames()[day.day_index]}
               </label>
               <CommitInput
                 id={`day-${day.day_index}`}
                 class={`field num w-full min-w-0 px-0! text-center ${day.net_hours === 0 ? 'text-fg-3!' : ''}`}
                 inputMode="decimal"
-                aria-label={msg.netHours(WEEKDAY_NAMES[day.day_index])}
+                aria-label={msg.netHours(weekdayNames()[day.day_index])}
                 value={formatForInput(day.net_hours)}
                 onCommit={(raw) => {
                   const hours = commitHours(raw);

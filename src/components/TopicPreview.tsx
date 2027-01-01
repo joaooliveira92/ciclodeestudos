@@ -3,25 +3,14 @@ import type { VNode } from 'preact';
 import type { QuestionTopic } from '../db/types';
 import { formatDate } from '../domain/date';
 import { formatDecimal } from '../domain/format';
-import { accuracy, dueDates, formatAccuracy, passCount, PRIORITY_LABELS, ROUND_LABELS, targetFor, topicTotals } from '../domain/questions';
+import { accuracy, dueDates, formatAccuracy, passCount, priorityLabels, roundLabels, targetFor, topicTotals } from '../domain/questions';
 import { useTone } from '../state/target';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/TopicPreview';
+import pt from '../locales/pt-BR/components/TopicPreview';
 
-const msg = messages(
-  {
-    priority: (value: string) => `Prioridade ${value}`,
-    totals: (done: string, target: number, correct: string) => `${done} de ${target} questões · ${correct} acertos`,
-    noDate: 'sem data',
-    sessions: 'Sessões',
-  },
-  {
-    priority: (value: string) => `${value} priority`,
-    totals: (done: string, target: number, correct: string) => `${done} of ${target} questions · ${correct} correct`,
-    noDate: 'no date',
-    sessions: 'Sessions',
-  },
-);
+const msg = messages(en, pt);
 
 /** The hover card of a topic's name: what the row leaves out, to read and nothing else. */
 export function TopicPreview({ topic, subject, gaps, children }: { topic: QuestionTopic; subject?: string; gaps: number[]; children: VNode }) {
@@ -37,13 +26,13 @@ export function TopicPreview({ topic, subject, gaps, children }: { topic: Questi
             <p class="text-[13px] font-medium break-words text-fg">{topic.topic}</p>
             <p class="mt-0.5">
               {subject ?? common.noSubject}
-              {topic.priority && ` · ${msg.priority(PRIORITY_LABELS[topic.priority].toLowerCase())}`}
+              {topic.priority && ` · ${msg.priority(priorityLabels()[topic.priority].toLowerCase())}`}
             </p>
             <p class="num mt-2">
               {msg.totals(formatDecimal(totals.total), targetFor(topic.priority), formatDecimal(totals.correct))}
             </p>
             <ul class="num mt-2 space-y-1 border-t border-line pt-2">
-              {ROUND_LABELS.slice(0, passCount([topic], gaps)).map((label, i) => {
+              {roundLabels().slice(0, passCount([topic], gaps)).map((label, i) => {
                 const { total, correct } = topic.rounds[i];
                 const ratio = total === null ? null : accuracy(correct!, total);
                 return (

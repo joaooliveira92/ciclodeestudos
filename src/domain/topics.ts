@@ -2,134 +2,21 @@
  * Topics usually listed in exam notices for each discipline of the catalog, offered as suggestions when
  * registering them. A starting point: the notice of the exam is what counts.
  */
-import { locale } from '../i18n/locale';
-import { ENGLISH_NAMES, normalize } from './catalog';
-
-const TOPICS: Record<string, string> = {
-  'Língua Portuguesa': 'Interpretação de textos; Tipologia e gêneros textuais; Ortografia oficial; Acentuação gráfica; Classes de palavras; Emprego dos tempos e modos verbais; Sintaxe da oração e do período; Pontuação; Concordância verbal e nominal; Regência verbal e nominal; Crase; Colocação pronominal; Coesão e coerência; Reescrita de frases; Semântica',
-  'Língua Inglesa': 'Interpretação de textos; Vocabulário; Falsos cognatos; Tempos verbais; Verbos modais; Voz passiva; Discurso indireto; Condicionais; Pronomes; Preposições; Conectivos',
-  'Língua Espanhola': 'Interpretação de textos; Vocabulário; Heterossemânticos; Artigos e contrações; Pronomes; Tempos verbais; Preposições; Conectivos; Acentuação',
-  'Redação': 'Texto dissertativo-argumentativo; Texto expositivo; Estudo de caso; Coesão e coerência; Argumentação; Introdução e conclusão; Norma-padrão; Redação oficial',
-  'Raciocínio Lógico': 'Proposições e conectivos; Tabelas-verdade; Equivalências lógicas; Negação de proposições; Lógica de argumentação; Diagramas lógicos; Sequências; Problemas de associação; Verdades e mentiras; Análise combinatória; Probabilidade',
-  'Raciocínio Lógico Matemático': 'Conjuntos; Razão e proporção; Regra de três; Porcentagem; Proposições e conectivos; Tabelas-verdade; Equivalências lógicas; Sequências; Análise combinatória; Probabilidade; Geometria básica',
-  'Legislação e Ética': 'Ética e moral; Código de ética profissional; Sigilo e responsabilidade; Improbidade administrativa; Processo disciplinar',
-  'Matemática': 'Números e operações; Frações; Razão e proporção; Regra de três; Porcentagem; Equações de 1º e 2º graus; Funções; Progressões aritméticas e geométricas; Logaritmos; Análise combinatória; Probabilidade; Geometria plana; Geometria espacial; Trigonometria; Matrizes e sistemas lineares',
-  'Matemática Financeira': 'Juros simples; Juros compostos; Taxas de juros; Desconto simples e composto; Equivalência de capitais; Séries de pagamentos; Sistemas de amortização; Análise de investimentos; Inflação e correção monetária',
-  'Estatística': 'Estatística descritiva; Medidas de posição; Medidas de dispersão; Gráficos e tabelas; Probabilidade; Variáveis aleatórias; Distribuições de probabilidade; Amostragem; Estimação; Testes de hipóteses; Correlação e regressão',
-  'Informática': 'Hardware e software; Sistema operacional Windows; Linux; Editor de textos; Planilhas eletrônicas; Apresentações; Internet e navegadores; Correio eletrônico; Redes de computadores; Segurança da informação; Computação em nuvem; Backup',
-  'Atualidades': 'Política nacional; Economia; Relações internacionais; Meio ambiente e sustentabilidade; Ciência e tecnologia; Saúde; Educação; Sociedade e cultura; Segurança pública',
-  'Ética no Serviço Público': 'Ética e moral; Princípios e valores éticos; Ética e função pública; Código de Ética do Servidor (Decreto 1.171/1994); Comissões de ética (Decreto 6.029/2007); Conflito de interesses; Improbidade administrativa',
-  'História do Brasil': 'Período colonial; Independência; Primeiro Reinado e Regência; Segundo Reinado; Primeira República; Era Vargas; República de 1946 a 1964; Regime militar; Redemocratização',
-  'Geografia do Brasil': 'Território e regionalização; Relevo e hidrografia; Clima e vegetação; População e urbanização; Agropecuária; Indústria e energia; Transportes; Questões ambientais',
-  'Direito Constitucional': 'Teoria da Constituição; Aplicabilidade das normas constitucionais; Princípios fundamentais; Direitos e deveres individuais e coletivos; Remédios constitucionais; Direitos sociais; Nacionalidade; Direitos políticos; Organização do Estado; Administração Pública na Constituição; Poder Legislativo; Processo legislativo; Poder Executivo; Poder Judiciário; Funções essenciais à Justiça; Controle de constitucionalidade; Defesa do Estado; Ordem econômica; Ordem social',
-  'Direito Administrativo': 'Princípios da Administração Pública; Organização administrativa; Poderes administrativos; Atos administrativos; Agentes públicos; Lei 8.112/1990; Licitações (Lei 14.133/2021); Contratos administrativos; Serviços públicos; Responsabilidade civil do Estado; Controle da Administração; Improbidade administrativa; Processo administrativo (Lei 9.784/1999); Bens públicos; Intervenção do Estado na propriedade',
-  'Direito Civil': 'LINDB; Pessoas naturais e jurídicas; Bens; Fatos e negócios jurídicos; Prescrição e decadência; Obrigações; Contratos; Responsabilidade civil; Direito das coisas; Direito de família; Sucessões',
-  'Direito Processual Civil': 'Normas fundamentais; Jurisdição e ação; Competência; Sujeitos do processo; Atos processuais; Tutela provisória; Procedimento comum; Provas; Sentença e coisa julgada; Cumprimento de sentença; Processo de execução; Procedimentos especiais; Recursos',
-  'Direito Penal': 'Princípios; Aplicação da lei penal; Teoria do crime; Ilicitude e culpabilidade; Concurso de pessoas; Penas; Concurso de crimes; Extinção da punibilidade; Crimes contra a pessoa; Crimes contra o patrimônio; Crimes contra a fé pública; Crimes contra a Administração Pública',
-  'Direito Processual Penal': 'Aplicação da lei processual; Inquérito policial; Ação penal; Competência; Provas; Prisões e liberdade provisória; Sujeitos do processo; Procedimentos; Tribunal do júri; Nulidades; Recursos; Habeas corpus',
-  'Direito Tributário': 'Sistema Tributário Nacional; Espécies tributárias; Competência tributária; Princípios e imunidades; Legislação tributária; Obrigação tributária; Responsabilidade tributária; Crédito tributário e lançamento; Suspensão, extinção e exclusão do crédito; Administração tributária; Simples Nacional',
-  'Direito do Trabalho': 'Princípios e fontes; Relação de emprego; Contrato de trabalho; Jornada e intervalos; Remuneração e salário; Férias; FGTS; Alteração, suspensão e interrupção; Extinção do contrato; Aviso prévio; Estabilidades; Direito coletivo',
-  'Direito Processual do Trabalho': 'Organização da Justiça do Trabalho; Competência; Atos, prazos e nulidades; Partes e procuradores; Dissídio individual; Audiência; Provas; Sentença; Recursos; Execução trabalhista; Dissídio coletivo',
-  'Direito Previdenciário': 'Seguridade social; Regime Geral de Previdência Social; Segurados e dependentes; Filiação e inscrição; Custeio e salário de contribuição; Carência; Aposentadorias; Auxílios; Pensão por morte; Regimes próprios; Assistência social',
-  'Direito Empresarial': 'Empresário e estabelecimento; Registro e nome empresarial; Propriedade industrial; Sociedades; Sociedade limitada; Sociedade anônima; Títulos de crédito; Contratos empresariais; Falência; Recuperação judicial e extrajudicial',
-  'Direito Eleitoral': 'Princípios e fontes; Justiça Eleitoral; Alistamento eleitoral; Elegibilidade e inelegibilidades; Partidos políticos; Sistemas eleitorais; Registro de candidaturas; Propaganda eleitoral; Prestação de contas; Ações eleitorais; Crimes eleitorais',
-  'Direito Ambiental': 'Princípios; Meio ambiente na Constituição; Política Nacional do Meio Ambiente; Licenciamento ambiental; Unidades de conservação; Código Florestal; Responsabilidade ambiental; Crimes ambientais; Recursos hídricos; Resíduos sólidos',
-  'Direito Financeiro': 'Normas gerais (Lei 4.320/1964); PPA, LDO e LOA; Princípios orçamentários; Receita pública; Despesa pública; Créditos adicionais; Lei de Responsabilidade Fiscal; Dívida pública; Precatórios; Controle e fiscalização',
-  'Direito do Consumidor': 'Relação de consumo; Direitos básicos; Responsabilidade pelo fato e pelo vício; Prescrição e decadência; Práticas comerciais; Proteção contratual; Superendividamento; Sanções administrativas; Defesa do consumidor em juízo',
-  'Direitos Humanos': 'Teoria geral e evolução histórica; Declaração Universal; Sistema global de proteção; Sistema interamericano; Pacto de San José; Tratados na Constituição; Controle de convencionalidade; Grupos vulneráveis; Programa Nacional de Direitos Humanos',
-  'Legislação Específica': 'Lei orgânica do órgão; Regimento interno; Estatuto do servidor; Código de ética do órgão; Resoluções e normas internas',
-  'Administração Geral': 'Teorias da administração; Processo administrativo; Planejamento; Organização; Direção; Controle; Estruturas organizacionais; Liderança e motivação; Comunicação; Gestão de processos; Gestão de projetos; Gestão da qualidade; Indicadores de desempenho',
-  'Administração Pública': 'Modelos patrimonialista, burocrático e gerencial; Reformas administrativas; Governança; Gestão por resultados; Políticas públicas; Accountability e transparência; Governo digital; Gestão de riscos',
-  'Administração Financeira e Orçamentária': 'Conceitos de orçamento; Princípios orçamentários; PPA, LDO e LOA; Ciclo orçamentário; Créditos adicionais; Receita pública; Despesa pública; Restos a pagar; Suprimento de fundos; Lei de Responsabilidade Fiscal',
-  'Gestão de Pessoas': 'Evolução da gestão de pessoas; Gestão por competências; Recrutamento e seleção; Treinamento e desenvolvimento; Avaliação de desempenho; Remuneração; Clima e cultura organizacional; Liderança; Motivação; Gestão de conflitos; Qualidade de vida no trabalho',
-  'Contabilidade Geral': 'Estrutura conceitual; Patrimônio; Contas e lançamentos; Balanço patrimonial; Demonstração do resultado; Demonstração dos fluxos de caixa; Estoques; Ativo imobilizado e intangível; Depreciação; Provisões; Análise das demonstrações',
-  'Contabilidade Pública': 'NBC TSP; MCASP; Plano de contas (PCASP); Variações patrimoniais; Receita e despesa sob os enfoques orçamentário e patrimonial; Balanço orçamentário; Balanço financeiro; Balanço patrimonial; Demonstração das variações patrimoniais; Sistema de custos; SIAFI',
-  'Contabilidade de Custos': 'Classificação dos custos; Custeio por absorção; Custeio variável; Custeio ABC; Custo-padrão; Margem de contribuição; Ponto de equilíbrio; Departamentalização',
-  'Auditoria': 'Conceitos e normas; Auditoria interna e externa; Planejamento; Materialidade e risco; Controle interno; Amostragem; Evidências e procedimentos; Papéis de trabalho; Fraude e erro; Relatório do auditor',
-  'Controle Externo': 'Sistemas de controle externo; Tribunal de Contas da União; Competências constitucionais; Julgamento de contas; Fiscalização; Tomada de contas especial; Sanções; Processo no Tribunal de Contas',
-  'Economia': 'Conceitos fundamentais; Oferta e demanda; Elasticidades; Estruturas de mercado; Contas nacionais; Política fiscal; Política monetária; Inflação; Setor externo; Crescimento e desenvolvimento',
-  'Macroeconomia': 'Contas nacionais; Balanço de pagamentos; Modelo keynesiano; Modelo IS-LM; Oferta e demanda agregadas; Política monetária; Política fiscal; Inflação e desemprego; Câmbio; Crescimento econômico',
-  'Microeconomia': 'Teoria do consumidor; Oferta, demanda e equilíbrio; Elasticidades; Teoria da produção; Custos; Concorrência perfeita; Monopólio; Oligopólio; Teoria dos jogos; Falhas de mercado',
-  'Finanças': 'Valor do dinheiro no tempo; Risco e retorno; Análise de investimentos; Custo de capital; Estrutura de capital; Capital de giro; Mercado financeiro; Derivativos; Finanças públicas',
-  'Estatística e Econometria': 'Probabilidade; Distribuições; Inferência estatística; Testes de hipóteses; Regressão linear simples; Regressão múltipla; Heterocedasticidade; Autocorrelação; Séries temporais',
-  'Arquivologia': 'Conceitos e princípios; Classificação dos documentos; Gestão de documentos; Protocolo; Tipos de arquivamento; Tabela de temporalidade; Arquivos permanentes; Preservação e conservação; Documentos digitais; Lei 8.159/1991',
-  'Engenharia de Software': 'Ciclo de vida; Metodologias ágeis; Requisitos; UML; Arquitetura de software; Padrões de projeto; Testes de software; Qualidade; DevOps; APIs',
-  'Banco de Dados': 'Modelo entidade-relacionamento; Modelo relacional; Normalização; SQL; Transações; Índices e desempenho; Administração; NoSQL; Data warehouse; Mineração de dados',
-  'Infraestrutura de TI': 'Modelo OSI e TCP/IP; Endereçamento IP; Protocolos de aplicação; Equipamentos de rede; Sistemas operacionais; Virtualização e contêineres; Computação em nuvem; Armazenamento e backup; Monitoramento',
-  'Segurança da Informação': 'Confidencialidade, integridade e disponibilidade; Criptografia; Certificação digital; Controle de acesso; Códigos maliciosos; Ataques e defesas; Firewall e VPN; Normas ISO 27001 e 27002; Gestão de riscos; LGPD',
-  'Governança de TI': 'ITIL; COBIT; PMBOK; Planejamento estratégico de TI; Gestão de serviços; Contratações de TI',
-  'Saúde Pública e SUS': 'Princípios e diretrizes do SUS; Lei 8.080/1990; Lei 8.142/1990; Saúde na Constituição; Atenção Primária; Vigilância em saúde; Epidemiologia; Redes de atenção; Financiamento; Política de humanização',
-  'Conhecimentos Pedagógicos': 'Tendências pedagógicas; Teorias da aprendizagem; Didática; Planejamento de ensino; Avaliação da aprendizagem; Currículo; Educação inclusiva; Projeto político-pedagógico',
-  'Legislação Educacional': 'Educação na Constituição; LDB (Lei 9.394/1996); Estatuto da Criança e do Adolescente; Plano Nacional de Educação; BNCC; Diretrizes curriculares; Fundeb',
-};
-
-const ENGLISH_TOPICS: Record<string, string> = {
-  'Língua Portuguesa': 'Reading comprehension; Text types and genres; Official spelling; Written accents; Word classes; Verb tenses and moods; Sentence syntax; Punctuation; Verb and noun agreement; Verb and noun government; Crasis; Pronoun placement; Cohesion and coherence; Sentence rewriting; Semantics',
-  'Língua Inglesa': 'Reading comprehension; Vocabulary; False friends; Verb tenses; Modal verbs; Passive voice; Reported speech; Conditionals; Pronouns; Prepositions; Linking words',
-  'Língua Espanhola': 'Reading comprehension; Vocabulary; False friends; Articles and contractions; Pronouns; Verb tenses; Prepositions; Linking words; Written accents',
-  'Redação': 'Argumentative essay; Expository text; Case study; Cohesion and coherence; Argumentation; Introduction and conclusion; Standard grammar; Official correspondence',
-  'Raciocínio Lógico': 'Propositions and connectives; Truth tables; Logical equivalences; Negation of propositions; Arguments; Logic diagrams; Sequences; Matching problems; Truths and lies; Combinatorics; Probability',
-  'Raciocínio Lógico Matemático': 'Sets; Ratio and proportion; Rule of three; Percentages; Propositions and connectives; Truth tables; Logical equivalences; Sequences; Combinatorics; Probability; Basic geometry',
-  'Legislação e Ética': 'Ethics and morals; Professional code of ethics; Confidentiality and responsibility; Administrative misconduct; Disciplinary proceedings',
-  'Matemática': 'Numbers and operations; Fractions; Ratio and proportion; Rule of three; Percentages; Linear and quadratic equations; Functions; Arithmetic and geometric progressions; Logarithms; Combinatorics; Probability; Plane geometry; Solid geometry; Trigonometry; Matrices and linear systems',
-  'Matemática Financeira': 'Simple interest; Compound interest; Interest rates; Simple and compound discount; Equivalence of capital; Payment series; Amortization systems; Investment analysis; Inflation and indexation',
-  'Estatística': 'Descriptive statistics; Measures of central tendency; Measures of dispersion; Charts and tables; Probability; Random variables; Probability distributions; Sampling; Estimation; Hypothesis testing; Correlation and regression',
-  'Informática': 'Hardware and software; Windows operating system; Linux; Word processors; Spreadsheets; Presentations; Internet and browsers; Email; Computer networks; Information security; Cloud computing; Backup',
-  'Atualidades': 'National politics; Economy; International relations; Environment and sustainability; Science and technology; Health; Education; Society and culture; Public safety',
-  'Ética no Serviço Público': 'Ethics and morals; Ethical principles and values; Ethics and public office; Civil Servant Code of Ethics (Decree 1,171/1994); Ethics committees (Decree 6,029/2007); Conflict of interest; Administrative misconduct',
-  'História do Brasil': 'Colonial period; Independence; First Reign and Regency; Second Reign; First Republic; Vargas Era; Republic from 1946 to 1964; Military regime; Return to democracy',
-  'Geografia do Brasil': 'Territory and regions; Landforms and rivers; Climate and vegetation; Population and urbanization; Agriculture and livestock; Industry and energy; Transport; Environmental issues',
-  'Direito Constitucional': 'Theory of the Constitution; Applicability of constitutional norms; Fundamental principles; Individual and collective rights and duties; Constitutional remedies; Social rights; Nationality; Political rights; Organization of the State; Public Administration in the Constitution; Legislative Branch; Legislative process; Executive Branch; Judicial Branch; Essential functions of Justice; Judicial review; Defense of the State; Economic order; Social order',
-  'Direito Administrativo': 'Principles of Public Administration; Administrative organization; Administrative powers; Administrative acts; Public agents; Law 8,112/1990; Public procurement (Law 14,133/2021); Government contracts; Public services; Civil liability of the State; Oversight of the Administration; Administrative misconduct; Administrative procedure (Law 9,784/1999); Public property; State intervention in property',
-  'Direito Civil': 'Introductory Law (LINDB); Natural and legal persons; Property; Legal facts and transactions; Statutes of limitations; Obligations; Contracts; Civil liability; Property rights; Family law; Succession',
-  'Direito Processual Civil': 'Fundamental norms; Jurisdiction and action; Venue and competence; Parties to the proceedings; Procedural acts; Interim relief; Ordinary procedure; Evidence; Judgment and res judicata; Enforcement of judgments; Enforcement proceedings; Special procedures; Appeals',
-  'Direito Penal': 'Principles; Application of criminal law; Theory of crime; Unlawfulness and culpability; Accomplices; Penalties; Concurrence of offenses; Extinction of punishability; Crimes against the person; Crimes against property; Crimes against public trust; Crimes against Public Administration',
-  'Direito Processual Penal': 'Application of procedural law; Police inquiry; Criminal action; Competence; Evidence; Arrest and provisional release; Parties to the proceedings; Procedures; Jury trial; Nullities; Appeals; Habeas corpus',
-  'Direito Tributário': 'National Tax System; Types of taxes; Power to tax; Principles and immunities; Tax legislation; Tax obligation; Tax liability; Tax credit and assessment; Suspension, extinction and exclusion of the credit; Tax administration; Simples Nacional',
-  'Direito do Trabalho': 'Principles and sources; Employment relationship; Employment contract; Working hours and breaks; Pay and salary; Vacation; FGTS; Changes, suspension and interruption; Termination; Notice period; Job tenure protections; Collective labor law',
-  'Direito Processual do Trabalho': 'Organization of the Labor Courts; Competence; Acts, deadlines and nullities; Parties and attorneys; Individual claims; Hearing; Evidence; Judgment; Appeals; Labor enforcement; Collective bargaining disputes',
-  'Direito Previdenciário': 'Social security system; General Social Security Regime; Insured persons and dependents; Affiliation and registration; Funding and contribution salary; Qualifying period; Retirement; Benefits; Survivor pension; Civil service regimes; Social assistance',
-  'Direito Empresarial': 'Entrepreneur and business establishment; Registration and business name; Industrial property; Companies; Limited liability company; Corporation; Negotiable instruments; Business contracts; Bankruptcy; Judicial and out-of-court reorganization',
-  'Direito Eleitoral': 'Principles and sources; Electoral Courts; Voter registration; Eligibility and ineligibility; Political parties; Electoral systems; Candidate registration; Campaign advertising; Campaign accounts; Electoral lawsuits; Electoral crimes',
-  'Direito Ambiental': 'Principles; Environment in the Constitution; National Environmental Policy; Environmental licensing; Protected areas; Forest Code; Environmental liability; Environmental crimes; Water resources; Solid waste',
-  'Direito Financeiro': 'General rules (Law 4,320/1964); PPA, LDO and LOA; Budget principles; Public revenue; Public expenditure; Additional credits; Fiscal Responsibility Law; Public debt; Court-ordered payments; Oversight and audit',
-  'Direito do Consumidor': 'Consumer relationship; Basic rights; Liability for defects and damage; Statutes of limitations; Commercial practices; Contract protection; Over-indebtedness; Administrative sanctions; Consumer litigation',
-  'Direitos Humanos': 'General theory and history; Universal Declaration; Global protection system; Inter-American system; Pact of San José; Treaties in the Constitution; Conventionality review; Vulnerable groups; National Human Rights Program',
-  'Legislação Específica': 'Organic law of the agency; Internal rules; Civil service statute; Agency code of ethics; Resolutions and internal rules',
-  'Administração Geral': 'Management theories; Management process; Planning; Organizing; Directing; Controlling; Organizational structures; Leadership and motivation; Communication; Process management; Project management; Quality management; Performance indicators',
-  'Administração Pública': 'Patrimonial, bureaucratic and managerial models; Administrative reforms; Governance; Results-based management; Public policies; Accountability and transparency; Digital government; Risk management',
-  'Administração Financeira e Orçamentária': 'Budget concepts; Budget principles; PPA, LDO and LOA; Budget cycle; Additional credits; Public revenue; Public expenditure; Carried-over commitments; Imprest funds; Fiscal Responsibility Law',
-  'Gestão de Pessoas': 'Evolution of people management; Competency-based management; Recruitment and selection; Training and development; Performance appraisal; Compensation; Organizational climate and culture; Leadership; Motivation; Conflict management; Quality of life at work',
-  'Contabilidade Geral': 'Conceptual framework; Equity; Accounts and journal entries; Balance sheet; Income statement; Cash flow statement; Inventories; Fixed and intangible assets; Depreciation; Provisions; Financial statement analysis',
-  'Contabilidade Pública': 'NBC TSP standards; MCASP manual; Chart of accounts (PCASP); Changes in net position; Revenue and expenditure in budget and accrual views; Budget statement; Financial statement of receipts and payments; Balance sheet; Statement of changes in net position; Cost system; SIAFI',
-  'Contabilidade de Custos': 'Cost classification; Absorption costing; Variable costing; ABC costing; Standard costing; Contribution margin; Break-even point; Departmentalization',
-  'Auditoria': 'Concepts and standards; Internal and external audit; Planning; Materiality and risk; Internal control; Sampling; Evidence and procedures; Working papers; Fraud and error; Auditor’s report',
-  'Controle Externo': 'External oversight systems; Federal Court of Accounts; Constitutional powers; Judgment of accounts; Inspection; Special accounts proceedings; Sanctions; Proceedings at the Court of Accounts',
-  'Economia': 'Fundamental concepts; Supply and demand; Elasticities; Market structures; National accounts; Fiscal policy; Monetary policy; Inflation; External sector; Growth and development',
-  'Macroeconomia': 'National accounts; Balance of payments; Keynesian model; IS-LM model; Aggregate supply and demand; Monetary policy; Fiscal policy; Inflation and unemployment; Exchange rates; Economic growth',
-  'Microeconomia': 'Consumer theory; Supply, demand and equilibrium; Elasticities; Production theory; Costs; Perfect competition; Monopoly; Oligopoly; Game theory; Market failures',
-  'Finanças': 'Time value of money; Risk and return; Investment analysis; Cost of capital; Capital structure; Working capital; Financial markets; Derivatives; Public finance',
-  'Estatística e Econometria': 'Probability; Distributions; Statistical inference; Hypothesis testing; Simple linear regression; Multiple regression; Heteroskedasticity; Autocorrelation; Time series',
-  'Arquivologia': 'Concepts and principles; Document classification; Records management; Registry; Filing methods; Retention schedule; Permanent archives; Preservation and conservation; Digital records; Law 8,159/1991',
-  'Engenharia de Software': 'Life cycle; Agile methods; Requirements; UML; Software architecture; Design patterns; Software testing; Quality; DevOps; APIs',
-  'Banco de Dados': 'Entity-relationship model; Relational model; Normalization; SQL; Transactions; Indexes and performance; Administration; NoSQL; Data warehouse; Data mining',
-  'Infraestrutura de TI': 'OSI and TCP/IP models; IP addressing; Application protocols; Network equipment; Operating systems; Virtualization and containers; Cloud computing; Storage and backup; Monitoring',
-  'Segurança da Informação': 'Confidentiality, integrity and availability; Cryptography; Digital certification; Access control; Malware; Attacks and defenses; Firewall and VPN; ISO 27001 and 27002; Risk management; LGPD',
-  'Governança de TI': 'ITIL; COBIT; PMBOK; IT strategic planning; Service management; IT procurement',
-  'Saúde Pública e SUS': 'SUS principles and guidelines; Law 8,080/1990; Law 8,142/1990; Health in the Constitution; Primary care; Health surveillance; Epidemiology; Care networks; Funding; Humanization policy',
-  'Conhecimentos Pedagógicos': 'Pedagogical trends; Learning theories; Didactics; Lesson planning; Learning assessment; Curriculum; Inclusive education; Political-pedagogical project',
-  'Legislação Educacional': 'Education in the Constitution; LDB (Law 9,394/1996); Child and Adolescent Statute; National Education Plan; BNCC curriculum base; Curriculum guidelines; Fundeb',
-};
-
-const SHOWN = locale === 'en-US' ? ENGLISH_TOPICS : TOPICS;
+import { localized } from '../i18n/locale';
+import en from '../locales/en-US/catalog';
+import pt from '../locales/pt-BR/catalog';
+import { normalize, type SubjectId } from './catalog';
 
 /** A discipline is known by either of its names, whichever language it was registered in. */
-const BY_NAME = new Map(
-  Object.keys(TOPICS).flatMap((name) => {
-    const list = SHOWN[name].split('; ');
-    return [name, ENGLISH_NAMES[name]].map((known) => [normalize(known), list] as const);
-  }),
-);
+const byName = localized((locale) => {
+  const text = locale === 'pt-BR' ? pt : en;
+  return new Map(
+    (Object.keys(en.subjects) as SubjectId[]).flatMap((id) => {
+      const list = text.subjects[id].topics.split('; ');
+      return [en, pt].map((known) => [normalize(known.subjects[id].name), list] as const);
+    }),
+  );
+});
 
 /** The usual topics of a discipline; none for a name the catalog doesn't know. */
-export const suggestedTopics = (subject: string): string[] => BY_NAME.get(normalize(subject)) ?? [];
+export const suggestedTopics = (subject: string): string[] => byName().get(normalize(subject)) ?? [];

@@ -1,0 +1,26 @@
+import type en from '../../en-US/db/repository';
+
+const pt: typeof en = {
+  badGaps: 'Intervalos de revisão inválidos.',
+  badTarget: 'Meta de acerto inválida.',
+  studiedBelow: (minutes: number) => `As atividades desta disciplina já somam ${minutes} min. Exclua uma atividade para diminuir o total.`,
+  missingResult: 'Informe o total de questões e o número de acertos.',
+  integers: 'Use apenas números inteiros, a partir de zero.',
+  tooManyCorrect: 'Os acertos não podem passar do total de questões.',
+  activityDate: 'Informe a data da atividade.',
+  startTime: 'Informe o horário de início.',
+  duration: (max: number) => `O tempo vai de 1 a ${max} minutos.`,
+  notesLength: (max: number) => `As anotações vão até ${max} caracteres.`,
+  foreignTopic: 'O assunto não é desta disciplina.',
+  badPauses: 'Pausas inválidas.',
+  pages: (max: number) => `As páginas lidas vão de 0 a ${max}.`,
+  goneActivity: 'Esta atividade não existe mais.',
+  mockDate: 'Informe a data do simulado.',
+  goneMock: 'Este simulado não existe mais.',
+  goneSubject: 'A disciplina desta atividade não existe mais.',
+  notABackup: 'O arquivo não é um backup do Ciclo Pré.',
+  badBackup: 'O backup tem dados inválidos. Nada foi alterado.',
+  newerBackup: 'O backup foi feito por uma versão mais nova do app. Recarregue a página e tente de novo.',
+};
+
+export default pt;

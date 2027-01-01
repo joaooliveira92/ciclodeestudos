@@ -22,40 +22,13 @@ import { createSync } from './sync';
 import { discardSession, keepSessionAcross, skipBreak } from './timer';
 import { dismissActions, toast } from './toast';
 import { common } from '../i18n/common';
-import { locale, messages } from '../i18n/locale';
+import { locale, messages, subscribeLocale } from '../i18n/locale';
+import en from '../locales/en-US/state/useStudyCycle';
+import pt from '../locales/pt-BR/state/useStudyCycle';
 
-const msg = messages(
-  {
-    topicDeleted: (name: string) => `Assunto “${name}” excluído`,
-    activityDeleted: 'Atividade excluída',
-    mockDeleted: (name: string) => `Simulado “${name}” excluído`,
-    moduleRemoved: (name: string) => `Módulo “${name}” removido`,
-    subjectRemoved: (name: string) => `Disciplina “${name}” removida`,
-    saveFailed: 'Não foi possível salvar',
-    undo: 'Desfazer',
-    timerAdjusted: 'O cronômetro em andamento era de dados que saíram e foi ajustado.',
-    previousBack: 'Dados anteriores de volta',
-    restored: 'Backup restaurado',
-    reset: 'Padrões restaurados',
-    autoStopped: 'O backup automático foi desligado, para o arquivo não ser sobrescrito.',
-  },
-  {
-    topicDeleted: (name: string) => `Topic “${name}” deleted`,
-    activityDeleted: 'Activity deleted',
-    mockDeleted: (name: string) => `Mock exam “${name}” deleted`,
-    moduleRemoved: (name: string) => `Module “${name}” removed`,
-    subjectRemoved: (name: string) => `Subject “${name}” removed`,
-    saveFailed: 'Could not save',
-    undo: 'Undo',
-    timerAdjusted: 'The running timer belonged to data that was replaced and has been adjusted.',
-    previousBack: 'Previous data is back',
-    restored: 'Backup restored',
-    reset: 'Defaults restored',
-    autoStopped: 'Automatic backup was turned off, so that its file isn’t overwritten.',
-  },
-);
+const msg = messages(en, pt);
 
-type Mutation = Exclude<keyof Requests, 'init' | 'getState' | 'exportData'>;
+type Mutation = Exclude<keyof Requests, 'init' | 'setLocale' | 'getState' | 'exportData'>;
 
 export type SaveStatus = 'saved' | 'syncing' | 'error';
 
@@ -92,6 +65,8 @@ export function useStudyCycle() {
       })
       .catch((e: Error) => setError(e.message));
   }, []);
+
+  useEffect(() => subscribeLocale(() => void getClient().request('setLocale', locale).catch(() => {})), []);
 
   const run = useMemo(
     () =>

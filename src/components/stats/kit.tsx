@@ -2,11 +2,10 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { messages } from '../../i18n/locale';
+import en from '../../locales/en-US/components/stats/kit';
+import pt from '../../locales/pt-BR/components/stats/kit';
 
-const msg = messages(
-  { table: 'Tabela' },
-  { table: 'Table' },
-);
+const msg = messages(en, pt);
 
 /*
  * No element children inside a series (<LabelList>, <Cell>): Recharts keeps them in its store, which

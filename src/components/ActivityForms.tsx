@@ -17,55 +17,10 @@ import { QuestionFields } from './QuestionFields';
 import { SubjectTopicFields } from './SubjectTopicFields';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/ActivityForms';
+import pt from '../locales/pt-BR/components/ActivityForms';
 
-const msg = messages(
-  {
-    startTime: 'Informe o horário de início.',
-    minutes: (max: number) => `Informe o tempo em minutos, de 1 a ${max}.`,
-    future: 'A atividade não pode estar no futuro.',
-    start: 'Início',
-    focus: 'Tempo de foco (min)',
-    focusNote: 'Desconte pausas e distrações: registre só o tempo de estudo de qualidade.',
-    registered: 'Atividade registrada',
-    activities: 'Atividades',
-    mode: 'Modo',
-    manual: 'Manual',
-    timer: 'Cronômetro',
-    busy: 'Há uma sessão no cronômetro, na barra no rodapé. Salve ou descarte antes de iniciar outra.',
-    howTimer: 'O tempo é contado na barra no rodapé. Pause nas interrupções e salve ao terminar.',
-    register: 'Registrar',
-    startTimer: 'Iniciar cronômetro',
-    notFound: 'Atividade não encontrada',
-    see: 'Ver atividades',
-    maybeDeleted: 'Ela pode ter sido excluída.',
-    saved: 'Atividade salva',
-    timed: 'Cronometrada',
-    editTitle: 'Editar atividade',
-  },
-  {
-    startTime: 'Enter the start time.',
-    minutes: (max: number) => `Enter the time in minutes, from 1 to ${max}.`,
-    future: 'The activity can’t be in the future.',
-    start: 'Start',
-    focus: 'Focus time (min)',
-    focusNote: 'Leave out breaks and distractions: log only quality study time.',
-    registered: 'Activity logged',
-    activities: 'Activities',
-    mode: 'Mode',
-    manual: 'Manual',
-    timer: 'Timer',
-    busy: 'There is a session on the timer, in the bar at the bottom. Save or discard it before starting another.',
-    howTimer: 'Time is counted in the bar at the bottom. Pause for interruptions and save when you finish.',
-    register: 'Log',
-    startTimer: 'Start timer',
-    notFound: 'Activity not found',
-    see: 'See activities',
-    maybeDeleted: 'It may have been deleted.',
-    saved: 'Activity saved',
-    timed: 'Timed',
-    editTitle: 'Edit activity',
-  },
-);
+const msg = messages(en, pt);
 
 type Choice = [subjectId: number | null, topicId: number | null];
 
@@ -182,7 +137,7 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
     setBusy(false);
     if (!ok) return;
     toast({ title: msg.registered });
-    location.hash = 'atividades';
+    location.hash = 'activities';
   };
 
   return (
@@ -226,7 +181,7 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
           </>
         )}
         <div class="flex justify-end gap-2">
-          <a class="btn" href="#atividades">
+          <a class="btn" href="#activities">
             {common.cancel}
           </a>
           {mode === 'manual' ? (
@@ -255,7 +210,7 @@ export function ActivityEdit({ activity, ...props }: EditProps) {
   if (!activity) {
     return (
       <div class="panel">
-        <EmptyState icon={Clock} title={msg.notFound} action={<a class="btn-primary" href="#atividades">{msg.see}</a>}>
+        <EmptyState icon={Clock} title={msg.notFound} action={<a class="btn-primary" href="#activities">{msg.see}</a>}>
           {msg.maybeDeleted}
         </EmptyState>
       </div>
@@ -290,7 +245,7 @@ function EditForm({ activity, onSave, onDelete }: EditProps & { activity: Activi
     setBusy(false);
     if (!ok) return;
     toast({ title: msg.saved });
-    location.hash = 'atividades';
+    location.hash = 'activities';
   };
 
   return (
@@ -311,14 +266,14 @@ function EditForm({ activity, onSave, onDelete }: EditProps & { activity: Activi
             class="btn text-danger!"
             onClick={() => {
               onDelete(activity.id);
-              location.hash = 'atividades';
+              location.hash = 'activities';
             }}
           >
             <Trash2 size={14} aria-hidden="true" />
             {common.delete}
           </button>
           <div class="flex gap-2">
-            <a class="btn" href="#atividades">
+            <a class="btn" href="#activities">
               {common.cancel}
             </a>
             <button type="submit" class="btn-primary" disabled={busy}>

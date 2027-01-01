@@ -5,9 +5,9 @@ import { EMPHASIS_MAX, EMPHASIS_MIN } from './parse';
 export const totalPoints = (subjects: Subject[]) => subjects.reduce((sum, s) => sum + (s.points ?? 0), 0);
 
 /**
- * Turns points and weight into an ênfase: each subject's share relative to the average one, so the
+ * Turns points and weight into an emphasis: each subject's share relative to the average one, so the
  * average subject gets 1,0. Relevance is points × weight (weight 1 when unset); if no subject has
- * points, weight alone. Subjects without that information are left out, keeping their ênfase.
+ * points, weight alone. Subjects without that information are left out, keeping their emphasis.
  * The result is limited to the slider's range and step.
  */
 export function suggestEmphases(subjects: Subject[]): EmphasisChange[] {

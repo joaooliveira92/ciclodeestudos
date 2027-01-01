@@ -1,16 +1,16 @@
 import { addSubject, expect, open, test } from './helpers';
 
 const PAGES = [
-  ['', 'Ciclo Pré'],
-  ['#questoes', 'Controle de Questões'],
-  ['#execucao', 'Retomada e avanço'],
-  ['#atividades', 'Atividades'],
-  ['#historico', 'Histórico de atividades'],
-  ['#nova-atividade', 'Registrar atividade'],
-  ['#acompanhamento', 'Acompanhamento'],
-  ['#anual', 'Visão anual'],
-  ['#estatisticas', 'Estatísticas'],
-  ['#simulados', 'Simulados'],
+  ['', 'Study Cycle'],
+  ['#questions', 'Question Tracker'],
+  ['#progress', 'Resume and progress'],
+  ['#activities', 'Activities'],
+  ['#history', 'Activity history'],
+  ['#new-activity', 'Log activity'],
+  ['#timeline', 'Tracking'],
+  ['#annual', 'Year view'],
+  ['#statistics', 'Statistics'],
+  ['#mocks', 'Mock exams'],
 ];
 
 for (const [hash, title] of PAGES) {
@@ -21,31 +21,31 @@ for (const [hash, title] of PAGES) {
 }
 
 test('the removed progress screens have no link, shortcut or page', async ({ page }) => {
-  await open(page, '#execucao');
-  await expect(page.getByRole('region', { name: 'Onde continuar' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Avanço por disciplina' })).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Onde parei' })).toHaveCount(0);
+  await open(page, '#progress');
+  await expect(page.getByRole('region', { name: 'Where to continue' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Progress by subject' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Where I stopped' })).toHaveCount(0);
 
   await page.keyboard.press('g');
   await page.keyboard.press('o');
-  await expect(page).toHaveURL(/#execucao$/);
+  await expect(page).toHaveURL(/#progress$/);
 
   // An old bookmark opens the app's fallback page.
   await open(page, '#registro');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ciclo Pré');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Study Cycle');
 });
 
 test('a subject and a topic are still there after a reload', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Disciplina de teste');
 
-  await open(page, '#questoes');
-  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  await open(page, '#questions');
+  await page.getByRole('button', { name: 'New topic' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Assunto de teste');
-  await dialog.getByRole('button', { name: 'Adicionar' }).click();
+  await dialog.getByRole('textbox', { name: 'Topic' }).fill('Assunto de teste');
+  await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(page.getByRole('button', { name: 'Assunto de teste', exact: true })).toBeVisible();
-  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+  await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
 
   await page.reload();
   await expect(page.getByRole('button', { name: 'Assunto de teste', exact: true })).toBeVisible();
@@ -54,7 +54,7 @@ test('a subject and a topic are still there after a reload', async ({ page }) =>
 test('the theme choice survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await open(page);
-  await page.getByRole('button', { name: 'Ativar tema claro' }).click();
+  await page.getByRole('button', { name: 'Switch to light theme' }).click();
   await page.reload();
   await expect(page.locator('html')).toHaveClass('light');
 });
@@ -64,34 +64,34 @@ test('a second tab cannot edit until the first is closed', async ({ page, contex
   await open(first);
 
   await page.goto('/');
-  await expect(page.getByRole('alert')).toContainText('O app está aberto em outra aba');
-  await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toBeHidden();
+  await expect(page.getByRole('alert')).toContainText('The app is open in another tab');
+  await expect(page.getByRole('button', { name: 'Manage subjects' })).toBeHidden();
   // The SQLite library logs the refused lock as an error. Nothing else may have failed.
   // Each engine words it its own way; Firefox logs only the library's prefix.
   expect(failures.filter((f) => !/NoModificationAllowedError|InvalidStateError|opfs-sahpool/.test(f))).toEqual([]);
   failures.length = 0;
 
   await first.close();
-  await page.getByRole('button', { name: 'Tentar de novo' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
 });
 
 test('the cycle has times before a number of subjects is typed, and a way down to it on phones', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  await addSubject(page, 'Redes');
+  await addSubject(page, 'Networks');
   // The pointer is left over a menu that opens on hover.
   await page.reload();
-  await open(page, '#ciclo');
-  const cycle = page.getByRole('region', { name: 'Seu ciclo' });
+  await open(page, '#cycle');
+  const cycle = page.getByRole('region', { name: 'Your cycle' });
   await expect(cycle.getByRole('listitem')).toContainText(/\d+ min/);
-  await expect(page.getByText('Acompanhando as disciplinas cadastradas')).toBeVisible();
-  await page.getByRole('button', { name: 'Ver seu ciclo' }).click();
-  await expect(page.getByRole('heading', { name: 'Seu ciclo' })).toBeInViewport();
+  await expect(page.getByText('Following the registered subjects')).toBeVisible();
+  await page.getByRole('button', { name: 'See your cycle' }).click();
+  await expect(page.getByRole('heading', { name: 'Your cycle' })).toBeInViewport();
 });
 
 // The page's code arrives after the address opens, so wait for what it draws.
 test('Acompanhamento with no time recorded shows its empty state', async ({ page }) => {
-  await open(page, '#acompanhamento');
-  await expect(page.getByText('Sem tempo registrado')).toBeVisible();
+  await open(page, '#timeline');
+  await expect(page.getByText('No time logged')).toBeVisible();
 });

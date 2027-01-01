@@ -1,4 +1,4 @@
-/** The figures of "Visão anual": one calendar year of the study log, day by day. */
+/** The figures of the annual overview: one calendar year of the study log, day by day. */
 import type { Activity, Day, StudyLogEntry } from '../db/types';
 import { pauseSummary } from './activity';
 import { addDays, addMonths, hoursOn, weekdayIndex } from './calendar';

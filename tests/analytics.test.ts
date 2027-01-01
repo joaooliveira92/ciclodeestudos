@@ -54,7 +54,7 @@ describe('verdict', () => {
     expect(a.nextSteps(without, 85).map((s) => [s.row.id, s.kind])).toEqual([[3, 'measure'], [1, 'points'], [2, 'points']]);
   });
 
-  it('lets the weight reorder subjects, and uses the ênfase without points', () => {
+  it('lets the weight reorder subjects, and uses the emphasis without points', () => {
     const topics = [topic(1, [done(100, 50)]), topic(2, [done(100, 70)])];
     expect(a.ranking(rows([subject(1, 10), subject(2, 10, { weight: 5 })], topics), 85)[0].row.id).toBe(2);
     expect(rows([subject(1, null, { emphasis: 1.5 })], []).map((r) => r.value)).toEqual([1.5]);
@@ -85,7 +85,7 @@ describe('diagnosis', () => {
 
 describe('pressure', () => {
   // Two late reviews each: R1 on 02/03 and R2 on 09/03.
-  const late = [topic(1, [done(1, 1, '2026-03-01')], 'baixa'), topic(2, [done(1, 1, '2026-03-01')], 'alta')];
+  const late = [topic(1, [done(1, 1, '2026-03-01')], 'low'), topic(2, [done(1, 1, '2026-03-01')], 'high')];
 
   it('works the backlog off, most urgent first', () => {
     const forecast = a.reviewForecast(late, TODAY, GAPS, 3, 2);
@@ -106,7 +106,7 @@ describe('pressure', () => {
   });
 
   it('paces the question targets to the exam', () => {
-    const p = a.pace([topic(1, [done(80, 40, '2026-03-10')]), topic(2, [], 'alta')], GAPS, TODAY, '2026-03-20');
+    const p = a.pace([topic(1, [done(80, 40, '2026-03-10')]), topic(2, [], 'high')], GAPS, TODAY, '2026-03-20');
     expect([p.goal, p.done, p.daysLeft, p.needed]).toEqual([130, 30, 10, 10]);
     expect(a.pace([], GAPS, TODAY, '2026-03-01').needed).toBeNull();
   });

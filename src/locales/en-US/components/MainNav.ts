@@ -1,0 +1,18 @@
+export default {
+  calendar: 'Calendar',
+  history: 'History',
+  tracking: 'Tracking',
+  annual: 'Year view',
+  resume: 'Resume and progress',
+  today: 'Today',
+  cycle: 'Study Cycle',
+  questions: 'Questions',
+  questionControl: 'Question Tracker',
+  topics: 'Topics',
+  stats: 'Statistics',
+  mocks: 'Mock exams',
+  activities: 'Activities',
+  progress: 'Progress',
+  mainNav: 'Main navigation',
+  pagesOf: (section: string) => `${section} pages`,
+};

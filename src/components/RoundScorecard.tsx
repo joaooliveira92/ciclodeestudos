@@ -2,50 +2,17 @@ import { Check, CornerDownLeft, Minus, Plus, Sparkles, TrendingDown, TrendingUp 
 import type { ComponentChildren, RefObject } from 'preact';
 import { useContext, useRef, useState } from 'preact/hooks';
 import type { QuestionTopic } from '../db/types';
-import { formatDecimal } from '../domain/format';
-import { accuracy, passCount, ROUND_LABELS } from '../domain/questions';
+import { formatDecimal, unit } from '../domain/format';
+import { accuracy, passCount, roundLabels } from '../domain/questions';
 import { AccuracyTarget, useTone } from '../state/target';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SubjectMark } from './SubjectMark';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/RoundScorecard';
+import pt from '../locales/pt-BR/components/RoundScorecard';
 
-const msg = messages(
-  {
-    target: (n: number) => `meta ${n}%`,
-    less: (what: string) => `Menos ${what}`,
-    more: (what: string) => `Mais ${what}`,
-    ask: 'Quantas você acertou?',
-    perfect: 'Gabaritou!',
-    reached: 'Meta batida',
-    missing: (n: number) => `${n === 1 ? 'Falta 1 acerto' : `Faltam ${n} acertos`} para a meta`,
-    same: (pass: string) => `Igual ao ${pass}`,
-    done: 'Feitas',
-    doneLabel: 'questões feitas',
-    right: 'Certas',
-    rightLabel: 'acertos',
-    rightCount: (n: number) => `${n} certas`,
-    wrongCount: (n: number) => `${n} erradas`,
-    keys: '↑ ↓ ajustam · Enter salva · Esc descarta',
-  },
-  {
-    target: (n: number) => `target ${n}%`,
-    less: (what: string) => `Decrease ${what}`,
-    more: (what: string) => `Increase ${what}`,
-    ask: 'How many did you get right?',
-    perfect: 'Perfect score!',
-    reached: 'Target reached',
-    missing: (n: number) => `${n === 1 ? '1 more correct answer' : `${n} more correct answers`} to reach the target`,
-    same: (pass: string) => `Same as ${pass}`,
-    done: 'Done',
-    doneLabel: 'questions done',
-    right: 'Correct',
-    rightLabel: 'correct answers',
-    rightCount: (n: number) => `${n} right`,
-    wrongCount: (n: number) => `${n} wrong`,
-    keys: '↑ ↓ adjust · Enter saves · Esc discards',
-  },
-);
+const msg = messages(en, pt);
 
 export type Draft = { total: string; correct: string };
 
@@ -107,7 +74,7 @@ function Passes({ topic, index, gaps }: { topic: QuestionTopic; index: number; g
   const tone = useTone();
   return (
     <ol class="flex gap-1.5" aria-hidden="true">
-      {ROUND_LABELS.slice(0, passCount([topic], gaps)).map((label, i) => {
+      {roundLabels().slice(0, passCount([topic], gaps)).map((label, i) => {
         const { total, correct } = topic.rounds[i];
         const color = total === null ? '' : tone(accuracy(correct!, total));
         return (
@@ -232,15 +199,15 @@ export function RoundScorecard({ name, topic, index, gaps, draft, error, totalRe
           <p class="flex h-4 items-center gap-1 text-[11px] text-fg-3">
             {delta !== null &&
               (Math.abs(delta) < 0.05 ? (
-                msg.same(ROUND_LABELS[before])
+                msg.same(roundLabels()[before])
               ) : (
                 <>
                   {delta > 0 ? <TrendingUp size={12} class="text-ok" aria-hidden="true" /> : <TrendingDown size={12} class="text-danger" aria-hidden="true" />}
                   <span class="num">
                     {delta > 0 ? '+' : '−'}
-                    {formatDecimal(Math.round(Math.abs(delta) * 10) / 10)} pts
+                    {formatDecimal(Math.round(Math.abs(delta) * 10) / 10)} {unit.points}
                   </span>
-                  vs {ROUND_LABELS[before]}
+                  {unit.versus} {roundLabels()[before]}
                 </>
               ))}
           </p>

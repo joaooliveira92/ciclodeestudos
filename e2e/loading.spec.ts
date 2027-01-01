@@ -33,25 +33,25 @@ test('a page and its part are fetched together', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'connection', { value: { saveData: true } }));
   const parts = watchParts(page);
   await open(page);
-  await page.getByRole('link', { name: 'Controle de Questões' }).hover();
-  await page.getByRole('link', { name: 'Controle de Questões' }).click();
-  await page.getByRole('link', { name: 'Estatísticas' }).hover();
+  await page.getByRole('link', { name: 'Question Tracker' }).hover();
+  await page.getByRole('link', { name: 'Question Tracker' }).click();
+  await page.getByRole('link', { name: 'Statistics' }).hover();
   // Hovering is enough: the page is not opened.
   await expect.poll(() => [...parts]).toContain('QuestionStats');
 });
 
 test('a link opens when the mouse button goes down', async ({ page }) => {
   await open(page);
-  await page.getByRole('link', { name: 'Controle de Questões' }).hover();
+  await page.getByRole('link', { name: 'Question Tracker' }).hover();
   await page.mouse.down();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Controle de Questões');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Question Tracker');
   await page.mouse.up();
 });
 
 test('a right button press does not open a link', async ({ page }) => {
   await open(page);
-  await page.getByRole('link', { name: 'Controle de Questões' }).click({ button: 'right' });
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ciclo Pré');
+  await page.getByRole('link', { name: 'Question Tracker' }).click({ button: 'right' });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Study Cycle');
 });
 
 test('the database worker is started once, by the page itself', async ({ page }) => {

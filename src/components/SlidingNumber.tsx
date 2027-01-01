@@ -1,12 +1,19 @@
 /** A number whose digits roll to their new value, like an odometer. */
 import { Fragment } from 'preact';
-import { locale } from '../i18n/locale';
+import { localized } from '../i18n/locale';
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 
 /** Numbers as `format.ts` writes them: grouped by thousands, with the language's two separators. */
-const [GROUP, DECIMAL] = locale === 'en-US' ? [',', '.'] : ['.', ','];
-const NUMBER = new RegExp(`(\\d+(?:\\${GROUP}\\d{3})*(?:\\${DECIMAL}\\d+)?)`);
-const valueOf = (number: string) => Number(number.replaceAll(GROUP, '').replace(DECIMAL, '.'));
+const numbers = localized((locale) => {
+  const parts = new Intl.NumberFormat(locale).formatToParts(1000.5);
+  const group = parts.find((part) => part.type === 'group')!.value;
+  const decimal = parts.find((part) => part.type === 'decimal')!.value;
+  return {
+    decimal,
+    pattern: new RegExp(`(\\d+(?:\\${group}\\d{3})*(?:\\${decimal}\\d+)?)`),
+    valueOf: (number: string) => Number(number.replaceAll(group, '').replace(decimal, '.')),
+  };
+});
 const FACES = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
 
 const canRoll = () =>
@@ -54,7 +61,8 @@ function Digit({ digit, up, enter }: { digit: number; up: boolean; enter: boolea
 /** Takes the text already formatted; whatever isn't a digit is shown as it is. */
 export function SlidingNumber({ value }: { value: string | number }) {
   const text = String(value);
-  const parts = text.split(NUMBER);
+  const { decimal, pattern, valueOf } = numbers();
+  const parts = text.split(pattern);
   const mounted = useRef(false);
   const last = useRef({ text, numbers: parts.filter((_, i) => i % 2).map(valueOf), up: [] as boolean[] });
 
@@ -73,7 +81,7 @@ export function SlidingNumber({ value }: { value: string | number }) {
       {parts.map((part, i) => {
         if (i % 2 === 0) return <Fragment key={`text${i}`}>{part}</Fragment>;
         const number = (i - 1) / 2;
-        const separator = part.indexOf(DECIMAL);
+        const separator = part.indexOf(decimal);
         const whole = separator < 0 ? part.length : separator;
         return (
           <Fragment key={`number${number}`}>

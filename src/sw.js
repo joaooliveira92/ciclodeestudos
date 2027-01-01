@@ -1,4 +1,4 @@
-// The build puts `CACHE` and `FILES` above this, see `vite.config.ts`.
+// The build puts `PREFIX`, `CACHE` and `FILES` above this, see `vite.config.ts`.
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -16,7 +16,7 @@ self.addEventListener('activate', (event) => {
       .keys()
       .then((keys) => {
         // Oldest first. The build before this one stays, for a tab that is still running it.
-        const older = keys.filter((key) => key.startsWith('ciclo-pre-') && key !== CACHE);
+        const older = keys.filter((key) => key.startsWith(PREFIX) && key !== CACHE);
         return Promise.all(older.slice(0, -1).map((key) => caches.delete(key)));
       })
       .then(() => self.clients.claim()),

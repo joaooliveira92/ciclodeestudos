@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { discardSession, keepDraft, keepSessionAcross, sessionDraft, startSession, type Session } from '../src/state/timer';
 
 const data = (subject: string, topic: string) => ({ subjects: [{ id: 1, name: subject }], topics: [{ id: 5, topic }] });
-const before = data('Redes', 'TCP/IP');
+const before = data('Networks', 'TCP/IP');
 
 describe('a running session when the stored data is replaced', () => {
   const across = (after: ReturnType<typeof data>) => {
@@ -12,24 +12,24 @@ describe('a running session when the stored data is replaced', () => {
   };
 
   it('is left alone while its subject and content are the same', () => {
-    expect(across(data('redes', 'tcp/ip'))).toBeNull();
+    expect(across(data('networks', 'tcp/ip'))).toBeNull();
   });
 
   it('is changed, and can be brought back, when either id now names something else', () => {
-    for (const after of [data('Libras', 'TCP/IP'), data('Redes', 'DNS'), { subjects: [], topics: [] }]) {
+    for (const after of [data('Libras', 'TCP/IP'), data('Networks', 'DNS'), { subjects: [], topics: [] }]) {
       expect(across(after)).toBeTypeOf('function');
     }
   });
 
   it('drops the subject picked in the form, not the text, when its id now names something else', () => {
-    const two = (second: string) => ({ subjects: [{ id: 1, name: 'Redes' }, { id: 2, name: second }], topics: [] });
+    const two = (second: string) => ({ subjects: [{ id: 1, name: 'Networks' }, { id: 2, name: second }], topics: [] });
     vi.useFakeTimers({ now: 1000 });
     discardSession();
     startSession(1, null);
     // A draft is tied to its session by when that began.
     const session = { startedAt: 1000 } as Session;
     keepDraft(session, { ...sessionDraft(session), choice: [2, null], notes: 'Rever' });
-    const undo = keepSessionAcross(two('Bancos'), two('Libras'));
+    const undo = keepSessionAcross(two('Banks'), two('Libras'));
     expect(sessionDraft(session)).toMatchObject({ choice: null, notes: 'Rever' });
     keepDraft(session, { ...sessionDraft(session), notes: 'Rever NAT' });
     undo!();

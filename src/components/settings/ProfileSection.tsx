@@ -9,47 +9,10 @@ import { DatePicker } from '../DatePicker';
 import { Field } from '../Field';
 import { SlidingNumber } from '../SlidingNumber';
 import { Panel } from './Panel';
+import en from '../../locales/en-US/components/settings/ProfileSection';
+import pt from '../../locales/pt-BR/components/settings/ProfileSection';
 
-const msg = messages(
-  {
-    anonymous: 'Seu nome aqui',
-    noEducation: 'Preencha o perfil abaixo',
-    weekly: 'CH semanal',
-    countdown: 'Até a prova',
-    days: (n: number) => (n === 1 ? '1 dia' : `${n} dias`),
-    today: 'É hoje!',
-    past: 'Já passou',
-    noDate: 'Sem data',
-    about: 'Sobre você',
-    exam: 'Sua prova',
-    saved: 'Cada campo é salvo ao sair dele.',
-    name: 'Nome',
-    education: 'Formação',
-    birth: 'Data de nascimento',
-    nextExam: 'Próxima prova',
-    examDate: 'Data da prova',
-    approvals: 'Aprovações',
-  },
-  {
-    anonymous: 'Your name here',
-    noEducation: 'Fill in the profile below',
-    weekly: 'Weekly hours',
-    countdown: 'Until the exam',
-    days: (n: number) => (n === 1 ? '1 day' : `${n} days`),
-    today: 'It’s today!',
-    past: 'Already past',
-    noDate: 'No date',
-    about: 'About you',
-    exam: 'Your exam',
-    saved: 'Each field is saved when you leave it.',
-    name: 'Name',
-    education: 'Education',
-    birth: 'Date of birth',
-    nextExam: 'Next exam',
-    examDate: 'Exam date',
-    approvals: 'Exams passed',
-  },
-);
+const msg = messages(en, pt);
 
 /** The first letter of the first and last names. */
 function initials(name: string) {

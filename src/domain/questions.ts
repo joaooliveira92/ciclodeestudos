@@ -1,31 +1,20 @@
 import { DEFAULT_ACCURACY_TARGET, MAX_REVIEWS, ROUND_COUNT, type Priority, type QuestionTopic, type Round } from '../db/types';
 import { formatDate } from './date';
-import { locale, messages } from '../i18n/locale';
+import { localized, messages } from '../i18n/locale';
+import en from '../locales/en-US/domain/questions';
+import pt from '../locales/pt-BR/domain/questions';
 
-const msg = messages(
-  {
-    priorities: { alta: 'Alta', media: 'Média', baixa: 'Baixa' },
-    study: 'Estudo',
-    futureDate: (pass: string) => `${pass} já foi feito: a data não pode ser futura.`,
-    outOfOrder: (later: string, earlier: string) => `Datas fora de ordem: ${later} ficaria antes de ${earlier}.`,
-  },
-  {
-    priorities: { alta: 'High', media: 'Medium', baixa: 'Low' },
-    study: 'Study',
-    futureDate: (pass: string) => `${pass} is already done: its date can’t be in the future.`,
-    outOfOrder: (later: string, earlier: string) => `Dates out of order: ${later} would come before ${earlier}.`,
-  },
-);
+const msg = messages(en, pt);
 
-export const PRIORITY_LABELS: Record<Priority, string> = msg.priorities;
+export const priorityLabels = (): Record<Priority, string> => msg.priorities;
 
 /** Sort key: higher means more urgent. */
-export const PRIORITY_RANK: Record<Priority, number> = { alta: 3, media: 2, baixa: 1 };
+export const PRIORITY_RANK: Record<Priority, number> = { high: 3, medium: 2, low: 1 };
 
 /** Questions to aim for, by priority. Without one, a topic counts as low. */
-export const targetFor = (priority: Priority | null) => (priority === 'alta' ? 100 : priority === 'media' ? 50 : 30);
+export const targetFor = (priority: Priority | null) => (priority === 'high' ? 100 : priority === 'medium' ? 50 : 30);
 
-export const ROUND_LABELS = [msg.study, ...Array.from({ length: MAX_REVIEWS }, (_, i) => `R${i + 1}`)];
+export const roundLabels = () => [msg.study, ...Array.from({ length: MAX_REVIEWS }, (_, i) => `R${i + 1}`)];
 
 /** Passes worth showing: those the schedule asks for, and any with results from a longer schedule. */
 export function passCount(topics: QuestionTopic[], gaps: number[]) {
@@ -97,12 +86,12 @@ export function checkRound(
 
   const wasFuture = inFuture(rounds, before, today);
   const future = inFuture(next, after, today).find((i) => !wasFuture.includes(i));
-  if (future !== undefined) return { error: msg.futureDate(ROUND_LABELS[future]) };
+  if (future !== undefined) return { error: msg.futureDate(roundLabels()[future]) };
 
   const wasWrong = outOfOrder(before);
   const wrong = outOfOrder(after).find((i) => !wasWrong.includes(i));
   if (wrong !== undefined) {
-    const at = (i: number) => `${ROUND_LABELS[i]} (${formatDate(after[i])})`;
+    const at = (i: number) => `${roundLabels()[i]} (${formatDate(after[i])})`;
     return { error: msg.outOfOrder(at(wrong), at(wrong - 1)) };
   }
   return { round: saved };
@@ -143,12 +132,12 @@ export const accuracyTone = (ratio: number | null, target = DEFAULT_ACCURACY_TAR
 };
 
 const percent = (digits: number) =>
-  new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits });
+  localized((locale) => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }));
 const oneDigit = percent(1);
 const twoDigits = percent(2);
 
 export function formatAccuracy(ratio: number | null, digits: 1 | 2 = 1): string {
-  return ratio === null ? '—' : (digits === 1 ? oneDigit : twoDigits).format(ratio);
+  return ratio === null ? '—' : (digits === 1 ? oneDigit : twoDigits)().format(ratio);
 }
 
 function addUp(rounds: Round[]) {

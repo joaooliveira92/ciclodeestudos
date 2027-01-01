@@ -1,11 +1,11 @@
-/** The figures of "Acompanhamento", over the study log. */
+/** The figures of the tracking page, over the study log. */
 import type { StudyLogEntry, Subject } from '../db/types';
 import { addDays } from './questions';
 import { common } from '../i18n/common';
 
 export type Unit = 'day' | 'week' | 'month';
 
-/** Subjects past this many share one "Outras" series: more colours can't be told apart. */
+/** Subjects past this many share one "other" series: more colours can't be told apart. */
 export const MAX_SERIES = 8;
 
 const nextMonth = (first: string) => {
@@ -13,7 +13,7 @@ const nextMonth = (first: string) => {
   return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
 };
 
-/** Weeks of "Acompanhamento" start on Sunday. */
+/** Weeks of the tracking page start on Sunday. */
 export const sundayOf = (date: string) => addDays(date, -new Date(`${date}T00:00:00Z`).getUTCDay());
 
 export const bucketOf = (date: string, unit: Unit) =>

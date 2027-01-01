@@ -29,9 +29,9 @@ describe('calendar', () => {
     expect(totalHours(days, monthGrid('2027-03-01').filter((d) => d.startsWith('2027-03')))).toBe(31 * 2 + 5 * 6);
   });
 
-  it('labels periods in pt-BR and bounds the block scale', () => {
-    expect(periodTitle('month', '2026-12-30')).toBe('Dezembro de 2026');
-    expect(periodTitle('week', '2026-12-30')).toBe('28/12 a 03/01 de 2027');
+  it('labels periods and bounds the block scale', () => {
+    expect(periodTitle('month', '2026-12-30')).toBe('December 2026');
+    expect(periodTitle('week', '2026-12-30')).toBe('12/28 to 01/03, 2027');
     expect(blockScale(days)).toBe(8);
     expect(blockScale([{ ...days[0], net_hours: 99 }])).toBe(24);
   });

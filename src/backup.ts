@@ -5,30 +5,18 @@ import { confirm } from './state/confirm';
 import { toast } from './state/toast';
 import { common } from './i18n/common';
 import { messages } from './i18n/locale';
+import en from './locales/en-US/backup';
+import pt from './locales/pt-BR/backup';
+import { STORAGE_ID } from './i18n/storage';
 
-const msg = messages(
-  {
-    exportFailed: 'Não foi possível exportar',
-    restoreFailed: 'Não foi possível restaurar',
-    notABackup: 'O arquivo não é um backup do Ciclo Pré.',
-    question: 'Restaurar backup?',
-    warning: (file: string) => `Os dados atuais serão substituídos pelos de “${file}”.`,
-  },
-  {
-    exportFailed: 'Could not export',
-    restoreFailed: 'Could not restore',
-    notABackup: 'The file is not a Ciclo Pré backup.',
-    question: 'Restore backup?',
-    warning: (file: string) => `The current data will be replaced with that of “${file}”.`,
-  },
-);
+const msg = messages(en, pt);
 
 const failed = (title: string, error: unknown) => toast({ tone: 'error', title, description: (error as Error).message });
 
 export async function downloadBackup(read: () => Promise<Backup>) {
   try {
     const url = URL.createObjectURL(new Blob([JSON.stringify(await read())], { type: 'application/json' }));
-    const link = Object.assign(document.createElement('a'), { href: url, download: `ciclo-pre-${todayInSaoPaulo()}.json` });
+    const link = Object.assign(document.createElement('a'), { href: url, download: `${STORAGE_ID}-${todayInSaoPaulo()}.json` });
     link.click();
     // The browser doesn't say whether the file was kept: asking for it is what is known.
     noteBackup(todayInSaoPaulo());

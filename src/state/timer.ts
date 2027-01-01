@@ -5,6 +5,7 @@ import { todayInSaoPaulo } from '../domain/date';
 import type { QuestionType } from '../db/types';
 import { dismissCountdownNotice, notifyCountdownEnd } from './notify';
 import { breakMinutes } from '../domain/today';
+import { STORAGE_ID } from '../i18n/storage';
 
 export interface Session {
   subjectId: number;
@@ -47,7 +48,7 @@ const isOver = (startedAt: number, stopped: number, now: number) =>
 /** A paused session that can only be saved, on the day it began, or discarded. */
 export const isStale = ({ since, startedAt, pausedAt, seen }: Session, now = Date.now()) => since === null && isOver(startedAt, pausedAt ?? seen, now);
 
-const KEY = 'ciclo-pre.timer';
+const KEY = `${STORAGE_ID}.timer`;
 
 function load(): Session | null {
   try {
@@ -85,7 +86,7 @@ function set(next: Session | null) {
   listeners.forEach((listener) => listener());
 }
 
-const BREAK_KEY = 'ciclo-pre.break';
+const BREAK_KEY = `${STORAGE_ID}.break`;
 
 function loadBreak() {
   try {
@@ -233,12 +234,12 @@ export interface Draft {
   correct: string;
   type: QuestionType | '';
   pages: string;
-  /** The box that moves `Onde continuar`; null while untouched. */
+  /** The box that moves the resume cursor; null while untouched. */
   resume: boolean | null;
 }
 
 const EMPTY_DRAFT: Draft = { choice: null, notes: '', total: '', correct: '', type: '', pages: '', resume: null };
-const DRAFT_KEY = 'ciclo-pre.timer-draft';
+const DRAFT_KEY = `${STORAGE_ID}.timer-draft`;
 type StoredDraft = Draft & { startedAt: number };
 
 function loadStoredDraft(): StoredDraft | null {
@@ -308,7 +309,7 @@ export function keepSessionAcross(before: Named, after: Named): (() => void) | n
   };
 }
 
-const VIEW_KEY = 'ciclo-pre.timer-view';
+const VIEW_KEY = `${STORAGE_ID}.timer-view`;
 
 function loadShowElapsed() {
   try {

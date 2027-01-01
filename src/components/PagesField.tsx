@@ -1,7 +1,9 @@
 import { Field } from './Field';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/PagesField';
+import pt from '../locales/pt-BR/components/PagesField';
 
-const msg = messages({ pages: 'Páginas lidas (opcional)' }, { pages: 'Pages read (optional)' });
+const msg = messages(en, pt);
 
 /** The pages read during a session, optional. */
 export function PagesField({ value, onChange }: { value: string; onChange: (pages: string) => void }) {

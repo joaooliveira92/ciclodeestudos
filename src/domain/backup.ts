@@ -1,10 +1,10 @@
-/** When "Hoje" asks for a backup: the data lives in one browser, and an old copy loses what came after. */
+/** When the today page asks for a backup: the data lives in one browser, and an old copy loses what came after. */
 import type { AppState } from '../db/types';
 import { daysBetween } from './questions';
 
 /** A backup this many days old is due for another. */
 export const BACKUP_EVERY_DAYS = 7;
-/** How long "Agora não" keeps the reminder away. */
+/** How long "Not now" keeps the reminder away. */
 export const SNOOZE_DAYS = 3;
 
 /** Whether anything was recorded that couldn't simply be typed in again. */

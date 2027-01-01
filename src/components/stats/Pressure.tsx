@@ -9,100 +9,11 @@ import { formatDecimal } from '../../domain/format';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './kit';
 import { SlidingNumber } from '../SlidingNumber';
-import { messages } from '../../i18n/locale';
+import { localized, messages } from '../../i18n/locale';
+import en from '../../locales/en-US/components/stats/Pressure';
+import pt from '../../locales/pt-BR/components/stats/Pressure';
 
-const msg = messages(
-  {
-    tiers: ['prioridade alta', 'média', 'baixa ou sem'],
-    debt: 'Dívida de revisões',
-    debtQuestion: (days: number) => `O que sobra por fazer nos próximos ${days} dias, no ritmo simulado.`,
-    heads: ['Dia', 'Alta', 'Média', 'Baixa ou sem'],
-    idle: 'Neste ritmo não sobra revisão em nenhum dia.',
-    toDo: (n: number) => `${n} por fazer`,
-    simulate: 'Simular',
-    perDay: (n: number): string => (n === 1 ? 'revisão por dia' : 'revisões por dia'),
-    nothingLate: 'Nada atrasado hoje.',
-    lateToday: (n: number) => `${n} ${n === 1 ? 'atrasada' : 'atrasadas'} hoje.`,
-    never: (days: number) => `Neste ritmo a fila não zera em ${days} dias.`,
-    clearsToday: 'A fila zera hoje.',
-    clearsIn: (n: number) => `A fila zera em ${n} ${n === 1 ? 'dia' : 'dias'}.`,
-    untilExam: 'Até a prova',
-    untilExamQuestion: 'Dá tempo de cumprir as metas dos assuntos?',
-    enterDate: 'Informe a data da prova',
-    inProfile: 'no Perfil do aluno.',
-    day: 'dia',
-    days: 'dias',
-    of: 'de',
-    ofTargets: 'questões das metas',
-    examWas: (date: string) => `A prova foi em ${date}.`,
-    needTopics: 'Cadastre assuntos para ter metas.',
-    met: 'Metas cumpridas.',
-    examToday: 'A prova é hoje.',
-    pace: (needed: string, current: string) => `São ${needed} por dia; seu ritmo é ${current}.`,
-    consistency: 'Constância',
-    consistencyQuestion: 'Questões por dia nas últimas 26 semanas. Cor mais forte, mais questões.',
-    weekOfHead: 'Semana de',
-    daysWith: 'Dias com questões',
-    questions: 'Questões',
-    heat: (n: number) => `${n} dias com questões nas últimas 26 semanas.`,
-    heatDay: (date: string, n: number) => `${date}: ${n} questões`,
-    hours: 'Horas estudadas',
-    hoursSubject: 'Horas por semana nesta disciplina.',
-    hoursPlanned: 'Horas por semana contra a sua carga horária.',
-    hoursEmpty: 'O registro começa quando você registra uma atividade.',
-    hoursHead: 'Horas',
-    weekOf: (date: string) => `Semana de ${date}`,
-    hStudied: (n: string) => `${n} h estudadas`,
-    hPlanned: (n: string) => `${n} h planejadas`,
-    studied: 'estudadas',
-    planned: 'planejadas',
-  },
-  {
-    tiers: ['high priority', 'medium', 'low or none'],
-    debt: 'Review backlog',
-    debtQuestion: (days: number) => `What is left to do over the next ${days} days, at the simulated pace.`,
-    heads: ['Day', 'High', 'Medium', 'Low or none'],
-    idle: 'At this pace no review is left over on any day.',
-    toDo: (n: number) => `${n} to do`,
-    simulate: 'Simulate',
-    perDay: (n: number): string => (n === 1 ? 'review a day' : 'reviews a day'),
-    nothingLate: 'Nothing late today.',
-    lateToday: (n: number) => `${n} late today.`,
-    never: (days: number) => `At this pace the queue doesn’t clear in ${days} days.`,
-    clearsToday: 'The queue clears today.',
-    clearsIn: (n: number) => `The queue clears in ${n} ${n === 1 ? 'day' : 'days'}.`,
-    untilExam: 'Until the exam',
-    untilExamQuestion: 'Is there time to meet the topic targets?',
-    enterDate: 'Enter the exam date',
-    inProfile: 'in the Student profile.',
-    day: 'day',
-    days: 'days',
-    of: 'of',
-    ofTargets: 'target questions',
-    examWas: (date: string) => `The exam was on ${date}.`,
-    needTopics: 'Add topics to get targets.',
-    met: 'Targets met.',
-    examToday: 'The exam is today.',
-    pace: (needed: string, current: string) => `You need ${needed} a day; your pace is ${current}.`,
-    consistency: 'Consistency',
-    consistencyQuestion: 'Questions per day over the last 26 weeks. The stronger the color, the more questions.',
-    weekOfHead: 'Week of',
-    daysWith: 'Days with questions',
-    questions: 'Questions',
-    heat: (n: number) => `${n} days with questions in the last 26 weeks.`,
-    heatDay: (date: string, n: number) => `${date}: ${n} questions`,
-    hours: 'Hours studied',
-    hoursSubject: 'Hours per week in this subject.',
-    hoursPlanned: 'Hours per week against your weekly load.',
-    hoursEmpty: 'Records start when you log an activity.',
-    hoursHead: 'Hours',
-    weekOf: (date: string) => `Week of ${date}`,
-    hStudied: (n: string) => `${n} h studied`,
-    hPlanned: (n: string) => `${n} h planned`,
-    studied: 'studied',
-    planned: 'planned',
-  },
-);
+const msg = messages(en, pt);
 
 const HORIZON = 30;
 const one = (n: number) => formatDecimal(Math.round(n * 10) / 10);
@@ -113,11 +24,11 @@ interface TopicsProps {
   gaps: number[];
 }
 
-const TIERS = [
+const TIERS = localized(() => [
   ['high', 'var(--tier-1)', msg.tiers[0]],
   ['medium', 'var(--tier-2)', msg.tiers[1]],
   ['low', 'var(--tier-3)', msg.tiers[2]],
-] as const;
+] as const);
 
 function Debt({ topics, today, gaps }: TopicsProps) {
   const [rate, setRate] = useState(4);
@@ -146,16 +57,16 @@ function Debt({ topics, today, gaps }: TopicsProps) {
                 content={tipOf<(typeof series)[number]>((d) => (
                   <Tip
                     title={formatDate(d.date)}
-                    lines={[msg.toDo(d.high + d.medium + d.low), ...TIERS.map(([key, , label]) => `${d[key]} ${label}`)]}
+                    lines={[msg.toDo(d.high + d.medium + d.low), ...TIERS().map(([key, , label]) => `${d[key]} ${label}`)]}
                   />
                 ))}
               />
-              {TIERS.map(([key, color]) => (
+              {TIERS().map(([key, color]) => (
                 <Area key={key} dataKey={key} type="stepAfter" stackId="debt" stroke={color} fill={color} fillOpacity={0.45} isAnimationActive={false} />
               ))}
             </AreaChart>
           </ChartContainer>
-          <Legend items={TIERS.map(([, color, label]) => [color, label])} />
+          <Legend items={TIERS().map(([, color, label]) => [color, label])} />
         </>
       )}
       <label class="mt-3 block text-[13px]">
@@ -181,7 +92,7 @@ function Countdown({ topics, today, gaps, examDate, extra }: TopicsProps & { exa
     <ChartCard class="lg:col-span-2" title={msg.untilExam} question={msg.untilExamQuestion}>
       {!p ? (
         <p class="py-10 text-center text-fg-3">
-          <button type="button" class="text-fg underline" onClick={() => openSettings('perfil')}>
+          <button type="button" class="text-fg underline" onClick={() => openSettings('profile')}>
             {msg.enterDate}
           </button>{' '}
           {msg.inProfile}

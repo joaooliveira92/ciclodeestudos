@@ -17,87 +17,10 @@ import { SubjectColors } from './SubjectMark';
 import { Tip } from './Tip';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/CycleTree';
+import pt from '../locales/pt-BR/components/CycleTree';
 
-const msg = messages(
-  {
-    unnamedSubject: (n: number) => `disciplina ${n}`,
-    removeQuestion: 'Remover disciplina?',
-    removeWarning: (name: string) => `O avanço registrado em “${name}” será apagado.`,
-    emphasisValue: (value: string) => `ênfase ${value}`,
-    studyCycle: 'Ciclo de estudos',
-    subject: 'disciplina',
-    subjects: 'disciplinas',
-    addSubject: 'Adicionar disciplina',
-    addToCycle: 'Adicionar disciplina ao ciclo',
-    node: (name: string, at: number, count: number, emphasis: string) => `${name}, posição ${at} de ${count}, ênfase ${emphasis}`,
-    noModule: 'Sem módulo',
-    order: 'Ordem',
-    ordinal: (at: number, count: number) => `${at}º de ${count}`,
-    slice: 'Fatia do ciclo',
-    emphasis: 'Ênfase',
-    points: 'Pontos',
-    ofCycle: 'do ciclo',
-    moreActions: 'Mais ações',
-    actionsOf: (name: string) => `Ações de ${name}`,
-    adjust: 'Ajustar ênfase',
-    seeQuestions: 'Ver questões',
-    seeStats: 'Ver estatísticas',
-    before: 'Estudar antes',
-    after: 'Estudar depois',
-    first: 'Começar o ciclo por ela',
-    normal: 'Ênfase normal (1,0)',
-    emphasisHeading: 'ÊNFASE',
-    emphasisOf: (name: string) => `Ênfase de ${name}`,
-    less: 'Menos ênfase',
-    lessIn: (name: string) => `Menos ênfase em ${name}`,
-    valueOf: (name: string) => `Valor da ênfase de ${name}`,
-    more: 'Mais ênfase',
-    moreIn: (name: string) => `Mais ênfase em ${name}`,
-    legend: 'Legenda do ciclo',
-    tooFew: (min: number) => `Um ciclo pede ao menos ${min} disciplinas.`,
-    tooMany: (max: number) => `Com mais de ${max} disciplinas o círculo fica apertado e cada uma demora a voltar.`,
-    howTo: 'Siga no sentido horário. Clique numa disciplina para ajustá-la, clique com o botão direito para ver as ações e arraste para mudar a ordem.',
-  },
-  {
-    unnamedSubject: (n: number) => `subject ${n}`,
-    removeQuestion: 'Remove subject?',
-    removeWarning: (name: string) => `The progress recorded in “${name}” will be erased.`,
-    emphasisValue: (value: string) => `emphasis ${value}`,
-    studyCycle: 'Study cycle',
-    subject: 'subject',
-    subjects: 'subjects',
-    addSubject: 'Add subject',
-    addToCycle: 'Add subject to the cycle',
-    node: (name: string, at: number, count: number, emphasis: string) => `${name}, position ${at} of ${count}, emphasis ${emphasis}`,
-    noModule: 'No module',
-    order: 'Order',
-    ordinal: (at: number, count: number) => `${at} of ${count}`,
-    slice: 'Share of cycle',
-    emphasis: 'Emphasis',
-    points: 'Points',
-    ofCycle: 'of the cycle',
-    moreActions: 'More actions',
-    actionsOf: (name: string) => `Actions for ${name}`,
-    adjust: 'Adjust emphasis',
-    seeQuestions: 'See questions',
-    seeStats: 'See statistics',
-    before: 'Study earlier',
-    after: 'Study later',
-    first: 'Start the cycle with it',
-    normal: 'Normal emphasis (1.0)',
-    emphasisHeading: 'EMPHASIS',
-    emphasisOf: (name: string) => `Emphasis of ${name}`,
-    less: 'Less emphasis',
-    lessIn: (name: string) => `Less emphasis on ${name}`,
-    valueOf: (name: string) => `Emphasis value of ${name}`,
-    more: 'More emphasis',
-    moreIn: (name: string) => `More emphasis on ${name}`,
-    legend: 'Cycle legend',
-    tooFew: (min: number) => `A cycle needs at least ${min} subjects.`,
-    tooMany: (max: number) => `With more than ${max} subjects the circle gets crowded and each takes long to come round.`,
-    howTo: 'Go clockwise. Click a subject to adjust it, right-click to see its actions and drag to change the order.',
-  },
-);
+const msg = messages(en, pt);
 
 interface Props {
   subjects: Subject[];
@@ -242,12 +165,12 @@ export function CycleTree({ subjects, modules, withProgress, onUpdate, onMove, o
               {msg.adjust}
               <MenuKeys id="menu-emphasis" />
             </Menu.Item>
-            <Menu.Item data-menu-cmd="menu-questions" className={ITEM} onClick={() => (location.hash = `questoes/${subject.id}`)}>
+            <Menu.Item data-menu-cmd="menu-questions" className={ITEM} onClick={() => (location.hash = `questions/${subject.id}`)}>
               <ListChecks size={14} aria-hidden="true" />
               {msg.seeQuestions}
               <MenuKeys id="menu-questions" />
             </Menu.Item>
-            <Menu.Item data-menu-cmd="menu-stats" className={ITEM} onClick={() => (location.hash = `estatisticas/${subject.id}`)}>
+            <Menu.Item data-menu-cmd="menu-stats" className={ITEM} onClick={() => (location.hash = `statistics/${subject.id}`)}>
               <BarChart3 size={14} aria-hidden="true" />
               {msg.seeStats}
               <MenuKeys id="menu-stats" />

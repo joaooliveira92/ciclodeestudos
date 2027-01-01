@@ -4,11 +4,10 @@ import { formatDate } from '../domain/date';
 import { loadFailed } from '../lazy';
 import { DatePopup } from '../views';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/DatePicker';
+import pt from '../locales/pt-BR/components/DatePicker';
 
-const msg = messages(
-  { placeholder: 'DD/MM/AAAA', noDate: 'sem data' },
-  { placeholder: 'MM/DD/YYYY', noDate: 'no date' },
-);
+const msg = messages(en, pt);
 
 interface Props {
   /** Names the button, followed by the chosen date. */

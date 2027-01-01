@@ -9,33 +9,11 @@ import { SlidingNumber } from './SlidingNumber';
 import { SubjectMark } from './SubjectMark';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/SubjectRanking';
+import pt from '../locales/pt-BR/components/SubjectRanking';
 
-const msg = messages(
-  {
-    columns: ['Disciplina', 'Assuntos', 'Estudados', 'Com atraso', 'Feitas', 'Acertos'],
-    noQuestions: 'Sem questões',
-    bySubject: 'Por disciplina',
-    worstFirst: 'Do pior para o melhor acerto',
-    bestFirst: 'Do melhor para o pior acerto',
-    accuracy: '% de acerto',
-    noTopicsYet: 'Nenhum assunto cadastrado. ',
-    openOf: (name: string) => `Abrir questões de ${name}`,
-    open: 'Abrir no Controle de Questões →',
-  },
-  {
-    columns: ['Subject', 'Topics', 'Studied', 'Late', 'Done', 'Correct'],
-    noQuestions: 'No questions',
-    bySubject: 'By subject',
-    worstFirst: 'From worst to best accuracy',
-    bestFirst: 'From best to worst accuracy',
-    accuracy: '% correct',
-    noTopicsYet: 'No topics registered. ',
-    openOf: (name: string) => `Open the questions of ${name}`,
-    open: 'Open in the Question Tracker →',
-  },
-);
+const msg = messages(en, pt);
 
-const COLUMNS = msg.columns;
 const HEAD = 'px-2 py-2 font-medium sm:px-3';
 const CELL = 'num px-2 py-2 text-right sm:px-3';
 /** A phone has no room for these beside the results. */
@@ -85,7 +63,7 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
         <table class="w-full text-[13px] sm:min-w-[36rem]" data-areas>
           <thead>
             <tr class="text-[11px] text-fg-3">
-              {COLUMNS.map((column, i) => (
+              {msg.columns.map((column, i) => (
                 <th key={column} scope="col" class={`${HEAD} ${i ? 'text-right' : 'text-left'} ${i >= 1 && i <= 3 ? WIDE : ''}`}>
                   {column}
                 </th>
@@ -140,9 +118,9 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
                   ))}
                 {expanded && (
                   <tr class="bg-surface/60 text-xs text-fg-2">
-                    <td colSpan={COLUMNS.length + 1} class="py-2 pr-3 pl-9">
+                    <td colSpan={msg.columns.length + 1} class="py-2 pr-3 pl-9">
                       {row.topics === 0 && msg.noTopicsYet}
-                      <a class="underline hover:text-fg" href={row.id === null ? '#questoes' : `#questoes/${row.id}`} aria-label={msg.openOf(row.name)}>
+                      <a class="underline hover:text-fg" href={row.id === null ? '#questions' : `#questions/${row.id}`} aria-label={msg.openOf(row.name)}>
                         {msg.open}
                       </a>
                     </td>

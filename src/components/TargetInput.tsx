@@ -3,19 +3,12 @@ import { MAX_ACCURACY_TARGET, MIN_ACCURACY_TARGET } from '../db/types';
 import { commitOptionalInteger } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/TargetInput';
+import pt from '../locales/pt-BR/components/TargetInput';
 
-const msg = messages(
-  {
-    range: (min: number, max: number) => `Use um número inteiro de ${min} a ${max}, ou deixe em branco.`,
-    hint: 'Meta de acerto. Em branco, vale a do nível acima.',
-  },
-  {
-    range: (min: number, max: number) => `Use a whole number from ${min} to ${max}, or leave it empty.`,
-    hint: 'Accuracy target. When empty, the level above applies.',
-  },
-);
+const msg = messages(en, pt);
 
-export const TARGET_RANGE = msg.range(MIN_ACCURACY_TARGET, MAX_ACCURACY_TARGET);
+export const targetRange = () => msg.range(MIN_ACCURACY_TARGET, MAX_ACCURACY_TARGET);
 
 /** The typed target: null for an empty field, undefined for one that can't be used. */
 export function parseTarget(raw: string): number | null | undefined {
@@ -56,7 +49,7 @@ export function TargetInput({ label, value, inherited, onSave }: Props) {
       </label>
       {refused && (
         <p id={errorId} class="mt-1 w-32 text-xs text-danger" role="alert">
-          {TARGET_RANGE}
+          {targetRange()}
         </p>
       )}
     </div>

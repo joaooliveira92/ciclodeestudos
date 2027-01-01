@@ -44,97 +44,11 @@ import { SubjectMark } from './SubjectMark';
 import { SubjectTopicFields } from './SubjectTopicFields';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import en from '../locales/en-US/components/TimerBar';
+import pt from '../locales/pt-BR/components/TimerBar';
+import { unit } from '../domain/format';
 
-const msg = messages(
-  {
-    timer: 'Cronômetro',
-    start: 'Iniciar',
-    studyTime: 'Tempo de estudo',
-    paused: 'Pausado',
-    stale: (day: string) => `Sessão de ${day}: salve naquele dia ou descarte.`,
-    pause: 'Pausar',
-    discard: 'Descartar sessão',
-    discardQuestion: 'Descartar sessão?',
-    discardWarning: (time: string) => `O tempo marcado (${time}) não será registrado.`,
-    discardButton: 'Descartar',
-    resume: 'Retomar',
-    tooShort: 'A sessão ainda não tem um segundo de estudo.',
-    registered: 'Atividade registrada',
-    finish: 'Como foi a sessão?',
-    focus: 'Tempo de foco',
-    addDetails: 'Adicionar detalhes',
-    notesPlaceholder: 'Reflexões, um breve resumo ou dicas para depois',
-    saveActivity: 'Salvar atividade',
-    timeLeft: 'Tempo restante',
-    left: 'Restante',
-    elapsed: 'Decorrido',
-    switchClock: 'Clique duas vezes para alternar entre tempo restante e decorrido',
-    countdown: 'Regressiva',
-    countdownLabel: 'Contagem regressiva em minutos (opcional)',
-    block: (minutes: number) => `Bloco: ${minutes} min`,
-    blockDone: 'Bloco concluído: hora de parar ou revisar.',
-    silence: 'Silenciar',
-    onBreak: 'Pausa',
-    breakLeft: 'Tempo de pausa',
-    skipBreak: 'Pular pausa',
-    studied: 'Estudado',
-    done: 'Bloco concluído',
-    away: (time: string) => `O app ficou fechado ou suspenso por ${time}. Contar esse tempo como estudo?`,
-    count: 'Contar',
-    dontCount: 'Não contar',
-    counted: 'Tempo contado como estudo',
-    notCounted: 'Tempo não contado',
-    undo: 'Desfazer',
-    cannotUndo: 'A sessão já mudou: não dá mais para desfazer.',
-    overADay: 'A sessão passou de 24 horas: só 24 horas serão registradas.',
-    updateResume: 'Atualizar “Onde continuar”',
-    resumeFromHere: 'Continuar o ciclo a partir desta disciplina',
-  },
-  {
-    timer: 'Timer',
-    start: 'Start',
-    studyTime: 'Study time',
-    paused: 'Paused',
-    stale: (day: string) => `Session from ${day}: save it to that day or discard it.`,
-    pause: 'Pause',
-    discard: 'Discard session',
-    discardQuestion: 'Discard session?',
-    discardWarning: (time: string) => `The time on the clock (${time}) will not be logged.`,
-    discardButton: 'Discard',
-    resume: 'Resume',
-    tooShort: 'The session doesn’t have a second of study yet.',
-    registered: 'Activity logged',
-    finish: 'How was the session?',
-    focus: 'Focus time',
-    addDetails: 'Add details',
-    notesPlaceholder: 'Thoughts, a short summary or tips for later',
-    saveActivity: 'Save activity',
-    timeLeft: 'Time left',
-    left: 'Left',
-    elapsed: 'Elapsed',
-    switchClock: 'Double-click to switch between time left and elapsed time',
-    countdown: 'Countdown',
-    countdownLabel: 'Countdown in minutes (optional)',
-    block: (minutes: number) => `Block: ${minutes} min`,
-    blockDone: 'Block finished: time to stop or review.',
-    silence: 'Silence',
-    onBreak: 'Break',
-    breakLeft: 'Break time left',
-    skipBreak: 'Skip break',
-    studied: 'Studied',
-    done: 'Block finished',
-    away: (time: string) => `The app was closed or suspended for ${time}. Count that time as study?`,
-    count: 'Count it',
-    dontCount: 'Don’t count it',
-    counted: 'Time counted as study',
-    notCounted: 'Time not counted',
-    undo: 'Undo',
-    cannotUndo: 'The session has changed: this can no longer be undone.',
-    overADay: 'The session is over 24 hours: only 24 hours will be logged.',
-    updateResume: 'Update “Where to continue”',
-    resumeFromHere: 'Continue the cycle from this subject',
-  },
-);
+const msg = messages(en, pt);
 
 const Modal = lazy(() => import('./Modal').then((m) => m.Modal));
 
@@ -286,7 +200,7 @@ export function TimerBar({ cursor, items, suggested, idleHidden, onStart }: Prop
               <input
                 class={`field num w-20 text-right ${validMinutes ? '' : 'border-danger!'}`}
                 inputMode="numeric"
-                placeholder="min"
+                placeholder={unit.minute}
                 aria-label={msg.countdownLabel}
                 aria-invalid={!validMinutes}
                 value={duration}

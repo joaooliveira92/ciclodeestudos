@@ -15,19 +15,19 @@ describe('keymap', () => {
   });
 
   it('waits for the rest of a sequence', () => {
-    expect(match(['g'], 'ciclo').command).toBeUndefined();
-    expect(match(['g'], 'ciclo').next.length).toBeGreaterThan(5);
-    expect(match(['g', 'q'], 'ciclo').command?.id).toBe('go-questoes');
+    expect(match(['g'], 'cycle').command).toBeUndefined();
+    expect(match(['g'], 'cycle').next.length).toBeGreaterThan(5);
+    expect(match(['g', 'q'], 'cycle').command?.id).toBe('go-questions');
   });
 
   it('gives a key the meaning of the page', () => {
-    expect(match(['o'], 'questoes').command?.id).toBe('new-topic');
-    expect(match(['o'], 'historico').command?.id).toBe('new-activity');
-    expect(match(['o'], 'estatisticas').command).toBeUndefined();
+    expect(match(['o'], 'questions').command?.id).toBe('new-topic');
+    expect(match(['o'], 'history').command?.id).toBe('new-activity');
+    expect(match(['o'], 'statistics').command).toBeUndefined();
   });
 
   it('keeps the keys of menu entries to their menu', () => {
-    expect(match(['q'], 'ciclo').command).toBeUndefined();
+    expect(match(['q'], 'cycle').command).toBeUndefined();
     expect(matchMenu(['q'], ['menu-timer', 'menu-questions']).id).toBe('menu-questions');
     expect(matchMenu(['d'], ['row-delete'])).toEqual({ id: undefined, more: true });
     expect(matchMenu(['d', 'd'], ['row-delete']).id).toBe('row-delete');

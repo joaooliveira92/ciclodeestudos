@@ -2,31 +2,10 @@ import { Check } from 'lucide-preact';
 import { messages } from '../i18n/locale';
 import { openSettings } from '../state/settings';
 import { PanelHeader } from './PanelHeader';
+import en from '../locales/en-US/components/Welcome';
+import pt from '../locales/pt-BR/components/Welcome';
 
-const msg = messages(
-  {
-    eyebrow: 'Comece aqui',
-    title: 'Monte seu plano de estudos',
-    hours: 'Informe as horas que você tem para estudar em cada dia.',
-    subjects: 'Adicione as disciplinas: o tempo é dividido entre elas.',
-    today: 'Veja o que estudar hoje e comece o cronômetro.',
-    done: 'Feito:',
-    add: 'Adicionar disciplinas',
-    go: 'Ver o que estudar hoje',
-    restore: 'Já tenho um backup',
-  },
-  {
-    eyebrow: 'Start here',
-    title: 'Build your study plan',
-    hours: 'Enter the hours you can study on each day.',
-    subjects: 'Add your subjects: the time is shared among them.',
-    today: 'See what to study today and start the timer.',
-    done: 'Done:',
-    add: 'Add subjects',
-    go: 'See what to study today',
-    restore: 'I have a backup',
-  },
-);
+const msg = messages(en, pt);
 
 /** The way in, shown until something is recorded. */
 export function Welcome({ hasHours, hasSubjects }: { hasHours: boolean; hasSubjects: boolean }) {
@@ -50,7 +29,7 @@ export function Welcome({ hasHours, hasSubjects }: { hasHours: boolean; hasSubje
       </ol>
       <div class="flex flex-wrap gap-2 px-5 py-5">
         {hasSubjects ? (
-          <a class="btn-primary" href="#hoje">
+          <a class="btn-primary" href="#today">
             {msg.go}
           </a>
         ) : (
@@ -60,7 +39,7 @@ export function Welcome({ hasHours, hasSubjects }: { hasHours: boolean; hasSubje
           </button>
         )}
         {!hasSubjects && (
-          <button type="button" class="btn" onClick={() => openSettings('dados', 'settings-import')}>
+          <button type="button" class="btn" onClick={() => openSettings('data', 'settings-import')}>
             {msg.restore}
           </button>
         )}

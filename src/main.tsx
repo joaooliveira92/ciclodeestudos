@@ -4,19 +4,27 @@ import { ConfirmDialog } from './components/ConfirmDialog';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Keyboard } from './components/Keyboard';
 import { Toaster } from './components/Toaster';
-import { locale } from './i18n/locale';
+import { subscribeLocale } from './i18n/locale';
+import { describePage } from './page';
+import { useLocale } from './state/useLocale';
 import './index.css';
 
-document.documentElement.lang = locale;
+/** Rendering from the top on a change of language reaches every text, and keeps what each screen holds. */
+function Root() {
+  useLocale();
+  return (
+    <>
+      <ErrorBoundary>
+        <App />
+      </ErrorBoundary>
+      <Toaster />
+      <ConfirmDialog />
+      <Keyboard />
+    </>
+  );
+}
 
-render(
-  <>
-    <ErrorBoundary>
-      <App />
-    </ErrorBoundary>
-    <Toaster />
-    <ConfirmDialog />
-    <Keyboard />
-  </>,
-  document.getElementById('app')!,
-);
+describePage();
+subscribeLocale(describePage);
+
+render(<Root />, document.getElementById('app')!);

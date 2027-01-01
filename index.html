@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="en-US">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="no-referrer" />
-    <meta name="description" content="Planejador de ciclo de estudos para concursos. Os dados ficam no seu navegador." />
+    <meta name="description" content="Study cycle planner for public service exams. Your data stays in your browser." />
     <meta name="theme-color" content="#000000" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <title>Ciclo de Estudos · OCE</title>
+    <title>Study Cycle · OCE</title>
     <script>
       {
         let choice = null;
         try {
-          choice = localStorage.getItem('ciclo-pre-theme');
+          choice = localStorage.getItem('%STORAGE_ID%-theme');
         } catch {}
         if (choice ? choice === 'light' : matchMedia('(prefers-color-scheme: light)').matches) {
           document.documentElement.classList.add('light');
