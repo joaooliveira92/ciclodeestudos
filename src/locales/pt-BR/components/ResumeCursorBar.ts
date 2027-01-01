@@ -1,7 +1,6 @@
 import type en from '../../en-US/components/ResumeCursorBar';
 
 const pt: typeof en = {
-  select: 'Selecione',
   resume: 'Retomada',
   title: 'Onde continuar',
   advance: 'Concluir bloco e avançar',

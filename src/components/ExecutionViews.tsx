@@ -72,5 +72,5 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
       />
     );
   }
-  return <ResumeCursorBar cursor={state.cursor} items={cycle.items} onChange={actions.updateCursor} onAdvance={actions.advanceCursorBlock} />;
+  return <ResumeCursorBar cursor={state.cursor} items={cycle.items} onAdvance={actions.advanceCursorBlock} />;
 }

@@ -93,6 +93,10 @@ Every move of `Where to continue` made by saving a session, logging an activity 
 offers `Undo` for a few seconds. It brings back the position from before and keeps the activity. Only the
 latest move can be undone.
 
+`Progress` shows `Where to continue` but has nothing to type in it. If the position is wrong and `Undo` is gone,
+`Finish block and advance` skips to the following subject, and an activity logged with the box ticked continues the
+cycle from its subject. Editing or deleting an activity doesn't move the position.
+
 A session begun on an earlier day and paused for more than 3 hours takes no more time: save it, to the day it began, or
 discard it. Leaving out time the app was closed since an earlier day ends the session there too.
 

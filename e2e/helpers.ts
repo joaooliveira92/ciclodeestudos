@@ -60,6 +60,9 @@ export async function choose(select: Locator, name: string | RegExp) {
   await select.page().getByRole('option', { name, exact: true }).click();
 }
 
+/** The value shown beside a caption in a description list. */
+export const shown = (scope: Locator, caption: string) => scope.locator(`dt:text-is("${caption}") + dd`);
+
 /** Chooses a `MM/DD/YYYY` date in the calendar of the button named `label`. */
 export async function pickDate(page: Page, label: string, date: string) {
   const [month, day, year] = date.split('/').map(Number);

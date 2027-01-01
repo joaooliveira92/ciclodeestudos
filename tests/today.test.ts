@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROUND_COUNT, type Activity, type Day, type QuestionTopic, type StudyCursor } from '../src/db/types';
 import type { CycleItem } from '../src/domain/calc';
-import { dueReviews, lastStudy, nextSession, nextStudy, weekReview, withSession } from '../src/domain/today';
+import { dueReviews, followingItem, lastStudy, nextSession, nextStudy, weekReview, withSession } from '../src/domain/today';
 
 const items = [1, 2, 3].map((id) => ({ subject: { id, name: `S${id}` }, allocated: 60 }) as CycleItem);
 const cursor = (stopped: number | null, elapsed = 0, next: number | null = null): StudyCursor => ({
@@ -30,6 +30,19 @@ describe('nextStudy', () => {
     expect(pick(cursor(null))).toEqual([1, 60, false]);
     expect(pick(cursor(null), [{ ...items[0], allocated: null }])).toEqual([1, null, false]);
     expect(pick(cursor(null), [])).toBeNull();
+  });
+});
+
+describe('followingItem', () => {
+  const after = (c: StudyCursor, list = items) => followingItem(list, c)?.subject.id;
+
+  it('takes the next subject of the cursor, also while a block is unfinished', () => {
+    expect(after(cursor(2, 25, 1))).toBe(1);
+  });
+
+  it('follows the order of the cycle when that subject is unset or gone', () => {
+    expect([after(cursor(1)), after(cursor(3, 0, 99)), after(cursor(null))]).toEqual([2, 1, 1]);
+    expect(after(cursor(null), [])).toBeUndefined();
   });
 });
 
