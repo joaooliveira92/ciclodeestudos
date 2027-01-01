@@ -3,6 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { normalize } from '../domain/catalog';
 import { todayInSaoPaulo } from '../domain/date';
 import { dismissCountdownNotice, notifyCountdownEnd } from './notify';
+import { breakMinutes } from '../domain/today';
 
 export interface Session {
   subjectId: number;
@@ -22,6 +23,8 @@ export interface Session {
   target: number | null;
   /** The countdown ended and its alarm was not silenced yet. */
   ringing: boolean;
+  /** The countdown ended: the block takes no more time, and can only be saved or discarded. */
+  done: boolean;
   /** The last time the app was seen running this session. */
   seen: number;
   /** Time the app was closed or suspended during a run, waiting for the student to keep or drop it. */
@@ -56,6 +59,7 @@ function load(): Session | null {
       ...stored,
       target: Number.isFinite(stored.target) ? stored.target : null,
       ringing: stored.ringing === true,
+      done: stored.done === true || stored.ringing === true,
       seen: Number.isFinite(stored.seen) ? stored.seen : (stored.since ?? Date.now()),
       away: Number.isFinite(stored.away) ? stored.away : 0,
       awayFrom: Number.isFinite(stored.awayFrom) ? stored.awayFrom : null,
@@ -80,6 +84,41 @@ function set(next: Session | null) {
   listeners.forEach((listener) => listener());
 }
 
+const BREAK_KEY = 'ciclo-pre.break';
+
+function loadBreak() {
+  try {
+    const until = Number(localStorage.getItem(BREAK_KEY));
+    return Number.isFinite(until) && until > Date.now() ? until : null;
+  } catch {
+    return null;
+  }
+}
+
+/** When the break after a block ends. Kept apart from the session, which is saved while it still runs. */
+let breakUntil = loadBreak();
+const breakListeners = new Set<() => void>();
+
+function setBreak(until: number | null) {
+  breakUntil = until;
+  try {
+    if (until === null) localStorage.removeItem(BREAK_KEY);
+    else localStorage.setItem(BREAK_KEY, String(until));
+  } catch {
+    // Without storage the break lasts until a reload.
+  }
+  breakListeners.forEach((listener) => listener());
+}
+
+/** What is left of the break, or null without one. */
+export const breakSeconds = (now = Date.now()) => (breakUntil === null || breakUntil <= now ? null : Math.ceil((breakUntil - now) / 1000));
+
+/** Ends the break now. The block's alarm, if still ringing, stops with it. */
+export function skipBreak() {
+  setBreak(null);
+  silenceAlarm();
+}
+
 const elapsedMs = ({ elapsed, since }: Session, now: number) => elapsed + (since === null ? 0 : Math.max(0, now - since));
 
 /** Time still waiting for an answer is left out. */
@@ -102,7 +141,9 @@ export function beat(keep = false) {
   const { target, away } = session;
   const over = target === null || away > 0 ? -1 : elapsedMs(session, now) - target;
   if (over >= 0) {
-    set({ ...session, elapsed: target!, since: null, pausedAt: now - over, target: null, ringing: true, seen: now });
+    // Counted from when the block ended: a break slept through is not given again.
+    setBreak(now - over + breakMinutes(target! / 60_000) * 60_000);
+    set({ ...session, elapsed: target!, since: null, pausedAt: now - over, target: null, ringing: true, done: true, seen: now });
     notifyCountdownEnd();
   } else if (keep || now - session.seen >= SEEN_EVERY_MS) set({ ...session, seen: now });
 }
@@ -118,6 +159,7 @@ export const awayFitsCountdown = ({ target, since, awayFrom, elapsed, away }: Se
 export function settleAway(count: boolean): (() => boolean) | null {
   if (!session?.away) return null;
   const previous = session;
+  const previousBreak = breakUntil;
   const now = Date.now();
   const { startedAt, since, elapsed, away, awayFrom } = previous;
   const answered = { away: 0, awayFrom: null, seen: now };
@@ -133,6 +175,8 @@ export function settleAway(count: boolean): (() => boolean) | null {
     const moved = (['startedAt', 'since', 'elapsed', 'pausedAt', 'awayFrom'] as const).some((key) => session?.[key] !== after[key]);
     if (moved) return false;
     silenceAlarm();
+    // A countdown that the answer ended had started a break.
+    setBreak(previousBreak);
     set({ ...previous, seen: Date.now() });
     return true;
   };
@@ -149,7 +193,8 @@ export function startSession(subjectId: number, topicId: number | null, minutes:
   if (session) return;
   const now = Date.now();
   const target = minutes === null ? null : minutes * 60_000;
-  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now, pausedAt: null, pausedMs: 0, pauses: 0, target, ringing: false, seen: now, away: 0, awayFrom: null });
+  setBreak(null);
+  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now, pausedAt: null, pausedMs: 0, pauses: 0, target, ringing: false, done: false, seen: now, away: 0, awayFrom: null });
 }
 
 export function pauseSession() {
@@ -160,12 +205,11 @@ export function pauseSession() {
 }
 
 export function resumeSession() {
-  if (!session || session.since !== null || isStale(session)) return;
+  if (!session || session.since !== null || session.done || isStale(session)) return;
   const now = Date.now();
   const { pausedAt, pausedMs, pauses } = session;
   const counted =
     pausedAt === null || pausedMs === null || pauses === null ? {} : { pausedMs: pausedMs + Math.max(0, now - pausedAt), pauses: pauses + 1 };
-  if (session.ringing) dismissCountdownNotice();
   set({ ...session, ...counted, since: now, pausedAt: null, ringing: false, seen: now });
 }
 
@@ -245,6 +289,31 @@ export function useSession() {
     return () => void listeners.delete(listener);
   }, []);
   return current;
+}
+
+/** What is left of the break, counted down while the app is open. */
+export function useBreak() {
+  const [left, setLeft] = useState(breakSeconds);
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const check = () => {
+      const next = breakSeconds();
+      setLeft(next);
+      if (next === null) clearInterval(timer);
+    };
+    const listener = () => {
+      clearInterval(timer);
+      timer = setInterval(check, 250);
+      check();
+    };
+    breakListeners.add(listener);
+    listener();
+    return () => {
+      breakListeners.delete(listener);
+      clearInterval(timer);
+    };
+  }, []);
+  return left;
 }
 
 /** Whether the session is stale, checked again while the app stays open. */

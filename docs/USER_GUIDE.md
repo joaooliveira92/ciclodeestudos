@@ -46,7 +46,9 @@ the current one.
 ## Study timer
 
 The bar at the foot of every page times a session for one subject, with pauses kept apart. Given a number
-of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zero and sounds an alarm. During a
+of minutes (or the subject's block, with `Bloco`), it counts down, ends the block at zero and sounds an alarm. A
+break then counts down: a fifth of the block, from 5 to 15 minutes. `Pular pausa` ends it at once, and the next
+session is offered when it ends or is skipped. The ended block takes no more time: save or discard it. During a
 countdown, double-clicking the clock, or `Configurações` > `Cronômetro`, switches between the time left and
 the time studied. The tab's title shows the same clock.
 

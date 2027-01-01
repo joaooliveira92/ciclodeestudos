@@ -1,8 +1,9 @@
-import { CalendarCheck, CircleCheck, Download, Play, RefreshCw } from 'lucide-preact';
+import { CalendarCheck, CircleCheck, Download, Play, RefreshCw, SkipForward } from 'lucide-preact';
 import type { AppState, Backup, QuestionTopic, Round } from '../db/types';
 import { MAX_ACTIVITY_MINUTES } from '../db/types';
 import { downloadBackup } from '../backup';
 import { backupDue, hasHistory } from '../domain/backup';
+import { formatClock } from '../domain/activity';
 import { formatDate } from '../domain/date';
 import { currentStreak, restDays, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
@@ -17,7 +18,7 @@ import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
 import { snoozeBackup, useBackupLog } from '../state/backupLog';
 import { askToNotify } from '../state/notify';
-import { startSession, useSession, useStale } from '../state/timer';
+import { skipBreak, startSession, useBreak, useSession, useStale } from '../state/timer';
 import { useToday } from '../state/useToday';
 import { EmptyState } from './EmptyState';
 import { PanelHeader } from './PanelHeader';
@@ -38,6 +39,9 @@ const msg = messages(
     start: (minutes: number | null) => (minutes === null ? 'Começar a estudar' : `Começar ${minutes} min`),
     running: 'Sessão em andamento. Pause e salve na barra do cronômetro.',
     paused: 'Sessão pausada. Retome ou salve na barra do cronômetro.',
+    done: 'Bloco concluído. Salve na barra do cronômetro para começar o próximo.',
+    onBreak: (time: string) => `Pausa: ${time}`,
+    skipBreak: 'Pular pausa',
     stale: 'Há uma sessão de outro dia. Salve ou descarte na barra do cronômetro para começar.',
     emptyTitle: 'Monte seu ciclo de estudos',
     empty: 'Informe suas horas da semana e suas disciplinas. Depois, esta tela diz o que estudar.',
@@ -91,6 +95,9 @@ const msg = messages(
     start: (minutes: number | null) => (minutes === null ? 'Start studying' : `Start ${minutes} min`),
     running: 'Session under way. Pause and save it on the timer bar.',
     paused: 'Session paused. Resume or save it on the timer bar.',
+    done: 'Block finished. Save it on the timer bar to start the next one.',
+    onBreak: (time: string) => `Break: ${time}`,
+    skipBreak: 'Skip break',
     stale: 'There is a session from another day. Save or discard it on the timer bar to start.',
     emptyTitle: 'Build your study cycle',
     empty: 'Enter your weekly hours and your subjects. This page then says what to study.',
@@ -210,6 +217,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
   const remind = (auto.mode === 'unsupported' || auto.mode === 'off') && backupDue(backup.last, backup.snoozed, today);
   const session = useSession();
   const stale = useStale(session);
+  const rest = useBreak();
   const gaps = state.config.review_gaps;
   const next = nextStudy(items, state.cursor);
   const reviews = dueReviews(questions, today, gaps);
@@ -331,8 +339,16 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
             </div>
             {session ? (
               <p class="text-warn" role="status">
-                {stale ? msg.stale : session.since === null ? msg.paused : msg.running}
+                {stale ? msg.stale : session.done ? msg.done : session.since === null ? msg.paused : msg.running}
               </p>
+            ) : rest !== null ? (
+              <div class="flex flex-wrap items-center gap-3">
+                <p class="num font-semibold">{msg.onBreak(formatClock(rest))}</p>
+                <button type="button" class="btn gap-1.5" onClick={skipBreak}>
+                  <SkipForward size={14} aria-hidden="true" />
+                  {msg.skipBreak}
+                </button>
+              </div>
             ) : (
               <button
                 type="button"

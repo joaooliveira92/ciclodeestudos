@@ -1,4 +1,4 @@
-import { BellOff, Pause, Play, Save, Trash2 } from 'lucide-preact';
+import { BellOff, Pause, Play, Save, SkipForward, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor, type QuestionType } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
@@ -25,7 +25,9 @@ import {
   sessionPause,
   settleAway,
   silenceAlarm,
+  skipBreak,
   startSession,
+  useBreak,
   useSession,
   useShowElapsed,
   useStale,
@@ -71,6 +73,11 @@ const msg = messages(
     block: (minutes: number) => `Bloco: ${minutes} min`,
     blockDone: 'Bloco concluído: hora de parar ou revisar.',
     silence: 'Silenciar',
+    onBreak: 'Pausa',
+    breakLeft: 'Tempo de pausa',
+    skipBreak: 'Pular pausa',
+    studied: 'Estudado',
+    done: 'Bloco concluído',
     away: (time: string) => `O app ficou fechado ou suspenso por ${time}. Contar esse tempo como estudo?`,
     count: 'Contar',
     dontCount: 'Não contar',
@@ -111,6 +118,11 @@ const msg = messages(
     block: (minutes: number) => `Block: ${minutes} min`,
     blockDone: 'Block finished: time to stop or review.',
     silence: 'Silence',
+    onBreak: 'Break',
+    breakLeft: 'Break time left',
+    skipBreak: 'Skip break',
+    studied: 'Studied',
+    done: 'Block finished',
     away: (time: string) => `The app was closed or suspended for ${time}. Count that time as study?`,
     count: 'Count it',
     dontCount: 'Don’t count it',
@@ -218,13 +230,17 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
   const item = items.find((i) => i.subject.id === subjectId);
   const block = item ? blockMinutes(item.allocated, cursor, item.subject.id) : null;
   const stale = useStale(session);
+  const rest = useBreak();
+  const done = session?.done === true;
   // A session that can't go on has nothing left to count down.
   const remaining = session && !stale ? remainingSeconds(session) : null;
   // The time left, when that is the figure on the clock.
   const shown = showElapsed ? null : remaining;
   const subject = subjects.find((s) => s.id === session?.subjectId);
   const topic = questions.find((t) => t.id === session?.topicId);
-  const figure = session === null ? null : formatClock(shown ?? elapsedSeconds(session));
+  // A break runs on after its session is saved.
+  const seconds = rest ?? (session === null ? null : (shown ?? elapsedSeconds(session)));
+  const figure = seconds === null ? null : formatClock(seconds);
   useTitleClock(figure);
   const countFirst = session !== null && awayFitsCountdown(session);
   const answerAway = (count: boolean) => {
@@ -239,7 +255,16 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
   return (
     <footer ref={bar} class="timer-bar border-t border-line-strong bg-panel" aria-label={msg.timer}>
       <div class="shell flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2">
-        {session === null ? (
+        {session === null && rest !== null ? (
+          <>
+            <span class="live-dot size-2 rounded-full bg-ok" aria-hidden="true" />
+            <p class="num rise-in text-lg font-semibold" role="timer" aria-label={msg.breakLeft}>
+              {figure}
+            </p>
+            <span class="rise-in text-xs text-fg-2">{msg.onBreak}</span>
+            <SkipBreak class="ml-auto" />
+          </>
+        ) : session === null ? (
           <>
             <SubjectTopicFields
               class="w-full sm:w-auto sm:max-w-xl sm:flex-1"
@@ -285,23 +310,34 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
           </>
         ) : (
           <>
-            <span class={`size-2 rounded-full ${running ? 'live-dot bg-ok' : 'bg-warn'}`} aria-hidden="true" />
+            <span class={`size-2 rounded-full ${running || rest !== null ? 'live-dot bg-ok' : 'bg-warn'}`} aria-hidden="true" />
             <p
               class={`num rise-in text-lg font-semibold ${remaining === null ? '' : 'cursor-pointer touch-manipulation select-none'}`}
               role="timer"
-              aria-label={shown === null ? msg.studyTime : msg.timeLeft}
+              aria-label={rest !== null ? msg.breakLeft : shown === null ? msg.studyTime : msg.timeLeft}
               title={remaining === null ? undefined : msg.switchClock}
               onDblClick={remaining === null ? undefined : () => chooseShowElapsed(!showElapsed)}
             >
               {figure}
             </p>
-            {remaining !== null && <span class="rise-in text-xs text-fg-2">{showElapsed ? msg.elapsed : msg.left}</span>}
+            {(rest !== null || done || remaining !== null) && (
+              <span class="rise-in text-xs text-fg-2">
+                {rest !== null ? msg.onBreak : done ? msg.studied : showElapsed ? msg.elapsed : msg.left}
+              </span>
+            )}
             <p class="rise-in min-w-0 flex-1 truncate" style={{ '--i': 1 }}>
               <SubjectMark id={session.subjectId} class="mr-2" />
               <span class="font-medium">{subject?.name || common.noSubject}</span>
               {topic && <span class="ml-2 text-xs text-fg-2">{topic.topic}</span>}
-              {!running && !session.ringing && !stale && <span class="ml-2 text-xs text-warn">{msg.paused}</span>}
+              {!running && !session.ringing && !stale && (
+                <span class="ml-2 text-xs text-warn">{done ? msg.done : msg.paused}</span>
+              )}
             </p>
+            {done && rest !== null && (
+              <span class="num text-xs text-fg-2 max-sm:w-full">
+                {msg.studied} {formatClock(elapsedSeconds(session))}
+              </span>
+            )}
             {stale && (
               <p class="w-full text-sm text-warn" role="alert">
                 {msg.stale(formatDayMonth(todayInSaoPaulo(new Date(session.startedAt))))}
@@ -338,6 +374,7 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
                 </button>
               ) : (
                 <>
+                  {rest !== null && <SkipBreak />}
                   <button
                     type="button"
                     class="btn w-8 px-0!"
@@ -348,12 +385,16 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
                         title: msg.discardQuestion,
                         description: msg.discardWarning(formatClock(elapsedSeconds(session))),
                         confirmLabel: msg.discardButton,
-                      }).then((yes) => yes && discardSession())
+                      }).then((yes) => {
+                        if (!yes) return;
+                        skipBreak();
+                        discardSession();
+                      })
                     }
                   >
                     <Trash2 size={14} aria-hidden="true" />
                   </button>
-                  {!stale && (
+                  {!stale && !done && (
                     <button
                       type="button"
                       class="btn"
@@ -385,6 +426,15 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
         <FinishDialog session={session} cursor={cursor} items={items} onClose={() => setSaving(false)} onSaved={() => setPicked(null)} />
       )}
     </footer>
+  );
+}
+
+function SkipBreak({ class: extra = '' }: { class?: string }) {
+  return (
+    <button type="button" class={`btn gap-1.5 ${extra}`} data-cmd="timer" onClick={skipBreak}>
+      <SkipForward size={14} aria-hidden="true" />
+      {msg.skipBreak}
+    </button>
   );
 }
 

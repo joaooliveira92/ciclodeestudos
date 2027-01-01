@@ -20,7 +20,7 @@ import { normalize } from '../domain/catalog';
 import { todayInSaoPaulo } from '../domain/date';
 import { stopAutoBackup } from './autoBackup';
 import { createSync } from './sync';
-import { discardSession, keepSessionAcross } from './timer';
+import { discardSession, keepSessionAcross, skipBreak } from './timer';
 import { dismissActions, toast } from './toast';
 import { common } from '../i18n/common';
 import { locale, messages } from '../i18n/locale';
@@ -222,6 +222,7 @@ export function useStudyCycle() {
       resetDefaults: () =>
         mutateThen(() => {
           discardSession();
+          skipBreak();
           // Nothing deleted before the reset may be brought back into the fresh state.
           dismissActions();
           toast({ title: msg.reset, description: stopAutoBackup() ? msg.autoStopped : undefined });
