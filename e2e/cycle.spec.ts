@@ -65,6 +65,8 @@ test('the keys beside the entries of a row’s menu work while it is open', asyn
   await expect(page.getByRole('menuitemradio').first()).toBeVisible();
   await page.keyboard.press('5');
   await expect(cycle.getByRole('button', { name: 'Peso de Redes: 1,5x' })).toBeVisible();
+  // The menus are still leaving for a moment; opening the next one over them would show two.
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   await button.click();
   await expect(page.getByRole('menu')).toBeVisible();
