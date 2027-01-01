@@ -99,11 +99,14 @@ test('"Hoje" words the split of a new block in English, with uneven sessions as 
   await page.getByRole('button', { name: 'Configurações' }).click();
   await page.getByRole('dialog', { name: 'Configurações' }).getByRole('button', { name: 'Idioma' }).click();
   await page.getByRole('radio', { name: 'English (US)' }).click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'en-US');
+  // The page reloads with Settings open again; wait for it before closing it.
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await expect(settings.getByRole('radio', { name: 'English (US)' })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(settings).toBeHidden();
 
   // `open` waits for Portuguese text. 13 hours a week over the divisor of 3: a block of 260 minutes.
   await page.goto('/#hoje');
-  await page.keyboard.press('Escape');
   await expect(page.getByRole('region', { name: 'Study now' })).toContainText('260-min block: 3 sessions of up to 87,');
 });
 
