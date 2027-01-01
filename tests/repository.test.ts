@@ -102,6 +102,34 @@ describe('execution data', () => {
     expect(repo.getState(db).cursor).toMatchObject({ elapsed_minutes: 0, updated_on: '2026-03-05' });
   });
 
+  it('undoes a move in the cycle, and only the latest one', () => {
+    ['A', 'B', 'C'].forEach(addNamed);
+    const [a, b] = repo.getState(db).subjects;
+    const cursor = () => repo.getState(db).cursor;
+    repo.updateCursor(db, { stoppedSubjectId: a.id, nextSubjectId: b.id, elapsedMinutes: 20, updatedOn: '2026-03-01' });
+    const start = cursor();
+    const first = repo.WRITES.advanceCursorBlock(db, '2026-03-05').deleted!;
+    const between = cursor();
+    const second = repo.WRITES.updateCursor(db, { elapsedMinutes: 15 }).deleted!;
+
+    expect(() => repo.restore(db, first)).toThrow('can no longer be undone');
+    repo.restore(db, second);
+    expect(cursor()).toEqual(between);
+    repo.restore(db, first);
+    expect(cursor()).toEqual(start);
+  });
+
+  it('offers no undo for a move that changes nothing, and drops a subject deleted since from one', () => {
+    expect(repo.WRITES.advanceCursorBlock(db, '2026-03-05').deleted).toBeUndefined();
+    ['A', 'B', 'C'].forEach(addNamed);
+    const [a, b, c] = repo.getState(db).subjects;
+    repo.updateCursor(db, { stoppedSubjectId: a.id });
+    const { deleted } = repo.WRITES.updateCursor(db, { stoppedSubjectId: b.id, nextSubjectId: c.id });
+    repo.deleteSubject(db, a.id);
+    repo.restore(db, deleted!);
+    expect(repo.getState(db).cursor).toMatchObject({ stopped_subject_id: null, next_subject_id: null });
+  });
+
   it('clears execution data on reset', () => {
     addNamed('A');
     repo.updateProfile(db, { fullName: 'Ana', birthDate: '2000-01-31' });
@@ -109,7 +137,10 @@ describe('execution data', () => {
     repo.advanceCursorBlock(db, '2026-03-05');
     repo.resetDefaults(db);
     const state = repo.getState(db);
-    expect(state.profile).toEqual({ full_name: '', education: '', birth_date: null, next_exam: '', exam_date: null, approvals: '' });
+    expect(state.profile).toEqual({
+      full_name: '', education: '', birth_date: null, next_exam: '', exam_date: null, approvals: '', target_area: '',
+      experience_level: null, target_daily_hours: null, ramp_start: null, ramp_hours: '', ramp_applied: null, onboarded_on: null,
+    });
     expect(state.progress).toEqual([]);
     expect(state.cursor).toEqual({ stopped_subject_id: null, next_subject_id: null, elapsed_minutes: 0, updated_on: null });
   });

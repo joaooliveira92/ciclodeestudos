@@ -87,6 +87,9 @@ export function ProfileSection({ profile, weekly, onChange }: Props) {
           <Field label={msg.examDate} class="sm:col-span-2">
             <DatePicker label={msg.examDate} value={profile.exam_date} onChange={(examDate) => onChange({ examDate })} />
           </Field>
+          <Field label={msg.targetArea} class="sm:col-span-6">
+            <CommitInput class="field w-full" value={profile.target_area} onCommit={(targetArea) => onChange({ targetArea })} />
+          </Field>
           <Field label={msg.approvals} class="sm:col-span-6">
             <CommitInput class="field w-full" value={profile.approvals} onCommit={(approvals) => onChange({ approvals })} />
           </Field>

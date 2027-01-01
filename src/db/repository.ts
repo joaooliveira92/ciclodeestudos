@@ -3,7 +3,8 @@ import { COLOR_SLOTS } from '../domain/subjectColor';
 import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { mockProblem } from '../domain/mock';
-import { HOURS_MAX } from '../domain/parse';
+import { rampAdvised, rampSchedule, rampStep } from '../domain/onboarding';
+import { clampHours, HOURS_MAX } from '../domain/parse';
 import type {
   Activity,
   ActivityInput,
@@ -17,6 +18,7 @@ import type {
   MockExam,
   MockExamInput,
   MockResult,
+  OnboardingInput,
   ProfilePatch,
   ProgressPatch,
   QuestionTopic,
@@ -34,6 +36,7 @@ import type {
 } from './types';
 import {
   DEFAULT_ACCURACY_TARGET,
+  EXPERIENCE_LEVELS,
   MAX_ACCURACY_TARGET,
   MAX_ACTIVITY_MINUTES,
   MAX_ACTIVITY_PAGES,
@@ -188,6 +191,13 @@ const CONFIG_COLUMNS: Record<string, string> = {
 
 const PROFILE_ADDED_COLUMNS: Record<string, string> = {
   exam_date: "TEXT CHECK (exam_date IS NULL OR exam_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+  target_area: "TEXT NOT NULL DEFAULT ''",
+  experience_level: `TEXT CHECK (experience_level IS NULL OR experience_level IN (${EXPERIENCE_LEVELS.map((l) => `'${l}'`).join(', ')}))`,
+  target_daily_hours: `REAL CHECK (target_daily_hours > 0 AND target_daily_hours <= ${HOURS_MAX})`,
+  ramp_start: "TEXT CHECK (ramp_start IS NULL OR ramp_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+  ramp_hours: "TEXT NOT NULL DEFAULT ''",
+  ramp_applied: `REAL CHECK (ramp_applied >= 0 AND ramp_applied <= ${HOURS_MAX})`,
+  onboarded_on: "TEXT CHECK (onboarded_on IS NULL OR onboarded_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
 };
 
 const TOPIC_COLUMNS: Record<string, string> = {
@@ -262,36 +272,46 @@ function widenRounds(db: Database) {
   `);
 }
 
-/** Priorities were stored in Portuguese. Their CHECK lists them, so the table has to be built again. */
-function renamePriorities(db: Database) {
-  const [{ sql }] = rows<{ sql: string }>(db, "SELECT sql FROM sqlite_master WHERE name = 'question_topics'");
-  const old = Object.keys(legacy.priorities);
-  if (!sql.includes(`'${old[0]}'`)) return;
-  const columns = rows<{ name: string }>(db, 'PRAGMA table_info(question_topics)').map((c) => c.name);
-  const renamed = Object.entries(legacy.priorities).map(([from, to]) => `WHEN '${from}' THEN '${to}'`).join(' ');
-  const values = columns.map((name) => (name === 'priority' ? `CASE priority ${renamed} ELSE priority END` : name));
-  const definition = sql
-    .replace('question_topics', 'question_topics_next')
-    .replace(old.map((p) => `'${p}'`).join(', '), PRIORITIES.map((p) => `'${p}'`).join(', '));
-  // With foreign keys on, dropping the old table would delete every pass recorded for its topics.
-  db.exec('PRAGMA foreign_keys = OFF');
-  try {
-    db.transaction(() => {
-      db.exec(definition);
-      db.exec(`INSERT INTO question_topics_next (${columns.join(', ')}) SELECT ${values.join(', ')} FROM question_topics`);
-      db.exec('DROP TABLE question_topics');
-      db.exec('ALTER TABLE question_topics_next RENAME TO question_topics');
-    });
-  } finally {
-    db.exec('PRAGMA foreign_keys = ON');
+/** Values that were stored in Portuguese, and what each is called now. */
+const RENAMED = [
+  { table: 'question_topics', column: 'priority', names: legacy.priorities, next: PRIORITIES },
+  { table: 'student_profile', column: 'experience_level', names: legacy.experienceLevels, next: EXPERIENCE_LEVELS },
+] as const;
+
+/** Their CHECK lists the values, so each table has to be built again. */
+function renameStoredValues(db: Database) {
+  for (const { table, column, names, next } of RENAMED) {
+    const [{ sql }] = rows<{ sql: string }>(db, `SELECT sql FROM sqlite_master WHERE name = '${table}'`);
+    const old = Object.keys(names);
+    if (!sql.includes(`'${old[0]}'`)) continue;
+    const columns = rows<{ name: string }>(db, `PRAGMA table_info(${table})`).map((c) => c.name);
+    const cases = Object.entries(names).map(([from, to]) => `WHEN '${from}' THEN '${to}'`).join(' ');
+    const values = columns.map((name) => (name === column ? `CASE ${column} ${cases} ELSE ${column} END` : name));
+    const definition = sql
+      .replace(table, `${table}_next`)
+      .replace(old.map((v) => `'${v}'`).join(', '), next.map((v) => `'${v}'`).join(', '));
+    // With foreign keys on, dropping the old table would delete every row that hangs from its rows.
+    db.exec('PRAGMA foreign_keys = OFF');
+    try {
+      db.transaction(() => {
+        db.exec(definition);
+        db.exec(`INSERT INTO ${table}_next (${columns.join(', ')}) SELECT ${values.join(', ')} FROM ${table}`);
+        db.exec(`DROP TABLE ${table}`);
+        db.exec(`ALTER TABLE ${table}_next RENAME TO ${table}`);
+      });
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON');
+    }
   }
 }
 
 /** The same renaming for the rows of a backup written before it. */
-function renamedPriority(row: object) {
-  const { priority } = row as { priority?: unknown };
-  const known = typeof priority === 'string' && Object.hasOwn(legacy.priorities, priority);
-  return known ? { ...row, priority: legacy.priorities[priority as keyof typeof legacy.priorities] } : row;
+function renamedRow(table: string, row: object) {
+  const renamed = RENAMED.find((r) => r.table === table);
+  if (!renamed) return row;
+  const value = (row as Record<string, unknown>)[renamed.column];
+  const names: Record<string, string> = renamed.names;
+  return typeof value === 'string' && Object.hasOwn(names, value) ? { ...row, [renamed.column]: names[value] } : row;
 }
 
 function seedDefaults(db: Database) {
@@ -328,7 +348,7 @@ export function migrate(db: Database) {
     limitStoredNumbers(db);
     completeActivities(db);
   });
-  renamePriorities(db);
+  renameStoredValues(db);
 }
 
 function rows<T>(db: Database, sql: string): T[] {
@@ -369,7 +389,9 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   profile: (db) =>
     rows<StudentProfile>(
       db,
-      'SELECT full_name, education, birth_date, next_exam, exam_date, approvals FROM student_profile WHERE id = 1',
+      `SELECT full_name, education, birth_date, next_exam, exam_date, approvals, target_area, experience_level,
+              target_daily_hours, ramp_start, ramp_hours, ramp_applied, onboarded_on
+       FROM student_profile WHERE id = 1`,
     )[0],
   progress: (db) => rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
   cursor: (db) =>
@@ -559,6 +581,7 @@ const PROFILE_COLUMNS: Record<keyof ProfilePatch, string> = {
   nextExam: 'next_exam',
   examDate: 'exam_date',
   approvals: 'approvals',
+  targetArea: 'target_area',
 };
 
 const PROGRESS_COLUMNS: Record<keyof ProgressPatch, string> = {
@@ -598,6 +621,43 @@ function updateFields<P extends object>(
 
 export function updateProfile(db: Database, patch: ProfilePatch) {
   updateFields(db, 'student_profile', 'id', 1, PROFILE_COLUMNS, patch);
+}
+
+/**
+ * The first set-up, stored whole or not at all: who studies, for what, the subjects of the area, and the
+ * week's hours, which are the ramp-up's first ones when it was accepted.
+ */
+export function completeOnboarding(db: Database, input: OnboardingInput, today: string) {
+  const { level, examDate } = input;
+  const [fullName, targetArea, goal] = [input.fullName, input.targetArea, input.goal].map((text) => text.trim());
+  const target = clampHours(input.dailyHours);
+  const valid =
+    fullName && targetArea && goal && EXPERIENCE_LEVELS.includes(level) && target > 0 &&
+    isDay(today) && (examDate === null || (isDay(examDate) && examDate > today));
+  if (!valid) throw new Error(msg.badOnboarding);
+  const schedule = input.rampUp && rampAdvised(level, target) ? rampSchedule(target, today, examDate) : null;
+  const hours = schedule ? schedule[0] : target;
+  db.transaction(() => {
+    db.exec({
+      sql: `UPDATE student_profile SET full_name = ?, target_area = ?, next_exam = ?, experience_level = ?, exam_date = ?,
+              target_daily_hours = ?, ramp_start = ?, ramp_hours = ?, ramp_applied = ?, onboarded_on = ? WHERE id = 1`,
+      bind: [fullName, targetArea, goal, level, examDate, target, schedule && today, schedule?.join(',') ?? '', schedule && hours, today],
+    });
+    db.exec({ sql: 'UPDATE daily_availability SET net_hours = ?', bind: [hours] });
+    for (const name of input.subjects) {
+      if (!isNameTaken(orderedSubjects(db), name)) addSubject(db, name);
+    }
+  });
+}
+
+/** Raises the availability to the week of the ramp-up that `today` falls in. */
+export function advanceRampUp(db: Database, today: string) {
+  db.transaction(() => {
+    const step = rampStep(SLICES.profile(db), SLICES.days(db), today);
+    if (!step) return;
+    db.exec({ sql: 'UPDATE daily_availability SET net_hours = ? WHERE net_hours = ?', bind: [step.to, step.from] });
+    db.exec({ sql: 'UPDATE student_profile SET ramp_applied = ? WHERE id = 1', bind: [step.to] });
+  });
 }
 
 /**
@@ -680,6 +740,15 @@ export function advanceCursorBlock(db: Database, todayIso: string) {
       updatedOn: todayIso,
     });
   });
+}
+
+/** Makes a move in the cycle, answering with the position it replaced when it changed anything. */
+function cursorMove(db: Database, move: () => void): StatePatch {
+  const before = SLICES.cursor(db);
+  move();
+  const after = SLICES.cursor(db);
+  const same = JSON.stringify(before) === JSON.stringify(after);
+  return { cursor: after, deleted: same ? undefined : { kind: 'cursor', before, after } };
 }
 
 /** The whole ledger, or only the topic with `id`. */
@@ -958,7 +1027,19 @@ function insert(db: Database, table: string, row: object) {
  */
 export function restore(db: Database, deleted: Deleted) {
   db.transaction(() => {
-    if (deleted.kind === 'module') {
+    if (deleted.kind === 'cursor') {
+      const { before, after } = deleted;
+      // Only the latest move: undoing an earlier one would also drop what came after it.
+      if (JSON.stringify(SLICES.cursor(db)) !== JSON.stringify(after)) throw new Error(msg.cursorMoved);
+      const known = new Set(orderedSubjects(db).map((s) => s.id));
+      const kept = (id: number | null) => (id !== null && known.has(id) ? id : null);
+      updateCursor(db, {
+        stoppedSubjectId: kept(before.stopped_subject_id),
+        nextSubjectId: kept(before.next_subject_id),
+        elapsedMinutes: before.elapsed_minutes,
+        updatedOn: before.updated_on,
+      });
+    } else if (deleted.kind === 'module') {
       insert(db, 'modules', deleted.module);
       for (const id of deleted.subjectIds) {
         db.exec({ sql: 'UPDATE subjects SET module_id = ? WHERE id = ? AND module_id IS NULL', bind: [deleted.module.id, id] });
@@ -1043,7 +1124,7 @@ export function exportData(db: Database): Backup {
   return { app: STORAGE_ID, version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
-const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on']);
+const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on', 'ramp_start', 'onboarded_on']);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -1085,7 +1166,7 @@ export function importData(db: Database, data: unknown) {
   try {
     db.transaction(() => {
       for (const table of [...TABLES].reverse()) db.exec(`DELETE FROM ${table}`);
-      for (const [table, list] of checked) for (const row of list) insert(db, table, table === 'question_topics' ? renamedPriority(row) : row);
+      for (const [table, list] of checked) for (const row of list) insert(db, table, renamedRow(table, row));
       seedDefaults(db);
       limitStoredNumbers(db);
       completeActivities(db);
@@ -1126,9 +1207,11 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   },
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
+  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects')),
+  advanceRampUp: (db, today) => (advanceRampUp(db, today), read(db, 'profile', 'days')),
   updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
-  updateCursor: (db, patch) => (updateCursor(db, patch), read(db, 'cursor')),
-  advanceCursorBlock: (db, today) => (advanceCursorBlock(db, today), read(db, 'cursor')),
+  updateCursor: (db, patch) => cursorMove(db, () => updateCursor(db, patch)),
+  advanceCursorBlock: (db, today) => cursorMove(db, () => advanceCursorBlock(db, today)),
   addQuestionTopic: (db, input) => topicPatch(db, addQuestionTopic(db, input)),
   updateQuestionTopic: (db, id, patch) => (updateQuestionTopic(db, id, patch), topicPatch(db, id)),
   setQuestionRound: (db, id, index, round) => (setQuestionRound(db, id, index, round), topicPatch(db, id)),
@@ -1154,6 +1237,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     if (deleted.kind === 'topic') return { ...topicPatch(db, deleted.topic.id), ...read(db, 'activities') };
     if (deleted.kind === 'activity') return read(db, 'progress', 'studyLog', 'activities');
     if (deleted.kind === 'mock') return read(db, 'mockExams');
+    if (deleted.kind === 'cursor') return read(db, 'cursor');
     return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams');
   },
 };

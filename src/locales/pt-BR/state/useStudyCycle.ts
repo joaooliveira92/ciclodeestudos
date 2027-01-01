@@ -3,6 +3,7 @@ import type en from '../../en-US/state/useStudyCycle';
 const pt: typeof en = {
   topicDeleted: (name: string) => `Assunto “${name}” excluído`,
   activityDeleted: 'Atividade excluída',
+  cursorMoved: '“Onde continuar” atualizado',
   mockDeleted: (name: string) => `Simulado “${name}” excluído`,
   moduleRemoved: (name: string) => `Módulo “${name}” removido`,
   subjectRemoved: (name: string) => `Disciplina “${name}” removida`,

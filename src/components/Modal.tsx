@@ -8,16 +8,18 @@ interface Props {
   onClose: () => void;
   title: string;
   description?: string;
+  /** Wider or roomier than usual. It has to beat `.modal-popup`, so its sizes need `!`. */
+  class?: string;
   children: ComponentChildren;
 }
 
 /** Composed like shadcn/ui's Dialog, on the same Base UI primitive. */
-export function Modal({ open, onClose, title, description, children }: Props) {
+export function Modal({ open, onClose, title, description, class: className = 'p-5', children }: Props) {
   return (
     <Dialog.Root open={open} onOpenChange={(next) => !next && onClose()}>
       <Dialog.Portal>
         <Dialog.Backdrop className="modal-backdrop" />
-        <Dialog.Popup className="modal-popup rounded-lg border border-line-strong bg-panel p-5">
+        <Dialog.Popup className={`modal-popup rounded-lg border border-line-strong bg-panel ${className}`}>
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
               <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>

@@ -3,6 +3,8 @@ import type en from '../../en-US/db/repository';
 const pt: typeof en = {
   badGaps: 'Intervalos de revisão inválidos.',
   badTarget: 'Meta de acerto inválida.',
+  badOnboarding: 'Confira os dados do perfil e da rotina.',
+  cursorMoved: 'A posição no ciclo já mudou: não dá mais para desfazer.',
   studiedBelow: (minutes: number) => `As atividades desta disciplina já somam ${minutes} min. Exclua uma atividade para diminuir o total.`,
   missingResult: 'Informe o total de questões e o número de acertos.',
   integers: 'Use apenas números inteiros, a partir de zero.',

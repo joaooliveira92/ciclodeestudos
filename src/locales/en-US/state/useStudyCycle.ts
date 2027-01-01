@@ -1,6 +1,7 @@
 export default {
   topicDeleted: (name: string) => `Topic “${name}” deleted`,
   activityDeleted: 'Activity deleted',
+  cursorMoved: '“Where to continue” updated',
   mockDeleted: (name: string) => `Mock exam “${name}” deleted`,
   moduleRemoved: (name: string) => `Module “${name}” removed`,
   subjectRemoved: (name: string) => `Subject “${name}” removed`,

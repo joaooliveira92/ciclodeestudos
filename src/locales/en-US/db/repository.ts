@@ -1,6 +1,8 @@
 export default {
   badGaps: 'Invalid review intervals.',
   badTarget: 'Invalid accuracy target.',
+  badOnboarding: 'Check your profile and schedule.',
+  cursorMoved: 'The place in the cycle has changed: this can no longer be undone.',
   studiedBelow: (minutes: number) => `This subject’s activities already add up to ${minutes} min. Delete an activity to lower the total.`,
   missingResult: 'Enter the number of questions and of correct answers.',
   integers: 'Use whole numbers only, zero or more.',

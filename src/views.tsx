@@ -14,6 +14,8 @@ export const QuestionStats = lazy(() => import('./components/QuestionStats').the
 export const MockExams = lazy(() => import('./components/MockExams').then((m) => m.MockExams), loading);
 export const AnnualOverview = lazy(() => import('./components/AnnualOverview').then((m) => m.AnnualOverview), loading);
 export const Tracking = lazy(() => import('./components/Tracking').then((m) => m.Tracking), loading);
+/** Only a brand-new app needs the first set-up. */
+export const OnboardingWizard = lazy(() => import('./components/OnboardingWizard').then((m) => m.OnboardingWizard));
 /** The calendar library is only needed once a date is being picked. Declared here to be warmed with the rest. */
 export const DatePopup = lazy(() => import('./components/DatePopup').then((m) => m.DatePopup));
 

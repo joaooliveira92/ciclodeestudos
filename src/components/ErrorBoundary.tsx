@@ -17,6 +17,8 @@ export class ErrorBoundary extends Component<Props, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
   componentDidUpdate(previous: Props) {
+    // Guarded: it clears the error once, then the condition is false.
+    // oxlint-disable-next-line react/no-did-update-set-state
     if (this.state.error && previous.resetKey !== this.props.resetKey) this.setState({ error: null });
   }
 

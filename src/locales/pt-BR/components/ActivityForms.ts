@@ -8,6 +8,8 @@ const pt: typeof en = {
   focus: 'Tempo de foco (min)',
   focusNote: 'Desconte pausas e distrações: registre só o tempo de estudo de qualidade.',
   registered: 'Atividade registrada',
+  updateResume: 'Atualizar “Onde continuar”',
+  resumeFromHere: 'Continuar o ciclo a partir desta disciplina',
   activities: 'Atividades',
   mode: 'Modo',
   manual: 'Manual',

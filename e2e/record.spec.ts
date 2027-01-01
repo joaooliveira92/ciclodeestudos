@@ -144,6 +144,60 @@ test('a refused count opens the details that hold it', async ({ page }) => {
   await expect(dialog.getByRole('textbox', { name: 'Questions done' })).toBeVisible();
 });
 
+/** Logs `minutes` of `subject` by hand, leaving the `Where to continue` box as it comes. */
+async function log(page: Page, subject: string, minutes: number, box: string, ticked: boolean) {
+  await page.goto('/#new-activity');
+  const form = page.getByRole('region', { name: 'Log activity' });
+  await choose(form.getByRole('combobox', { name: 'Subject' }), subject);
+  await form.locator('input[type="time"]').fill('08:00');
+  await form.getByRole('textbox', { name: 'Focus time (min)' }).fill(String(minutes));
+  await expect(form.getByRole('checkbox', { name: box })).toBeChecked({ checked: ticked });
+  await form.getByRole('button', { name: 'Log', exact: true }).click();
+  await expect(page).toHaveURL(/#activities$/);
+}
+
+test('a manual entry advances the cycle only for the block under way, and the move can be undone', async ({ page }) => {
+  await fillWeek(page, 2);
+  await log(page, 'Banks', 5, 'Continue the cycle from this subject', false);
+  await page.goto('/#progress');
+  const resume = page.getByRole('region', { name: 'Where to continue' });
+  const stopped = resume.getByRole('combobox', { name: 'Where I stopped' });
+  const elapsed = resume.getByRole('textbox', { name: 'Time elapsed (min)' });
+  await expect(stopped).toHaveText('Select');
+
+  await log(page, 'Networks', 10, 'Update “Where to continue”', true);
+  const moved = page.locator('.toast', { hasText: '“Where to continue” updated' });
+  await expect(moved).toBeVisible();
+  await page.goto('/#progress');
+  await expect(stopped).toHaveText('Networks');
+  await expect(elapsed).toHaveValue('10');
+
+  await moved.getByRole('button', { name: 'Undo' }).click();
+  await expect(stopped).toHaveText('Select');
+  await expect(elapsed).toHaveValue('0');
+  await page.goto('/#history');
+  await expect(page.getByRole('main')).toContainText('2 activities');
+});
+
+test('finishing a block by hand or on the timer can be undone', async ({ page }) => {
+  await fillWeek(page, 2);
+  await page.goto('/#progress');
+  const resume = page.getByRole('region', { name: 'Where to continue' });
+  const stopped = resume.getByRole('combobox', { name: 'Where I stopped' });
+  const moved = page.locator('.toast', { hasText: '“Where to continue” updated' });
+  await resume.getByRole('button', { name: 'Finish block and advance' }).click();
+  await expect(stopped).toHaveText('Networks');
+  await moved.getByRole('button', { name: 'Undo' }).click();
+  await expect(stopped).toHaveText('Select');
+
+  await start(page, 'Networks');
+  await study(page, 10);
+  await save(page);
+  await expect(stopped).toHaveText('Networks');
+  await moved.getByRole('button', { name: 'Undo' }).click();
+  await expect(stopped).toHaveText('Select');
+});
+
 test('the first session of a topic schedules its review', async ({ page }) => {
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();

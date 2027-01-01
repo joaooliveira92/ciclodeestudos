@@ -7,6 +7,8 @@ export default {
   storageId: 'ciclo-pre',
   /** Question priorities as stored before they were renamed. */
   priorities: { alta: 'high', media: 'medium', baixa: 'low' },
+  /** Study experience, as the first set-up stored it before it was renamed. */
+  experienceLevels: { iniciante: 'beginner', intermediario: 'intermediate', avancado: 'advanced' },
   /** Page addresses, for bookmarks. */
   views: {
     hoje: 'today',

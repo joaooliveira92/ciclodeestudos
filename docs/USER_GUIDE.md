@@ -28,6 +28,16 @@ exam-notice topics are suggested there, to add one by one or all at once.
 Until something is recorded, `Ciclo Pré` opens with a short guide: enter each day's hours, add the subjects, then go to
 `Hoje`. It also restores a backup.
 
+In a brand-new app (no name, no subject, no hours), `Montar o ciclo` on `Hoje` first asks for the profile (name and
+area) and then the goal, experience level, exam date (or that there is none yet) and hours a day, which go to all
+seven days. A beginner asking for more than 3 hours a day is offered a ramp-up: at most 3 hours in the first two
+weeks, then half an hour more each week up to the target, in larger steps when the exam is close. It is optional. As
+its weeks arrive the app raises the days that still hold the ramp-up's hours; a day changed by hand stays as it is.
+Once set up, `Montar o ciclo` goes straight to `Ciclo Pré`.
+
+Each area of the list (Fiscal, Tribunais, Magistratura, Policial, TI and so on) brings its usual subjects, shown
+before you go on and added to the cycle when you finish, to rename or remove there. `Outra` adds none.
+
 ## Hoje
 
 `Hoje` is where the app opens once a subject is registered. It names the block to study (the one left unfinished,
@@ -70,6 +80,11 @@ saved or discarded.
 
 Saving a session of the block the cycle asks for updates `Onde continuar`. A session of any
 other subject is only logged, unless you tick the box to continue the cycle from it.
+An activity typed by hand follows the same rule, with the same box on its form.
+
+Every move of `Onde continuar` made by saving a session, logging an activity or `Concluir bloco e avançar`
+offers `Desfazer` for a few seconds. It brings back the position from before and keeps the activity. Only the
+latest move can be undone.
 
 A session begun on an earlier day and paused for more than 3 hours takes no more time: save it, to the day it began, or
 discard it. Leaving out time the app was closed since an earlier day ends the session there too.
@@ -141,8 +156,8 @@ of registration, and repeats past eight subjects.
 
 ## Backup
 
-Once there is history, `Hoje` asks for a backup if none was exported on the device in the last 7 days; `Agora não`
-hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
+Once there is history, `Hoje` asks for a backup, below the day's reviews, if none was exported on the device in the
+last 7 days; `Agora não` hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
 to keep the data.
 
 Chromium browsers on computers can also back up on their own: `Backup automático` (in `Dados e backup`, or `Fazer

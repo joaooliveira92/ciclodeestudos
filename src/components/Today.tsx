@@ -1,5 +1,6 @@
 import { CalendarCheck, CircleCheck, Download, Play, RefreshCw, SkipForward } from 'lucide-preact';
-import type { AppState, Backup, QuestionTopic, Round } from '../db/types';
+import { useState } from 'preact/hooks';
+import type { AppState, Backup, OnboardingInput, QuestionTopic, Round } from '../db/types';
 import { MAX_ACTIVITY_MINUTES } from '../db/types';
 import { downloadBackup } from '../backup';
 import { backupDue, hasHistory } from '../domain/backup';
@@ -11,6 +12,7 @@ import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
 import { daysBetween, roundLabels } from '../domain/questions';
 import { pace } from '../domain/analytics';
+import { needsOnboarding } from '../domain/onboarding';
 import type { PracticeResult } from '../domain/practice';
 import { dueReviews, nextSession, nextStudy, weekReview, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
@@ -20,6 +22,8 @@ import { snoozeBackup, useBackupLog } from '../state/backupLog';
 import { askToNotify } from '../state/notify';
 import { skipBreak, startSession, useBreak, useSession, useStale } from '../state/timer';
 import { useToday } from '../state/useToday';
+import { loadFailed } from '../lazy';
+import { OnboardingWizard } from '../views';
 import { EmptyState } from './EmptyState';
 import { PanelHeader } from './PanelHeader';
 import { RoundCell } from './RoundCell';
@@ -98,10 +102,15 @@ interface Props {
   /** Whether the student asked for the timer bar, to pick what to study. */
   choosing: boolean;
   onChoosing: (choosing: boolean) => void;
+  /** Resolves to whether the first set-up was stored. */
+  onCompleteOnboarding: (input: OnboardingInput) => Promise<boolean>;
 }
 
-export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing }: Props) {
+export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding }: Props) {
   const today = useToday();
+  // Mounted from the first opening on, so that closing it keeps what was typed.
+  const [wizard, setWizard] = useState<'unused' | 'open' | 'closed'>('unused');
+  const openWizard = () => OnboardingWizard.need().then(() => setWizard('open'), loadFailed);
   const backup = useBackupLog();
   const auto = useAutoBackupStatus();
   const stuck = auto.mode === 'paused' || auto.mode === 'failed';
@@ -167,6 +176,15 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
       }
     >
       <h1 class="sr-only">{title}</h1>
+      {wizard !== 'unused' && (
+        <OnboardingWizard
+          open={wizard === 'open'}
+          onClose={() => setWizard('closed')}
+          onComplete={async (input) => {
+            if (await onCompleteOnboarding(input)) location.hash = 'cycle';
+          }}
+        />
+      )}
       {hasHistory(state) && stuck && (
         <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-auto-backup">
           <div class="min-w-60 flex-1">
@@ -180,30 +198,6 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
           </button>
         </section>
       )}
-      {hasHistory(state) && remind && (
-        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-backup">
-          <div class="min-w-60 flex-1">
-            <h2 id="today-backup" class="font-semibold">
-              {msg.backupTitle}
-            </h2>
-            <p class="mt-1 text-fg-2">{backup.last === null ? msg.neverBackedUp : msg.oldBackup(formatDate(backup.last))}</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            {auto.mode === 'off' && (
-              <button type="button" class="btn" onClick={() => void chooseAutoBackup()}>
-                {msg.automatic}
-              </button>
-            )}
-            <button type="button" class="btn" onClick={() => snoozeBackup(today)}>
-              {msg.later}
-            </button>
-            <button type="button" class="btn-primary gap-1.5" onClick={() => void downloadBackup(onExport)}>
-              <Download size={14} aria-hidden="true" />
-              {msg.backupButton}
-            </button>
-          </div>
-        </section>
-      )}
       <section class="panel" aria-labelledby="today-study">
         <PanelHeader id="today-study" eyebrow={msg.now} title={msg.study} />
         {!next ? (
@@ -211,9 +205,22 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
             icon={RefreshCw}
             title={msg.emptyTitle}
             action={
-              <a class="btn-primary" href="#cycle">
-                {msg.build}
-              </a>
+              needsOnboarding(state) ? (
+                <button
+                  type="button"
+                  class="btn-primary"
+                  aria-haspopup="dialog"
+                  onClick={openWizard}
+                  onPointerEnter={OnboardingWizard.warm}
+                  onFocus={OnboardingWizard.warm}
+                >
+                  {msg.build}
+                </button>
+              ) : (
+                <a class="btn-primary" href="#cycle">
+                  {msg.build}
+                </a>
+              )
             }
           >
             {msg.empty}
@@ -320,6 +327,32 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
         )}
         {reviews.length > SHOWN && <p class="border-t border-line px-5 py-3 text-xs text-fg-2">{msg.more(reviews.length - SHOWN)}</p>}
       </section>
+
+      {/* A chore, so after the studying. The stopped notice stays on top: a backup relied on is not being written. */}
+      {hasHistory(state) && remind && (
+        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-backup">
+          <div class="min-w-60 flex-1">
+            <h2 id="today-backup" class="font-semibold">
+              {msg.backupTitle}
+            </h2>
+            <p class="mt-1 text-fg-2">{backup.last === null ? msg.neverBackedUp : msg.oldBackup(formatDate(backup.last))}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {auto.mode === 'off' && (
+              <button type="button" class="btn" onClick={() => void chooseAutoBackup()}>
+                {msg.automatic}
+              </button>
+            )}
+            <button type="button" class="btn" onClick={() => snoozeBackup(today)}>
+              {msg.later}
+            </button>
+            <button type="button" class="btn-primary gap-1.5" onClick={() => void downloadBackup(onExport)}>
+              <Download size={14} aria-hidden="true" />
+              {msg.backupButton}
+            </button>
+          </div>
+        </section>
+      )}
     </SidePanelLayout>
   );
 }

@@ -16,7 +16,7 @@ const fresh = () => {
 
 /** Lets every continuation of an answered request run. */
 const settle = async () => {
-  for (let i = 0; i < 10; i++) await null;
+  for (let i = 0; i < 10; i++) await Promise.resolve();
 };
 
 type Method = keyof typeof repo.WRITES;
@@ -58,6 +58,11 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
     deleteModule: () => [module()],
     resetDefaults: () => [],
     updateProfile: () => [{ fullName: `p${next(9)}` }],
+    completeOnboarding: () => [
+      { fullName: `p${next(9)}`, targetArea: 'Tax', goal: 'Exam', level: 'beginner', examDate: orNone('2026-06-01'), dailyHours: next(9), rampUp: next(2) === 1, subjects: [`s${next(9)}`, `s${next(9)}`] },
+      '2026-01-01',
+    ],
+    advanceRampUp: () => [`2026-0${1 + next(9)}-15`],
     updateSubjectProgress: () => [subject(), { currentLesson: next(20), studiedMinutes: next(200) }, `2026-01-0${1 + next(9)}`],
     updateCursor: () => [{ stoppedSubjectId: orNone(subject()), elapsedMinutes: next(90) }],
     advanceCursorBlock: () => ['2026-02-01'],

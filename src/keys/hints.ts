@@ -6,7 +6,7 @@ const LETTERS = 'asdfghjkl';
 /** Labels of one length, so that none is the start of another. */
 export function labels(count: number) {
   let out = [''];
-  while (out.length < count || out[0] === '') out = out.flatMap((start) => [...LETTERS].map((letter) => start + letter));
+  while (out.length < count || out[0] === '') out = out.flatMap((start) => Array.from(LETTERS).map((letter) => start + letter));
   return out.slice(0, count);
 }
 

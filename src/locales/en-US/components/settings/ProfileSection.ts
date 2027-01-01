@@ -14,6 +14,7 @@ export default {
   education: 'Education',
   birth: 'Date of birth',
   nextExam: 'Next exam',
+  targetArea: 'Field or career',
   examDate: 'Exam date',
   approvals: 'Exams passed',
 };

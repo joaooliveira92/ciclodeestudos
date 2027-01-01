@@ -6,6 +6,8 @@ export default {
   focus: 'Focus time (min)',
   focusNote: 'Leave out breaks and distractions: log only quality study time.',
   registered: 'Activity logged',
+  updateResume: 'Update “Where to continue”',
+  resumeFromHere: 'Continue the cycle from this subject',
   activities: 'Activities',
   mode: 'Mode',
   manual: 'Manual',

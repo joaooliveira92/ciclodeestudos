@@ -16,6 +16,7 @@ const pt: typeof en = {
   education: 'Formação',
   birth: 'Data de nascimento',
   nextExam: 'Próxima prova',
+  targetArea: 'Área ou carreira',
   examDate: 'Data da prova',
   approvals: 'Aprovações',
 };

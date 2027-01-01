@@ -1,4 +1,4 @@
-import { Calculator, Ellipsis, Plus, Trash2, X } from 'lucide-preact';
+import { Calculator, Ellipsis, Info, Plus, Trash2, X } from 'lucide-preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import {
   DropdownMenu,
@@ -11,11 +11,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import type { EmphasisChange, StudyModule, Subject, SubjectPatch } from '../db/types';
 import { isActive } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
-import { formatDecimal, formatForInput } from '../domain/format';
-import { commitPoints, commitWeight } from '../domain/parse';
+import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
+import { commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { COLOR_SLOTS } from '../domain/subjectColor';
 import { confirm } from '../state/confirm';
@@ -166,6 +167,57 @@ function RowMenu({ subject, modules, withProgress, onUpdate, onDelete }: Omit<Ro
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** Where an emphasis falls on the scale from the lowest to the highest. */
+const onScale = (emphasis: number) => `${((emphasis - EMPHASIS_MIN) / (EMPHASIS_MAX - EMPHASIS_MIN)) * 100}%`;
+
+/** How points and weight turn into emphasis, with where each rated subject would land. */
+function HelpCard({ suggestions }: { suggestions: EmphasisChange[] }) {
+  const colors = useContext(SubjectColors);
+  const trigger = useRef<HTMLButtonElement>(null);
+  // As with the menus, outside a modal <dialog> the card would be covered.
+  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
+
+  return (
+    <HoverCard onOpenChange={(open: boolean) => open && setContainer(trigger.current?.closest('dialog') ?? undefined)}>
+      <HoverCardTrigger delay={150} render={<button ref={trigger} type="button" />} className={`${ICON} shrink-0 data-[popup-open]:text-fg`} aria-label={msg.help}>
+        <Info size={16} aria-hidden="true" />
+      </HoverCardTrigger>
+      <HoverCardContent
+        container={container}
+        side="top"
+        align="start"
+        alignOffset={0}
+        sideOffset={8}
+        className="floating w-80 border border-line-strong bg-panel p-4 text-xs text-fg-2 shadow-lg"
+      >
+        <p class="text-[13px] font-medium text-fg">{msg.helpTitle}</p>
+        <p class="num mt-2 rounded-md bg-surface px-3 py-2 text-center text-sm font-semibold text-fg">{msg.helpFormula}</p>
+        <div class="mx-1.5 mt-4" aria-hidden="true">
+          <div class="relative h-1.5 rounded-full bg-linear-to-r from-line to-fg-3">
+            <span class="absolute -inset-y-1 w-px bg-fg" style={{ left: onScale(1) }} />
+            {suggestions.map(({ id, emphasis }) => (
+              <span
+                key={id}
+                data-mark
+                class="absolute top-1/2 size-3 -translate-1/2 rounded-full ring-2 ring-panel"
+                style={{ left: onScale(emphasis), background: colors.has(id) ? `var(--cat-${colors.get(id)})` : 'var(--fg-2)' }}
+              />
+            ))}
+          </div>
+          <div class="num relative mt-2 flex justify-between">
+            <span>{formatEmphasis(EMPHASIS_MIN)}</span>
+            <span class="absolute -translate-x-1/2 font-medium text-fg" style={{ left: onScale(1) }}>
+              {formatEmphasis(1)} {msg.average}
+            </span>
+            <span>{formatEmphasis(EMPHASIS_MAX)}</span>
+          </div>
+        </div>
+        <p class="mt-3 border-t border-line pt-2">{msg.helpWhen}</p>
+      </HoverCardContent>
+    </HoverCard>
   );
 }
 
@@ -370,18 +422,17 @@ export function SubjectManager(props: Props) {
       </div>
 
       <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6">
-        <p class={`max-w-md text-xs ${refused !== null ? 'text-danger' : 'text-fg-2'}`} role="status">
-          {refused !== null
-            ? msg.notRenamed(refused.trim())
-            : applied !== null
-            ? msg.updated(applied)
-            : msg.help}
-          {refused === null && applied !== null && target !== null && named !== target && (
-            <button type="button" class="ml-2 text-fg underline" onClick={() => props.onTargetChange(named)}>
-              {msg.useCount(named)}
-            </button>
-          )}
-        </p>
+        <div class="flex min-w-0 items-center gap-2">
+          <HelpCard suggestions={suggestions} />
+          <p class={`max-w-md text-xs ${refused !== null ? 'text-danger' : 'text-fg-2'}`} role="status">
+            {refused !== null ? msg.notRenamed(refused.trim()) : applied !== null ? msg.updated(applied) : null}
+            {refused === null && applied !== null && target !== null && named !== target && (
+              <button type="button" class="ml-2 text-fg underline" onClick={() => props.onTargetChange(named)}>
+                {msg.useCount(named)}
+              </button>
+            )}
+          </p>
+        </div>
         <button
           type="button"
           class="btn"

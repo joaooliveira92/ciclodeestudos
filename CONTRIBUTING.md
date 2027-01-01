@@ -23,6 +23,7 @@ npm run dev
 | `npm run dev` | Development server (no service worker) |
 | `npm run build` | Type check and production build in `dist/` |
 | `npm run preview` | Serves the build |
+| `npm run lint` | Oxlint, type-aware |
 | `npm test` | Domain, repository and architecture tests |
 | `npm run test:e2e` | Builds the app and runs it in a real browser |
 
@@ -67,5 +68,5 @@ The architecture tests keep exact counts of the existing exceptions. Lower them 
 ## Pull requests
 
 - Keep one change per pull request, and say why it is needed.
-- Run `npm test` and `npm run test:e2e` before opening it.
+- Run `npm run lint`, `npm test` and `npm run test:e2e` before opening it.
 - Update [`docs/USER_GUIDE.md`](docs/USER_GUIDE.md) when behaviour changes, and the screenshots when a screen does.

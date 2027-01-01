@@ -51,6 +51,36 @@ export interface StudentProfile {
   birth_date: string | null;
   next_exam: string;
   approvals: string;
+  /** The field or career being prepared for. */
+  target_area: string;
+  experience_level: ExperienceLevel | null;
+  /** The hours a day the student wants to reach. */
+  target_daily_hours: number | null;
+  /** The day the beginner's ramp-up began; null without one. */
+  ramp_start: string | null;
+  /** Hours a day of each of its weeks, comma-separated; empty without one. */
+  ramp_hours: string;
+  /** What the ramp-up last wrote to the availability. */
+  ramp_applied: number | null;
+  /** When the first set-up was finished. */
+  onboarded_on: string | null;
+}
+
+export const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
+export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number];
+
+export interface OnboardingInput {
+  fullName: string;
+  targetArea: string;
+  goal: string;
+  level: ExperienceLevel;
+  /** Null while undecided. */
+  examDate: string | null;
+  dailyHours: number;
+  /** Whether the beginner's ramp-up was accepted. */
+  rampUp: boolean;
+  /** Names to start the cycle with, those of the area. */
+  subjects: string[];
 }
 
 export interface SubjectProgress {
@@ -251,7 +281,7 @@ export interface Backup {
   tables: Record<string, Record<string, string | number | null>[]>;
 }
 
-/** Everything one delete removed or unlinked, kept by the screen so that it can be undone. */
+/** Everything one delete removed or unlinked, or one move in the cycle replaced, kept by the screen so that it can be undone. */
 export type Deleted =
   | {
       kind: 'subject';
@@ -267,6 +297,7 @@ export type Deleted =
       mockResultIds: number[];
     }
   | { kind: 'activity'; activity: Activity }
+  | { kind: 'cursor'; before: StudyCursor; after: StudyCursor }
   | { kind: 'mock'; exam: MockExam }
   | { kind: 'module'; module: StudyModule; subjectIds: number[] }
   | {
@@ -284,6 +315,7 @@ export interface ProfilePatch {
   birthDate?: string | null;
   nextExam?: string;
   approvals?: string;
+  targetArea?: string;
 }
 
 export interface ProgressPatch {
@@ -337,6 +369,8 @@ export interface Requests {
   deleteSubject: { args: [id: number]; result: StatePatch };
   resetDefaults: { args: []; result: StatePatch };
   updateProfile: { args: [patch: ProfilePatch]; result: StatePatch };
+  completeOnboarding: { args: [input: OnboardingInput, today: string]; result: StatePatch };
+  advanceRampUp: { args: [today: string]; result: StatePatch };
   updateSubjectProgress: { args: [subjectId: number, patch: ProgressPatch, today?: string]; result: StatePatch };
   updateCursor: { args: [patch: CursorPatch]; result: StatePatch };
   advanceCursorBlock: { args: [todayIso: string]; result: StatePatch };

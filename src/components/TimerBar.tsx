@@ -414,7 +414,7 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
     setBusy(false);
     if (!ok) return;
     const ids = items.map((i) => i.subject.id);
-    if (resume) void actions.updateCursor(cursorAfterSession(cursor, ids, subjectId!, Math.max(1, Math.round(seconds / 60)), date));
+    if (resume) void actions.advanceCursor(cursorAfterSession(cursor, ids, subjectId!, Math.max(1, Math.round(seconds / 60)), date));
     onSaved();
     discardSession();
     onClose();

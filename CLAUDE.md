@@ -1,5 +1,10 @@
 # Instructions for Claude
 
+Optimize for simple systems and obvious behavior.
+• Remove existing complexity that no longer pays for itself.
+• Do not add speculative or decorative architecture.
+• Identify the real constraint first, then use the smallest model that makes correct behavior the default.
+
 ## Pull requests
 
 When asked to watch a pull request, merge it once it has no merge conflicts and CI has passed.

@@ -1,0 +1,52 @@
+import type en from '../en-US/areas';
+
+const pt: typeof en = {
+  areas: {
+    tax: 'Fiscal',
+    courts: 'Tribunais',
+    judiciary: 'Magistratura',
+    legislature: 'Legislativo',
+    medicine: 'Medicina',
+    auditCourts: 'Controle (TCU, TCE, CGU)',
+    police: 'Policial (PF, PRF, PC, PM)',
+    administrative: 'Administrativa (Executivos e Autarquias)',
+    informationTechnology: 'Tecnologia da Informação (TI)',
+    banking: 'Bancária (BB, Caixa, BNDES)',
+    regulatoryAgencies: 'Agências Reguladoras',
+    diplomacy: 'Diplomacia (CACD)',
+    education: 'Educação (Professores e Pedagogos)',
+  },
+  /** The subjects the catalog does not have. */
+  subjects: {
+    dataAnalysis: 'Análise de Dados',
+    rulesOfProcedure: 'Regimento Interno',
+    caseLaw: 'Jurisprudência',
+    judgmentDrafting: 'Prática de Sentença',
+    legislativeProcess: 'Processo Legislativo',
+    legislativeDrafting: 'Técnica Legislativa',
+    publicPolicy: 'Políticas Públicas',
+    medicalSpecialty: 'Especialidade Médica',
+    internalMedicine: 'Clínica Médica',
+    epidemiology: 'Epidemiologia',
+    governmentAuditing: 'Auditoria Governamental',
+    publicProcurement: 'Licitações e Contratos',
+    specialCriminalLaws: 'Legislação Penal Especial',
+    trafficLaw: 'Legislação de Trânsito',
+    physicalFitnessTest: 'Teste de Aptidão Física (TAF)',
+    computerNetworks: 'Redes de Computadores',
+    cloudComputing: 'Computação em Nuvem',
+    bankingKnowledge: 'Conhecimentos Bancários',
+    financialMarkets: 'Mercado Financeiro',
+    salesAndNegotiation: 'Vendas e Negociação',
+    regulation: 'Regulação',
+    history: 'História',
+    internationalPolitics: 'Política Internacional',
+    frenchLanguage: 'Língua Francesa',
+    didactics: 'Didática',
+    educationFrameworkLaw: 'Lei de Diretrizes e Bases (LDB)',
+    nationalCurriculum: 'Base Nacional Comum Curricular (BNCC)',
+    subjectMatterKnowledge: 'Conhecimento Específico da Disciplina',
+  },
+};
+
+export default pt;

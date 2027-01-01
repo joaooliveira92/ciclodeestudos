@@ -4,7 +4,10 @@ test('the today page guides a new student to the cycle, then opens the app on th
   await open(page);
   await expect(page).not.toHaveURL(/#today/);
   await open(page, '#today');
-  await page.getByRole('link', { name: 'Build the cycle' }).click();
+  await page.getByRole('button', { name: 'Build the cycle' }).click();
+  await expect(page.getByRole('dialog', { name: 'Student profile' })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).click();
+  await open(page, '#cycle');
   await addSubject(page, 'Networks');
 
   await open(page);
@@ -53,6 +56,12 @@ test('the today page asks for a backup once there is history, until one is expor
   await expect(add).toBeHidden();
 
   await open(page, '#today');
+  // Studying comes first: the reminder is below the day's reviews.
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText([
+    'Study now',
+    'Today’s reviews',
+    'Keep a copy of your history',
+  ]);
   const downloading = page.waitForEvent('download');
   await reminder.getByRole('button', { name: 'Export backup' }).click();
   await downloading;

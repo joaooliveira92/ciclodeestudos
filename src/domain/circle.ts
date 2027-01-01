@@ -39,5 +39,5 @@ export function slices(weights: number[]) {
 /** A branch from the centre ring out to a node, leaving and arriving along the radius. */
 export function branchPath(from: number, fromRadius: number, to: number, toRadius: number) {
   const middle = (fromRadius + toRadius) / 2;
-  return `M${pointAt(from, fromRadius)} C${pointAt(from, middle)} ${pointAt(to, middle)} ${pointAt(to, toRadius)}`;
+  return `M${pointAt(from, fromRadius).join()} C${pointAt(from, middle).join()} ${pointAt(to, middle).join()} ${pointAt(to, toRadius).join()}`;
 }

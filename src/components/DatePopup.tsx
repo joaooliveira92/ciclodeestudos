@@ -51,7 +51,7 @@ const COMPONENTS: ComponentProps<typeof DayPicker>['components'] = {
     <SelectMenu
       class="field h-8! gap-1! px-2! capitalize"
       aria-label={label as string}
-      value={String(value)}
+      value={String(value as string | number)}
       options={options.map((o) => ({ value: String(o.value), label: o.label }))}
       // The calendar only reads the chosen value from the event.
       onChange={(next) => onChange?.({ target: { value: next } } as unknown as Parameters<typeof onChange>[0])}
