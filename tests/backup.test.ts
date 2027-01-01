@@ -35,6 +35,24 @@ describe('backup', () => {
     expect(repo.getState(target)).toEqual(repo.getState(source));
   });
 
+  it('keeps the lesson and page records, which no screen shows, and the time typed as `CH estudada`', () => {
+    const source = fresh();
+    repo.addSubject(source, 'Redes');
+    const { id } = repo.getState(source).subjects[0];
+    const typed = { totalLessons: 30, currentLesson: 18, pageStart: 4, pageEnd: 9, questionStart: 1, questionEnd: 20, lastStudiedOn: '2026-01-05', studiedMinutes: 90 };
+    repo.updateSubjectProgress(source, id, typed, '2026-01-05');
+
+    // A backup from before activities existed, as the removed screens wrote it.
+    const backup = backupOf(source);
+    delete backup.tables.activities;
+    const target = fresh();
+    repo.importData(target, backup);
+
+    expect(repo.getState(target).progress).toEqual(repo.getState(source).progress);
+    expect(repo.getState(target).progress[0]).toMatchObject({ total_lessons: 30, current_lesson: 18, page_end: 9, studied_minutes: 90 });
+    expect(repo.getState(target).studyLog).toEqual([{ subject_id: id, date: '2026-01-05', minutes: 90 }]);
+  });
+
   it('accepts one made before there were activities', () => {
     const db = filled();
     const backup = backupOf(db);

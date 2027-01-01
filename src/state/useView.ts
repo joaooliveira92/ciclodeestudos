@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 
-export const PROGRESS_VIEWS = ['execucao', 'registro'] as const;
+export const PROGRESS_VIEWS = ['execucao'] as const;
 export const ACTIVITY_VIEWS = ['atividades', 'historico', 'acompanhamento', 'anual'] as const;
 /** Reached from the activity pages, without tabs of their own. */
 export const ACTIVITY_FORMS = ['nova-atividade', 'atividade'] as const;

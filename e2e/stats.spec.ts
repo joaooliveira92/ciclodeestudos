@@ -17,6 +17,48 @@ async function study(page: Page, subject: string, topic: string, total: number, 
   await expect(roundButton(page, `Estudo de ${topic}`)).toContainText('%');
 }
 
+/** Restores the app's own backup with `minutes` added as the screens for `CH estudada` stored them: no activity. */
+async function restoreStudied(page: Page, minutes: number) {
+  const settings = page.getByRole('dialog', { name: 'Configurações' });
+  const data = async (entry: string) => {
+    await page.getByRole('button', { name: 'Configurações' }).click();
+    await settings.getByRole('button', { name: 'Dados e backup' }).click();
+    await settings.getByRole('button', { name: entry }).click();
+  };
+
+  // What the export writes, kept as it is made.
+  await page.evaluate(() => {
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (blob: Blob) => {
+      void blob.text().then((text) => ((window as { exported?: string }).exported = text));
+      return create.call(URL, blob);
+    };
+  });
+  await data('Exportar backup');
+  await page.waitForFunction(() => (window as { exported?: string }).exported);
+  const backup = JSON.parse(await page.evaluate(() => (window as { exported?: string }).exported!));
+  await settings.getByRole('button', { name: 'Fechar' }).first().click();
+  await expect(settings).toBeHidden();
+
+  const subject_id = backup.tables.subjects[0].id;
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+  backup.tables.subject_progress = [{ subject_id, studied_minutes: minutes }];
+  backup.tables.study_log = [{ subject_id, date, minutes }];
+
+  const chooser = page.waitForEvent('filechooser');
+  await data('Restaurar backup');
+  await (await chooser).element().evaluate((input, json) => {
+    const files = new DataTransfer();
+    files.items.add(new File([json], 'antigo.json', { type: 'application/json' }));
+    (input as HTMLInputElement).files = files.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, JSON.stringify(backup));
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Substituir' }).click();
+  await expect(page.getByRole('button', { name: 'Desfazer' })).toBeVisible();
+  await settings.getByRole('button', { name: 'Fechar' }).first().click();
+  await expect(settings).toBeHidden();
+}
+
 async function setTarget(page: Page, percent: number) {
   await page.getByRole('button', { name: 'Configurações' }).click();
   await page.getByRole('button', { name: 'Meta de acerto' }).click();
@@ -98,11 +140,8 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   await open(page, '#estatisticas');
   await expect(page.getByText('Sem dados ainda')).toBeVisible();
 
-  await open(page, '#registro');
-  await page.getByRole('heading', { name: 'Redes' }).click();
-  const studied = page.getByRole('textbox', { name: 'CH estudada (min)' });
-  await studied.fill('90');
-  await studied.press('Enter');
+  // Time typed as `CH estudada`, with no activity behind it, now only arrives in a backup.
+  await restoreStudied(page, 90);
 
   await open(page, '#estatisticas');
   await page.getByRole('button', { name: 'Informe a data da prova' }).click();

@@ -9,7 +9,6 @@ const PAGES = [
   ['#nova-atividade', 'Registrar atividade'],
   ['#acompanhamento', 'Acompanhamento'],
   ['#anual', 'Visão anual'],
-  ['#registro', 'Controle de onde parei'],
   ['#estatisticas', 'Estatísticas'],
   ['#simulados', 'Simulados'],
 ];
@@ -20,6 +19,21 @@ for (const [hash, title] of PAGES) {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
   });
 }
+
+test('the removed progress screens have no link, shortcut or page', async ({ page }) => {
+  await open(page, '#execucao');
+  await expect(page.getByRole('region', { name: 'Onde continuar' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Avanço por disciplina' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Onde parei' })).toHaveCount(0);
+
+  await page.keyboard.press('g');
+  await page.keyboard.press('o');
+  await expect(page).toHaveURL(/#execucao$/);
+
+  // An old bookmark opens the app's fallback page.
+  await open(page, '#registro');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ciclo Pré');
+});
 
 test('a subject and a topic are still there after a reload', async ({ page }) => {
   await open(page);

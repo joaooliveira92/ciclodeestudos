@@ -2,16 +2,13 @@ import type { AppState } from '../db/types';
 import type { buildCycle } from '../domain/calc';
 import type { PracticeResult } from '../domain/practice';
 import { datedPasses } from '../domain/stats';
-import { emptyProgress } from '../domain/progress';
 import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
 import { AnnualOverview, MockExams, QuestionStats, Tracking } from '../views';
 import { ActivityCalendar } from './ActivityCalendar';
 import { ActivityEdit, ActivityNew } from './ActivityForms';
 import { ActivityHistory } from './ActivityHistory';
-import { CheckpointControlList } from './CheckpointControlList';
 import { ResumeCursorBar } from './ResumeCursorBar';
-import { SubjectProgressTable } from './SubjectProgressTable';
 
 interface Props {
   subjectId: number | null;
@@ -24,9 +21,6 @@ interface Props {
 }
 
 export function ExecutionViews({ view, subjectId, activityId, state, cycle, extra, actions }: Props) {
-  const progressOf = (id: number) => state.progress.find((p) => p.subject_id === id) ?? emptyProgress(id);
-  const progressList = { items: cycle.items, progressOf, onChange: actions.updateSubjectProgress };
-
   if (view === 'atividades') return <ActivityCalendar activities={state.activities} />;
   if (view === 'historico') return <ActivityHistory activities={state.activities} />;
   if (view === 'nova-atividade') return <ActivityNew onAdd={actions.addActivity} />;
@@ -63,7 +57,6 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
       />
     );
   }
-  if (view === 'registro') return <CheckpointControlList {...progressList} />;
   if (view === 'estatisticas') {
     return (
       <QuestionStats
@@ -79,10 +72,5 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
       />
     );
   }
-  return (
-    <>
-      <ResumeCursorBar cursor={state.cursor} items={cycle.items} onChange={actions.updateCursor} onAdvance={actions.advanceCursorBlock} />
-      <SubjectProgressTable {...progressList} />
-    </>
-  );
+  return <ResumeCursorBar cursor={state.cursor} items={cycle.items} onChange={actions.updateCursor} onAdvance={actions.advanceCursorBlock} />;
 }

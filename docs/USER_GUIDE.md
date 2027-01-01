@@ -18,7 +18,7 @@ How to use Ciclo Pré. Screen names are the Portuguese ones; `Configurações` >
 ## Getting around
 
 The top bar has five sections: `Hoje`, `Ciclo Pré`, `Questões` (subjects and `Estatísticas`), `Atividades` (calendar,
-history, `Acompanhamento` and `Visão anual`) and `Progresso` (where to resume and where you stopped). The gear opens
+history, `Acompanhamento` and `Visão anual`) and `Progresso` (where to resume). The gear opens
 `Configurações`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
 and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied. For a discipline of the catalog, common
 exam-notice topics are suggested there, to add one by one or all at once.
@@ -92,8 +92,8 @@ schedule or the retention curve. Those of a session with no topic show as `Sem a
 
 `Simulados` records mock exams: date, title, questions, right answers, an optional score and notes, and if wanted each
 subject's share. It lists them with the change from the one before and charts the share of correct answers. The
-subjects' shares count in their accuracy like a session's results; what a breakdown leaves over belongs to no subject. Hours per week come from changes to `CH estudada`, dated the
-day they are typed; time recorded before this log existed has no date and isn't shown there.
+subjects' shares count in their accuracy like a session's results; what a breakdown leaves over belongs to no subject. Hours per week come from the daily log (see
+[Activities and tracking](#activities-and-tracking)).
 
 ## Activities and tracking
 
@@ -114,10 +114,16 @@ exercises, pages and efficiency (focus over focus plus pause time, across the se
 change in time from the year before, the longest and current streaks of studied days (a weekday with no hours planned neither counts nor breaks one, going by the current availability), and a square for every day,
 shaded by the time studied; choosing one shows what was recorded on it. The year under way is compared with the
 previous one up to the same day; a finished year, whole with whole. A studied day is one with time in the daily log,
-so hours typed into `CH estudada` count, and questions alone don't.
+so time typed in the past as `CH estudada` counts, and questions alone don't.
 
-An activity's time is added to `CH estudada` and to the daily log, rounded to whole minutes (at least one); editing
-moves it and deleting takes it back, and `CH estudada` can't be typed below what a subject's activities add up to.
+Study time is recorded only through the timer and activities. Earlier versions also had a lesson-by-lesson grid and
+`Controle de onde parei`, where `CH estudada`, lessons, pages and question ranges were typed by hand. Both screens
+were removed. What they stored stays in the database and in backups, old backups still restore, and time typed as
+`CH estudada` stays in the statistics, on the day it was typed; time typed before the daily log existed has no date
+and isn't shown by period.
+
+An activity's time is added to the subject's total and to the daily log, rounded to whole minutes (at least one);
+editing moves it and deleting takes it back.
 `Acompanhamento` charts that log in two views. `Tempo de estudo` totals each subject over a day, week, month, year
 or the whole log. `Linha do tempo` stacks the subjects in columns: one per day of a week, or one per week of a month.
 Weeks there start on Sunday. The arrows step through periods, and `Customizar` takes a start and an end date; one
@@ -183,7 +189,7 @@ The data shown is made up.
 
 ### Progresso
 
-![Where to resume and progress per subject](screenshots/execucao.png)
+![Where to resume](screenshots/execucao.png)
 
 ### Estatísticas
 
