@@ -4,6 +4,8 @@ export default {
     pre: 'Theory with structured summaries, spaced review and progressive question drills.',
     post: 'Timed questions, past exam papers, mock exams, your error notebook and the letter of the law.',
   },
+  maintenance: 'Nothing left to cover here: a short slot of questions and error review.',
+  weak: 'Weak lately, worth a look in this block',
   planOffer: 'Progressive plan',
   now: 'Now',
   study: 'Study now',

@@ -1,10 +1,13 @@
 import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ROUND_COUNT, type Config, type Day, type Subject } from '../src/db/types';
+import { ROUND_COUNT, type Config, type Day, type QuestionTopic, type StudentProfile, type Subject } from '../src/db/types';
 import * as repo from '../src/db/repository';
 import { buildCycle } from '../src/domain/calc';
 import { addDays } from '../src/domain/calendar';
 import { emptyProgress } from '../src/domain/progress';
+import { passCount } from '../src/domain/questions';
+import { coveragePace, sprintSignals } from '../src/domain/sprint';
+import { shortBlocks } from '../src/domain/calc';
 import { dueReviews } from '../src/domain/today';
 import {
   defaultPhase,
@@ -12,7 +15,7 @@ import {
   mockDue,
   phaseDays,
   proposedPhase,
-  sprintEmphases,
+  reviewSchedule,
   volumeSpike,
 } from '../src/domain/phase';
 
@@ -66,38 +69,100 @@ describe('the study phase', () => {
     expect(volumeSpike(new Map([[TODAY, 600], [addDays(TODAY, -27), 60]]), TODAY)).toBeNull();
   });
 
-  it('puts a review of high priority first in the sprint', () => {
-    const topic = (id: number, studied: string, priority: 'high' | null) => ({
-      id, topic: `T${id}`, priority, subject_id: null, accuracy_target: null,
-      rounds: Array.from({ length: ROUND_COUNT }, (_, i) => ({ date: i === 0 ? studied : null, total: null, correct: null })),
-    });
-    const topics = [topic(1, addDays(TODAY, -20), null), topic(2, addDays(TODAY, -2), 'high')];
-    const order = (first: boolean) => dueReviews(topics, TODAY, [1], first).map((r) => r.topic.id);
-    expect([order(false), order(true)]).toEqual([[1, 2], [2, 1]]);
+  it('schedules no review in the sprint, whatever the intervals', () => {
+    const topic = {
+      id: 1, topic: 'T', priority: null, subject_id: null, accuracy_target: null,
+      rounds: Array.from({ length: ROUND_COUNT }, (_, i) => ({ date: i === 0 ? addDays(TODAY, -20) : null, total: null, correct: null })),
+    };
+    const gaps = (phase: 'pre' | 'post') => reviewSchedule(phase, [1, 7]);
+    expect(dueReviews([topic], TODAY, gaps('pre'))).toHaveLength(1);
+    expect(dueReviews([topic], TODAY, gaps('post'))).toEqual([]);
+    expect([passCount([topic], gaps('pre')), passCount([topic], gaps('post'))]).toEqual([3, 1]);
   });
 });
 
-describe('the sprint’s emphases', () => {
-  const suggest = (given: Partial<Parameters<typeof sprintEmphases>[0]>) =>
-    Object.fromEntries(
-      sprintEmphases({ subjects: [], progress: [], practice: [], accuracyTarget: 85, added: new Set(), ...given }).map((c) => [c.id, c.emphasis]),
-    );
-  const studied = (...ids: number[]) => ids.map((id) => ({ ...emptyProgress(id), studied_minutes: 60 }));
+const YESTERDAY = addDays(TODAY, -1);
 
-  it('favour what the notice scores high', () => {
-    expect(suggest({ subjects: [subject(1, { points: 30 }), subject(2, { points: 10 })] })).toEqual({ 1: 1.5, 2: 0.8 });
+const topic = (id: number, subject_id: number, results: { date?: string | null; total?: number; correct?: number } = {}): QuestionTopic => ({
+  id, topic: `T${id}`, priority: null, subject_id, accuracy_target: null,
+  rounds: Array.from({ length: ROUND_COUNT }, (_, i) =>
+    i === 0
+      ? { date: results.date ?? null, total: results.total ?? null, correct: results.correct ?? null }
+      : { date: null, total: null, correct: null },
+  ),
+});
+
+const config = { scheduling_mode: 'proportional', cycle_divisor: 1, accuracy_target: 85, ideal_min_minutes: 30, target_subject_count: 9 } as Config;
+
+const signals = (subjects: Subject[], questions: QuestionTopic[], lessons: [id: number, done: number, total: number][] = []) =>
+  sprintSignals(
+    {
+      subjects, config, questions, activities: [], mockExams: [],
+      progress: lessons.map(([id, current_lesson, total_lessons]) => ({ ...emptyProgress(id), current_lesson, total_lessons })),
+    },
+    TODAY,
+  );
+
+describe('the sprint’s signals', () => {
+  it('give more to what is left to cover, and less to what is done', () => {
+    const list = signals([1, 2, 3, 4].map((id) => subject(id)), [topic(1, 1), topic(2, 1, { date: YESTERDAY }), topic(3, 2, { date: YESTERDAY }), topic(4, 3)]);
+    expect([...list.values()].map((s) => [s.factor, s.uncovered, s.maintenance])).toEqual([
+      [1, 1, false],
+      [0.5, 0, true],
+      [1.5, 1, false],
+      // Nothing says how far it got.
+      [1, 0, false],
+    ]);
   });
 
-  it('favour weak accuracy and what the notice added', () => {
-    const practice = [{ id: 1, total: 20, accuracy: 0.5 }, { id: 2, total: 20, accuracy: 0.9 }, { id: 3, total: 5, accuracy: 0 }];
-    const subjects = [1, 2, 3, 4].map((id) => subject(id));
-    expect(suggest({ subjects, practice, progress: studied(1, 2, 3, 4), added: new Set([4]) })).toEqual({ 1: 1.3, 2: 0.9, 4: 1.3 });
+  it('take the lessons left when they say more is left than the topics', () => {
+    const [signal] = signals([subject(1)], [topic(1, 1, { date: YESTERDAY })], [[1, 1, 4]]).values();
+    expect(signal).toMatchObject({ factor: 1.25, maintenance: false });
   });
 
-  it('de-prioritise theory never started, but not while nothing was started', () => {
+  it('point out weak topics from recent results, and count only those up to yesterday', () => {
+    const questions = [
+      topic(1, 1, { date: YESTERDAY, total: 10, correct: 5 }),
+      topic(2, 1, { date: addDays(TODAY, -31), total: 10, correct: 0 }),
+      topic(3, 1, { date: TODAY, total: 10, correct: 0 }),
+      topic(4, 1, { date: YESTERDAY, total: 9, correct: 0 }),
+    ];
+    const [signal] = signals([subject(1)], questions).values();
+    expect(signal.weak.map((t) => t.id)).toEqual([1]);
+    expect(signal.weakSubject).toBe(true);
+    // The one first studied today is still to be covered until tomorrow.
+    expect(signal.uncovered).toBe(1);
+  });
+
+  it('give a finished subject a short slot in its place, and share the rest by weight', () => {
+    const subjects = [subject(1), subject(2), subject(3)];
+    const list = signals(subjects, [topic(1, 1), topic(2, 2, { date: YESTERDAY }), topic(3, 3, { date: YESTERDAY, total: 10, correct: 5 }), topic(4, 3)]);
+    const fixed = { scheduling_mode: 'fixed', base_block_minutes: 40, ideal_min_minutes: 50 } as Config;
+    expect(buildCycle(week(1), fixed, subjects, null, 'post', list).items.map((i) => i.allocated)).toEqual([40, 20, 40]);
+    const cycle = buildCycle(week(1), config, subjects, null, 'post', list);
+    // 420 minutes: the finished one takes the shortest block, the others share 390 by 1.5 and 1.3.
+    expect(cycle.items.map((i) => i.subject.id)).toEqual([1, 2, 3]);
+    expect(cycle.items.map((i) => i.allocated)).toEqual([209, 30, 181]);
+    expect(cycle.totals!.delta).toBe(0);
+    expect(shortBlocks(cycle.items, cycle.base, config)).toBeNull();
+  });
+
+  it('give a weak finished subject a little longer, and no slot more than half its share', () => {
     const subjects = [subject(1), subject(2)];
-    expect(suggest({ subjects })).toEqual({});
-    expect(suggest({ subjects, progress: studied(1) })).toEqual({ 2: 0.6 });
+    const list = signals(subjects, [topic(1, 1, { date: YESTERDAY, total: 10, correct: 5 }), topic(2, 2, { date: YESTERDAY })]);
+    const minutes = (hours: number) => buildCycle(week(hours), config, subjects, null, 'post', list).items.map((i) => i.allocated);
+    expect(minutes(1)).toEqual([39, 30]);
+    // 84 minutes in all, so a fair share is 42 and half of it is under the shortest block.
+    expect(minutes(0.2)).toEqual([27, 21]);
+  });
+
+  it('say what covering the rest before the final review takes', () => {
+    const questions = [topic(1, 1), topic(2, 1), topic(3, 1), topic(4, 1, { date: addDays(TODAY, -7) })];
+    const pace = (exam_date: string | null) =>
+      coveragePace({ subjects: [subject(1)], questions, activities: [], profile: { exam_date } as StudentProfile }, TODAY);
+    expect(pace(addDays(TODAY, 28))).toEqual({ uncovered: 3, needed: 2, done: 0.3 });
+    expect(pace(addDays(TODAY, 10))).toEqual({ uncovered: 3, needed: null, done: 0.3 });
+    expect(pace(null)).toBeNull();
   });
 
   it('are undone from what was held before', () => {
@@ -130,6 +195,15 @@ describe('switching phases', () => {
     expect(state().profile.study_phase).toBe('post');
     repo.setStudyPhase(db, 'pre', foundationEmphases(state().subjects), TODAY);
     expect(state().subjects[0]).toMatchObject({ emphasis: 1, foundation_emphasis: null });
+  });
+
+  it('takes the queued subjects in, as the notice is out', () => {
+    repo.setPlan(db, true, TODAY);
+    repo.addSubject(db, 'B');
+    expect(state().subjects[1].activated_on).toBeNull();
+    repo.updateProfile(db, { examDate: addDays(TODAY, 30) });
+    repo.setStudyPhase(db, 'post', [], TODAY);
+    expect(state().subjects.map((s) => s.activated_on)).toEqual([TODAY, TODAY]);
   });
 
   it('is decided by the exam date on the first set-up', () => {

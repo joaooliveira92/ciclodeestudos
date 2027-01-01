@@ -3,7 +3,7 @@ export default {
   name: { pre: 'Pre-notice (pré-edital)', post: 'Post-notice (pós-edital)' },
   about: {
     pre: 'Long-horizon foundation: breadth and retention, with subjects kept close to each other.',
-    post: 'Sprint to the exam: high-value and weak subjects first, practice over new theory.',
+    post: 'Sprint to the exam: more time to what is left to cover and to weak subjects, with no review schedule.',
   },
   daysLeft: (days: number): string => (days === 1 ? 'day to the exam' : 'days to the exam'),
   proposePost: (days: number) => `${days} ${days === 1 ? 'day' : 'days'} to the exam. Review the post-notice changes before applying them.`,
@@ -21,13 +21,15 @@ export default {
   switchTitle: { pre: 'Back to pre-notice', post: 'Switch to post-notice' },
   switchText: {
     pre: 'These are the emphases you had before the sprint. Untick a subject to keep its current one.',
-    post: 'Nothing changes until you confirm. Untick a subject to keep its emphasis, and mark the ones the notice added.',
+    post: 'Nothing changes until you confirm. The emphases shown come from points and weight; untick a subject to keep its own. Blocks also follow what is left to cover and your recent accuracy.',
   },
   confirm: { pre: 'Apply pre-notice', post: 'Apply post-notice' },
   fixedBlocks: 'Fixed blocks give every subject the same time, whatever its emphasis.',
   apply: (name: string) => `Change ${name}`,
-  newInNotice: (name: string) => `${name} is new in the notice`,
-  isNew: 'New in the notice',
+  joining: (names: string) => `Saved for later, and joining the cycle: ${names}.`,
+  waiting: (names: string) => `Saved for later, so without any time: ${names}.`,
+  uncovered: (n: number) => (n === 1 ? '1 topic not covered yet.' : `${n} topics not covered yet.`),
+  coverage: (needed: string, done: string) => `Covering them before the final review takes ${needed} a week; lately you covered ${done} a week.`,
   change: (before: string, after: string) => `${before} → ${after}`,
   minutes: (count: number) => `${count} min`,
 };

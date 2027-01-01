@@ -232,6 +232,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
                 {section.id === 'reviews' && (
                   <ReviewSection
                     gaps={props.reviewGaps}
+                    paused={props.profile.study_phase === 'post'}
                     onSave={(gaps) => {
                       props.onSetReviewGaps(gaps);
                       toast({ title: msg.gapsSaved });

@@ -29,6 +29,8 @@ export function CycleSummaryCard({ config, weekly, minutes, base, items, onTarge
   const registered = items.length;
   const short = shortBlocks(items, base, config);
   const proportional = config.scheduling_mode === 'proportional';
+  // A sprint shares the cycle among its subjects, whatever number is typed.
+  const sprint = items.some((i) => i.signal);
   const length = Math.round(minutes);
   return (
     <section class="panel" aria-labelledby="cycle-title">
@@ -66,8 +68,8 @@ export function CycleSummaryCard({ config, weekly, minutes, base, items, onTarge
           <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
             <div>
               <label for="target-count">{msg.count}</label>
-              {(planned || (config.target_subject_count === null && registered > 0)) && (
-                <p class="text-[11px] text-fg-3">{planned ? msg.followingPlan : msg.following}</p>
+              {(sprint || planned || (config.target_subject_count === null && registered > 0)) && (
+                <p class="text-[11px] text-fg-3">{sprint ? msg.sprintCount : planned ? msg.followingPlan : msg.following}</p>
               )}
             </div>
             <CommitInput
@@ -75,7 +77,7 @@ export function CycleSummaryCard({ config, weekly, minutes, base, items, onTarge
               class="field num w-24 text-right"
               inputMode="numeric"
               placeholder={registered > 0 ? String(registered) : '—'}
-              disabled={planned}
+              disabled={planned || sprint}
               value={config.target_subject_count === null ? '' : String(config.target_subject_count)}
               onCommit={(raw) => {
                 const target = commitSubjectCount(raw);

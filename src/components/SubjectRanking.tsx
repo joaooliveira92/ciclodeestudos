@@ -38,11 +38,15 @@ const Count = ({ value, class: className = '' }: { value: number; class?: string
 type Props = {
   rows: ReturnType<typeof bySubject>;
   focus: number | null;
+  /** Without reviews scheduled, nothing is ever late. */
+  reviews: boolean;
   /** A subject's target, which also serves those of its topics that have none. */
   targetOf: (id: number | null) => number;
 };
 
-export function SubjectRanking({ rows, focus, targetOf }: Props) {
+export function SubjectRanking({ rows, focus, reviews, targetOf }: Props) {
+  // The fourth column counts the late reviews.
+  const columns = msg.columns.filter((_, i) => reviews || i !== 3);
   const [worstFirst, setWorstFirst] = useState(true);
   const [open, setOpen] = useState<ReadonlySet<number | null>>(new Set());
   const toggle = (id: number | null) => {
@@ -63,8 +67,8 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
         <table class="w-full text-[13px] sm:min-w-[36rem]" data-areas>
           <thead>
             <tr class="text-[11px] text-fg-3">
-              {msg.columns.map((column, i) => (
-                <th key={column} scope="col" class={`${HEAD} ${i ? 'text-right' : 'text-left'} ${i >= 1 && i <= 3 ? WIDE : ''}`}>
+              {columns.map((column, i) => (
+                <th key={column} scope="col" class={`${HEAD} ${i ? 'text-right' : 'text-left'} ${i >= 1 && i <= (reviews ? 3 : 2) ? WIDE : ''}`}>
                   {column}
                 </th>
               ))}
@@ -90,7 +94,7 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
                   </th>
                   <Count value={row.topics} class={WIDE} />
                   <Count value={row.studied} class={WIDE} />
-                  <Count value={row.late} class={`${WIDE} ${row.late ? 'text-danger' : ''}`} />
+                  {reviews && <Count value={row.late} class={`${WIDE} ${row.late ? 'text-danger' : ''}`} />}
                   <Count value={row.total} />
                   <Count value={row.correct} />
                   <Share ratio={row.accuracy} target={targetOf(row.id)} />
@@ -110,7 +114,7 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
                       </th>
                       <td class={WIDE} />
                       <td class={WIDE} />
-                      <td class={WIDE} />
+                      {reviews && <td class={WIDE} />}
                       <Count value={total} />
                       <Count value={correct} />
                       <Share ratio={accuracy} target={target ?? targetOf(row.id)} />
@@ -118,7 +122,7 @@ export function SubjectRanking({ rows, focus, targetOf }: Props) {
                   ))}
                 {expanded && (
                   <tr class="bg-surface/60 text-xs text-fg-2">
-                    <td colSpan={msg.columns.length + 1} class="py-2 pr-3 pl-9">
+                    <td colSpan={columns.length + 1} class="py-2 pr-3 pl-9">
                       {row.topics === 0 && msg.noTopicsYet}
                       <a class="underline hover:text-fg" href={row.id === null ? '#questions' : `#questions/${row.id}`} aria-label={msg.openOf(row.name)}>
                         {msg.open}

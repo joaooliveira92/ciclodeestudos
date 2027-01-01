@@ -9,6 +9,7 @@ import { addDays } from './calendar';
 import { inTaper } from './phase';
 import { isQueued } from './plan';
 import { daysBetween } from './questions';
+import type { SprintSignal } from './sprint';
 
 /** The theory share, in percent, of a subject just started and of one whose reading is done. */
 export const THEORY_FIRST = 70;
@@ -41,7 +42,7 @@ export function theoryTarget(progress: number, phase: StudyPhase, taper = false)
 type Read = Pick<AppState, 'subjects' | 'profile' | 'progress' | 'activities'>;
 
 /** By subject id; the ones queued by the progressive plan are left out. */
-export function studySplits({ subjects, profile, progress, activities }: Read, today: string): Map<number, Split> {
+export function studySplits({ subjects, profile, progress, activities }: Read, today: string, signals?: Map<number, SprintSignal>): Map<number, Split> {
   const { plan_start: start, exam_date: exam, study_phase: phase } = profile;
   const splits = new Map<number, Split>();
   const taper = inTaper(phase, exam, today);
@@ -68,7 +69,8 @@ export function studySplits({ subjects, profile, progress, activities }: Read, t
     // Without a plan, only its first session says when it started.
     const first = subject.activated_on ?? since.get(subject.id) ?? today;
     const reached = total ? done / total : (subject.active_days + daysBetween(first, today)) / AGE_DAYS;
-    const target = theoryTarget(reached, phase, taper);
+    // A subject kept in maintenance has no theory left to take up.
+    const target = theoryTarget(reached, phase, taper || !!signals?.get(subject.id)?.maintenance);
     const sum = minutes.get(subject.id);
     const actual = sum ? Math.round((sum.theory * 100) / sum.all) : null;
     const behind = actual === null || Math.abs(actual - target) <= TOLERANCE ? null : actual < target ? 'theory' : 'questions';

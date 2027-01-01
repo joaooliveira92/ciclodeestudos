@@ -5,7 +5,7 @@ const pt: typeof en = {
   name: { pre: 'Pré-edital', post: 'Pós-edital' },
   about: {
     pre: 'Base de longo prazo: amplitude e retenção, com as matérias próximas umas das outras.',
-    post: 'Reta final: primeiro o que vale mais e o que está fraco, prática acima de teoria nova.',
+    post: 'Reta final: mais tempo ao que falta cobrir e às matérias fracas, sem calendário de revisões.',
   },
   daysLeft: (days) => (days === 1 ? 'dia para a prova' : 'dias para a prova'),
   proposePost: (days) => `Falta${days === 1 ? '' : 'm'} ${days} ${days === 1 ? 'dia' : 'dias'} para a prova. Revise as mudanças do pós-edital antes de aplicá-las.`,
@@ -23,13 +23,15 @@ const pt: typeof en = {
   switchTitle: { pre: 'Voltar ao pré-edital', post: 'Passar ao pós-edital' },
   switchText: {
     pre: 'Estas são as ênfases de antes da reta final. Desmarque uma matéria para manter a atual.',
-    post: 'Nada muda até você confirmar. Desmarque uma matéria para manter a ênfase, e marque as que o edital acrescentou.',
+    post: 'Nada muda até você confirmar. As ênfases exibidas vêm de pontos e peso; desmarque uma matéria para manter a dela. Os blocos também seguem o que falta cobrir e seu aproveitamento recente.',
   },
   confirm: { pre: 'Aplicar o pré-edital', post: 'Aplicar o pós-edital' },
   fixedBlocks: 'Blocos fixos dão o mesmo tempo a cada matéria, qualquer que seja a ênfase.',
   apply: (name) => `Alterar ${name}`,
-  newInNotice: (name) => `${name} é nova no edital`,
-  isNew: 'Nova no edital',
+  joining: (names: string) => `Deixadas para depois, e que entram no ciclo: ${names}.`,
+  waiting: (names: string) => `Deixadas para depois, portanto sem tempo algum: ${names}.`,
+  uncovered: (n: number) => (n === 1 ? '1 tópico ainda não coberto.' : `${n} tópicos ainda não cobertos.`),
+  coverage: (needed: string, done: string) => `Cobri-los antes da revisão final exige ${needed} por semana; ultimamente você cobriu ${done} por semana.`,
   change: (before, after) => `${before} → ${after}`,
   minutes: (count) => `${count} min`,
 };

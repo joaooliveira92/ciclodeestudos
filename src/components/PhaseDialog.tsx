@@ -2,7 +2,10 @@ import { useState } from 'preact/hooks';
 import type { StudyPhase } from '../db/types';
 import { buildCycle } from '../domain/calc';
 import { formatEmphasis } from '../domain/format';
-import { POST_DAYS, daysToExam, foundationEmphases, sprintEmphases } from '../domain/phase';
+import { POST_DAYS, daysToExam, foundationEmphases } from '../domain/phase';
+import { isQueued } from '../domain/plan';
+import { suggestEmphases } from '../domain/relevance';
+import { sprintSignals } from '../domain/sprint';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/PhaseCard';
@@ -22,28 +25,32 @@ const toggled = (set: Set<number>, id: number, on: boolean) => {
 };
 
 /** What the switch would change, subject by subject, for the student to accept. */
-export function PhaseDialog({ to, state, practice, onSetPhase, onClose }: PhaseProps & { to: StudyPhase; onClose: () => void }) {
+export function PhaseDialog({ to, state, onSetPhase, onClose }: PhaseProps & { to: StudyPhase; onClose: () => void }) {
   const today = useToday();
-  const [added, setAdded] = useState(new Set<number>());
   const [kept, setKept] = useState(new Set<number>());
-  const { days, config, subjects, profile, progress } = state;
+  const { days, config, subjects, profile } = state;
 
-  const suggested =
-    to === 'post'
-      ? sprintEmphases({ subjects, progress, practice, accuracyTarget: config.accuracy_target, added })
-      : foundationEmphases(subjects);
+  // Entering the sprint proposes what points and weight say; what is left to cover and accuracy are read live.
+  const current = new Map(subjects.map((s) => [s.id, s.emphasis]));
+  const suggested = to === 'post' ? suggestEmphases(subjects).filter((c) => c.emphasis !== current.get(c.id)) : foundationEmphases(subjects);
   const changes = suggested.filter((c) => !kept.has(c.id));
   const emphasis = new Map(changes.map((c) => [c.id, c.emphasis]));
   const proposed = new Map(suggested.map((c) => [c.id, c.emphasis]));
 
-  const before = buildCycle(days, config, subjects, profile.plan_start, profile.study_phase).items;
+  const signals = sprintSignals(state, today);
+  const signalsIn = (phase: StudyPhase) => (phase === 'post' ? signals : undefined);
+  const held = buildCycle(days, config, subjects, profile.plan_start, profile.study_phase, signalsIn(profile.study_phase)).items;
+  const before = new Map(held.map((i) => [i.subject.id, i.allocated]));
+  // The sprint takes the queued subjects in.
   const after = buildCycle(
     days,
     config,
     subjects.map((s) => ({ ...s, emphasis: emphasis.get(s.id) ?? s.emphasis })),
-    profile.plan_start,
+    to === 'post' ? null : profile.plan_start,
     to,
+    signalsIn(to),
   ).items;
+  const joining = to === 'post' ? after.filter(({ subject }) => isQueued(subject, profile.plan_start)).map((i) => i.subject.name) : [];
   const minutes = (allocated: number | null) => (allocated === null ? '—' : msg.minutes(Math.round(allocated)));
   const left = daysToExam(profile.exam_date, today);
 
@@ -51,9 +58,12 @@ export function PhaseDialog({ to, state, practice, onSetPhase, onClose }: PhaseP
     <Modal open onClose={onClose} title={msg.switchTitle[to]} description={msg.switchText[to]} class="w-lg! p-5">
       {to === 'post' && left !== null && left >= POST_DAYS && <p class="mt-3 text-xs font-medium text-warn">{msg.farExam(left, POST_DAYS)}</p>}
       {config.scheduling_mode === 'fixed' && <p class="mt-3 text-xs text-fg-2">{msg.fixedBlocks}</p>}
-      {before.length > 0 && (
+      {joining.length > 0 && <p class="mt-3 text-xs text-fg-2">{msg.joining(joining.join(', '))}</p>}
+      {after.length > 0 && (
         <ul class="mt-4 max-h-80 divide-y divide-line overflow-y-auto border-y border-line">
-          {before.map(({ subject, allocated }, i) => {
+          {after.map(({ subject, allocated }) => {
+            // The stored subject: `after` carries the proposed emphasis.
+            const stored = current.get(subject.id)!;
             const next = proposed.get(subject.id);
             return (
               <li key={subject.id} class="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
@@ -67,19 +77,9 @@ export function PhaseDialog({ to, state, practice, onSetPhase, onClose }: PhaseP
                   <span class="break-words">{subject.name}</span>
                 </label>
                 <span class="num text-xs text-fg-2">
-                  {msg.change(formatEmphasis(subject.emphasis), formatEmphasis(emphasis.get(subject.id) ?? subject.emphasis))}
+                  {msg.change(formatEmphasis(stored), formatEmphasis(subject.emphasis))}
                 </span>
-                <span class="num text-xs">{msg.change(minutes(allocated), minutes(after[i].allocated))}</span>
-                {to === 'post' && (
-                  <label class="flex items-center gap-1.5 text-xs text-fg-2">
-                    <Checkbox
-                      aria-label={msg.newInNotice(subject.name)}
-                      checked={added.has(subject.id)}
-                      onCheckedChange={(on) => setAdded(toggled(added, subject.id, on === true))}
-                    />
-                    {msg.isNew}
-                  </label>
-                )}
+                <span class="num text-xs">{msg.change(minutes(before.get(subject.id) ?? null), minutes(allocated))}</span>
               </li>
             );
           })}

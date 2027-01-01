@@ -45,7 +45,7 @@ interface Props {
 const whole = (n: number) => Math.round(n);
 const short = (name: string) => (name.length > 11 ? `${name.slice(0, 10)}…` : name);
 
-function Effort({ rows, byPoints, focus, onFocus }: Props) {
+function Effort({ rows, byPoints, focus, onFocus, gaps }: Props) {
   const data = effortGap(rows).map((g) => ({
     ...g,
     name: g.row.name,
@@ -55,7 +55,7 @@ function Effort({ rows, byPoints, focus, onFocus }: Props) {
   const reach = Math.max(10, ...data.map((d) => Math.abs(d.gap)));
   return (
     <ChartCard
-      class="lg:col-span-3"
+      class={gaps.length > 0 ? 'lg:col-span-3' : 'lg:col-span-6'}
       title={msg.effort}
       question={msg.effortQuestion(what)}
       empty={data.length === 0 && msg.effortEmpty}
@@ -187,7 +187,7 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
     : [{ key: 'now', label: msg.accuracy, color: 'var(--series)' }];
   return (
     <ChartCard
-      class="lg:col-span-4"
+      class={gaps.length > 0 ? 'lg:col-span-4' : 'lg:col-span-6'}
       title={msg.mastery}
       question={msg.masteryQuestion(goal)}
       empty={data.length === 0 && msg.masteryEmpty}
@@ -275,8 +275,8 @@ function States({ topics, today, gaps }: Props) {
 export const Diagnosis = (props: Props) => (
   <div class="grid gap-4 lg:grid-cols-6">
     <Effort {...props} />
-    <Retention {...props} />
+    {props.gaps.length > 0 && <Retention {...props} />}
     <Mastery {...props} />
-    <States {...props} />
+    {props.gaps.length > 0 && <States {...props} />}
   </div>
 );

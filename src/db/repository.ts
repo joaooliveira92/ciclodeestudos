@@ -640,6 +640,8 @@ export function setStudyPhase(db: Database, phase: StudyPhase, changes: Emphasis
     if (phase === 'post') {
       if (!isDay(today) || daysToExam(exam_date, today) === null) throw new Error(msg.phaseNeedsExam);
       for (const { id } of changes) db.exec({ sql: 'UPDATE subjects SET foundation_emphasis = emphasis WHERE id = ?', bind: [id] });
+      // The notice is out, so nothing waits in the progressive plan's queue.
+      if (SLICES.profile(db).plan_start !== null) for (const subject of orderedSubjects(db).filter(isActive)) activate(db, subject.id, today);
     }
     changes.forEach(({ id, emphasis }) => updateSubject(db, id, { emphasis }));
     if (phase === 'pre') db.exec('UPDATE subjects SET foundation_emphasis = NULL');

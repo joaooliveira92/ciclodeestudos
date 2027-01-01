@@ -1,4 +1,5 @@
 export default {
+  paused: 'These intervals apply in the pre-notice phase only. After the notice no review falls due.',
   range: (max: number) => `Use whole numbers of days, from 1 to ${max}.`,
   daysUntil: (pass: string) => `Days until ${pass}`,
   days: 'days',

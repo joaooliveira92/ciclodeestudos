@@ -3,11 +3,8 @@
  * The phase is stored and changes only when the student confirms it; what is here says what each one asks of the
  * cycle, and what a switch would change.
  */
-import type { AppState, Day, EmphasisChange, MockExam, StudentProfile, StudyPhase, Subject, SubjectProgress } from '../db/types';
-import { MIN_PASS_SAMPLE } from './analytics';
-import { isActive } from './calc';
+import type { Day, EmphasisChange, MockExam, StudentProfile, StudyPhase, Subject } from '../db/types';
 import { addDays } from './calendar';
-import { EMPHASIS_MAX, EMPHASIS_MIN } from './parse';
 import { daysBetween } from './questions';
 
 /** An exam closer than this many days calls for the post-notice phase. */
@@ -42,6 +39,14 @@ export function proposedPhase({ study_phase, exam_date }: Pick<StudentProfile, '
   // A sprint needs an exam ahead. One set far away is warned about, not reverted.
   return daysToExam(exam_date, today) === null ? 'pre' : null;
 }
+
+const NO_REVIEWS: number[] = [];
+
+/**
+ * The review intervals the screens schedule by. A sprint has none: its cycle is not paced by the calendar, so
+ * nothing is shown as due or late. Sessions still record their passes, for the way back.
+ */
+export const reviewSchedule = (phase: StudyPhase, gaps: number[]) => (phase === 'pre' ? gaps : NO_REVIEWS);
 
 export const inTaper = (phase: StudyPhase, examDate: string | null, today: string) => {
   const left = daysToExam(examDate, today);
@@ -79,55 +84,6 @@ export function volumeSpike(studied: Map<string, number>, today: string): number
   if (!started || average < SPIKE_FLOOR) return null;
   const jump = Math.round((recent / average - 1) * 100);
   return jump > SPIKE_PERCENT ? jump : null;
-}
-
-/** Bounds of what the exam notice's points can do to a subject's share. */
-const INCIDENCE_MIN = 0.75;
-const INCIDENCE_MAX = 1.5;
-const WEAK_BOOST = 1.3;
-const STRONG_CUT = 0.9;
-const NEW_BOOST = 1.3;
-const UNSTARTED_CUT = 0.6;
-
-interface Reweigh {
-  subjects: Subject[];
-  progress: SubjectProgress[];
-  /** Answers per subject, as `bySubject` counts them. */
-  practice: { id: number | null; total: number; accuracy: number | null }[];
-  accuracyTarget: AppState['config']['accuracy_target'];
-  /** The subjects the notice brought in. */
-  added: Set<number>;
-}
-
-/**
- * The emphases a sprint suggests: more for what the notice scores high, for weak accuracy and for what the notice
- * added; less for what is worth little and was never started. Only the subjects that would change come back.
- */
-export function sprintEmphases({ subjects, progress, practice, accuracyTarget, added }: Reweigh): EmphasisChange[] {
-  const named = subjects.filter(isActive);
-  const pointed = named.flatMap((s) => (s.points === null ? [] : [s.points]));
-  const average = pointed.reduce((sum, p) => sum + p, 0) / pointed.length;
-  const answers = new Map(practice.map((row) => [row.id, row]));
-  const studied = new Map(progress.map((p) => [p.subject_id, p.studied_minutes + p.current_lesson]));
-  const started = (s: Subject) => (studied.get(s.id) ?? 0) > 0 || (answers.get(s.id)?.total ?? 0) > 0;
-  // With nothing started anywhere, being unstarted tells no subject from another.
-  const anyStarted = named.some(started);
-
-  return named.flatMap((s) => {
-    const incidence =
-      s.points === null || !(average > 0) ? 1 : Math.min(INCIDENCE_MAX, Math.max(INCIDENCE_MIN, s.points / average));
-    const row = answers.get(s.id);
-    const target = (s.accuracy_target ?? accuracyTarget) / 100;
-    const measured = !!row && row.total >= MIN_PASS_SAMPLE;
-    const accuracy = !measured ? 1 : row.accuracy! < target ? WEAK_BOOST : STRONG_CUT;
-    const isNew = added.has(s.id);
-    const idle = anyStarted && !isNew && incidence <= 1 && !started(s) ? UNSTARTED_CUT : 1;
-    const emphasis = Math.min(
-      EMPHASIS_MAX,
-      Math.max(EMPHASIS_MIN, Math.round(s.emphasis * incidence * accuracy * (isNew ? NEW_BOOST : 1) * idle * 10) / 10),
-    );
-    return emphasis === s.emphasis ? [] : [{ id: s.id, emphasis }];
-  });
 }
 
 /** Back to the foundation: the emphases held before the sprint. */

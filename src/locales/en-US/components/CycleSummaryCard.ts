@@ -8,6 +8,7 @@ export default {
   count: 'Number of subjects in the cycle',
   followingPlan: 'Following the plan’s active subjects',
   following: 'Following the registered subjects',
+  sprintCount: 'Not used after the notice: the subjects in the cycle share it',
   average: 'Average time per subject',
   register: 'Add your subjects or enter how many',
   ideal: (min: number, max: number) => `Ideal range: ${min}–${max} min/cycle`,

@@ -10,9 +10,8 @@ import { currentStreak, restDays, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
 import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
-import { daysToExam, phaseDays, volumeSpike } from '../domain/phase';
-import type { bySubject } from '../domain/stats';
-import { daysBetween, roundLabels } from '../domain/questions';
+import { daysToExam, phaseDays, reviewSchedule, volumeSpike } from '../domain/phase';
+import { daysBetween, formatAccuracy, roundLabels } from '../domain/questions';
 import { pace } from '../domain/analytics';
 import type { Offer } from '../domain/offer';
 import { needsOnboarding } from '../domain/onboarding';
@@ -123,12 +122,10 @@ interface Props {
   /** The plan's theory and questions, by subject. */
   splits: Map<number, Split>;
   onActivate: (id: number) => void;
-  /** The ledger by subject, as `bySubject` returns it. */
-  practice: ReturnType<typeof bySubject>;
   onSetPhase: (phase: StudyPhase, changes: EmphasisChange[]) => void;
 }
 
-export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate, splits, practice, onSetPhase }: Props) {
+export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate, splits, onSetPhase }: Props) {
   const today = useToday();
   // Mounted from the first opening on, so that closing it keeps what was typed.
   const [wizard, setWizard] = useState<'unused' | 'open' | 'closed'>('unused');
@@ -141,12 +138,13 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
   const session = useSession();
   const stale = useStale(session);
   const rest = useBreak();
-  const gaps = state.config.review_gaps;
+  const phase = state.profile.study_phase;
+  const gaps = reviewSchedule(phase, state.config.review_gaps);
   const next = nextStudy(items, state.cursor);
   const last = next && lastStudy(state.activities, questions, next.item.subject.id);
-  const phase = state.profile.study_phase;
   const days = phaseDays(state.days, phase);
-  const reviews = dueReviews(questions, today, gaps, phase === 'post');
+  const reviews = dueReviews(questions, today, gaps);
+  const signal = next?.item.signal;
 
   const studied = studiedDays(state.studyLog, today);
   const streak = currentStreak(studied, today, restDays(state.days));
@@ -226,7 +224,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
           </button>
         </section>
       )}
-      <PhaseCard state={state} practice={practice} onSetPhase={onSetPhase} />
+      <PhaseCard state={state} onSetPhase={onSetPhase} />
       {/* Only an offer ready to take: what holds one back is told in the subject manager. */}
       {offer && !offer.blocked && (
         <section class="panel px-5 py-4" aria-label={msg.planOffer}>
@@ -283,7 +281,22 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
               {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
               {splits.has(next.item.subject.id) && <StudySplit split={splits.get(next.item.subject.id)!} class="mt-1 text-fg-2" />}
               <p class="mt-1 text-fg-2">{msg.mix[phase]}</p>
+              {signal?.maintenance && <p class="mt-1 text-fg-2">{msg.maintenance}</p>}
             </div>
+            {/* Something to look at while in the block: nothing here is due, or has to be ticked off. */}
+            {!!signal?.weak.length && (
+              <div class="border-l-2 border-warn pl-3">
+                <h3 class="text-xs text-fg-2">{msg.weak}</h3>
+                <ul class="mt-1 space-y-1">
+                  {signal.weak.map((topic) => (
+                    <li key={topic.id} class="flex justify-between gap-3">
+                      <span class="min-w-0 font-medium break-words">{topic.topic}</span>
+                      <span class="num shrink-0 text-fg-2">{formatAccuracy(topic.accuracy)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {(last?.topic || last?.noted) && (
               <dl class="space-y-2 border-l-2 border-line pl-3">
                 {last.topic && (
@@ -351,40 +364,42 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
         )}
       </section>
 
-      <section class="panel" aria-labelledby="today-reviews">
-        <PanelHeader id="today-reviews" eyebrow={msg.review} title={msg.reviews}>
-          <a class="btn" href="#questions">
-            {msg.all}
-          </a>
-        </PanelHeader>
-        {reviews.length === 0 ? (
-          <p class="flex items-center gap-2 px-5 py-5 text-fg-2">
-            <CircleCheck size={16} class="shrink-0 text-ok" aria-hidden="true" />
-            {msg.none}
-          </p>
-        ) : (
-          <ul class="divide-y divide-line">
-            {reviews.slice(0, SHOWN).map(({ topic, index, due }) => (
-              <li key={topic.id} class="flex items-center gap-3 px-5 py-3">
-                <div class="min-w-0 flex-1">
-                  <p class="font-medium break-words">{topic.topic}</p>
-                  <p class="text-xs text-fg-2">
-                    {topic.subject_id !== null && (
-                      <>
-                        <SubjectMark id={topic.subject_id} class="mr-1.5" />
-                        {names.get(topic.subject_id)} ·{' '}
-                      </>
-                    )}
-                    {roundLabels()[index]} · {due === today ? msg.forToday : msg.late(daysBetween(due, today))}
-                  </p>
-                </div>
-                <RoundCell topic={topic} index={index} today={today} gaps={gaps} onSave={(round) => onSetRound(topic.id, index, round)} />
-              </li>
-            ))}
-          </ul>
-        )}
-        {reviews.length > SHOWN && <p class="border-t border-line px-5 py-3 text-xs text-fg-2">{msg.more(reviews.length - SHOWN)}</p>}
-      </section>
+      {phase === 'pre' && (
+        <section class="panel" aria-labelledby="today-reviews">
+          <PanelHeader id="today-reviews" eyebrow={msg.review} title={msg.reviews}>
+            <a class="btn" href="#questions">
+              {msg.all}
+            </a>
+          </PanelHeader>
+          {reviews.length === 0 ? (
+            <p class="flex items-center gap-2 px-5 py-5 text-fg-2">
+              <CircleCheck size={16} class="shrink-0 text-ok" aria-hidden="true" />
+              {msg.none}
+            </p>
+          ) : (
+            <ul class="divide-y divide-line">
+              {reviews.slice(0, SHOWN).map(({ topic, index, due }) => (
+                <li key={topic.id} class="flex items-center gap-3 px-5 py-3">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-medium break-words">{topic.topic}</p>
+                    <p class="text-xs text-fg-2">
+                      {topic.subject_id !== null && (
+                        <>
+                          <SubjectMark id={topic.subject_id} class="mr-1.5" />
+                          {names.get(topic.subject_id)} ·{' '}
+                        </>
+                      )}
+                      {roundLabels()[index]} · {due === today ? msg.forToday : msg.late(daysBetween(due, today))}
+                    </p>
+                  </div>
+                  <RoundCell topic={topic} index={index} today={today} gaps={gaps} onSave={(round) => onSetRound(topic.id, index, round)} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {reviews.length > SHOWN && <p class="border-t border-line px-5 py-3 text-xs text-fg-2">{msg.more(reviews.length - SHOWN)}</p>}
+        </section>
+      )}
 
       {/* A chore, so after the studying. The stopped notice stays on top: a backup relied on is not being written. */}
       {hasHistory(state) && remind && (
