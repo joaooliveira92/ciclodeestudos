@@ -19,9 +19,11 @@ import { hasHistory } from './domain/backup';
 import { buildCycle, isActive } from './domain/calc';
 import { mockResults } from './domain/mock';
 import { nextOffer } from './domain/offer';
+import { reviewSchedule } from './domain/phase';
 import { planTarget } from './domain/plan';
 import { studySplits } from './domain/split';
 import { sessionResults, withSessions } from './domain/practice';
+import { sprintSignals } from './domain/sprint';
 import { bySubject } from './domain/stats';
 import { colorSlots } from './domain/subjectColor';
 import { nextStudy } from './domain/today';
@@ -85,13 +87,18 @@ export function App() {
     setPageTitle(`${pageTitles()[view]} · OCE`);
   }, [view, locale]);
 
-  const computed = useMemo(
-    () => state && buildCycle(state.days, state.config, state.subjects, state.profile.plan_start, state.profile.study_phase),
-    [state?.days, state?.config, state?.subjects, state?.profile.plan_start, state?.profile.study_phase],
-  );
-
-  // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
   const today = useToday();
+  // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
+  const signals = useMemo(
+    () => (state?.profile.study_phase === 'post' ? sprintSignals(state, today) : undefined),
+    [state?.profile.study_phase, state?.subjects, state?.config, state?.progress, state?.questions, state?.activities, state?.mockExams, today],
+  );
+  const computed = useMemo(
+    () => state && buildCycle(state.days, state.config, state.subjects, state.profile.plan_start, state.profile.study_phase, signals),
+    [state?.days, state?.config, state?.subjects, state?.profile.plan_start, state?.profile.study_phase, signals],
+  );
+  // What the screens schedule reviews by; the stored intervals are only edited in the settings.
+  const gaps = state ? reviewSchedule(state.profile.study_phase, state.config.review_gaps) : [];
   useRampUp(state, today, actions.advanceRampUp);
   const sessions = useMemo(() => (state ? sessionResults(state.activities, state.questions) : []), [state?.activities, state?.questions]);
   // The ledger as the screens count it: each topic with what sessions added to it.
@@ -99,8 +106,8 @@ export function App() {
   // Every result from outside the ledger's passes.
   const extra = useMemo(() => [...sessions, ...mockResults(state?.mockExams ?? [])], [sessions, state?.mockExams]);
   const practice = useMemo(
-    () => (state ? bySubject(state.subjects, questions, today, state.config.review_gaps, extra) : []),
-    [state?.subjects, questions, extra, state?.config.review_gaps, today],
+    () => (state ? bySubject(state.subjects, questions, today, gaps, extra) : []),
+    [state?.subjects, questions, extra, state?.profile.study_phase, state?.config.review_gaps, today],
   );
 
   const offer = useMemo(
@@ -109,8 +116,8 @@ export function App() {
   );
 
   const splits = useMemo(
-    () => (state ? studySplits(state, today) : new Map()),
-    [state?.subjects, state?.profile, state?.progress, state?.activities, today],
+    () => (state ? studySplits(state, today, signals) : new Map()),
+    [state?.subjects, state?.profile, state?.progress, state?.activities, signals, today],
   );
 
   const colors = useMemo(() => colorSlots(state?.subjects ?? []), [state?.subjects]);
@@ -154,7 +161,7 @@ export function App() {
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
         {view === 'today' ? (
-          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} splits={splits} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} practice={practice} onSetPhase={actions.setStudyPhase} />
+          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} splits={splits} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} onSetPhase={actions.setStudyPhase} />
         ) : view !== 'cycle' && view !== 'length' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{pageTitles()[view]}</h1>
@@ -164,7 +171,7 @@ export function App() {
                 questions={questions}
                 subjects={state.subjects}
                 subjectId={subjectId}
-                gaps={state.config.review_gaps}
+                gaps={gaps}
                 onAdd={actions.addQuestionTopic}
                 onUpdate={actions.updateQuestionTopic}
                 onSetRound={actions.setQuestionRound}
@@ -176,6 +183,7 @@ export function App() {
                 subjectId={subjectId}
                 activityId={activityId}
                 state={{ ...state, questions }}
+                gaps={gaps}
                 extra={extra}
                 cycle={cycle}
                 actions={actions}
@@ -231,7 +239,7 @@ export function App() {
             <h1 class="sr-only">{pageTitles()[view]}</h1>
             <SectionTabs current={view} />
             {!hasHistory(state) && !(cycle.weekly > 0 && cycle.items.length > 0) && <Welcome hasHours={cycle.weekly > 0} hasSubjects={cycle.items.length > 0} />}
-            <PhaseCard state={state} practice={practice} onSetPhase={actions.setStudyPhase} />
+            <PhaseCard state={state} onSetPhase={actions.setStudyPhase} />
             {cycle.items.length > 0 && (
               <button
                 type="button"

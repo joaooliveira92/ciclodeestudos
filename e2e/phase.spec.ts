@@ -1,10 +1,23 @@
-import { addSubject, expect, fillWeek, pickDate, test } from './helpers';
+import { addSubject, choose, expect, fillWeek, open, pickDate, test } from './helpers';
 
 test('the post-notice phase is proposed near the exam, and changes nothing until it is confirmed', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await fillWeek(page, 2);
   await addSubject(page, 'Notarial Practice');
   await addSubject(page, 'Databases');
+  // A topic first studied long ago, so its review is due in the pre-notice phase.
+  await open(page, '#questions');
+  await page.getByRole('button', { name: 'New topic' }).first().click();
+  const add = page.getByRole('dialog');
+  await choose(add.getByRole('combobox', { name: 'Subject' }), 'Notarial Practice');
+  await add.getByRole('textbox', { name: 'Topic' }).fill('Routing');
+  await pickDate(page, 'Study date', '03/01/2030');
+  await add.getByRole('button', { name: 'Add' }).click();
+  await expect(add).toBeHidden();
+  await expect(page.getByRole('columnheader', { name: 'R1' })).toBeVisible();
+  await open(page, '#today');
+  await expect(page.getByRole('region', { name: 'Today’s reviews' })).toContainText('R1');
+  await open(page, '#cycle');
   const pre = page.getByRole('region', { name: 'Pre-notice (pré-edital)' });
   await expect(pre.getByRole('button', { name: 'Notice published: switch to post-notice…' })).toBeDisabled();
 
@@ -17,22 +30,29 @@ test('the post-notice phase is proposed near the exam, and changes nothing until
 
   await pre.getByRole('button', { name: 'Notice published: switch to post-notice…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Switch to post-notice' });
-  await dialog.getByRole('checkbox', { name: 'Databases is new in the notice' }).click();
-  await expect(dialog).toContainText('1.0 → 1.3');
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Weight of Databases: 1.3x' })).toHaveCount(0);
 
   await pre.getByRole('button', { name: 'Notice published: switch to post-notice…' }).click();
-  await dialog.getByRole('checkbox', { name: 'Databases is new in the notice' }).click();
   await dialog.getByRole('button', { name: 'Apply post-notice' }).click();
   await expect(dialog).toBeHidden();
   const post = page.getByRole('region', { name: 'Post-notice (pós-edital)' });
   await expect(post).toContainText('a full mock exam is due this week');
-  await expect(page.getByRole('button', { name: 'Weight of Databases: 1.3x' })).toBeVisible();
+  // The subject whose one topic is studied is kept in maintenance, in its place in the cycle.
+  await expect(page.locator('[data-row="subject"]').filter({ hasText: 'Notarial Practice' })).toContainText('Maintenance');
 
+  await open(page, '#today');
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Nothing left to cover here');
+  await expect(page.getByRole('region', { name: 'Today’s reviews' })).toHaveCount(0);
+  await open(page, '#questions');
+  await expect(page.getByRole('columnheader', { name: 'Topic' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'R1' })).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Filter by status' })).toHaveCount(0);
+
+  await open(page, '#cycle');
   await post.getByRole('button', { name: 'Back to pre-notice…' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Apply pre-notice' }).click();
   await expect(pre).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Weight of Databases: 1.3x' })).toHaveCount(0);
+  await open(page, '#today');
+  await expect(page.getByRole('region', { name: 'Today’s reviews' })).toContainText('R1');
 });

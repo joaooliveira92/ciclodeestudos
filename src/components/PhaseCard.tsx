@@ -11,7 +11,10 @@ import {
   phaseDays,
   proposedPhase,
 } from '../domain/phase';
-import type { bySubject } from '../domain/stats';
+import { isActive } from '../domain/calc';
+import { formatDecimal } from '../domain/format';
+import { isQueued } from '../domain/plan';
+import { coveragePace } from '../domain/sprint';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/PhaseCard';
 import pt from '../locales/pt-BR/components/PhaseCard';
@@ -25,8 +28,6 @@ const PhaseDialog = lazy(() => import('./PhaseDialog').then((m) => m.PhaseDialog
 
 export interface PhaseProps {
   state: AppState;
-  /** The ledger by subject, as `bySubject` returns it. */
-  practice: ReturnType<typeof bySubject>;
   onSetPhase: (phase: StudyPhase, changes: EmphasisChange[]) => void;
 }
 
@@ -42,6 +43,9 @@ export function PhaseCard(props: PhaseProps) {
   // A sprint needs a dated exam ahead.
   const blocked = other === 'post' && left === null;
   const capped = phaseDays(state.days, phase).some((d, i) => d !== state.days[i]);
+  const pace = phase === 'post' ? coveragePace(state, today) : null;
+  // Added since the switch, or queued before the sprint took them in.
+  const waiting = phase === 'post' ? state.subjects.filter((s) => isActive(s) && isQueued(s, state.profile.plan_start)).map((s) => s.name) : [];
 
   const warning = (text: string) => (
     <p class="flex items-start gap-1.5 text-xs font-medium text-warn">
@@ -71,12 +75,18 @@ export function PhaseCard(props: PhaseProps) {
       {proposed === 'post' && warning(msg.proposePost(left!))}
       {proposed === 'pre' && warning(msg.proposePre)}
       {phase === 'post' && left !== null && left >= POST_DAYS && warning(msg.farExam(left, POST_DAYS))}
+      {waiting.length > 0 && warning(msg.waiting(waiting.join(', ')))}
       {capped && <p class="text-xs text-fg-2">{msg.capped(PRE_DAILY_CAP)}</p>}
       {phase === 'post' && left !== null && (
         <ul class="space-y-1 text-xs">
           <li class={inTaper(phase, exam, today) ? 'font-medium text-warn' : 'text-fg-2'}>
             {inTaper(phase, exam, today) ? msg.taper : msg.taperAhead(left - TAPER_DAYS)}
           </li>
+          {pace && (
+            <li class="text-fg-2">
+              {msg.uncovered(pace.uncovered)} {pace.needed !== null && msg.coverage(formatDecimal(pace.needed), formatDecimal(pace.done))}
+            </li>
+          )}
           <li class="text-fg-2">
             {mockDue(state.mockExams, today) ? msg.mockDue : msg.mockDone}{' '}
             <a class="underline" href="#mocks">
