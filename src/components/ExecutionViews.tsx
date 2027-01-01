@@ -16,7 +16,7 @@ import { SubjectProgressTable } from './SubjectProgressTable';
 interface Props {
   subjectId: number | null;
   activityId: number | null;
-  view: Exclude<View, 'ciclo' | 'questoes'>;
+  view: Exclude<View, 'hoje' | 'ciclo' | 'questoes'>;
   state: AppState;
   cycle: ReturnType<typeof buildCycle>;
   extra: PracticeResult[];

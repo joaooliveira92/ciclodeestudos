@@ -1,4 +1,4 @@
-import { CalendarDays, CircleQuestionMark, RefreshCw, TrendingUp, type LucideIcon } from 'lucide-preact';
+import { CalendarDays, CircleQuestionMark, RefreshCw, Sun, TrendingUp, type LucideIcon } from 'lucide-preact';
 import { ACTIVITY_FORMS, ACTIVITY_VIEWS, PROGRESS_VIEWS, type View } from '../state/useView';
 import { useThumb } from '../state/useThumb';
 import { preloadView } from '../views';
@@ -12,6 +12,7 @@ const msg = messages(
     annual: 'Visão anual',
     resume: 'Retomada e avanço',
     where: 'Onde parei',
+    today: 'Hoje',
     cycle: 'Ciclo Pré',
     questions: 'Questões',
     questionControl: 'Controle de Questões',
@@ -30,6 +31,7 @@ const msg = messages(
     annual: 'Year view',
     resume: 'Resume and progress',
     where: 'Where I stopped',
+    today: 'Today',
     cycle: 'Study Cycle',
     questions: 'Questions',
     questionControl: 'Question Tracker',
@@ -66,6 +68,7 @@ const TAB_LABELS: Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number]
 const tabsOf = (views: readonly (keyof typeof TAB_LABELS)[]) => views.map((view) => [view, TAB_LABELS[view]] as const);
 
 const SECTIONS: readonly Section[] = [
+  { label: msg.today, icon: Sun, tabs: [['hoje', msg.today]] },
   { label: msg.cycle, icon: RefreshCw, tabs: [['ciclo', msg.cycle]] },
   { label: msg.questions, icon: CircleQuestionMark, name: msg.questionControl, tabs: [['questoes', msg.topics], ['estatisticas', msg.stats], ['simulados', msg.mocks]] },
   { label: msg.activities, icon: CalendarDays, tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
