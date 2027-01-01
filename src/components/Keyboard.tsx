@@ -78,7 +78,9 @@ interface Tip {
 
 /** The keys of the control, or of the row, under the pointer or the focus. */
 function tipFor(target: EventTarget | null, view: View): Tip | null {
-  if (!(target instanceof Element)) return null;
+  // No keys on a touch screen: closing a dialog gives its button a visible focus there too, and the
+  // tip would sit over the timer. Asked each time, as a tablet can gain or lose a mouse.
+  if (!(target instanceof Element) || matchMedia('(pointer: coarse)').matches) return null;
   // `data-cmd` is what a command clicks; `data-tip` only names the commands behind a menu or a group.
   const control = target.closest<HTMLElement>('[data-cmd], [data-tip]');
   if (control) return { anchor: control, ids: (control.dataset.cmd ?? control.dataset.tip)!.split(' ') };

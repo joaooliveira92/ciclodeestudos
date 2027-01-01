@@ -186,6 +186,7 @@ guide are the Portuguese ones, and the installed app's manifest stays in Portugu
 The app can be driven the way Vim is. `?` opens and closes the list of commands, `j` and `k` select rows, `g` goes
 to a page (`gq` for `Controle de Questões`), `,` reaches the settings and `f` labels every control on screen so it can
 be typed. Resting the pointer on a control, or selecting a row, shows its keys.
+On a touch screen no keys are shown, on controls or in menus; with a keyboard attached the commands still work.
 
 ## Screenshots
 
