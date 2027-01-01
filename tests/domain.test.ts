@@ -20,7 +20,7 @@ const subject = (id: number, name: string, emphasis = 1): Subject => ({
   emphasis,
   sort_order: id,
   module_id: null,
-  accuracy_target: null, color: null,
+  accuracy_target: null, color: null, activated_on: null,
   points: null,
   weight: null,
 });

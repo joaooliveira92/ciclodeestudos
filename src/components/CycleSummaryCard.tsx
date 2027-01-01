@@ -12,6 +12,8 @@ import pt from '../locales/pt-BR/components/CycleSummaryCard';
 const msg = messages(en, pt);
 
 interface Props {
+  /** Under the progressive plan the number of subjects is that of the active ones. */
+  planned: boolean;
   config: Config;
   weekly: number;
   hours: number;
@@ -35,7 +37,7 @@ function Metric({ label, value, unit, hint }: { label: string; value: number; un
   );
 }
 
-export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, onTargetChange }: Props) {
+export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, onTargetChange, planned }: Props) {
   const registered = items.length;
   const short = shortBlocks(items, base, config);
   return (
@@ -54,8 +56,8 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, 
       <div class="flex items-center justify-between gap-4 border-b border-line px-5 py-3">
         <div>
           <label for="target-count">{msg.count}</label>
-          {config.target_subject_count === null && registered > 0 && (
-            <p class="text-[11px] text-fg-3">{msg.following}</p>
+          {(planned || (config.target_subject_count === null && registered > 0)) && (
+            <p class="text-[11px] text-fg-3">{planned ? msg.followingPlan : msg.following}</p>
           )}
         </div>
         <CommitInput
@@ -63,6 +65,7 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, 
           class="field num w-24 text-right"
           inputMode="numeric"
           placeholder={registered > 0 ? String(registered) : '—'}
+          disabled={planned}
           value={config.target_subject_count === null ? '' : String(config.target_subject_count)}
           onCommit={(raw) => {
             const target = commitSubjectCount(raw);

@@ -17,6 +17,7 @@ import { Welcome } from './components/Welcome';
 import { hasHistory } from './domain/backup';
 import { buildCycle, isActive } from './domain/calc';
 import { mockResults } from './domain/mock';
+import { planTarget } from './domain/plan';
 import { sessionResults, withSessions } from './domain/practice';
 import { bySubject } from './domain/stats';
 import { colorSlots } from './domain/subjectColor';
@@ -80,8 +81,8 @@ export function App() {
   }, [view, locale]);
 
   const computed = useMemo(
-    () => state && buildCycle(state.days, state.config, state.subjects),
-    [state?.days, state?.config, state?.subjects],
+    () => state && buildCycle(state.days, state.config, state.subjects, state.profile.plan_start),
+    [state?.days, state?.config, state?.subjects, state?.profile.plan_start],
   );
 
   // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
@@ -107,6 +108,8 @@ export function App() {
   }
 
   const cycle = computed!;
+  // The configuration as the cycle reads it: a plan leaves the typed number of subjects aside.
+  const config = { ...state.config, target_subject_count: planTarget(state.config, state.profile.plan_start) };
 
   return (
     <AccuracyTarget.Provider value={state.config.accuracy_target}>
@@ -173,7 +176,7 @@ export function App() {
                   totals={cycle.totals}
                   minutes={cycle.minutes}
                   base={cycle.base}
-                  config={state.config}
+                  config={config}
                   days={state.days}
                   practice={practice}
                   onDayHours={actions.updateDay}
@@ -183,7 +186,12 @@ export function App() {
                     <SubjectManagerButton
                       subjects={state.subjects}
                       modules={state.modules}
-                      target={state.config.target_subject_count}
+                      target={config.target_subject_count}
+                      planStart={state.profile.plan_start}
+                      examDate={state.profile.exam_date}
+                      onSetPlan={actions.setPlan}
+                      onActivate={actions.activateSubject}
+                      onQueue={actions.queueSubject}
                       items={cycle.items}
                       withProgress={new Set(state.progress.map((p) => p.subject_id))}
                       onAdd={actions.addSubject}
@@ -213,7 +221,8 @@ export function App() {
             )}
             <AvailabilityPanel days={state.days} onChange={actions.updateDay} />
             <CycleSummaryCard
-              config={state.config}
+              config={config}
+              planned={state.profile.plan_start !== null}
               weekly={cycle.weekly}
               hours={cycle.hours}
               minutes={cycle.minutes}

@@ -203,6 +203,9 @@ export function useStudyCycle() {
           dismissActions();
           toast({ title: msg.reset, description: stopAutoBackup() ? msg.autoStopped : undefined });
         }, 'resetDefaults'),
+      setPlan: (on: boolean) => mutate(null, 'setPlan', on, todayInSaoPaulo()),
+      activateSubject: (id: number, override: boolean) => mutate(null, 'activateSubject', id, todayInSaoPaulo(), override),
+      queueSubject: (id: number) => mutate(null, 'queueSubject', id),
       completeOnboarding: (input: OnboardingInput) => stored('completeOnboarding', input, todayInSaoPaulo()),
       advanceRampUp: (today: string) => mutate(null, 'advanceRampUp', today),
       addActivity: (input: ActivityInput) => stored('addActivity', input),

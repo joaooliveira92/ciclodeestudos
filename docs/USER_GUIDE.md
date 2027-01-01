@@ -43,6 +43,20 @@ Once set up, `Build the cycle` goes straight to `Study Cycle`.
 Each area of the list (Tax, Courts, Judiciary, Police, IT and so on) brings its usual subjects, shown
 before you go on and added to the cycle when you finish, to rename or remove there. `Other` adds none.
 
+### Progressive plan
+
+The plan brings subjects into the cycle a few at a time. A queued subject gets no time in the cycle; its topics,
+reviews and sessions work as usual. Start or stop it at the top of `Manage subjects`: starting keeps every subject you
+have in the cycle, and new ones wait in the queue until you press `Activate`. A row's menu moves one back.
+
+The plan holds 8 active subjects in its first 60 days and 22 after; `Activate` asks before going past that. While it
+is on, the cycle is shared by the active subjects, and the typed number of subjects is left aside. The plan is shown
+as Post-Edital while there is an exam date ahead, and as Pre-Edital otherwise.
+
+The `Tax` area starts with the plan on: Tax Law, General Accounting, Portuguese Language, Constitutional Law,
+Administrative Law, and Logical and Mathematical Reasoning in the cycle, and Statistics, Auditing and Data Analysis
+queued.
+
 ## Today
 
 `Today` is where the app opens once a subject is registered. It names the block to study (the one left unfinished,

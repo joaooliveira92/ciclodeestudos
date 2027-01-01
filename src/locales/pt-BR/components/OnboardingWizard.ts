@@ -9,6 +9,7 @@ const pt: typeof en = {
   area: 'Área ou carreira',
   areaPlaceholder: 'Escolha ou digite sua área',
   subjects: 'Disciplinas que vamos adicionar',
+  queued: (names: string) => `Na fila para depois: ${names}. Elas entram no ciclo quando você as ativar.`,
   subjectsHint: 'Você pode renomear ou remover depois, no Ciclo Pré.',
   noSubjects: 'Você adiciona as disciplinas depois, no Ciclo Pré.',
   goal: 'Objetivo de estudo',

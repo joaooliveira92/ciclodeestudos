@@ -17,6 +17,8 @@ interface Props extends ManagerActions {
   subjects: Subject[];
   modules: StudyModule[];
   target: number | null;
+  planStart: string | null;
+  examDate: string | null;
   items: CycleItem[];
   withProgress: Set<number>;
 }

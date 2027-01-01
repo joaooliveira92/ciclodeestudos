@@ -1,4 +1,4 @@
-import { Calculator, Ellipsis, Info, Plus, Trash2, X } from 'lucide-preact';
+import { Calculator, Ellipsis, Info, ListEnd, Plus, Trash2, X } from 'lucide-preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import {
   DropdownMenu,
@@ -16,10 +16,13 @@ import type { EmphasisChange, StudyModule, Subject, SubjectPatch } from '../db/t
 import { isActive, type CycleItem } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
+import { activeCap, isQueued, planDay, planMode } from '../domain/plan';
+import { daysBetween } from '../domain/questions';
 import { commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { COLOR_SLOTS } from '../domain/subjectColor';
 import { confirm } from '../state/confirm';
+import { useToday } from '../state/useToday';
 import { CommitInput } from './CommitInput';
 import { CycleRing } from './CycleRing';
 import { SubjectColors } from './SubjectMark';
@@ -42,6 +45,9 @@ export interface ManagerActions {
   onDeleteModule: (id: number) => void;
   onSetEmphases: (changes: EmphasisChange[]) => void;
   onTargetChange: (target: number | null) => void;
+  onSetPlan: (on: boolean) => void;
+  onActivate: (id: number, override: boolean) => void;
+  onQueue: (id: number) => void;
 }
 
 interface Props extends ManagerActions {
@@ -49,6 +55,9 @@ interface Props extends ManagerActions {
   subjects: Subject[];
   modules: StudyModule[];
   target: number | null;
+  /** Day 1 of the progressive plan; null without one. */
+  planStart: string | null;
+  examDate: string | null;
   /** The cycle the subjects make, in the order of study. */
   items: CycleItem[];
   /** Subjects with recorded progress, which deleting would erase. */
@@ -67,6 +76,10 @@ type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'
   subject: Subject;
   /** Saves the name, unless another subject has it. */
   onRename: (id: number, name: string) => void;
+  /** Whether it waits in the plan's queue; null without a plan. */
+  queued: boolean | null;
+  onActivate: (subject: Subject) => void;
+  onQueue: (id: number) => void;
 };
 
 interface ColorMenuProps {
@@ -124,7 +137,7 @@ function ColorMenu({ label, value, slot, none, onChange }: ColorMenuProps) {
 }
 
 /** Moving and removing, the two things done rarely, share one menu per subject. */
-function RowMenu({ subject, modules, withProgress, onUpdate, onDelete }: Omit<RowProps, 'onRename'>) {
+function RowMenu({ subject, modules, withProgress, onUpdate, onDelete, queued, onQueue }: Omit<RowProps, 'onRename' | 'onActivate'>) {
   const name = subject.name.trim() || common.noNameLower;
   const trigger = useRef<HTMLButtonElement>(null);
   // Outside a modal <dialog> the menu would be covered and inert.
@@ -163,6 +176,12 @@ function RowMenu({ subject, modules, withProgress, onUpdate, onDelete }: Omit<Ro
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
           </>
+        )}
+        {queued === false && (
+          <DropdownMenuItem onClick={() => onQueue(subject.id)}>
+            <ListEnd aria-hidden="true" />
+            {msg.toQueue}
+          </DropdownMenuItem>
         )}
         <DropdownMenuItem variant="destructive" onClick={remove}>
           <Trash2 aria-hidden="true" />
@@ -260,6 +279,14 @@ function Row(props: RowProps) {
           value={subject.name}
           onCommit={(next) => onRename(subject.id, next)}
         />
+        {props.queued && (
+          <>
+            <span class="shrink-0 text-xs text-fg-3">{msg.queued}</span>
+            <button type="button" class="btn shrink-0" aria-label={msg.activateOf(name)} onClick={() => props.onActivate(subject)}>
+              {msg.activate}
+            </button>
+          </>
+        )}
       </span>
       {number(msg.points, msg.pointsOf(name), subject.points, (raw) => {
         const points = commitPoints(raw);
@@ -301,6 +328,23 @@ export function SubjectManager(props: Props) {
 
   const taken = subjects.map((s) => s.name);
   const named = subjects.filter(isActive).length;
+  const { planStart, examDate } = props;
+  const today = useToday();
+  const active = subjects.filter((s) => isActive(s) && !isQueued(s, planStart)).length;
+  const cap = planStart === null ? null : activeCap(planStart, today);
+
+  const activateSubject = async (subject: Subject) => {
+    const over = cap !== null && active >= cap;
+    const yes =
+      !over ||
+      (await confirm({ title: msg.overCapQuestion, description: msg.overCapWarning(cap), confirmLabel: msg.activate, tone: 'default' }));
+    if (yes) props.onActivate(subject.id, over);
+  };
+
+  const stopPlan = async () => {
+    const yes = await confirm({ title: msg.stopQuestion, description: msg.stopWarning, confirmLabel: msg.stopPlan, tone: 'default' });
+    if (yes) props.onSetPlan(false);
+  };
   const points = totalPoints(subjects);
   const suggestions = suggestEmphases(subjects);
 
@@ -341,6 +385,19 @@ export function SubjectManager(props: Props) {
       <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6" data-scroll>
         {view === 'cycle' && <CycleRing items={props.items} />}
         <div ref={list} class="mx-auto max-w-3xl space-y-4" hidden={view !== 'list'}>
+          <section class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2" aria-label={msg.plan}>
+            <div class="min-w-0">
+              <h3 class="font-medium">{msg.plan}</h3>
+              <p class="text-xs text-fg-2">
+                {planStart === null
+                  ? msg.planOff
+                  : `${planMode(examDate, today) === 'post' ? msg.postEdital(daysBetween(today, examDate!)) : msg.preEdital} · ${msg.planStatus(planDay(planStart, today), active, cap!)}`}
+              </p>
+            </div>
+            <button type="button" class="btn" onClick={planStart === null ? () => props.onSetPlan(true) : stopPlan}>
+              {planStart === null ? msg.startPlan : msg.stopPlan}
+            </button>
+          </section>
           {subjects.length > 0 && (
             <div class={`hidden! px-[calc(0.5rem+1px)] text-xs text-fg-3 sm:grid! ${ROW}`} aria-hidden="true">
               <span class="pl-12">{common.subject}</span>
@@ -409,7 +466,14 @@ export function SubjectManager(props: Props) {
                 {members.length > 0 && (
                   <ul class="divide-y divide-line border-b border-line">
                     {members.map((s) => (
-                      <Row key={s.id} subject={s} {...props} onRename={rename} />
+                      <Row
+                        key={s.id}
+                        subject={s}
+                        {...props}
+                        onRename={rename}
+                        queued={planStart === null || !isActive(s) ? null : isQueued(s, planStart)}
+                        onActivate={activateSubject}
+                      />
                     ))}
                   </ul>
                 )}

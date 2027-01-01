@@ -77,6 +77,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const areas = careerAreas();
   const chosen = areas.find((a) => a.name.toLocaleLowerCase() === area.trim().toLocaleLowerCase());
   const subjects = chosen?.subjects ?? [];
+  const queued = chosen?.queued ?? [];
   const parsed = parseDecimal(hoursText);
   const hours = parsed !== null && parsed >= 0.25 && parsed <= HOURS_MAX ? clampHours(parsed) : null;
   const date = undecided ? null : examDate;
@@ -110,7 +111,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
     setTried(false);
     if (!last) return setStep(step + 1);
     setSaving(true);
-    await onComplete({ fullName, targetArea: chosen?.name ?? area.trim(), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects });
+    await onComplete({ fullName, targetArea: chosen?.name ?? area.trim(), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects, queued });
     setSaving(false);
   };
 
@@ -168,6 +169,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
                     </li>
                   ))}
                 </ul>
+                {queued.length > 0 && <p class="mt-3 text-xs text-fg-2">{msg.queued(queued.join(', '))}</p>}
                 <p class="mt-3 text-xs text-fg-3">{msg.subjectsHint}</p>
               </section>
             )}

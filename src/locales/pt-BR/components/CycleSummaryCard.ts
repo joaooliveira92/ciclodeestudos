@@ -9,6 +9,7 @@ const pt: typeof en = {
   totalMinutes: 'Duração total em min',
   minute: ['minuto', 'minutos'] as [string, string],
   count: 'Qtde de disciplinas do Ciclo',
+  followingPlan: 'Segue as matérias ativas do plano',
   following: 'Acompanhando as disciplinas cadastradas',
   average: 'Tempo médio para cada disciplina',
   register: 'Cadastre as disciplinas ou informe a quantidade',
