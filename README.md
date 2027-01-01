@@ -159,6 +159,10 @@ fails to load reloads the page once per build, unless offline.
 
 ## Backup
 
+Once there is history, `Hoje` asks for a backup if none was exported on the device in the last 7 days; `Agora não`
+hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
+to keep the data.
+
 `Configurações` > `Dados e backup` > `Exportar backup` saves every stored row to a JSON file, and `Restaurar backup` replaces the data
 with a file's, offering `Desfazer`. The file is loaded into the app's own schema in one transaction
 (`importData` in `src/db/repository.ts`), so a bad file changes nothing. A new table has to be added to `TABLES`

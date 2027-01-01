@@ -1,5 +1,6 @@
 import type { Backup } from './db/types';
 import { todayInSaoPaulo } from './domain/date';
+import { noteBackup } from './state/backupLog';
 import { confirm } from './state/confirm';
 import { toast } from './state/toast';
 import { common } from './i18n/common';
@@ -29,6 +30,8 @@ export async function downloadBackup(read: () => Promise<Backup>) {
     const url = URL.createObjectURL(new Blob([JSON.stringify(await read())], { type: 'application/json' }));
     const link = Object.assign(document.createElement('a'), { href: url, download: `ciclo-pre-${todayInSaoPaulo()}.json` });
     link.click();
+    // The browser doesn't say whether the file was kept: asking for it is what is known.
+    noteBackup(todayInSaoPaulo());
     // Some browsers read the address only after the click returns.
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   } catch (error) {

@@ -168,7 +168,7 @@ export function App() {
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
             <SectionTabs current={view} />
             {view === 'hoje' ? (
-              <Today state={state} questions={questions} items={cycle.items} onSetRound={actions.setQuestionRound} />
+              <Today state={state} questions={questions} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} />
             ) : view === 'questoes' ? (
               <QuestionControl
                 questions={questions}
