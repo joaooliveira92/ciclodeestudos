@@ -7,7 +7,7 @@ test('a tax student starts with six subjects in the cycle and three queued, and 
   const wizard = page.getByRole('dialog', { name: 'Student profile' });
   await wizard.getByRole('textbox', { name: 'Name' }).fill('Ana');
   await choose(wizard.getByRole('combobox', { name: 'Field or career' }), 'Tax');
-  await expect(wizard.getByText('Queued for later: Statistics, Auditing, Data Analysis.')).toBeVisible();
+  await expect(wizard.getByText('Saved for later: Statistics, Auditing, Data Analysis.')).toBeVisible();
   await wizard.getByRole('button', { name: 'Next' }).click();
   const routine = page.getByRole('dialog', { name: 'Goal and routine' });
   await routine.getByRole('textbox', { name: 'Study goal' }).fill('Revenue Service');
@@ -52,8 +52,9 @@ test('the plan asks before going over its limit, and stopping it brings every su
 
   // Queued subjects can be left out of the list, and the choice is remembered.
   await manager.getByRole('button', { name: 'Actions for Ninth' }).click();
-  await page.getByRole('menuitem', { name: 'Move to queue' }).click();
-  const show = manager.getByRole('checkbox', { name: 'Show queued subjects (1)' });
+  await page.getByRole('menuitem', { name: 'Study later' }).click();
+  await expect(manager.getByRole('img', { name: 'Saved for later' })).toBeVisible();
+  const show = manager.getByRole('checkbox', { name: 'Show subjects saved for later (1)' });
   const ninth = manager.getByRole('textbox', { name: 'Name of Ninth' });
   await show.click();
   await expect(ninth).toHaveCount(0);
@@ -68,7 +69,7 @@ test('the plan asks before going over its limit, and stopping it brings every su
   await plan.getByRole('button', { name: 'Stop plan' }).click();
   await question.getByRole('button', { name: 'Stop plan' }).click();
   await expect(plan.getByRole('button', { name: 'Start plan' })).toBeVisible();
-  await expect(manager.getByText('Queued')).toHaveCount(0);
+  await expect(manager.getByRole('img', { name: 'Saved for later' })).toHaveCount(0);
 });
 
 test('finishing a reading brings the offer of the next subject to today', async ({ page }) => {

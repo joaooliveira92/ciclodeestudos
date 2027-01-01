@@ -61,7 +61,8 @@ The base block is 30, 40 or 50 min, or a number you type. Changing the style kee
 
 The plan brings subjects into the cycle a few at a time. A queued subject gets no time in the cycle; its topics,
 reviews and sessions work as usual. Start or stop it at the top of `Manage subjects`: starting keeps every subject you
-have in the cycle, and new ones wait in the queue until you press `Activate`. A row's menu moves one back.
+have in the cycle, and new ones wait in the queue until you press `Activate`. A row's menu has `Study later`, which moves one back to
+the queue; a moon marks the subjects waiting there.
 
 The plan holds 8 active subjects in its first 60 days and 22 after; `Activate` asks before going past that. While it
 is on, the cycle is shared by the active subjects, and the typed number of subjects is left aside. The plan is shown
