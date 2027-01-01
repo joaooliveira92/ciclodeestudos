@@ -25,6 +25,7 @@ import { warmAll } from './lazy';
 import { keepForOffline } from './offline';
 import { useAutoBackup } from './state/autoBackup';
 import { AccuracyTarget } from './state/target';
+import { useRampUp } from './state/useRampUp';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
 import { ExecutionViews, preloadView, QuestionControl, Today } from './views';
@@ -120,6 +121,7 @@ export function App() {
 
   // Kept apart from the cycle: a change of hours must not walk the whole ledger again.
   const today = useToday();
+  useRampUp(state, today, actions.advanceRampUp);
   const sessions = useMemo(() => (state ? sessionResults(state.activities, state.questions) : []), [state?.activities, state?.questions]);
   // The ledger as the screens count it: each topic with what sessions added to it.
   const questions = useMemo(() => (state ? withSessions(state.questions, sessions) : []), [state?.questions, sessions]);
@@ -169,7 +171,7 @@ export function App() {
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
         {view === 'hoje' ? (
-          <Today title={PAGE_TITLES.hoje} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} />
+          <Today title={PAGE_TITLES.hoje} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} />
         ) : view !== 'ciclo' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>

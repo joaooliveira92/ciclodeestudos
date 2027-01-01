@@ -4,7 +4,10 @@ test('"Hoje" guides a new student to the cycle, then opens the app on the next b
   await open(page);
   await expect(page).not.toHaveURL(/#hoje/);
   await open(page, '#hoje');
-  await page.getByRole('link', { name: 'Montar o ciclo' }).click();
+  await page.getByRole('button', { name: 'Montar o ciclo' }).click();
+  await expect(page.getByRole('dialog', { name: 'Perfil do Estudante' })).toBeVisible();
+  await page.getByRole('button', { name: 'Fechar' }).click();
+  await open(page, '#ciclo');
   await addSubject(page, 'Redes');
 
   await open(page);

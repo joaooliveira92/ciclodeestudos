@@ -3,7 +3,8 @@ import { COLOR_SLOTS } from '../domain/subjectColor';
 import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { mockProblem } from '../domain/mock';
-import { HOURS_MAX } from '../domain/parse';
+import { rampAdvised, rampSchedule, rampStep } from '../domain/onboarding';
+import { clampHours, HOURS_MAX } from '../domain/parse';
 import type {
   Activity,
   ActivityInput,
@@ -17,6 +18,7 @@ import type {
   MockExam,
   MockExamInput,
   MockResult,
+  OnboardingInput,
   ProfilePatch,
   ProgressPatch,
   QuestionTopic,
@@ -34,6 +36,7 @@ import type {
 } from './types';
 import {
   DEFAULT_ACCURACY_TARGET,
+  EXPERIENCE_LEVELS,
   MAX_ACCURACY_TARGET,
   MAX_ACTIVITY_MINUTES,
   MAX_ACTIVITY_PAGES,
@@ -52,6 +55,7 @@ const msg = messages(
   {
     badGaps: 'Intervalos de revisão inválidos.',
     badTarget: 'Meta de acerto inválida.',
+    badOnboarding: 'Confira os dados do perfil e da rotina.',
     studiedBelow: (minutes: number) => `As atividades desta disciplina já somam ${minutes} min. Exclua uma atividade para diminuir o total.`,
     missingResult: 'Informe o total de questões e o número de acertos.',
     integers: 'Use apenas números inteiros, a partir de zero.',
@@ -74,6 +78,7 @@ const msg = messages(
   {
     badGaps: 'Invalid review intervals.',
     badTarget: 'Invalid accuracy target.',
+    badOnboarding: 'Check your profile and schedule.',
     studiedBelow: (minutes: number) => `This subject’s activities already add up to ${minutes} min. Delete an activity to lower the total.`,
     missingResult: 'Enter the number of questions and of correct answers.',
     integers: 'Use whole numbers only, zero or more.',
@@ -229,6 +234,13 @@ const CONFIG_COLUMNS: Record<string, string> = {
 
 const PROFILE_ADDED_COLUMNS: Record<string, string> = {
   exam_date: "TEXT CHECK (exam_date IS NULL OR exam_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+  target_area: "TEXT NOT NULL DEFAULT ''",
+  experience_level: `TEXT CHECK (experience_level IS NULL OR experience_level IN (${EXPERIENCE_LEVELS.map((l) => `'${l}'`).join(', ')}))`,
+  target_daily_hours: `REAL CHECK (target_daily_hours > 0 AND target_daily_hours <= ${HOURS_MAX})`,
+  ramp_start: "TEXT CHECK (ramp_start IS NULL OR ramp_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+  ramp_hours: "TEXT NOT NULL DEFAULT ''",
+  ramp_applied: `REAL CHECK (ramp_applied >= 0 AND ramp_applied <= ${HOURS_MAX})`,
+  onboarded_on: "TEXT CHECK (onboarded_on IS NULL OR onboarded_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
 };
 
 const TOPIC_COLUMNS: Record<string, string> = {
@@ -377,7 +389,9 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   profile: (db) =>
     rows<StudentProfile>(
       db,
-      'SELECT full_name, education, birth_date, next_exam, exam_date, approvals FROM student_profile WHERE id = 1',
+      `SELECT full_name, education, birth_date, next_exam, exam_date, approvals, target_area, experience_level,
+              target_daily_hours, ramp_start, ramp_hours, ramp_applied, onboarded_on
+       FROM student_profile WHERE id = 1`,
     )[0],
   progress: (db) => rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
   cursor: (db) =>
@@ -567,6 +581,7 @@ const PROFILE_COLUMNS: Record<keyof ProfilePatch, string> = {
   nextExam: 'next_exam',
   examDate: 'exam_date',
   approvals: 'approvals',
+  targetArea: 'target_area',
 };
 
 const PROGRESS_COLUMNS: Record<keyof ProgressPatch, string> = {
@@ -606,6 +621,40 @@ function updateFields<P extends object>(
 
 export function updateProfile(db: Database, patch: ProfilePatch) {
   updateFields(db, 'student_profile', 'id', 1, PROFILE_COLUMNS, patch);
+}
+
+/**
+ * The first set-up, stored whole or not at all: who studies, for what, and the week's hours, which are the
+ * ramp-up's first ones when it was accepted.
+ */
+export function completeOnboarding(db: Database, input: OnboardingInput, today: string) {
+  const { level, examDate } = input;
+  const [fullName, targetArea, goal] = [input.fullName, input.targetArea, input.goal].map((text) => text.trim());
+  const target = clampHours(input.dailyHours);
+  const valid =
+    fullName && targetArea && goal && EXPERIENCE_LEVELS.includes(level) && target > 0 &&
+    isDay(today) && (examDate === null || (isDay(examDate) && examDate > today));
+  if (!valid) throw new Error(msg.badOnboarding);
+  const schedule = input.rampUp && rampAdvised(level, target) ? rampSchedule(target, today, examDate) : null;
+  const hours = schedule ? schedule[0] : target;
+  db.transaction(() => {
+    db.exec({
+      sql: `UPDATE student_profile SET full_name = ?, target_area = ?, next_exam = ?, experience_level = ?, exam_date = ?,
+              target_daily_hours = ?, ramp_start = ?, ramp_hours = ?, ramp_applied = ?, onboarded_on = ? WHERE id = 1`,
+      bind: [fullName, targetArea, goal, level, examDate, target, schedule && today, schedule?.join(',') ?? '', schedule && hours, today],
+    });
+    db.exec({ sql: 'UPDATE daily_availability SET net_hours = ?', bind: [hours] });
+  });
+}
+
+/** Raises the availability to the week of the ramp-up that `today` falls in. */
+export function advanceRampUp(db: Database, today: string) {
+  db.transaction(() => {
+    const step = rampStep(SLICES.profile(db), SLICES.days(db), today);
+    if (!step) return;
+    db.exec({ sql: 'UPDATE daily_availability SET net_hours = ? WHERE net_hours = ?', bind: [step.to, step.from] });
+    db.exec({ sql: 'UPDATE student_profile SET ramp_applied = ? WHERE id = 1', bind: [step.to] });
+  });
 }
 
 /**
@@ -1051,7 +1100,7 @@ export function exportData(db: Database): Backup {
   return { app: 'ciclo-pre', version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
-const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on']);
+const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on', 'ramp_start', 'onboarded_on']);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -1134,6 +1183,8 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   },
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
+  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days')),
+  advanceRampUp: (db, today) => (advanceRampUp(db, today), read(db, 'profile', 'days')),
   updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
   updateCursor: (db, patch) => (updateCursor(db, patch), read(db, 'cursor')),
   advanceCursorBlock: (db, today) => (advanceCursorBlock(db, today), read(db, 'cursor')),
