@@ -86,8 +86,36 @@ describe('a countdown', () => {
     expect(timer.elapsedSeconds(stored())).toBe(600);
     timer.resumeSession();
     open(timer, 1);
-    expect(stored().ringing).toBe(false);
-    expect(timer.elapsedSeconds(stored())).toBe(660);
+    expect(stored()).toMatchObject({ since: null, done: true });
+    expect(timer.elapsedSeconds(stored())).toBe(600);
+  });
+
+  it('starts a break that outlives the session, until it ends or is skipped', async () => {
+    const timer = await load();
+    timer.startSession(1, null, 10);
+    open(timer, 10);
+    expect(timer.breakSeconds()).toBe(300);
+    minutes(2);
+    timer.discardSession();
+    expect((await load()).breakSeconds()).toBe(180);
+    minutes(3);
+    expect(timer.breakSeconds()).toBeNull();
+
+    timer.startSession(1, null, 50);
+    open(timer, 50);
+    expect(timer.breakSeconds()).toBe(600);
+    timer.skipBreak();
+    expect(timer.breakSeconds()).toBeNull();
+    expect(stored()).toMatchObject({ ringing: false, done: true });
+  });
+
+  it('ends a break when another session starts', async () => {
+    const timer = await load();
+    timer.startSession(1, null, 10);
+    open(timer, 10);
+    timer.discardSession();
+    timer.startSession(1, null);
+    expect(timer.breakSeconds()).toBeNull();
   });
 
   it('does not run on while paused', async () => {
