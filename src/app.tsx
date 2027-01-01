@@ -19,6 +19,7 @@ import { buildCycle, isActive } from './domain/calc';
 import { mockResults } from './domain/mock';
 import { nextOffer } from './domain/offer';
 import { planTarget } from './domain/plan';
+import { studySplits } from './domain/split';
 import { sessionResults, withSessions } from './domain/practice';
 import { bySubject } from './domain/stats';
 import { colorSlots } from './domain/subjectColor';
@@ -104,6 +105,11 @@ export function App() {
     [state?.subjects, state?.profile, state?.days, state?.progress, state?.studyLog, today],
   );
 
+  const splits = useMemo(
+    () => (state ? studySplits(state, today) : new Map()),
+    [state?.subjects, state?.profile, state?.progress, state?.activities, today],
+  );
+
   const colors = useMemo(() => colorSlots(state?.subjects ?? []), [state?.subjects]);
 
   if (blocked) return <BlockedNotice reason={blocked} />;
@@ -145,7 +151,7 @@ export function App() {
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
         {view === 'today' ? (
-          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} />
+          <Today title={pageTitles().today} state={state} questions={questions} extra={extra} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} choosing={choosing} onChoosing={setChoosing} onCompleteOnboarding={actions.completeOnboarding} splits={splits} offer={offer} onActivate={(id) => actions.activateSubject(id, false)} />
         ) : view !== 'cycle' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{pageTitles()[view]}</h1>
@@ -199,6 +205,7 @@ export function App() {
                       onActivate={actions.activateSubject}
                       onQueue={actions.queueSubject}
                       offer={offer}
+                      splits={splits}
                       progress={state.progress}
                       onLessons={actions.setLessons}
                       items={cycle.items}

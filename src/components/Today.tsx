@@ -15,6 +15,7 @@ import { pace } from '../domain/analytics';
 import type { Offer } from '../domain/offer';
 import { needsOnboarding } from '../domain/onboarding';
 import type { PracticeResult } from '../domain/practice';
+import type { Split } from '../domain/split';
 import { dueReviews, lastStudy, nextSession, nextStudy, weekReview, withSession, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
@@ -28,6 +29,7 @@ import { OnboardingWizard } from '../views';
 import { EmptyState } from './EmptyState';
 import { PanelHeader } from './PanelHeader';
 import { PlanOffer } from './PlanOffer';
+import { StudySplit } from './StudySplit';
 import { RoundCell } from './RoundCell';
 import { SIDE_PANEL, SidePanelLayout } from './SidePanelLayout';
 import { SubjectMark } from './SubjectMark';
@@ -113,10 +115,12 @@ interface Props {
   /** Resolves to whether the first set-up was stored. */
   onCompleteOnboarding: (input: OnboardingInput) => Promise<boolean>;
   offer: Offer | null;
+  /** The plan's theory and questions, by subject. */
+  splits: Map<number, Split>;
   onActivate: (id: number) => void;
 }
 
-export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate }: Props) {
+export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate, splits }: Props) {
   const today = useToday();
   // Mounted from the first opening on, so that closing it keeps what was typed.
   const [wizard, setWizard] = useState<'unused' | 'open' | 'closed'>('unused');
@@ -265,6 +269,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 </p>
               )}
               {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
+              {splits.has(next.item.subject.id) && <StudySplit split={splits.get(next.item.subject.id)!} class="mt-1 text-fg-2" />}
             </div>
             {(last?.topic || last?.noted) && (
               <dl class="space-y-2 border-l-2 border-line pl-3">

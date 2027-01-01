@@ -60,6 +60,12 @@ subject's row in `Manage subjects`. With an
 exam date more than 90 days ahead it asks for 30 days since the last subject instead, and from 90 days on it offers
 none. `Activate` still works by hand.
 
+Each active subject of the plan has an aim for theory and questions, shown in `Manage subjects` and on `Today` for
+the subject to study: 70% theory at the start, sliding to 30% as its lessons are read. With no lessons counted it
+slides over the 120 days since the subject joined. In the last 60 days before the exam theory is at most 40%. Beside
+the aim is the split of the last 30 days, where a session saved without question counts, or with none answered, is
+theory. It is advice: the block's length doesn't change.
+
 The `Tax` area starts with the plan on: Tax Law, General Accounting, Portuguese Language, Constitutional Law,
 Administrative Law, and Logical and Mathematical Reasoning in the cycle, and Statistics, Auditing and Data Analysis
 queued.
