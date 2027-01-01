@@ -129,7 +129,6 @@ describe('effects', () => {
     'components/ExpandingDialog.tsx': 2,
     'components/Keyboard.tsx': 4,
     'components/QuestionControl.tsx': 2,
-    'components/SettingsDialog.tsx': 1,
     'components/ShortcutsHelp.tsx': 1,
     'components/SlidingNumber.tsx': 3,
     'components/SubjectManager.tsx': 1,
@@ -138,6 +137,7 @@ describe('effects', () => {
     'components/TimerBar.tsx': 5,
     'components/Toaster.tsx': 2,
     'components/TopBar.tsx': 2,
+    'components/settings/DataSection.tsx': 1,
     'lazy.tsx': 1,
   };
 

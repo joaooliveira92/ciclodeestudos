@@ -96,7 +96,14 @@
   --color-popover-foreground: var(--fg);
   --color-destructive: var(--danger);
   --color-ring: #0070f3;
+  --color-input: var(--line-strong);
+  --color-secondary: var(--surface);
+  --color-secondary-foreground: var(--fg);
 }
+
+/* Base UI says which way a control lies in `data-orientation`; shadcn components ask with these names. */
+@custom-variant data-horizontal (&:where([data-orientation='horizontal']));
+@custom-variant data-vertical (&:where([data-orientation='vertical']));
 
 /* Two columns, on a window tall enough to hold a side panel still. */
 @custom-variant pinned (@media (min-width: 64rem) and (min-height: 36rem));
