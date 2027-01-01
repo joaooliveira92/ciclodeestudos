@@ -19,6 +19,8 @@ const pt: typeof en = {
   removeQuestion: 'Remover disciplina?',
   removeWarning: (name: string) => `O avanço registrado em “${name}” será apagado.`,
   title: 'Disciplinas e módulos',
+  view: 'Visualização',
+  views: { list: 'Lista', cycle: 'Ciclo' },
   subject: 'disciplina',
   subjects: 'disciplinas',
   pointsTotal: (points: string) => `, ${points} pontos`,

@@ -29,7 +29,7 @@ Until the week has hours and there is a subject, `Study Cycle` opens with a shor
 subjects, then go to `Today`. It also restores a backup.
 
 `Your cycle` lists the subjects in order of study, each with its block in whole minutes; the blocks add up to the cycle
-length. `Manage subjects` adds, renames and removes them. A row's menu (`…` or right click) changes its emphasis and
+length. `Manage subjects` adds, renames and removes them, and its `Cycle` view draws the cycle as a ring, clockwise in the order of study. A row's menu (`…` or right click) changes its emphasis and
 its place, and a weight other than 1.0 is shown on the row.
 
 In a brand-new app (no name, no subject, no hours), `Build the cycle` on `Today` first asks for the profile (name and
