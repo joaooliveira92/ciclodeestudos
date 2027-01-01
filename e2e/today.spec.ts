@@ -153,3 +153,39 @@ test('the today page offers one way to start, and brings the timer bar on reques
   await page.keyboard.press('s');
   await expect(bar).toContainText('Networks');
 });
+
+test('the today page shows where the subject was left, and starts with that topic', async ({ page }) => {
+  await page.clock.install();
+  await open(page);
+  await addSubject(page, 'Networks');
+  await open(page, '#today');
+  const study = page.getByRole('region', { name: 'Study now' });
+  await expect(study).not.toContainText('Last topic');
+
+  const bar = page.getByRole('contentinfo', { name: 'Timer' });
+  await study.getByRole('button', { name: 'Study something else' }).click();
+  await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Networks');
+  await choose(bar.getByRole('combobox', { name: 'Topic (optional)' }), '+ New topic…');
+  const naming = page.getByRole('dialog', { name: 'New topic' });
+  await naming.getByRole('textbox', { name: 'Name' }).fill('Routing');
+  await naming.getByRole('button', { name: 'Save' }).click();
+  await expect(naming).toBeHidden();
+  // The new topic is picked once it is stored, which can be after the dialog closes.
+  await expect(bar.getByRole('combobox', { name: 'Topic (optional)' })).toContainText('Routing');
+  await bar.getByRole('button', { name: 'Start' }).click();
+  await page.clock.fastForward('01:00');
+  await bar.getByRole('button', { name: 'Pause' }).click();
+  await bar.getByRole('button', { name: 'Save' }).click();
+  const save = page.getByRole('dialog');
+  await save.locator('summary').click();
+  await save.getByRole('textbox', { name: /Notes/ }).fill('stopped at page 42');
+  await save.getByRole('button', { name: 'Save activity' }).click();
+  await expect(save).toBeHidden();
+
+  await page.reload();
+  await expect(study).toContainText('Routing');
+  await expect(study).toContainText('stopped at page 42');
+  await study.getByRole('button', { name: /^Start/ }).click();
+  await expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect(bar).toContainText('Routing');
+});

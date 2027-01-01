@@ -5,6 +5,8 @@ const pt: typeof en = {
   study: 'Estude agora',
   continuing: 'Continue o bloco que ficou pela metade.',
   nextInCycle: 'Próximo bloco do seu ciclo.',
+  lastTopic: 'Último assunto',
+  lastNote: (date: string) => `Última anotação, de ${date}`,
   split: (minutes: number, sessions: number, each: string) => `Bloco de ${minutes} min: ${sessions} sessões de ${each}, com pausa entre elas.`,
   splitLeft: (minutes: number, sessions: number) => `Faltam ${minutes} min deste bloco: faça em ${sessions} sessões, com pausa entre elas.`,
   upTo: (minutes: number) => `até ${minutes}`,

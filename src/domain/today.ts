@@ -1,5 +1,5 @@
 /** What the today page shows: the block to study, the reviews due and the effort so far. */
-import type { Day, QuestionTopic, StudyCursor } from '../db/types';
+import type { Activity, Day, QuestionTopic, StudyCursor } from '../db/types';
 import type { CycleItem } from './calc';
 import { addDays, hoursOn, totalHours, weekDates } from './calendar';
 import { blockTime } from './progress';
@@ -28,6 +28,29 @@ export function nextStudy(items: CycleItem[], cursor: StudyCursor): NextStudy | 
   const item = items.find((i) => i.subject.id === cursor.next_subject_id) ?? items[(at + 1) % items.length];
   const minutes = item.allocated === null ? 0 : Math.round(item.allocated);
   return { item, minutes: minutes || null, continuing: false };
+}
+
+export interface LastStudy {
+  topic: QuestionTopic | null;
+  /** The activity that holds the latest note. */
+  noted: Activity | null;
+}
+
+/**
+ * Where the student left a subject: the topic and the note of its latest activities, each looked for on
+ * its own, so that a session saved without one doesn't hide it. `activities` come ordered by date and start.
+ * A topic deleted or moved to another subject is passed over.
+ */
+export function lastStudy(activities: Activity[], topics: QuestionTopic[], subjectId: number): LastStudy {
+  const own = new Map(topics.filter((t) => t.subject_id === subjectId).map((t) => [t.id, t]));
+  const last: LastStudy = { topic: null, noted: null };
+  for (let i = activities.length - 1; i >= 0 && !(last.topic && last.noted); i--) {
+    const activity = activities[i];
+    if (activity.subject_id !== subjectId) continue;
+    last.topic ??= own.get(activity.topic_id!) ?? null;
+    if (activity.notes.trim()) last.noted ??= activity;
+  }
+  return last;
 }
 
 export interface DueReview {

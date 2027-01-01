@@ -14,7 +14,7 @@ import { daysBetween, roundLabels } from '../domain/questions';
 import { pace } from '../domain/analytics';
 import { needsOnboarding } from '../domain/onboarding';
 import type { PracticeResult } from '../domain/practice';
-import { dueReviews, nextSession, nextStudy, weekReview, type WeekReview } from '../domain/today';
+import { dueReviews, lastStudy, nextSession, nextStudy, weekReview, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
@@ -121,6 +121,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
   const rest = useBreak();
   const gaps = state.config.review_gaps;
   const next = nextStudy(items, state.cursor);
+  const last = next && lastStudy(state.activities, questions, next.item.subject.id);
   const reviews = dueReviews(questions, today, gaps);
 
   const studied = studiedDays(state.studyLog, today);
@@ -247,6 +248,27 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
               )}
               {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
             </div>
+            {(last?.topic || last?.noted) && (
+              <dl class="space-y-2 border-l-2 border-line pl-3">
+                {last.topic && (
+                  <div>
+                    <dt class="text-xs text-fg-2">{msg.lastTopic}</dt>
+                    <dd class="font-medium break-words">{last.topic.topic}</dd>
+                  </div>
+                )}
+                {last.noted && (
+                  <div>
+                    <dt class="text-xs text-fg-2">
+                      <a class="underline" href={`#activity/${last.noted.id}`}>
+                        {msg.lastNote(formatDate(last.noted.date))}
+                      </a>
+                    </dt>
+                    {/* A long note is cut here; the link above has all of it. */}
+                    <dd class="line-clamp-3 break-words whitespace-pre-line">{last.noted.notes}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
             {session ? (
               <p class="text-warn" role="status">
                 {stale ? msg.stale : session.done ? msg.done : session.since === null ? msg.paused : msg.running}
@@ -272,7 +294,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                       askToNotify();
                     }
                     onChoosing(false);
-                    startSession(next.item.subject.id, null, minutes);
+                    startSession(next.item.subject.id, last?.topic?.id ?? null, minutes);
                   }}
                 >
                   <Play size={14} aria-hidden="true" />

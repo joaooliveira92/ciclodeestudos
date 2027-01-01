@@ -3,6 +3,8 @@ export default {
   study: 'Study now',
   continuing: 'Finish the block you left halfway.',
   nextInCycle: 'The next block of your cycle.',
+  lastTopic: 'Last topic',
+  lastNote: (date: string) => `Last note, from ${date}`,
   split: (minutes: number, sessions: number, each: string) => `${minutes}-min block: ${sessions} sessions of ${each}, with a break between them.`,
   splitLeft: (minutes: number, sessions: number) => `${minutes} min left in this block: take it in ${sessions} sessions, with a break between them.`,
   upTo: (minutes: number) => `up to ${minutes}`,

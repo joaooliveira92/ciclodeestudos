@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { ROUND_COUNT, type Day, type QuestionTopic, type StudyCursor } from '../src/db/types';
+import { ROUND_COUNT, type Activity, type Day, type QuestionTopic, type StudyCursor } from '../src/db/types';
 import type { CycleItem } from '../src/domain/calc';
-import { dueReviews, nextSession, nextStudy, weekReview } from '../src/domain/today';
+import { dueReviews, lastStudy, nextSession, nextStudy, weekReview } from '../src/domain/today';
 
 const items = [1, 2, 3].map((id) => ({ subject: { id, name: `S${id}` }, allocated: 60 }) as CycleItem);
 const cursor = (stopped: number | null, elapsed = 0, next: number | null = null): StudyCursor => ({
@@ -114,5 +114,28 @@ describe('nextSession', () => {
     expect(nextSession(133 - 67, 90)).toEqual({ sessions: 1, minutes: 66 });
     expect(nextSession(200, 90)).toEqual({ sessions: 3, minutes: 67 });
     expect(nextSession(200 - 67, 90)).toEqual({ sessions: 2, minutes: 67 });
+  });
+});
+
+describe('lastStudy', () => {
+  // In the order the database gives them: by date and start.
+  const did = (id: number, topic_id: number | null, notes = '', subject_id = 1) => ({ id, subject_id, topic_id, notes }) as Activity;
+  const topics = [topic(1, []), topic(2, []), { ...topic(3, []), subject_id: 2 }];
+  const found = (activities: Activity[]) => {
+    const { topic, noted } = lastStudy(activities, topics, 1);
+    return [topic?.id ?? null, noted?.id ?? null];
+  };
+
+  it('takes the latest topic and note of the subject, not of another', () => {
+    expect(found([did(1, 1, 'old'), did(2, 2, 'page 42'), did(3, 3, 'other', 2)])).toEqual([2, 2]);
+  });
+
+  it('looks past a session saved without one of them', () => {
+    expect(found([did(1, 1), did(2, null, 'commas'), did(3, null, '  \n')])).toEqual([1, 2]);
+  });
+
+  it('passes over a topic that was deleted or moved to another subject', () => {
+    expect(found([did(1, 1), did(2, 9), did(3, 3)])).toEqual([1, null]);
+    expect(found([])).toEqual([null, null]);
   });
 });
