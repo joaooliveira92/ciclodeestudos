@@ -9,7 +9,7 @@ import sqlite3InitModule from '@sqlite.org/sqlite-wasm';
 import { describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import { DEFAULT_REVIEW_GAPS as GAPS, type Config, Day, QuestionTopic, Round, Subject } from '../src/db/types';
-import { buildCycle, isOutOfBand } from '../src/domain/calc';
+import { buildCycle, isTooShort } from '../src/domain/calc';
 import { addMonths, inSameMonth, monthGrid, weekdayIndex } from '../src/domain/calendar';
 import { CATALOG, normalize, searchCatalog } from '../src/domain/catalog';
 import { dateOf, isoOf } from '../src/domain/date';
@@ -249,7 +249,7 @@ describe('cycle', () => {
     const [item] = buildCycle(week([12.66666667, 0, 0, 0, 0, 0, 0]), { ...config, target_subject_count: 3 }, [
       subject(1, 'A', { emphasis: 1.07 }),
     ]).items;
-    expect(isOutOfBand(item.allocated!, config)).toBe(isOutOfBand(Math.round(item.allocated!), config));
+    expect(isTooShort(item.allocated!, config)).toBe(isTooShort(Math.round(item.allocated!), config));
   });
 
   it('the footer adds up: total allocated minus cycle length is the difference shown', () => {

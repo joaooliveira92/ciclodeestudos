@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, BarChart3, CircleAlert, ListChecks, MoreHorizontal, Play, Scale } from 'lucide-preact';
+import { ArrowDown, ArrowUp, BarChart3, ListChecks, MoreHorizontal, Play, Scale } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
 import {
   ContextMenu,
@@ -19,7 +19,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Config, Subject } from '../db/types';
-import { isOutOfBand } from '../domain/calc';
+import { isTooShort } from '../domain/calc';
 import { formatDecimal, formatEmphasis, formatHoursMinutes } from '../domain/format';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { formatAccuracy } from '../domain/questions';
@@ -57,7 +57,6 @@ const msg = messages(
     correct: 'Acertos',
     target: 'Meta de acerto',
     lateTopics: 'Assuntos com atraso',
-    outOfBand: (min: number, max: number) => `Fora da faixa de ${min}–${max} min`,
     record: 'Registrar questões',
     topic: 'assunto',
     topics: 'assuntos',
@@ -88,7 +87,6 @@ const msg = messages(
     correct: 'Correct answers',
     target: 'Accuracy target',
     lateTopics: 'Topics behind',
-    outOfBand: (min: number, max: number) => `Outside the ${min}–${max} min range`,
     record: 'Record questions',
     topic: 'topic',
     topics: 'topics',
@@ -237,7 +235,7 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
                 <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} data-menu-cmd={`menu-emphasis-${i + 1}`} closeOnClick>
                   <span class="num">{formatEmphasis(value)}x</span>
                   {minutes !== null && (
-                    <span class={`num ml-auto text-xs ${isOutOfBand(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
+                    <span class={`num ml-auto text-xs ${isTooShort(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
                       {formatDecimal(Math.round(minutes))} min
                     </span>
                   )}
@@ -343,7 +341,6 @@ function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDow
   const [menu, setMenu] = useState(false);
   const actions = { subject, allocated, config, onEmphasis, onMoveUp, onMoveDown };
   const rounded = allocated === null ? null : Math.round(allocated);
-  const outOfBand = allocated !== null && isOutOfBand(allocated, config);
   const extra = rounded === null ? null : formatHoursMinutes(rounded);
 
   return (
@@ -365,12 +362,6 @@ function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDow
         <div class="flex min-h-5 items-center gap-2 text-xs text-fg-2">
           <SubjectMark id={subject.id} />
           <Emphasis subject={subject} allocated={allocated} onEmphasis={onEmphasis} />
-          {outOfBand && (
-            <span class="num rise-in inline-flex items-center gap-1 font-medium text-warn">
-              <CircleAlert class="size-3.5 shrink-0" aria-hidden="true" />
-              {msg.outOfBand(config.ideal_min_minutes, config.ideal_max_minutes)}
-            </span>
-          )}
           <Actions {...actions} />
         </div>
         <div class="mt-1 flex items-baseline gap-3">

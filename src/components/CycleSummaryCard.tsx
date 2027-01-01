@@ -1,5 +1,6 @@
+import { CircleAlert } from 'lucide-preact';
 import type { Config } from '../db/types';
-import { isOutOfBand } from '../domain/calc';
+import { shortBlocks, type CycleItem, type ShortBlocks } from '../domain/calc';
 import { formatDecimal } from '../domain/format';
 import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
@@ -22,6 +23,11 @@ const msg = messages(
     average: 'Tempo médio para cada disciplina',
     register: 'Cadastre as disciplinas ou informe a quantidade',
     ideal: (min: number, max: number) => `Faixa ideal: ${min}–${max} min/ciclo`,
+    shortAverage: (min: number) => `Blocos abaixo de ${min} min.`,
+    addHours: (hours: string) => `Aumente a disponibilidade para ${hours} h por semana`,
+    orFewer: (count: number) => ` ou deixe até ${count} ${count === 1 ? 'disciplina' : 'disciplinas'} no ciclo`,
+    shortSubjects: (min: number, names: string) => `Blocos abaixo de ${min} min: ${names}.`,
+    raiseEmphasis: (value: string) => `Aumente a ênfase para pelo menos ${value}x.`,
   },
   {
     step: 'Steps 2 and 3',
@@ -37,6 +43,11 @@ const msg = messages(
     average: 'Average time per subject',
     register: 'Add your subjects or enter how many',
     ideal: (min: number, max: number) => `Ideal range: ${min}–${max} min/cycle`,
+    shortAverage: (min: number) => `Blocks under ${min} min.`,
+    addHours: (hours: string) => `Raise your availability to ${hours} h a week`,
+    orFewer: (count: number) => ` or keep up to ${count} ${count === 1 ? 'subject' : 'subjects'} in the cycle`,
+    shortSubjects: (min: number, names: string) => `Blocks under ${min} min: ${names}.`,
+    raiseEmphasis: (value: string) => `Raise the emphasis to at least ${value}x.`,
   },
 );
 
@@ -46,8 +57,8 @@ interface Props {
   hours: number;
   minutes: number;
   base: number | null;
-  /** Subjects registered, which stand in for the number until one is typed. */
-  registered: number;
+  /** The subjects registered, whose number stands in until one is typed. */
+  items: CycleItem[];
   onTargetChange: (target: number | null) => void;
 }
 
@@ -64,7 +75,17 @@ function Metric({ label, value, unit, hint }: { label: string; value: number; un
   );
 }
 
-export function CycleSummaryCard({ config, weekly, hours, minutes, base, registered, onTargetChange }: Props) {
+function warning(short: ShortBlocks, min: number) {
+  if (short.kind === 'emphasis') {
+    return `${msg.shortSubjects(min, short.names.join(', '))} ${msg.raiseEmphasis(formatDecimal(short.emphasis))}`;
+  }
+  const fewer = short.subjects > 0 ? msg.orFewer(short.subjects) : '';
+  return `${msg.shortAverage(min)} ${msg.addHours(formatDecimal(short.hours))}${fewer}.`;
+}
+
+export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, onTargetChange }: Props) {
+  const registered = items.length;
+  const short = shortBlocks(items, base, config);
   return (
     <section class="panel" aria-labelledby="cycle-title">
       <PanelHeader id="cycle-title" eyebrow={msg.step} title={msg.title} />
@@ -110,10 +131,16 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, registe
         </div>
         <span class="num inline-flex items-center gap-2 rounded-full border border-line px-2.5 py-1 text-[11px] text-fg-2">
           {base !== null && (
-            <span class={`size-1.5 rounded-full ${isOutOfBand(base, config) ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
+            <span class={`size-1.5 rounded-full ${short ? 'bg-warn' : 'bg-ok'}`} aria-hidden="true" />
           )}
           {msg.ideal(config.ideal_min_minutes, config.ideal_max_minutes)}
         </span>
+        {short && (
+          <p class="num rise-in flex w-full items-start gap-1.5 text-xs font-medium text-warn">
+            <CircleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
+            {warning(short, config.ideal_min_minutes)}
+          </p>
+        )}
       </div>
     </section>
   );

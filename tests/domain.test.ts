@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dateOf, formatDate, isoOf, todayInSaoPaulo } from '../src/domain/date';
 import { blockTime, emptyProgress, isSegmentFilled, progressRatio, SEGMENTS } from '../src/domain/progress';
 import type { Config, Day, Subject } from '../src/db/types';
-import { buildCycle } from '../src/domain/calc';
+import { buildCycle, shortBlocks } from '../src/domain/calc';
 import { formatDecimal, formatDelta, formatEmphasis } from '../src/domain/format';
 import { commitEmphasis, commitHours, commitSubjectCount, parseDecimal } from '../src/domain/parse';
 
@@ -62,6 +62,39 @@ describe('buildCycle', () => {
     expect(cycle.totals).toEqual({ total: 171, delta: -229, hasRoundingGap: false });
     const six = buildCycle(days, config(6), [subject(1, 'A'), subject(2, 'B')]);
     expect(six.totals).toEqual({ total: 133, delta: -267, hasRoundingGap: true });
+  });
+});
+
+describe('shortBlocks', () => {
+  const warn = (target: number | null, subjects: Subject[], week = days) =>
+    shortBlocks(buildCycle(week, config(target), subjects).items, buildCycle(week, config(target), subjects).base, config(target));
+  const five = (emphasis = 1) => Array.from({ length: 5 }, (_, i) => subject(i + 1, `S${i + 1}`, emphasis));
+  /** 24 h a week: a 480 min cycle. */
+  const day24: Day[] = days.map((d, i) => ({ ...d, net_hours: i < 6 ? 4 : 0 }));
+
+  it('does not flag blocks longer than the range, which are studied in sessions', () => {
+    expect(warn(null, five(), day24)).toBeNull();
+    expect(warn(1, [subject(1, 'A')], day24)).toBeNull();
+  });
+
+  it('gives one fix for a short average: hours, or a smaller cycle', () => {
+    // 400 min between 10 is 40; 10 blocks of 50 need 25 h a week, and 400 min hold 8 of 49,5.
+    const ten = Array.from({ length: 10 }, (_, i) => subject(i + 1, 'S'));
+    expect(warn(null, ten)).toEqual({ kind: 'average', hours: 25, subjects: 8 });
+    expect(warn(10, [])).toEqual({ kind: 'average', hours: 25, subjects: 8 });
+    expect(warn(1, [], days.map((d, i) => ({ ...d, net_hours: i ? 0 : 1 })))).toEqual({ kind: 'average', hours: 2.5, subjects: 0 });
+  });
+
+  it('names the subjects only emphasis shortens, with the emphasis that is enough', () => {
+    // A base of 80 min: 0,5x is 40, and 0,7x is 56.
+    const short = warn(5, [subject(1, 'A', 0.5), subject(2, 'B', 0.7)]);
+    expect(short).toEqual({ kind: 'emphasis', names: ['A'], emphasis: 0.7 });
+  });
+
+  it('is silent while there is nothing to judge or every block is long enough', () => {
+    expect(warn(null, [])).toBeNull();
+    // A short average that emphasis makes up for.
+    expect(warn(10, five(1.5))).toBeNull();
   });
 });
 

@@ -122,3 +122,19 @@ test('the keys beside the entries of the circle’s menu work while it is open',
   await page.keyboard.press('d');
   await expect(node).toHaveCount(0);
 });
+
+test('long blocks are not flagged, and short ones are warned once with a fix', async ({ page }) => {
+  await open(page);
+  // 20 h a week make a 400 min cycle: one long block, which `Hoje` splits.
+  await page.getByRole('textbox', { name: 'Horas líq. de Segunda' }).fill('20');
+  await page.keyboard.press('Tab');
+  await addSubject(page, 'Redes');
+  const summary = page.getByRole('region', { name: 'Duração do Ciclo' });
+  await expect(summary.getByText(/Blocos abaixo de/)).toBeHidden();
+
+  const count = summary.getByLabel('Qtde de disciplinas do Ciclo');
+  await count.fill('10');
+  await count.press('Tab');
+  await expect(page.getByText(/Blocos abaixo de/)).toHaveCount(1);
+  await expect(summary.getByText('Blocos abaixo de 50 min. Aumente a disponibilidade para 25 h por semana ou deixe até 8 disciplinas no ciclo.')).toBeVisible();
+});
