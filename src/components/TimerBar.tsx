@@ -1,4 +1,4 @@
-import { BellOff, ChevronDown, Pause, Play, Save, SkipForward, Trash2 } from 'lucide-preact';
+import { BellOff, Pause, Play, Save, SkipForward, Trash2 } from 'lucide-preact';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS, MAX_NOTES_LENGTH, type StudyCursor } from '../db/types';
 import { isActive, type CycleItem } from '../domain/calc';
@@ -37,6 +37,7 @@ import {
 } from '../state/timer';
 import { useTitleClock } from '../state/title';
 import { toast } from '../state/toast';
+import { useMediaQuery } from '../state/useMediaQuery';
 import { useWakeLock } from '../state/useWakeLock';
 import type { View } from '../state/useView';
 import { MainNav } from './MainNav';
@@ -181,6 +182,47 @@ export function TimerBar({ view, cursor, items, suggested, choosing, onChoosing 
     });
   };
 
+  // On a phone what to study is picked in a dialog, not in the bar.
+  const phone = useMediaQuery('(max-width: 47.999rem)');
+  const countdown = (
+    <label class="flex items-center gap-2 text-xs text-fg-2">
+      <span class={phone ? '' : 'max-sm:sr-only'}>{msg.countdown}</span>
+      <input
+        class={`field num w-20 text-right ${validMinutes ? '' : 'border-danger!'}`}
+        inputMode="numeric"
+        placeholder={unit.minute}
+        aria-label={msg.countdownLabel}
+        aria-invalid={!validMinutes}
+        value={duration}
+        onInput={(e) => setDuration(e.currentTarget.value)}
+      />
+    </label>
+  );
+  const useBlock = block !== null && (
+    <button type="button" class="btn" onClick={() => setDuration(String(block))}>
+      {msg.block(block)}
+    </button>
+  );
+  const startButton = (label: string) => (
+    <button
+      type="button"
+      class="btn-primary ml-auto gap-1.5"
+      disabled={!startable}
+      data-cmd="timer"
+      onClick={() => {
+        if (minutes !== null) {
+          unlockAlarm();
+          askToNotify();
+        }
+        startSession(subjectId!, topicId, minutes);
+        onChoosing(false);
+      }}
+    >
+      <Play size={14} aria-hidden="true" />
+      <span class={label}>{msg.start}</span>
+    </button>
+  );
+
   return (
     <footer
       ref={bar}
@@ -188,7 +230,7 @@ export function TimerBar({ view, cursor, items, suggested, choosing, onChoosing 
       class={`timer-bar border-t border-line-strong bg-panel ${away ? 'md:hidden' : ''}`}
       aria-label={msg.timer}
     >
-      <div class={`shell min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2 ${away ? 'hidden' : idle && !choosing ? 'hidden md:flex' : 'flex'}`}>
+      <div class={`shell min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2 ${away || (phone && idle) ? 'hidden' : 'flex'}`}>
         {session === null && rest !== null ? (
           <>
             <span class="live-dot size-2 rounded-full bg-ok" aria-hidden="true" />
@@ -199,7 +241,7 @@ export function TimerBar({ view, cursor, items, suggested, choosing, onChoosing 
             <SkipBreak class="ml-auto" />
           </>
         ) : session === null ? (
-          <>
+          !phone && <>
             <SubjectTopicFields
               class="w-full sm:w-auto sm:max-w-xl sm:flex-1"
               captions={false}
@@ -208,40 +250,9 @@ export function TimerBar({ view, cursor, items, suggested, choosing, onChoosing 
               topicId={topicId}
               onChange={(s, t) => setPicked([s, t])}
             />
-            <label class="flex items-center gap-2 text-xs text-fg-2">
-              <span class="max-sm:sr-only">{msg.countdown}</span>
-              <input
-                class={`field num w-20 text-right ${validMinutes ? '' : 'border-danger!'}`}
-                inputMode="numeric"
-                placeholder={unit.minute}
-                aria-label={msg.countdownLabel}
-                aria-invalid={!validMinutes}
-                value={duration}
-                onInput={(e) => setDuration(e.currentTarget.value)}
-              />
-            </label>
-            {block !== null && (
-              <button type="button" class="btn" onClick={() => setDuration(String(block))}>
-                {msg.block(block)}
-              </button>
-            )}
-            <button
-              type="button"
-              class="btn-primary ml-auto gap-1.5"
-              disabled={!startable}
-              data-cmd="timer"
-              onClick={() => {
-                if (minutes !== null) {
-                  unlockAlarm();
-                  askToNotify();
-                }
-                startSession(subjectId!, topicId, minutes);
-                onChoosing(false);
-              }}
-            >
-              <Play size={14} aria-hidden="true" />
-              <span class="max-sm:sr-only">{msg.start}</span>
-            </button>
+            {countdown}
+            {useBlock}
+            {startButton('max-sm:sr-only')}
           </>
         ) : (
           <>
@@ -357,20 +368,32 @@ export function TimerBar({ view, cursor, items, suggested, choosing, onChoosing 
           </>
         )}
       </div>
-      <div class={`flex items-center gap-1 border-line px-2 py-1.5 md:hidden ${away || (idle && !choosing) ? '' : 'border-t'}`}>
+      <div class={`flex items-center gap-1 border-line px-2 py-1.5 md:hidden ${away || idle ? '' : 'border-t'}`}>
         <MainNav current={view} className="min-w-0 flex-1" />
         <button
           type="button"
           class="btn-primary size-11 shrink-0 rounded-full px-0! disabled:opacity-35"
-          aria-label={choosing ? msg.closePicker : msg.openPicker}
-          aria-expanded={idle && choosing}
+          aria-label={msg.openPicker}
+          aria-haspopup="dialog"
           // Under way, the bar above already has the clock and its buttons.
           disabled={!idle}
-          onClick={() => onChoosing(!choosing)}
+          onClick={() => onChoosing(true)}
         >
-          {idle && choosing ? <ChevronDown size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+          <Play size={18} aria-hidden="true" />
         </button>
       </div>
+      {phone && idle && choosing && (
+        <Modal open onClose={() => onChoosing(false)} title={msg.openPicker}>
+          <div class="mt-4 space-y-3">
+            <SubjectTopicFields class="grid-cols-1!" subjectId={subjectId} topicId={topicId} onChange={(s, t) => setPicked([s, t])} />
+            <div class="flex flex-wrap items-center gap-2">
+              {countdown}
+              {useBlock}
+            </div>
+            <div class="flex">{startButton('')}</div>
+          </div>
+        </Modal>
+      )}
       {saving && session && (
         <FinishDialog session={session} cursor={cursor} items={items} onClose={() => setSaving(false)} onSaved={() => setPicked(null)} />
       )}

@@ -96,15 +96,20 @@ test('Tracking with no time recorded shows its empty state', async ({ page }) =>
   await expect(page.getByText('No time logged')).toBeVisible();
 });
 
-test('on a phone the links are at the foot, beside a button that opens the timer', async ({ page }) => {
+test('on a phone the links are at the foot, beside a button that asks what to study', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/#cycle');
+  await open(page);
+  await addSubject(page, 'Networks');
+  await page.reload();
+  await open(page, '#cycle');
   const bar = page.locator('#timer-bar');
   await expect(page.locator('header').getByRole('link', { name: 'Activities' })).toBeHidden();
-  await expect(bar.getByRole('button', { name: 'Start' })).toBeHidden();
+  await expect(bar.getByRole('button', { name: 'Start' })).toHaveCount(0);
   await bar.getByRole('button', { name: 'Choose what to study' }).click();
-  await expect(bar.getByRole('button', { name: 'Start' })).toBeVisible();
-  // Leaving the page puts the picker away.
-  await bar.getByRole('link', { name: 'Activities' }).click();
-  await expect(bar.getByRole('button', { name: 'Start' })).toBeHidden();
+  const dialog = page.getByRole('dialog', { name: 'Choose what to study' });
+  await expect(dialog.getByRole('combobox', { name: 'Subject' })).toBeVisible();
+  await expect(dialog.getByRole('combobox', { name: /Topic/ })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Start' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();
 });

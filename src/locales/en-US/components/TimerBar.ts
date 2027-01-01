@@ -1,6 +1,5 @@
 export default {
   openPicker: 'Choose what to study',
-  closePicker: 'Close the study picker',
   timer: 'Timer',
   start: 'Start',
   studyTime: 'Study time',
