@@ -228,7 +228,7 @@ export function App() {
               hours={cycle.hours}
               minutes={cycle.minutes}
               base={cycle.base}
-              registered={cycle.items.length}
+              items={cycle.items}
               onTargetChange={actions.setTargetCount}
             />
             <SubjectEditorList
