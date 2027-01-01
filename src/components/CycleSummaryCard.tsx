@@ -1,6 +1,5 @@
-import { CircleAlert } from 'lucide-preact';
 import type { Config } from '../db/types';
-import { shortBlocks, type CycleItem, type ShortBlocks } from '../domain/calc';
+import { shortBlocks, type CycleItem } from '../domain/calc';
 import { formatDecimal, unit } from '../domain/format';
 import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
@@ -36,20 +35,12 @@ function Metric({ label, value, unit, hint }: { label: string; value: number; un
   );
 }
 
-function warning(short: ShortBlocks, min: number) {
-  if (short.kind === 'emphasis') {
-    return `${msg.shortSubjects(min, short.names.join(', '))} ${msg.raiseEmphasis(formatDecimal(short.emphasis))}`;
-  }
-  const fewer = short.subjects > 0 ? msg.orFewer(short.subjects) : '';
-  return `${msg.shortAverage(min)} ${msg.addHours(formatDecimal(short.hours))}${fewer}.`;
-}
-
 export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, onTargetChange }: Props) {
   const registered = items.length;
   const short = shortBlocks(items, base, config);
   return (
     <section class="panel" aria-labelledby="cycle-title">
-      <PanelHeader id="cycle-title" eyebrow={msg.step} title={msg.title} />
+      <PanelHeader id="cycle-title" title={msg.title} />
       <dl class="grid divide-y divide-line border-b border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
         <Metric label={msg.weekly} value={weekly} unit={msg.hour} />
         <Metric
@@ -96,12 +87,6 @@ export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, 
           )}
           {msg.ideal(config.ideal_min_minutes, config.ideal_max_minutes)}
         </span>
-        {short && (
-          <p class="num rise-in flex w-full items-start gap-1.5 text-xs font-medium text-warn">
-            <CircleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
-            {warning(short, config.ideal_min_minutes)}
-          </p>
-        )}
       </div>
     </section>
   );

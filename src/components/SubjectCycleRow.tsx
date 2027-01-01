@@ -43,8 +43,10 @@ const EMPHASES = [0.5, 0.8, 1, 1.2, 1.5, 2];
 
 interface Props {
   subject: Subject;
-  /** Unrounded; null while the subject count is unknown. */
+  /** Whole minutes; null while the subject count is unknown. */
   allocated: number | null;
+  /** The cycle's unrounded average, before emphasis. */
+  base: number | null;
   config: Config;
   /** The subject's line of `bySubject`. */
   done: ReturnType<typeof bySubject>[number];
@@ -55,14 +57,15 @@ interface Props {
 }
 
 /** "average × emphasis = time", which is how a subject's minutes come about. */
-function sum(allocated: number | null, saved: number, emphasis: number) {
-  if (allocated === null) return msg.noTime;
-  const base = allocated / saved;
-  return `${formatDecimal(base)} ${unit.minute} × ${formatEmphasis(emphasis)} = ${formatDecimal(Math.round(base * emphasis))} ${unit.minute}`;
+function sum(base: number | null, allocated: number | null, saved: number, emphasis: number) {
+  if (base === null || allocated === null) return msg.noTime;
+  // The saved emphasis has its share already; another one is only an estimate.
+  const minutes = emphasis === saved ? allocated : Math.round(base * emphasis);
+  return `${formatDecimal(base)} ${unit.minute} × ${formatEmphasis(emphasis)} = ${formatDecimal(minutes)} ${unit.minute}`;
 }
 
 /** The weight, typed or dragged without leaving the cycle. */
-function Emphasis({ subject, allocated, onEmphasis }: Pick<Props, 'subject' | 'allocated' | 'onEmphasis'>) {
+function Emphasis({ subject, allocated, base, onEmphasis }: Pick<Props, 'subject' | 'allocated' | 'base' | 'onEmphasis'>) {
   const [open, setOpen] = useState(false);
   const [dragged, setDragged] = useState<number | null>(null);
   const emphasis = dragged ?? subject.emphasis;
@@ -114,24 +117,23 @@ function Emphasis({ subject, allocated, onEmphasis }: Pick<Props, 'subject' | 'a
             }}
           />
         </div>
-        <p class="num text-fg-2">{sum(allocated, subject.emphasis, emphasis)}</p>
+        <p class="num text-fg-2">{sum(base, allocated, subject.emphasis, emphasis)}</p>
       </PopoverContent>
     </Popover>
   );
 }
 
-type MenuProps = Pick<Props, 'subject' | 'allocated' | 'config' | 'onEmphasis' | 'onMoveUp' | 'onMoveDown'>;
+type MenuProps = Pick<Props, 'subject' | 'allocated' | 'base' | 'config' | 'onEmphasis' | 'onMoveUp' | 'onMoveDown'>;
 
 /**
  * What can be done with a subject, listed once for the button and the right click: both menus are
  * Base UI's `Menu` underneath, so the same items serve them.
  */
-function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDown }: MenuProps) {
+function MenuItems({ subject, allocated, base, config, onEmphasis, onMoveUp, onMoveDown }: MenuProps) {
   const session = useSession();
   const go = (hash: string) => () => {
     location.hash = hash;
   };
-  const base = allocated === null ? null : allocated / subject.emphasis;
 
   return (
     <>
@@ -139,7 +141,7 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
         <ContextMenuLabel className="flex items-center gap-2 px-2.5 py-1.5">
           <SubjectMark id={subject.id} />
           <span class="min-w-0 flex-1 truncate text-fg">{subject.name}</span>
-          {allocated !== null && <span class="num font-normal">{formatDecimal(Math.round(allocated))} {unit.minute}</span>}
+          {allocated !== null && <span class="num font-normal">{formatDecimal(allocated)} {unit.minute}</span>}
         </ContextMenuLabel>
       </ContextMenuGroup>
       <ContextMenuSeparator />
@@ -171,13 +173,13 @@ function MenuItems({ subject, allocated, config, onEmphasis, onMoveUp, onMoveDow
           <ContextMenuRadioGroup value={subject.emphasis} onValueChange={(value: number) => onEmphasis(value)}>
             {EMPHASES.map((value, i) => {
               // What the choice would give, before it is made.
-              const minutes = base === null ? null : base * value;
+              const minutes = base === null ? null : Math.round(base * value);
               return (
                 <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} data-menu-cmd={`menu-emphasis-${i + 1}`} closeOnClick>
                   <span class="num">{formatEmphasis(value)}x</span>
                   {minutes !== null && (
                     <span class={`num ml-auto text-xs ${isTooShort(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
-                      {formatDecimal(Math.round(minutes))} {unit.minute}
+                      {formatDecimal(minutes)} {unit.minute}
                     </span>
                   )}
                   <MenuKeys id={`menu-emphasis-${i + 1}`} />
@@ -208,7 +210,7 @@ function Actions(props: MenuProps) {
       <Tooltip>
         <DropdownMenuTrigger
           render={<TooltipTrigger delay={300} />}
-          className="btn relative z-10 -my-1.5 -mr-2 ml-auto w-8 border-transparent! px-0! data-[popup-open]:border-line-strong!"
+          className="btn relative z-10 -my-1.5 -mr-2 w-8 shrink-0 self-center border-transparent! px-0! data-[popup-open]:border-line-strong!"
           aria-label={msg.actionsOf(props.subject.name)}
         >
           <MoreHorizontal size={14} aria-hidden="true" />
@@ -243,14 +245,14 @@ function follow(e: PointerEvent) {
 }
 
 /** What the row leaves out, to read and nothing else. */
-function Preview({ subject, allocated, done }: Pick<Props, 'subject' | 'allocated' | 'done'>) {
+function Preview({ subject, allocated, base, done }: Pick<Props, 'subject' | 'allocated' | 'base' | 'done'>) {
   const target = useContext(AccuracyTarget);
-  const time = allocated === null ? null : formatHoursMinutes(Math.round(allocated));
+  const time = allocated === null ? null : formatHoursMinutes(allocated);
   return (
     <HoverCardContent side="left" align="start" alignOffset={0} sideOffset={24} className={`${FLOATING} w-72 p-3 text-xs text-fg-2`}>
       <p class="text-[13px] font-medium break-words text-fg">{subject.name}</p>
       <p class="num mt-0.5">
-        {sum(allocated, subject.emphasis, subject.emphasis)}
+        {sum(base, allocated, subject.emphasis, subject.emphasis)}
         {time && ` (${time})`}
       </p>
       {done.topics === 0 && done.total === 0 ? (
@@ -275,14 +277,14 @@ function Preview({ subject, allocated, done }: Pick<Props, 'subject' | 'allocate
   );
 }
 
-function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
+function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
   const tone = useTone();
   const slot = useContext(SubjectColors).get(subject.id);
   const [preview, setPreview] = useState(false);
   const [menu, setMenu] = useState(false);
-  const actions = { subject, allocated, config, onEmphasis, onMoveUp, onMoveDown };
-  const rounded = allocated === null ? null : Math.round(allocated);
-  const extra = rounded === null ? null : formatHoursMinutes(rounded);
+  const actions = { subject, allocated, base, config, onEmphasis, onMoveUp, onMoveDown };
+  const extra = allocated === null ? null : formatHoursMinutes(allocated);
+  const recorded = done.topics > 0 || done.total > 0;
 
   return (
     <ContextMenu
@@ -294,18 +296,15 @@ function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDow
     >
       <ContextMenuTrigger
         render={<div />}
-        data-row="cycle"
+        data-row="subject"
+        data-id={subject.id}
         tabIndex={-1}
         className="cycle-row relative rounded-md px-3 pt-2 pb-3 select-text pointer-coarse:select-none"
         style={{ '--subject': slot === undefined ? 'var(--fg-2)' : `var(--cat-${slot})` }}
         onPointerMove={follow}
       >
-        <div class="flex min-h-5 items-center gap-2 text-xs text-fg-2">
+        <div class="flex items-baseline gap-2">
           <SubjectMark id={subject.id} />
-          <Emphasis subject={subject} allocated={allocated} onEmphasis={onEmphasis} />
-          <Actions {...actions} />
-        </div>
-        <div class="mt-1 flex items-baseline gap-3">
           <span class="min-w-0 flex-1 break-words font-medium">
             <HoverCard open={preview && !menu} onOpenChange={setPreview}>
               {/* Stretched over the whole row, which is what is pointed at and clicked. */}
@@ -317,36 +316,36 @@ function Row({ subject, allocated, config, done, onEmphasis, onMoveUp, onMoveDow
               >
                 {subject.name}
               </HoverCardTrigger>
-              <Preview subject={subject} allocated={allocated} done={done} />
+              <Preview subject={subject} allocated={allocated} base={base} done={done} />
             </HoverCard>
           </span>
           <span class="num shrink-0 text-right">
             {extra && <span class="mr-2 text-xs text-fg-3"><SlidingNumber value={extra} /></span>}
-            {rounded === null ? <span class="text-fg-3">—</span> : <SlidingNumber value={`${formatDecimal(rounded)} ${unit.minute}`} />}
+            {allocated === null ? <span class="text-fg-3">—</span> : <SlidingNumber value={`${formatDecimal(allocated)} ${unit.minute}`} />}
           </span>
+          <Actions {...actions} />
         </div>
-        <div class="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
-          {done.topics === 0 && done.total === 0 ? (
-            <span>
-              {msg.record} <span class="cycle-arrow">→</span>
-            </span>
-          ) : (
-            <>
-              <span class="num">
-                <SlidingNumber value={done.topics} /> {done.topics === 1 ? msg.topic : msg.topics} · <SlidingNumber value={formatDecimal(done.total)} /> {msg.questions}
-              </span>
-              {done.late > 0 && <span class="text-danger"><SlidingNumber value={done.late} /> {msg.late}</span>}
-              {done.accuracy !== null && (
-                <Tip text={msg.accuracy}>
-                  <span class={`num relative z-10 ml-auto ${tone(done.accuracy)}`}>
-                    <SlidingNumber value={formatAccuracy(done.accuracy)} />
-                  </span>
-                </Tip>
-              )}
-            </>
-          )}
-        </div>
-        {rounded !== null && <Ruler minutes={rounded} config={config} />}
+        {(subject.emphasis !== 1 || recorded) && (
+          <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
+            {subject.emphasis !== 1 && <Emphasis subject={subject} allocated={allocated} base={base} onEmphasis={onEmphasis} />}
+            {recorded && (
+              <>
+                <span class="num">
+                  <SlidingNumber value={done.topics} /> {done.topics === 1 ? msg.topic : msg.topics} · <SlidingNumber value={formatDecimal(done.total)} /> {msg.questions}
+                </span>
+                {done.late > 0 && <span class="text-danger"><SlidingNumber value={done.late} /> {msg.late}</span>}
+                {done.accuracy !== null && (
+                  <Tip text={msg.accuracy}>
+                    <span class={`num relative z-10 ml-auto ${tone(done.accuracy)}`}>
+                      <SlidingNumber value={formatAccuracy(done.accuracy)} />
+                    </span>
+                  </Tip>
+                )}
+              </>
+            )}
+          </div>
+        )}
+        {allocated !== null && <Ruler minutes={allocated} config={config} />}
       </ContextMenuTrigger>
       <ContextMenuContent className={`${FLOATING} w-56`}>
         <MenuItems {...actions} />

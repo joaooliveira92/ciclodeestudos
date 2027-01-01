@@ -1,7 +1,6 @@
 import type en from '../../en-US/components/AvailabilityPanel';
 
 const pt: typeof en = {
-  step: 'Etapa 1',
   title: 'Disponibilidade semanal',
   net: 'líquidas',
   calendar: 'Calendário',

@@ -23,7 +23,6 @@ const pt: typeof en = {
   correct: 'Acertos',
   target: 'Meta de acerto',
   lateTopics: 'Assuntos com atraso',
-  record: 'Registrar questões',
   topic: 'assunto',
   topics: 'assuntos',
   questions: 'questões',

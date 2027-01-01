@@ -12,7 +12,16 @@ const pt: typeof en = {
   length: 'Duração do Ciclo',
   differenceTip: 'Total alocado menos a duração do Ciclo',
   difference: 'Diferença',
-  rounded: 'Valores arredondados por disciplina',
+  shortAverage: (min: number) => `Blocos abaixo de ${min} min.`,
+  addHours: (hours: string) => `Aumente a disponibilidade para ${hours} h por semana`,
+  orFewer: (count: number) => ` ou deixe até ${count} ${count === 1 ? 'disciplina' : 'disciplinas'} no ciclo`,
+  shortSubjects: (min: number, names: string) => `Blocos abaixo de ${min} min: ${names}.`,
+  raiseEmphasis: (value: string) => `Aumente a ênfase para pelo menos ${value}x.`,
+  setHours: (hours: string) => `Passar para ${hours} h por semana`,
+  setEmphasis: (value: string) => `Aumentar para ${value}x`,
+  hoursSet: (hours: string) => `Disponibilidade aumentada para ${hours} h por semana`,
+  emphasisSet: (value: string) => `Ênfase aumentada para ${value}x`,
+  undo: 'Desfazer',
 };
 
 export default pt;

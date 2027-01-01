@@ -23,7 +23,7 @@ export default {
   switchClock: 'Double-click to switch between time left and elapsed time',
   countdown: 'Countdown',
   countdownLabel: 'Countdown in minutes (optional)',
-  block: (minutes: number) => `Block: ${minutes} min`,
+  block: (minutes: number) => `Use block: ${minutes} min`,
   blockDone: 'Block finished: time to stop or review.',
   silence: 'Silence',
   onBreak: 'Break',

@@ -26,21 +26,16 @@ test('pages, subjects and topics without the mouse', async ({ page }) => {
 
   // J moves the selected subject down, + raises its emphasis.
   await page.keyboard.press('j');
-  const node = page.locator('[data-subject-node="Networks"]');
-  await expect(node).toBeFocused();
+  const rows = page.getByRole('region', { name: 'Your cycle' }).locator('[data-row=subject]');
+  const row = rows.filter({ hasText: 'Networks' });
+  await expect(row).toBeFocused();
   await page.keyboard.press('J');
-  await expect(node).toHaveAccessibleName(/position 2 of 2/);
-  // The node keeps the keys after moving.
-  await expect(node).toBeFocused();
+  await expect(rows.last()).toContainText('Networks');
+  // The row keeps the keys after moving.
+  await expect(row).toBeFocused();
   await page.keyboard.press('+');
-  await expect(node).toHaveAccessibleName(/emphasis 1.1/);
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('dialog', { name: 'Networks' })).toBeVisible();
-  // The first Esc may only dismiss the tooltip of the button the popover focuses.
-  await expect(async () => {
-    await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 500 });
-  }).toPass();
+  await expect(row.getByRole('button', { name: 'Weight of Networks: 1.1x' })).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await page.keyboard.press('g');
   await expect(page.getByRole('status').filter({ hasText: 'Question Tracker' })).toBeVisible();

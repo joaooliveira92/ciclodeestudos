@@ -7,7 +7,7 @@ import pt from '../locales/pt-BR/components/Welcome';
 
 const msg = messages(en, pt);
 
-/** The way in, shown until something is recorded. */
+/** The way in, shown until the week and the subjects are set up. */
 export function Welcome({ hasHours, hasSubjects }: { hasHours: boolean; hasSubjects: boolean }) {
   const steps = [
     { text: msg.hours, done: hasHours },
@@ -27,21 +27,17 @@ export function Welcome({ hasHours, hasSubjects }: { hasHours: boolean; hasSubje
           </li>
         ))}
       </ol>
-      <div class="flex flex-wrap gap-2 px-5 py-5">
-        {hasSubjects ? (
-          <a class="btn-primary" href="#today">
-            {msg.go}
-          </a>
-        ) : (
-          // The subject panel further down owns the manager.
-          <button type="button" class="btn-primary" aria-haspopup="dialog" onClick={() => document.querySelector<HTMLElement>('[data-cmd=subjects]')?.click()}>
-            {msg.add}
-          </button>
-        )}
+      <div class="flex flex-wrap gap-2 px-5 py-5 empty:pt-0">
         {!hasSubjects && (
-          <button type="button" class="btn" onClick={() => openSettings('data', 'settings-import')}>
-            {msg.restore}
-          </button>
+          <>
+            {/* The result panel further down owns the manager. */}
+            <button type="button" class="btn-primary" aria-haspopup="dialog" onClick={() => document.querySelector<HTMLElement>('[data-cmd=subjects]')?.click()}>
+              {msg.add}
+            </button>
+            <button type="button" class="btn" onClick={() => openSettings('data', 'settings-import')}>
+              {msg.restore}
+            </button>
+          </>
         )}
       </div>
     </section>

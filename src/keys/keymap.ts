@@ -124,9 +124,6 @@ export const COMMANDS: Command[] = [
   command('menu-questions', 'q', 'menu'),
   command('menu-stats', 'v', 'menu'),
   command('menu-emphasis', 'e', 'menu'),
-  command('menu-first', 'i', 'menu'),
-  command('menu-normal', 'n', 'menu'),
-  command('menu-remove', 'd d', 'menu'),
   ...([1, 2, 3, 4, 5, 6] as const).map((n) => command(`menu-emphasis-${n}`, `${n}`, 'menu')),
   ...([0, 1, 2, 3] as const).map((i) => command(`menu-priority-${i}`, `${i}`, 'menu')),
 ];

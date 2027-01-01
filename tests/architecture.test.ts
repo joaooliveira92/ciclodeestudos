@@ -126,7 +126,6 @@ describe('effects', () => {
     'app.tsx': 4,
     'components/AnnualOverview.tsx': 1,
     'components/ConfirmDialog.tsx': 2,
-    'components/CycleTree.tsx': 1,
     'components/ExpandingDialog.tsx': 2,
     'components/Keyboard.tsx': 4,
     'components/QuestionControl.tsx': 2,
@@ -167,7 +166,6 @@ describe('type checking', () => {
       tally((file) => file.anys, among),
       'Too many: name the type, or use `unknown` and narrow it. Too few: lower the number here.',
     ).toEqual({
-      'components/CycleTree.tsx': 1,
       'components/MockExams.tsx': 1,
       'components/QuestionRowMenu.tsx': 1,
       'components/Tip.tsx': 1,

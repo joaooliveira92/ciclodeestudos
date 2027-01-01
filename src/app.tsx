@@ -8,7 +8,7 @@ import { GeneratedCyclePanel } from './components/GeneratedCyclePanel';
 import { PageSkeleton } from './components/PageSkeleton';
 import { SectionTabs } from './components/MainNav';
 import { SidePanelLayout } from './components/SidePanelLayout';
-import { SubjectEditorList } from './components/SubjectEditorList';
+import { SubjectManagerButton } from './components/SubjectManagerButton';
 import { TimerBar } from './components/TimerBar';
 import { Catalog } from './state/catalog';
 import { SubjectColors } from './components/SubjectMark';
@@ -172,15 +172,35 @@ export function App() {
                   items={cycle.items}
                   totals={cycle.totals}
                   minutes={cycle.minutes}
+                  base={cycle.base}
                   config={state.config}
+                  days={state.days}
                   practice={practice}
+                  onDayHours={actions.updateDay}
                   onEmphasis={(id, emphasis) => actions.updateSubject(id, { emphasis })}
                   onMove={(id, over) => actions.moveSubject(id, state.subjects.findIndex((s) => s.id === over))}
+                  manage={
+                    <SubjectManagerButton
+                      subjects={state.subjects}
+                      modules={state.modules}
+                      target={state.config.target_subject_count}
+                      withProgress={new Set(state.progress.map((p) => p.subject_id))}
+                      onAdd={actions.addSubject}
+                      onUpdate={actions.updateSubject}
+                      onDelete={actions.deleteSubject}
+                      onAddModule={actions.addModule}
+                      onRenameModule={actions.renameModule}
+                      onModuleColor={actions.setModuleColor}
+                      onDeleteModule={actions.deleteModule}
+                      onSetEmphases={actions.setEmphases}
+                      onTargetChange={actions.setTargetCount}
+                    />
+                  }
                 />
             }
           >
             <h1 class="sr-only">{pageTitles()[view]}</h1>
-            {!hasHistory(state) && <Welcome hasHours={cycle.weekly > 0} hasSubjects={cycle.items.length > 0} />}
+            {!hasHistory(state) && !(cycle.weekly > 0 && cycle.items.length > 0) && <Welcome hasHours={cycle.weekly > 0} hasSubjects={cycle.items.length > 0} />}
             {cycle.items.length > 0 && (
               <button
                 type="button"
@@ -198,22 +218,6 @@ export function App() {
               minutes={cycle.minutes}
               base={cycle.base}
               items={cycle.items}
-              onTargetChange={actions.setTargetCount}
-            />
-            <SubjectEditorList
-              subjects={state.subjects}
-              modules={state.modules}
-              target={state.config.target_subject_count}
-              withProgress={new Set(state.progress.map((p) => p.subject_id))}
-              onAdd={actions.addSubject}
-              onUpdate={actions.updateSubject}
-              onMove={actions.moveSubject}
-              onDelete={actions.deleteSubject}
-              onAddModule={actions.addModule}
-              onRenameModule={actions.renameModule}
-              onModuleColor={actions.setModuleColor}
-              onDeleteModule={actions.deleteModule}
-              onSetEmphases={actions.setEmphases}
               onTargetChange={actions.setTargetCount}
             />
           </SidePanelLayout>

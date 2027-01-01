@@ -6,6 +6,5 @@ export default {
   today: 'See what to study today and start the timer.',
   done: 'Done:',
   add: 'Add subjects',
-  go: 'See what to study today',
   restore: 'I have a backup',
 };

@@ -18,7 +18,9 @@ test('a new student is led from the first screen to what to study', async ({ pag
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect(dialog).toBeHidden();
 
-  await welcome.getByRole('link', { name: 'See what to study today' }).click();
+  // With the week and the subjects in, the guide has nothing left to say.
+  await expect(welcome).toBeHidden();
+  await page.getByRole('link', { name: 'Today' }).first().click();
   await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Networks');
 });
 
