@@ -132,16 +132,16 @@ test('what is typed about a session survives closing and a reload, until it is s
   expect(await page.evaluate(() => localStorage.getItem('ciclo-pre.timer-draft'))).toBeNull();
 });
 
-test('a refused count opens the details that hold it', async ({ page }) => {
+test('a refused page count opens the details that hold it', async ({ page }) => {
   await start(page, 'Networks');
   await study(page, 10);
   const dialog = await finish(page);
   await dialog.getByText('Add details').click();
-  await dialog.getByRole('textbox', { name: 'Questions done' }).fill('5');
+  await dialog.getByRole('textbox', { name: 'Pages read (optional)' }).fill('x');
   await dialog.getByText('Add details').click();
   await dialog.getByRole('button', { name: 'Save activity' }).click();
   await expect(dialog.getByRole('alert')).toBeVisible();
-  await expect(dialog.getByRole('textbox', { name: 'Questions done' })).toBeVisible();
+  await expect(dialog.getByRole('textbox', { name: 'Pages read (optional)' })).toBeVisible();
 });
 
 /** Logs `minutes` of `subject` by hand, leaving the `Where to continue` box as it comes. */
@@ -229,7 +229,6 @@ test('a session dates the first study of a topic and records the review due', as
   await bar(page).getByRole('button', { name: 'Start' }).click();
   await study(page, 5);
   const dialog = await finish(page);
-  await dialog.getByText('Add details').click();
   await dialog.getByRole('textbox', { name: 'Questions done' }).fill('10');
   await dialog.getByRole('textbox', { name: 'Correct answers' }).fill('8');
   await dialog.getByRole('button', { name: 'Save activity' }).click();

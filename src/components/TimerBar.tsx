@@ -39,7 +39,7 @@ import { useTitleClock } from '../state/title';
 import { toast } from '../state/toast';
 import { useWakeLock } from '../state/useWakeLock';
 import { PagesField } from './PagesField';
-import { QuestionFields } from './QuestionFields';
+import { QuestionCounts, QuestionNote, QuestionTypeField } from './QuestionFields';
 import { SubjectMark } from './SubjectMark';
 import { SubjectTopicFields } from './SubjectTopicFields';
 import { common } from '../i18n/common';
@@ -375,7 +375,7 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
   const chosen = draft.choice ?? [session.subjectId, session.topicId];
   // Open again when something is already written there. Null until the box is touched: then only the
   // block the cycle asks for moves it.
-  const [details, setDetails] = useState(() => !!(notes || total || correct || type || pages) || draft.resume !== null);
+  const [details, setDetails] = useState(() => !!(notes || type || pages) || draft.resume !== null);
   const isBlock = nextStudy(items, cursor)?.item.subject.id === chosen[0];
   const resume = draft.resume ?? isBlock;
   const [error, setError] = useState('');
@@ -390,9 +390,8 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
     if (seconds < 1) return setError(msg.tooShort);
     const results = commitQuestions(total, correct);
     const read = commitPages(pages);
-    const refused = 'error' in results ? results : 'error' in read ? read : null;
-    // The field at fault may be out of sight.
-    if (refused) setDetails(true);
+    // The pages field may be out of sight.
+    if ('error' in read) setDetails(true);
     if ('error' in results) return setError(results.error);
     if ('error' in read) return setError(read.error);
     setBusy(true);
@@ -438,12 +437,19 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
           topicId={chosen[1]}
           onChange={(s, t) => update({ choice: [s, t], ...(s !== chosen[0] && { resume: null }) })}
         />
+        <div>
+          <div class="grid grid-cols-2 gap-3">
+            <QuestionCounts total={total} correct={correct} onChange={update} />
+          </div>
+          <QuestionNote />
+        </div>
         <details open={details} onToggle={(e) => setDetails(e.currentTarget.open)}>
           <summary class="cursor-pointer py-1 text-sm text-fg-2 hover:text-fg pointer-coarse:py-3">{msg.addDetails}</summary>
           <div class="mt-2 space-y-3">
-            <QuestionFields total={total} correct={correct} type={type} onChange={update}>
+            <div class="grid grid-cols-2 gap-3">
+              <QuestionTypeField total={total} correct={correct} type={type} onChange={update} />
               <PagesField value={pages} onChange={(pages) => update({ pages })} />
-            </QuestionFields>
+            </div>
             <label class="block">
               <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
               <textarea
