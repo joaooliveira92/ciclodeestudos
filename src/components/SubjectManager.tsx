@@ -1,4 +1,4 @@
-import { Calculator, Ellipsis, Plus, Trash2, X } from 'lucide-preact';
+import { Calculator, Ellipsis, Info, Plus, Trash2, X } from 'lucide-preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import {
   DropdownMenu,
@@ -11,6 +11,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { EmphasisChange, StudyModule, Subject, SubjectPatch } from '../db/types';
 import { isActive } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
@@ -252,6 +253,22 @@ function RowMenu({ subject, modules, withProgress, onUpdate, onDelete }: Omit<Ro
   );
 }
 
+/** How points and weight turn into emphasis, behind an icon. */
+function HelpTip() {
+  const trigger = useRef<HTMLButtonElement>(null);
+  // As with the menus, outside a modal <dialog> the note would be covered.
+  const [container, setContainer] = useState<HTMLElement | undefined>(undefined);
+
+  return (
+    <Tooltip onOpenChange={(open: boolean) => open && setContainer(trigger.current?.closest('dialog') ?? undefined)}>
+      <TooltipTrigger ref={trigger} className={`${ICON} shrink-0`} aria-label={msg.help}>
+        <Info size={16} aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent container={container}>{msg.help}</TooltipContent>
+    </Tooltip>
+  );
+}
+
 function Row(props: RowProps) {
   const { subject, onUpdate, onRename } = props;
   const name = subject.name.trim() || common.noNameLower;
@@ -453,18 +470,17 @@ export function SubjectManager(props: Props) {
       </div>
 
       <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6">
-        <p class={`max-w-md text-xs ${refused !== null ? 'text-danger' : 'text-fg-2'}`} role="status">
-          {refused !== null
-            ? msg.notRenamed(refused.trim())
-            : applied !== null
-            ? msg.updated(applied)
-            : msg.help}
-          {refused === null && applied !== null && target !== null && named !== target && (
-            <button type="button" class="ml-2 text-fg underline" onClick={() => props.onTargetChange(named)}>
-              {msg.useCount(named)}
-            </button>
-          )}
-        </p>
+        <div class="flex min-w-0 items-center gap-2">
+          <HelpTip />
+          <p class={`max-w-md text-xs ${refused !== null ? 'text-danger' : 'text-fg-2'}`} role="status">
+            {refused !== null ? msg.notRenamed(refused.trim()) : applied !== null ? msg.updated(applied) : null}
+            {refused === null && applied !== null && target !== null && named !== target && (
+              <button type="button" class="ml-2 text-fg underline" onClick={() => props.onTargetChange(named)}>
+                {msg.useCount(named)}
+              </button>
+            )}
+          </p>
+        </div>
         <button
           type="button"
           class="btn"
