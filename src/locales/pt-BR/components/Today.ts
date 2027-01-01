@@ -29,12 +29,15 @@ const pt: typeof en = {
   today: 'Hoje',
   week: 'Semana',
   weekOf: (from: string, to: string) => `${from} a ${to}`,
-  behind: (time: string) => `Você está ${time} atrás do plano.`,
+  behind: (time: string) => `Até aqui, ${time} abaixo do plano nesta semana.`,
   onPlan: 'Você está em dia com o plano.',
   met: 'Plano da semana cumprido.',
   catchUp: (time: string, n: number) =>
     n === 1 ? `Falta ${time} no último dia de estudo da semana.` : `Para fechar a semana: ${time} por dia nos ${n} dias de estudo que restam.`,
-  missed: (time: string) => `Não há mais dias de estudo nesta semana. Faltou ${time}.`,
+  keepTo: (n: number) => `Basta seguir o plano nos ${n} dias de estudo que restam para fechar a semana.`,
+  letGo: (time: string, n: number) =>
+    `${n === 1 ? 'Basta seguir o plano no último dia de estudo da semana.' : `Basta seguir o plano nos ${n} dias de estudo que restam.`} O que não couber (${time}) pode ficar para trás.`,
+  missed: (time: string) => `Não há mais tempo de estudo planejado nesta semana. Pode deixar para trás o que faltou (${time}).`,
   keepsMissing: 'Nas últimas 3 semanas você ficou abaixo de 90% do plano. Talvez ele esteja pesado demais.',
   adjust: 'Rever minhas horas',
   basis: 'Semanas passadas são comparadas com a disponibilidade atual, contando a partir do primeiro estudo.',

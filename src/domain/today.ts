@@ -3,6 +3,7 @@ import type { Activity, Day, QuestionTopic, StudyCursor } from '../db/types';
 import type { CycleItem } from './calc';
 import { addDays, hoursOn, totalHours, weekDates } from './calendar';
 import { blockTime } from './progress';
+import { todayInSaoPaulo } from './date';
 import { dueDates, PRIORITY_RANK, reviewStatuses } from './questions';
 
 export interface NextStudy {
@@ -86,8 +87,12 @@ export interface WeekReview {
   behind: number;
   /** Minutes to go to meet this week's plan. */
   left: number;
-  /** Days from today to Sunday that have hours planned. */
+  /** Days from today to Sunday with planned time still to study; today counts until its hours are met. */
   daysLeft: number;
+  /** An equal share of `left` for each of those days; null when it would ask one of them for more than its plan. */
+  daily: number | null;
+  /** Minutes of `left` that don't fit in the plan of those days. They are let go, not asked for. */
+  over: number;
   /** The last three weeks, all of them whole, ended under `ON_PLAN` of the plan. */
   keepsMissing: boolean;
 }
@@ -113,13 +118,32 @@ export function weekReview(days: Day[], studied: Map<string, number>, today: str
 
   const [current, ...past] = weeks;
   const dates = weekDates(today);
+  const left = Math.max(0, current.planned - current.done);
+  const rooms = dates
+    .filter((d) => d >= today)
+    .map((d) => Math.round(hoursOn(days, d) * 60) - (d === today ? (studied.get(d) ?? 0) : 0))
+    .filter((minutes) => minutes > 0);
+  const share = Math.ceil(left / rooms.length);
   return {
     weeks,
     behind: Math.max(0, planned(dates.filter((d) => d < today)) - current.done),
-    left: Math.max(0, current.planned - current.done),
-    daysLeft: dates.filter((d) => d >= today && hoursOn(days, d) > 0).length,
+    left,
+    daysLeft: rooms.length,
+    daily: rooms.length > 0 && rooms.every((room) => share <= room) ? share : null,
+    over: Math.max(0, left - rooms.reduce((sum, room) => sum + room, 0)),
     keepsMissing: past.length === 3 && past.every((w) => w.from >= start && w.done < w.planned * ON_PLAN),
   };
+}
+
+/**
+ * The days studied plus the session under way or paused, on the day it began: where saving it puts it,
+ * rounded as saving does.
+ */
+export function withSession(studied: Map<string, number>, startedAt: number, seconds: number): Map<string, number> {
+  const minutes = Math.round(seconds / 60);
+  if (minutes === 0) return studied;
+  const date = todayInSaoPaulo(new Date(startedAt));
+  return new Map(studied).set(date, (studied.get(date) ?? 0) + minutes);
 }
 
 /**

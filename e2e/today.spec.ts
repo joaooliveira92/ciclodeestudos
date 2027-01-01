@@ -91,9 +91,35 @@ test('the today page says how the week stands against the plan once something wa
   await bar.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Save activity' }).click();
   await expect(effort).toContainText('on plan');
-  await expect(effort).toContainText('a day over the 5 study days left');
+  await expect(effort).toContainText('follow your plan on the 5 study days left');
   // The block is now halfway, so what is left of it is what counts.
   await expect(page.getByRole('region', { name: 'Study now' })).toContainText('279 min left in this block: take it in 4 sessions');
+});
+
+test('today and the week count the session before it is saved, and ask no day for more than its plan', async ({ page }) => {
+  // A Wednesday.
+  await page.clock.install({ time: new Date('2030-03-13T15:00:00Z') });
+  await open(page);
+  await addSubject(page, 'Networks');
+  await fillWeek(page, 2);
+  await open(page, '#today');
+  const effort = page.getByRole('region', { name: 'Your pace' });
+  const today = effort.getByRole('meter', { name: 'Today' });
+  const week = effort.getByRole('meter', { name: 'Week' });
+  await expect(today).toHaveAttribute('aria-valuenow', '0');
+
+  await page.getByRole('button', { name: /^Start \d/ }).click();
+  // In steps: one long jump reads as time away from the app.
+  for (let i = 0; i < 10; i++) await page.clock.fastForward('04:00');
+  await expect(today).toHaveAttribute('aria-valuenow', '40');
+  await expect(week).toHaveAttribute('aria-valuenow', '40');
+
+  await page.getByRole('contentinfo', { name: 'Timer' }).getByRole('button', { name: 'Pause' }).click();
+  await page.reload();
+  await expect(today).toHaveAttribute('aria-valuenow', '40');
+  await expect(week).toHaveAttribute('aria-valuenow', '40');
+  // 80 minutes of today's plan are left: an equal share of the rest would ask it for more.
+  await expect(effort).toContainText('Just follow your plan on the 5 study days left to finish the week.');
 });
 
 test('the today page words the split of a new block in English, with uneven sessions as a ceiling', async ({ page }) => {

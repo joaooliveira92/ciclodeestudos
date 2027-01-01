@@ -27,12 +27,15 @@ export default {
   today: 'Today',
   week: 'Week',
   weekOf: (from: string, to: string) => `${from} to ${to}`,
-  behind: (time: string) => `You are ${time} behind plan.`,
+  behind: (time: string) => `${time} under the plan so far this week.`,
   onPlan: 'You are on plan.',
   met: 'This week’s plan is met.',
   catchUp: (time: string, n: number) =>
     n === 1 ? `${time} to go on the week’s last study day.` : `To finish the week: ${time} a day over the ${n} study days left.`,
-  missed: (time: string) => `No study days left this week. You were ${time} short.`,
+  keepTo: (n: number) => `Just follow your plan on the ${n} study days left to finish the week.`,
+  letGo: (time: string, n: number) =>
+    `${n === 1 ? 'Just follow your plan on the week’s last study day.' : `Just follow your plan on the ${n} study days left.`} The ${time} that won’t fit can be let go.`,
+  missed: (time: string) => `No planned study time left this week. Let the missing ${time} go.`,
   keepsMissing: 'You were under 90% of the plan in each of the last 3 weeks. It may be too heavy.',
   adjust: 'Review my hours',
   basis: 'Past weeks are compared with your current availability, counting from your first study.',
