@@ -54,6 +54,8 @@ interface Props {
   /** Absent at the top and at the bottom of the cycle. */
   onMoveUp?: () => void;
   onMoveDown?: () => void;
+  /** A row of the cycle is being dragged. */
+  dragging: boolean;
 }
 
 /** "average × emphasis = time", which is how a subject's minutes come about. */
@@ -277,7 +279,7 @@ function Preview({ subject, allocated, base, done }: Pick<Props, 'subject' | 'al
   );
 }
 
-function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onMoveDown }: Props) {
+function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onMoveDown, dragging }: Props) {
   const tone = useTone();
   const slot = useContext(SubjectColors).get(subject.id);
   const [preview, setPreview] = useState(false);
@@ -302,15 +304,19 @@ function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onM
         className="cycle-row relative rounded-md px-3 pt-2 pb-3 select-text pointer-coarse:select-none"
         style={{ '--subject': slot === undefined ? 'var(--fg-2)' : `var(--cat-${slot})` }}
         onPointerMove={follow}
+        // The preview would cover the rows a dragged one is headed for.
+        onDragStart={() => setPreview(false)}
       >
         <div class="flex items-baseline gap-2">
           <SubjectMark id={subject.id} />
           <span class="min-w-0 flex-1 break-words font-medium">
-            <HoverCard open={preview && !menu} onOpenChange={setPreview}>
+            <HoverCard open={preview && !menu} onOpenChange={(next: boolean) => setPreview(next && !dragging)}>
               {/* Stretched over the whole row, which is what is pointed at and clicked. */}
               <HoverCardTrigger
                 delay={600}
                 data-primary
+                // Dragging the link would carry its address; undraggable, it hands the drag to the row.
+                draggable={false}
                 href={`#questions/${subject.id}`}
                 className="outline-none! after:absolute after:inset-0 after:rounded-md after:ring-focus after:ring-inset focus-visible:after:ring-2"
               >

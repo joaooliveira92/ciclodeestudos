@@ -465,6 +465,32 @@
   opacity: 1;
 }
 
+/* A row being dragged, and the line where letting go would put it. */
+.cycle-list > li {
+  position: relative;
+}
+
+.cycle-list > li[data-dragged] {
+  opacity: 0.4;
+}
+
+.cycle-list > li[data-drop]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0.75rem;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-focus);
+}
+
+.cycle-list > li[data-drop='before']::after {
+  top: -3px;
+}
+
+.cycle-list > li[data-drop='after']::after {
+  bottom: -3px;
+}
+
 .cycle-ruler {
   position: absolute;
   inset: auto 0.75rem 0.25rem;

@@ -2,6 +2,7 @@ import { CalendarClock, CircleAlert } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import type { ComponentChildren } from 'preact';
 import { useMemo } from 'preact/hooks';
+import { useDragOrder } from '../state/useDragOrder';
 import { useFlip } from '../state/useFlip';
 import type { Config, Day } from '../db/types';
 import { isTooShort, raiseWeek, shortBlocks, type buildCycle, type ShortBlocks } from '../domain/calc';
@@ -47,6 +48,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
   const target = config.target_subject_count;
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
   const short = shortBlocks(items, base, config);
+  const drag = useDragOrder(items.map((i) => i.subject.id), onMove);
 
   useKeyCommands((command, id, kind) => {
     const index = items.findIndex((i) => i.subject.id === id);
@@ -110,9 +112,10 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
       ) : (
         <ol ref={rows} class="cycle-list scroll-fade space-y-1 p-2 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
           {items.map(({ subject, allocated }, index) => (
-            <li key={subject.id} data-flip={subject.id} class="rise-in" style={{ '--i': Math.min(index, 12) }}>
+            <li key={subject.id} data-flip={subject.id} class="rise-in" style={{ '--i': Math.min(index, 12) }} {...drag.item(subject.id)}>
               <SubjectCycleRow
                 subject={subject}
+                dragging={drag.dragging}
                 allocated={allocated}
                 base={base}
                 config={config}
