@@ -134,3 +134,38 @@ test('the keys beside the entries of a topic’s menu work while it is open', as
   await page.keyboard.press('d');
   await expect(page.getByRole('alertdialog')).toBeVisible();
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 412, height: 839 }, hasTouch: true, isMobile: true });
+
+  test('no key hints, not even for a visibly focused control or in menus', async ({ page }) => {
+    await open(page);
+    await addSubject(page, 'Redes');
+    // A hardware keyboard, Esc or a text field before it gives a control visible focus on a phone too.
+    // The top bar is always on screen: a scroll to the control would hide the tip by itself.
+    const theme = page.locator('[data-cmd=theme]');
+    await page.keyboard.press('Tab');
+    await theme.focus();
+    await expect(theme).toBeFocused();
+    expect(await theme.evaluate((button) => button.matches(':focus-visible'))).toBe(true);
+    await expect(page.getByRole('tooltip')).toHaveCount(0);
+
+    await page.goto('/#questoes');
+    await page.getByRole('button', { name: 'Novo assunto' }).tap();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
+    await dialog.getByRole('button', { name: 'Adicionar' }).tap();
+    await expect(dialog).toBeHidden();
+    await page.getByRole('button', { name: 'Ações de Roteamento' }).tap();
+    const hint = page.getByRole('menu').locator('[data-menu-cmd] .num[aria-hidden]').first();
+    await expect(hint).toBeAttached();
+    await expect(hint).toBeHidden();
+  });
+});
+
+test('keyboard focus shows a control’s keys', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('Tab');
+  await page.locator('[data-cmd=theme]').focus();
+  await expect(page.getByRole('tooltip')).toContainText('Alternar tema');
+});
