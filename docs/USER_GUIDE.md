@@ -87,8 +87,8 @@ notification arrives on time.
 If the app was closed or the device asleep for over 5 minutes during a run, it asks whether that time counts.
 `Count it` is highlighted when that time still fits in the countdown. Either answer can be taken back with `Undo`.
 
-Saving a paused or ended session shows its focus time, subject and topic. `Add details` holds the questions,
-pages, notes and the `Where to continue` box. Closing that window or reloading keeps what was typed, until the session is
+Saving a paused or ended session shows its focus time, subject, topic and the two question counts. `Add details`
+holds the question type, pages, notes and the `Where to continue` box. Closing that window or reloading keeps what was typed, until the session is
 saved or discarded.
 
 Saving a session of the block the cycle asks for updates `Where to continue`. A session of any
