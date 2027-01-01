@@ -1,7 +1,7 @@
 /** The figures of "Visão anual": one calendar year of the study log, day by day. */
-import type { Activity, StudyLogEntry } from '../db/types';
+import type { Activity, Day, StudyLogEntry } from '../db/types';
 import { pauseSummary } from './activity';
-import { addDays, addMonths, weekdayIndex } from './calendar';
+import { addDays, addMonths, hoursOn, weekdayIndex } from './calendar';
 import type { Bucket } from './stats';
 
 export interface HeatDay {
@@ -11,7 +11,7 @@ export interface HeatDay {
   level: number;
 }
 
-/** A run of consecutive studied days. */
+/** A run of studied days with none missed; rest days neither count nor break it. */
 export interface Streak {
   days: number;
   from: string;
@@ -38,24 +38,36 @@ export function heatYear(days: Map<string, number>, year: number): HeatDay[] {
   return list;
 }
 
+/** The weekdays planned with no hours. With no hours at all there is no plan, so no day is rest. */
+export function restDays(availability: Day[]) {
+  const planned = availability.some((d) => d.net_hours > 0);
+  return (date: string) => planned && hoursOn(availability, date) === 0;
+}
+
+type IsRest = (date: string) => boolean;
+const noRest: IsRest = () => false;
+
 /** The longest run among the dates from `from` to `to`; the latest one when two tie. */
-export function longestStreak(days: Map<string, number>, from = '', to = '9999-99-99'): Streak | null {
+export function longestStreak(days: Map<string, number>, from = '', to = '9999-99-99', isRest = noRest): Streak | null {
   let best: Streak | null = null;
   let run: Streak | null = null;
   for (const date of [...days.keys()].sort()) {
     if (date < from || date > to) continue;
-    run = run && addDays(run.to, 1) === date ? { days: run.days + 1, from: run.from, to: date } : { days: 1, from: date, to: date };
+    let next: string | null = run && addDays(run.to, 1);
+    while (next && next < date && isRest(next)) next = addDays(next, 1);
+    run = run && next === date ? { days: run.days + 1, from: run.from, to: date } : { days: 1, from: date, to: date };
     if (!best || run.days >= best.days) best = run;
   }
   return best;
 }
 
 /** The run that reaches today, or yesterday while today can still be studied. */
-export function currentStreak(days: Map<string, number>, today: string): number {
+export function currentStreak(days: Map<string, number>, today: string, isRest = noRest): number {
+  const first = [...days.keys()].reduce((a, b) => (a < b ? a : b), today);
   let date = days.has(today) ? today : addDays(today, -1);
   let length = 0;
-  while (days.has(date)) {
-    length++;
+  while (date >= first && (days.has(date) || isRest(date))) {
+    if (days.has(date)) length++;
     date = addDays(date, -1);
   }
   return length;

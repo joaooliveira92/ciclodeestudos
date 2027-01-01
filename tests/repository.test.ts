@@ -18,7 +18,7 @@ beforeEach(() => {
 
 describe('repository', () => {
   it('seeds once and keeps edits across repeated migrations', () => {
-    expect(repo.getState(db).days.map((d) => d.net_hours)).toEqual([8, 2, 2, 2, 2, 2, 2]);
+    expect(repo.getState(db).days.map((d) => d.net_hours)).toEqual([0, 0, 0, 0, 0, 0, 0]);
     repo.updateDay(db, 0, 4.5);
     repo.updateConfig(db, { target_subject_count: 8 });
     repo.migrate(db);
@@ -54,7 +54,7 @@ describe('repository', () => {
     repo.resetDefaults(db);
     const state = repo.getState(db);
     expect(state.subjects).toEqual([]);
-    expect(state.days[3].net_hours).toBe(2);
+    expect(state.days[3].net_hours).toBe(0);
     expect(state.config.target_subject_count).toBeNull();
   });
 });

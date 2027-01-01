@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Activity, StudyLogEntry } from '../src/db/types';
-import { compareYears, currentStreak, heatYear, longestStreak, studiedDays, yearTotals } from '../src/domain/annual';
+import { compareYears, currentStreak, heatYear, longestStreak, restDays, studiedDays, yearTotals } from '../src/domain/annual';
 import { commitPages } from '../src/domain/parse';
 
 const entry = (date: string, minutes = 60, subject_id = 1): StudyLogEntry => ({ date, subject_id, minutes });
@@ -67,5 +67,28 @@ describe('totals', () => {
   it('take whole pages only', () => {
     expect([commitPages(''), commitPages('0'), commitPages('12')]).toEqual([{ pages: null }, { pages: 0 }, { pages: 12 }]);
     for (const raw of ['-1', '1,5', '10001', 'x']) expect(commitPages(raw)).toHaveProperty('error');
+  });
+});
+
+describe('rest days', () => {
+  // Nothing planned on Saturday and Sunday.
+  const isRest = restDays([2, 2, 2, 2, 2, 0, 0].map((net_hours, day_index) => ({ day_index, day_label: '', net_hours })));
+  // Friday 6 and Monday 9 March 2026.
+  const studied = new Map([['2026-03-06', 60], ['2026-03-09', 60]]);
+
+  it('neither count nor break a streak', () => {
+    expect(currentStreak(studied, '2026-03-09', isRest)).toBe(2);
+    expect(currentStreak(studied, '2026-03-10', isRest)).toBe(2);
+    expect(currentStreak(studied, '2026-03-11', isRest)).toBe(0);
+    expect(longestStreak(studied, '', '9999-99-99', isRest)).toEqual({ days: 2, from: '2026-03-06', to: '2026-03-09' });
+  });
+
+  it('count once studied', () => {
+    expect(currentStreak(new Map([...studied, ['2026-03-07', 30]]), '2026-03-09', isRest)).toBe(3);
+  });
+
+  it('are none while no hours are planned', () => {
+    const none = restDays(Array.from({ length: 7 }, (_, day_index) => ({ day_index, day_label: '', net_hours: 0 })));
+    expect(currentStreak(studied, '2026-03-09', none)).toBe(1);
   });
 });

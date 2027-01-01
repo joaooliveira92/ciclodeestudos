@@ -274,15 +274,8 @@ function addMissingColumns(db: Database) {
   }
 }
 
-const DEFAULT_DAYS: [label: string, hours: number][] = [
-  ['Segunda', 8],
-  ['Terça', 2],
-  ['Quarta', 2],
-  ['Quinta', 2],
-  ['Sexta', 2],
-  ['Sábado', 2],
-  ['Domingo', 2],
-];
+/** A new week has no hours: the student says which they have. */
+const DAY_LABELS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 
 /** The first ledger kept one running total per topic; it becomes the first study. */
 function moveQuestionTotals(db: Database) {
@@ -311,11 +304,8 @@ function widenRounds(db: Database) {
 }
 
 function seedDefaults(db: Database) {
-  DEFAULT_DAYS.forEach(([label, hours], index) => {
-    db.exec({
-      sql: 'INSERT OR IGNORE INTO daily_availability (day_index, day_label, net_hours) VALUES (?, ?, ?)',
-      bind: [index, label, hours],
-    });
+  DAY_LABELS.forEach((label, index) => {
+    db.exec({ sql: 'INSERT OR IGNORE INTO daily_availability (day_index, day_label) VALUES (?, ?)', bind: [index, label] });
   });
   db.exec('INSERT OR IGNORE INTO cycle_config (id) VALUES (1)');
   db.exec('INSERT OR IGNORE INTO student_profile (id) VALUES (1)');

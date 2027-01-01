@@ -32,6 +32,9 @@ test('the button has the same actions, and the keys beside them work', async ({ 
   const field = (day: string) => panel.getByRole('textbox', { name: `Horas líq. de ${day}` });
   const button = panel.getByRole('button', { name: 'Ações da disponibilidade' });
 
+  await field('Segunda').fill('8');
+  await field('Segunda').press('Enter');
+
   // Inside the menu: 1 opens Segunda's submenu, t copies it to every day.
   await button.click();
   await expect(page.getByRole('menuitem', { name: 'Segunda' })).toBeVisible();
