@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo } from 'preact/hooks';
 import { AvailabilityPanel } from './components/AvailabilityPanel';
 import { BlockedNotice } from './components/BlockedNotice';
 import { CycleSummaryCard } from './components/CycleSummaryCard';
@@ -12,23 +12,25 @@ import { TimerBar } from './components/TimerBar';
 import { Catalog } from './state/catalog';
 import { SubjectColors } from './components/SubjectMark';
 import { TopBar } from './components/TopBar';
-import { buildCycle } from './domain/calc';
+import { buildCycle, isActive } from './domain/calc';
 import { mockResults } from './domain/mock';
 import { sessionResults, withSessions } from './domain/practice';
 import { bySubject } from './domain/stats';
 import { colorSlots } from './domain/subjectColor';
+import { nextStudy } from './domain/today';
 import { warmAll } from './lazy';
 import { keepForOffline } from './offline';
 import { AccuracyTarget } from './state/target';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
-import { ExecutionViews, preloadView, QuestionControl } from './views';
+import { ExecutionViews, preloadView, QuestionControl, Today } from './views';
 import { useToday } from './state/useToday';
 import { messages } from './i18n/locale';
 
 const msg = messages(
   {
     titles: {
+      hoje: 'Hoje',
       ciclo: 'Ciclo Pré',
       questoes: 'Controle de Questões',
       execucao: 'Retomada e avanço',
@@ -47,6 +49,7 @@ const msg = messages(
   },
   {
     titles: {
+      hoje: 'Today',
       ciclo: 'Study Cycle',
       questoes: 'Question Tracker',
       execucao: 'Resume and progress',
@@ -88,6 +91,15 @@ export function App() {
     }
     const idle = requestIdleCallback(ahead, { timeout: 3000 });
     return () => cancelIdleCallback(idle);
+  }, [ready]);
+
+  // Someone with a cycle opens on what to do today; someone without one, on building it.
+  // Before the first paint, so that the cycle doesn't show for an instant on the way there.
+  useLayoutEffect(() => {
+    if (!ready || location.hash || !state!.subjects.some(isActive)) return;
+    history.replaceState(null, '', '#hoje');
+    // `replaceState` says nothing, and `useView` reads the hash on this event.
+    dispatchEvent(new HashChangeEvent('hashchange'));
   }, [ready]);
 
   useEffect(() => {
@@ -155,7 +167,9 @@ export function App() {
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
             <SectionTabs current={view} />
-            {view === 'questoes' ? (
+            {view === 'hoje' ? (
+              <Today state={state} questions={questions} items={cycle.items} onSetRound={actions.setQuestionRound} />
+            ) : view === 'questoes' ? (
               <QuestionControl
                 questions={questions}
                 subjects={state.subjects}
@@ -232,7 +246,11 @@ export function App() {
           </main>
         )}
       </ErrorBoundary>
-      <TimerBar cursor={state.cursor} items={cycle.items} />
+      <TimerBar
+        cursor={state.cursor}
+        items={cycle.items}
+        suggested={view === 'hoje' ? nextStudy(cycle.items, state.cursor)?.item.subject.id : undefined}
+      />
     </Catalog.Provider>
     </SubjectColors.Provider>
     </AccuracyTarget.Provider>

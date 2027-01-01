@@ -30,7 +30,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await expect(page.locator('[data-summary]')).toContainText('75,00%');
 
   // Deleting the subject reaches the ledger through the database's foreign key.
-  await open(page);
+  await open(page, '#ciclo');
   await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
   await removeSubject(dialog, 'Redes');
   await dialog.getByRole('button', { name: 'Fechar' }).click();
