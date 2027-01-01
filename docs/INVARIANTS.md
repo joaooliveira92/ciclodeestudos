@@ -44,9 +44,11 @@ A write changes the tables it names, plus those its foreign keys act on. From th
 | `modules` | `subjects.module_id` (set null) | `modules`, `subjects` |
 | `question_topics` | `question_rounds` (cascade), `activities.topic_id` (set null) | the removed id, `activities` |
 | `mock_exams` | `mock_exam_results` (cascade) | `mockExams` |
-| `activities` | nothing; deleting or editing one also moves its time in `subject_progress` and `study_log` | `progress`, `studyLog`, `activities` |
+| `activities` | nothing; deleting or editing one also moves its time in `subject_progress` and `study_log`, and what it recorded in `question_rounds` | `progress`, `studyLog`, `activities`, the topic (an edit: `questions`) |
 
-Saving an activity with a topic may also date that topic's first study, so its answer includes the topic.
+Saving an activity with a topic may also date that topic's first study or record a review, so its answer includes the
+topic. `activities.review_round` names that pass (one activity per pass). While the pass has a result, the activity's
+questions are left out of the session results, so they count once.
 
 No other write deletes, and there are no triggers. `resetDefaults` answers with everything. `restore` puts a
 delete back under the same ids, and answers with the slices that delete could change. `importData` replaces

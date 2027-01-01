@@ -9,14 +9,14 @@ const msg = messages(
     correct: 'Acertos',
     type: 'Tipo de questão (opcional)',
     types: { multiple_choice: 'Múltipla escolha', right_wrong: 'Certo ou errado' } as Record<QuestionType, string>,
-    note: 'Opcional. Não repita o que já lançou no Controle de Questões: contaria duas vezes.',
+    note: 'Opcional. Com um assunto, a sessão já registra o primeiro estudo ou a revisão vencida: não é preciso lançar de novo.',
   },
   {
     done: 'Questions done',
     correct: 'Correct answers',
     type: 'Question type (optional)',
     types: { multiple_choice: 'Multiple choice', right_wrong: 'Right/wrong' } as Record<QuestionType, string>,
-    note: 'Optional. Don’t repeat what you already recorded in the Question Tracker: it would count twice.',
+    note: 'Optional. With a topic, the session records its first study or the review due: no need to enter them again.',
   },
 );
 

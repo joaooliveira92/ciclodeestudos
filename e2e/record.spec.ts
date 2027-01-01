@@ -198,7 +198,7 @@ test('finishing a block by hand or on the timer can be undone', async ({ page })
   await expect(stopped).toHaveText('Selecione');
 });
 
-test('the first session of a topic schedules its review', async ({ page }) => {
+test('a session dates the first study of a topic and records the review due', async ({ page }) => {
   await open(page, '#questoes');
   await page.getByRole('button', { name: 'Novo assunto' }).first().click();
   const add = page.getByRole('dialog');
@@ -215,4 +215,25 @@ test('the first session of a topic schedules its review', async ({ page }) => {
 
   // One day later, without a reload in between.
   await expect(roundButton(page, 'R1 de Roteamento')).toHaveAccessibleName(/12\/03\/2030/);
+
+  // A session on the day it is due records it, until the session is deleted.
+  await page.clock.setSystemTime(new Date('2030-03-12T12:00:00Z'));
+  await page.reload();
+  await choose(bar(page).getByRole('combobox', { name: 'Disciplina' }), 'Redes');
+  await choose(bar(page).getByRole('combobox', { name: 'Assunto (opcional)' }), 'Roteamento');
+  await bar(page).getByRole('button', { name: 'Iniciar' }).click();
+  await study(page, 5);
+  const dialog = await finish(page);
+  await dialog.getByText('Adicionar detalhes').click();
+  await dialog.getByRole('textbox', { name: 'Exercícios feitos' }).fill('10');
+  await dialog.getByRole('textbox', { name: 'Acertos' }).fill('8');
+  await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(roundButton(page, 'R1 de Roteamento')).toHaveAccessibleName(/8 de 10 acertos/);
+
+  await page.goto('/#historico');
+  await page.getByRole('main').getByRole('link').filter({ hasText: 'Exercícios feitos: 10' }).click();
+  await page.getByRole('button', { name: 'Excluir' }).click();
+  await page.goto('/#questoes');
+  await expect(roundButton(page, 'R1 de Roteamento')).toHaveAccessibleName(/12\/03\/2030 · hoje/);
 });

@@ -18,7 +18,7 @@ const topic = (id: number, subject_id: number | null, first: Round = empty): Que
   rounds: [first, ...Array.from({ length: 10 }, () => empty)],
 });
 const activity = (subject_id: number, topic_id: number | null, total: number | null, correct: number | null) =>
-  ({ date: TODAY, subject_id, topic_id, questions_total: total, questions_correct: correct }) as Activity;
+  ({ date: TODAY, subject_id, topic_id, questions_total: total, questions_correct: correct, review_round: null }) as Activity;
 const subjects = [{ id: 1, name: 'Redes', emphasis: 1, points: null, weight: null }] as Subject[];
 
 const ledger = [topic(1, 1, { date: TODAY, total: 10, correct: 5 }), topic(2, 1)];
@@ -49,6 +49,19 @@ describe('session results', () => {
   it('of a subject that is gone stay apart', () => {
     const lost = sessionResults([activity(7, null, 3, 1)], []);
     expect(bySubject(subjects, [], TODAY, GAPS, lost).at(-1)).toMatchObject({ id: null, name: 'Sem disciplina', total: 3 });
+  });
+});
+
+describe('a session that recorded a pass', () => {
+  const recorded = { ...activity(1, 1, 10, 9), review_round: 0 };
+
+  it('is counted on the pass alone', () => {
+    expect(sessionResults([recorded], ledger)).toEqual([]);
+  });
+
+  it('counts by itself once the pass is erased, or its topic deleted', () => {
+    expect(sessionResults([recorded], [topic(1, 1)])).toMatchObject([{ total: 10, topicId: 1 }]);
+    expect(sessionResults([recorded], [])).toMatchObject([{ total: 10, topicId: null }]);
   });
 });
 

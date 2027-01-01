@@ -102,13 +102,19 @@ subject narrows the page to it (`#estatisticas/3`). `Por disciplina` ranks the s
 answers, worst or best first, and each opens onto its topics, the weakest first.
 
 The first session saved with a topic, timed or typed, is that topic's first study, which schedules its first review,
-unless the topic already has a date or results. Deleting the session leaves the date; clear it in `Controle de Questões`
-if the session was a mistake.
+unless the topic already has a date or results. A later session of a topic on or after the day a review is due records
+that review, dated by the session. Naming a topic when editing a session does the same. Sessions saved by earlier
+versions are left as they were.
 
-A session can also record the questions answered in it, when saved by the timer, typed by hand or edited. They
-count in the subject's totals, the charts and the topic's goal on its date, but not in the passes, the review
-schedule or the retention curve. Those of a session with no topic show as `Sem assunto`, and are not in
-`Controle de Questões`. A set typed in both places counts twice.
+A session can also record the questions answered in it, when saved by the timer, typed by hand or edited. They count
+once, in the subject's totals, the charts and the topic's goal on its date. Those of a session that recorded the first
+study or a review are that pass's result in `Controle de Questões` (a review done without questions shows as 0 of 0),
+so there is no need to type them again; other sessions' questions don't enter the passes or the retention curve. Those
+of a session with no topic show as `Sem assunto`, and are not in `Controle de Questões`.
+
+Editing a session updates the pass it recorded. Deleting it makes the review due again, and removes the result from
+the first study but keeps its date, which the reviews count from: clear it in `Controle de Questões` if the session was
+a mistake. A result changed by hand in `Controle de Questões` is left as typed.
 
 `Simulados` records mock exams: date, title, questions, right answers, an optional score and notes, and if wanted each
 subject's share. It lists them with the change from the one before and charts the share of correct answers. The
