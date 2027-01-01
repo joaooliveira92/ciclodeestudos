@@ -1,5 +1,6 @@
 import { Calculator, Ellipsis, Info, ListEnd, Plus, Trash2, X } from 'lucide-preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,10 +33,31 @@ import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
+import { STORAGE_ID } from '../i18n/storage';
 import en from '../locales/en-US/components/SubjectManager';
 import pt from '../locales/pt-BR/components/SubjectManager';
 
 const msg = messages(en, pt);
+
+/** Kept per device, like the theme. */
+const HIDE_QUEUED = `${STORAGE_ID}.hide-queued`;
+
+function loadShowQueued() {
+  try {
+    return localStorage.getItem(HIDE_QUEUED) === null;
+  } catch {
+    return true;
+  }
+}
+
+function saveShowQueued(show: boolean) {
+  try {
+    if (show) localStorage.removeItem(HIDE_QUEUED);
+    else localStorage.setItem(HIDE_QUEUED, '1');
+  } catch {
+    // Without storage it is remembered until the dialog closes.
+  }
+}
 
 export interface ManagerActions {
   onAdd: (name: string, moduleId: number | null) => void;
@@ -367,6 +389,10 @@ export function SubjectManager(props: Props) {
   const today = useToday();
   const active = subjects.filter((s) => isActive(s) && !isQueued(s, planStart)).length;
   const cap = planStart === null ? null : activeCap(planStart, today);
+  const [showQueued, setShowQueued] = useState(loadShowQueued);
+  // One still unnamed is never hidden: it is waiting to be typed in.
+  const waits = (s: Subject) => isActive(s) && isQueued(s, planStart);
+  const queuedCount = subjects.filter(waits).length;
 
   const activateSubject = async (subject: Subject) => {
     const over = cap !== null && active >= cap;
@@ -432,6 +458,18 @@ export function SubjectManager(props: Props) {
             <button type="button" class="btn" onClick={planStart === null ? () => props.onSetPlan(true) : stopPlan}>
               {planStart === null ? msg.startPlan : msg.stopPlan}
             </button>
+            {queuedCount > 0 && (
+              <label class="flex w-full items-center gap-2 text-xs text-fg-2">
+                <Checkbox
+                  checked={showQueued}
+                  onCheckedChange={(checked) => {
+                    setShowQueued(checked === true);
+                    saveShowQueued(checked === true);
+                  }}
+                />
+                {msg.showQueued(queuedCount)}
+              </label>
+            )}
             {props.offer && (
               <div class="w-full border-t border-line pt-2">
                 <PlanOffer offer={props.offer} onActivate={(id) => props.onActivate(id, false)} />
@@ -450,6 +488,7 @@ export function SubjectManager(props: Props) {
             const members = subjects.filter((s) => s.module_id === id);
             const title = module ? module.name || msg.unnamedModule : msg.noModule;
             const subtotal = totalPoints(members);
+            const shown = showQueued ? members : members.filter((s) => !waits(s));
             return (
               <section key={id ?? 'none'} class="rounded-lg border border-line" aria-label={modules.length > 0 ? title : common.subject}>
                 {/* Without modules there is nothing to tell apart, so the list has no heading. */}
@@ -503,9 +542,9 @@ export function SubjectManager(props: Props) {
                     )}
                   </header>
                 )}
-                {members.length > 0 && (
+                {shown.length > 0 && (
                   <ul class="divide-y divide-line border-b border-line">
-                    {members.map((s) => (
+                    {shown.map((s) => (
                       <Row
                         key={s.id}
                         subject={s}
@@ -524,7 +563,11 @@ export function SubjectManager(props: Props) {
                     taken={taken}
                     label={modules.length > 0 ? msg.addIn(title) : msg.addSubject}
                     placeholder={msg.addSubject}
-                    onPick={(name) => props.onAdd(name, id)}
+                    onPick={(name) => {
+                      // Under a plan a new subject is queued, and must not seem to vanish. The saved choice stands.
+                      setShowQueued(true);
+                      props.onAdd(name, id);
+                    }}
                   />
                 </div>
               </section>

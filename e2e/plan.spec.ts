@@ -49,6 +49,21 @@ test('the plan asks before going over its limit, and stopping it brings every su
   await question.getByRole('button', { name: 'Activate' }).click();
   await expect(plan).toContainText('9 of 8 active');
 
+  // Queued subjects can be left out of the list, and the choice is remembered.
+  await manager.getByRole('button', { name: 'Actions for Ninth' }).click();
+  await page.getByRole('menuitem', { name: 'Move to queue' }).click();
+  const show = manager.getByRole('checkbox', { name: 'Show queued subjects (1)' });
+  const ninth = manager.getByRole('textbox', { name: 'Name of Ninth' });
+  await show.click();
+  await expect(ninth).toHaveCount(0);
+  await expect(manager.getByRole('textbox', { name: 'Name of Core 1' })).toBeVisible();
+  await page.reload();
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  await expect(show).not.toBeChecked();
+  await expect(ninth).toHaveCount(0);
+  await show.click();
+  await expect(ninth).toBeVisible();
+
   await plan.getByRole('button', { name: 'Stop plan' }).click();
   await question.getByRole('button', { name: 'Stop plan' }).click();
   await expect(plan.getByRole('button', { name: 'Start plan' })).toBeVisible();

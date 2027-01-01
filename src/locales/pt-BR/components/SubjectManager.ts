@@ -15,6 +15,7 @@ const pt: typeof en = {
   lessonsDoneOf: (name: string) => `Aulas lidas de ${name}`,
   lessonsTotalOf: (name: string) => `Total de aulas de ${name}`,
   queued: 'Na fila',
+  showQueued: (n: number) => `Mostrar matérias na fila (${n})`,
   activate: 'Ativar',
   activateOf: (name: string) => `Ativar ${name}`,
   toQueue: 'Mover para a fila',
