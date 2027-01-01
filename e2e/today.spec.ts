@@ -53,6 +53,12 @@ test('"Hoje" asks for a backup once there is history, until one is exported', as
   await expect(add).toBeHidden();
 
   await open(page, '#hoje');
+  // Studying comes first: the reminder is below the day's reviews.
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText([
+    'Estude agora',
+    'Revisões de hoje',
+    'Guarde uma cópia do seu histórico',
+  ]);
   const downloading = page.waitForEvent('download');
   await reminder.getByRole('button', { name: 'Exportar backup' }).click();
   await downloading;

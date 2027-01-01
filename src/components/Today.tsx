@@ -297,30 +297,6 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
           </button>
         </section>
       )}
-      {hasHistory(state) && remind && (
-        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-backup">
-          <div class="min-w-60 flex-1">
-            <h2 id="today-backup" class="font-semibold">
-              {msg.backupTitle}
-            </h2>
-            <p class="mt-1 text-fg-2">{backup.last === null ? msg.neverBackedUp : msg.oldBackup(formatDate(backup.last))}</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            {auto.mode === 'off' && (
-              <button type="button" class="btn" onClick={() => void chooseAutoBackup()}>
-                {msg.automatic}
-              </button>
-            )}
-            <button type="button" class="btn" onClick={() => snoozeBackup(today)}>
-              {msg.later}
-            </button>
-            <button type="button" class="btn-primary gap-1.5" onClick={() => void downloadBackup(onExport)}>
-              <Download size={14} aria-hidden="true" />
-              {msg.backupButton}
-            </button>
-          </div>
-        </section>
-      )}
       <section class="panel" aria-labelledby="today-study">
         <PanelHeader id="today-study" eyebrow={msg.now} title={msg.study} />
         {!next ? (
@@ -437,6 +413,32 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
         )}
         {reviews.length > SHOWN && <p class="border-t border-line px-5 py-3 text-xs text-fg-2">{msg.more(reviews.length - SHOWN)}</p>}
       </section>
+
+      {/* A chore, so after the studying. The stopped notice stays on top: a backup relied on is not being written. */}
+      {hasHistory(state) && remind && (
+        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-backup">
+          <div class="min-w-60 flex-1">
+            <h2 id="today-backup" class="font-semibold">
+              {msg.backupTitle}
+            </h2>
+            <p class="mt-1 text-fg-2">{backup.last === null ? msg.neverBackedUp : msg.oldBackup(formatDate(backup.last))}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            {auto.mode === 'off' && (
+              <button type="button" class="btn" onClick={() => void chooseAutoBackup()}>
+                {msg.automatic}
+              </button>
+            )}
+            <button type="button" class="btn" onClick={() => snoozeBackup(today)}>
+              {msg.later}
+            </button>
+            <button type="button" class="btn-primary gap-1.5" onClick={() => void downloadBackup(onExport)}>
+              <Download size={14} aria-hidden="true" />
+              {msg.backupButton}
+            </button>
+          </div>
+        </section>
+      )}
     </SidePanelLayout>
   );
 }
