@@ -17,7 +17,7 @@ import { useKeyCommands } from '../keys/row';
 import { AccuracyTarget, useTone } from '../state/target';
 import { ArrowDown, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, Flag, Plus } from 'lucide-preact';
 import type { ComponentChildren } from 'preact';
-import { useContext, useEffect, useMemo, useState } from 'preact/hooks';
+import { useContext, useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { PRIORITIES, type Priority, type QuestionTopic, type Subject } from '../db/types';
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
@@ -389,6 +389,20 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   const targets = useMemo(() => new Map(named.map((s) => [s.id, s.accuracy_target])), [named]);
   const subjectTarget = (id: number | null) => targets.get(id!) ?? general;
   const topicTarget = (topic: QuestionTopic) => topic.accuracy_target ?? subjectTarget(topic.subject_id);
+  // The subject comes from the address, so its filter is worked out here rather than copied over by an
+  // effect, which would first show the previous rows and then render the table a second time.
+  const [chosenFilters, setChosenFilters] = useState<{ id: string; value: unknown }[]>([]);
+  const columnFilters = useMemo(
+    () => (selected === null ? chosenFilters : [...chosenFilters, { id: 'subject', value: String(selected) }]),
+    [chosenFilters, selected],
+  );
+  const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
+  // Another subject starts on its first page. Nothing is set on the first, which would render for nothing.
+  const pagedSubject = useRef(selected);
+  if (pagedSubject.current !== selected) {
+    pagedSubject.current = selected;
+    if (pagination.pageIndex > 0) setPagination({ ...pagination, pageIndex: 0 });
+  }
   const table = useTable({
     features,
     data,
@@ -396,7 +410,8 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
     getRowId: (t) => String(t.id),
     // Every save brings a new array; editing a row must not jump back to page 1.
     autoResetPageIndex: false,
-    initialState: { pagination: { pageIndex: 0, pageSize: 25 } },
+    state: { columnFilters, pagination },
+    onPaginationChange: setPagination,
   });
 
   const filtered = table.getFilteredRowModel().rows;
@@ -419,11 +434,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
 
   const filterOf = (id: string) => (table.getColumn(id)!.getFilterValue() as string | undefined) ?? '';
   const setFilter = (id: string, value: string) => {
-    table.getColumn(id)!.setFilterValue(value || undefined);
+    setChosenFilters((filters) => [...filters.filter((f) => f.id !== id), ...(value ? [{ id, value }] : [])]);
     table.setPageIndex(0);
   };
-
-  useEffect(() => setFilter('subject', selected === null ? '' : String(selected)), [selected]);
 
   const status = filterOf('index');
   const setStatus = (value: string) => setFilter('index', value);
