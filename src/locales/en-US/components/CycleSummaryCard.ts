@@ -7,6 +7,7 @@ export default {
   totalMinutes: 'Total length in min',
   minute: ['minute', 'minutes'] as [string, string],
   count: 'Number of subjects in the cycle',
+  followingPlan: 'Following the plan’s active subjects',
   following: 'Following the registered subjects',
   average: 'Average time per subject',
   register: 'Add your subjects or enter how many',

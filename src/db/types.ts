@@ -32,6 +32,8 @@ export interface Subject {
   accuracy_target: number | null;
   /** The `--cat-n` slot chosen for it; null takes the automatic one. */
   color: number | null;
+  /** The day it joined the cycle under the progressive plan; null while queued, and without a plan. */
+  activated_on: string | null;
 }
 
 /** A block of subjects, such as "General knowledge (Module I)". */
@@ -64,6 +66,8 @@ export interface StudentProfile {
   ramp_applied: number | null;
   /** When the first set-up was finished. */
   onboarded_on: string | null;
+  /** Day 1 of the progressive plan; null while every subject is in the cycle. */
+  plan_start: string | null;
 }
 
 export const EXPERIENCE_LEVELS = ['beginner', 'intermediate', 'advanced'] as const;
@@ -81,6 +85,8 @@ export interface OnboardingInput {
   rampUp: boolean;
   /** Names to start the cycle with, those of the area. */
   subjects: string[];
+  /** Names that wait in the queue; having any starts the progressive plan. */
+  queued?: string[];
 }
 
 export interface SubjectProgress {
@@ -371,6 +377,10 @@ export interface Requests {
   updateSubject: { args: [id: number, patch: SubjectPatch]; result: StatePatch };
   moveSubject: { args: [id: number, to: number]; result: StatePatch };
   deleteSubject: { args: [id: number]; result: StatePatch };
+  setPlan: { args: [on: boolean, today: string]; result: StatePatch };
+  /** `override` goes past the plan's cap, once the student confirmed it. */
+  activateSubject: { args: [id: number, today: string, override?: boolean]; result: StatePatch };
+  queueSubject: { args: [id: number]; result: StatePatch };
   resetDefaults: { args: []; result: StatePatch };
   updateProfile: { args: [patch: ProfilePatch]; result: StatePatch };
   completeOnboarding: { args: [input: OnboardingInput, today: string]; result: StatePatch };

@@ -1,0 +1,110 @@
+import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
+import { beforeEach, describe, expect, it } from 'vitest';
+import * as repo from '../src/db/repository';
+import { buildCycle } from '../src/domain/calc';
+import { careerAreas } from '../src/domain/areas';
+import { activeCap, planMode } from '../src/domain/plan';
+
+const sqlite3 = await sqlite3InitModule();
+let db: Database;
+
+beforeEach(() => {
+  db = new sqlite3.oo1.DB();
+  repo.migrate(db);
+});
+
+const DAY_1 = '2026-01-01';
+const DAY_60 = '2026-03-01';
+const DAY_61 = '2026-03-02';
+
+const add = (count: number) => {
+  const from = repo.getState(db).subjects.length;
+  for (let i = from; i < from + count; i++) repo.addSubject(db, `S${i}`);
+};
+const subjects = () => repo.getState(db).subjects;
+const inCycle = () => {
+  const { days, config, subjects, profile } = repo.getState(db);
+  return buildCycle(days, config, subjects, profile.plan_start).items.map((i) => i.subject.name);
+};
+const queued = () => subjects().filter((s) => s.activated_on === null).map((s) => s.id);
+const activateAll = (today: string, override = false) => queued().forEach((id) => repo.activateSubject(db, id, today, override));
+
+describe('progressive plan', () => {
+  it('keeps the subjects already there in the cycle and queues the ones added after', () => {
+    add(10);
+    repo.setPlan(db, true, DAY_1);
+    add(1);
+    expect(inCycle()).toHaveLength(10);
+    expect(queued()).toHaveLength(1);
+    // Starting again must not move Day 1.
+    repo.setPlan(db, true, DAY_61);
+    expect(repo.getState(db).profile.plan_start).toBe(DAY_1);
+    repo.setPlan(db, false, DAY_61);
+    expect(inCycle()).toHaveLength(11);
+    expect(subjects().every((s) => s.activated_on === null)).toBe(true);
+  });
+
+  it('holds 8 subjects for 60 days and 22 after, unless confirmed', () => {
+    expect([activeCap(DAY_1, DAY_60), activeCap(DAY_1, DAY_61)]).toEqual([8, 22]);
+    repo.setPlan(db, true, DAY_1);
+    add(23);
+    expect(() => activateAll(DAY_60)).toThrow('8');
+    expect(inCycle()).toHaveLength(8);
+    expect(() => activateAll(DAY_61)).toThrow('22');
+    expect(inCycle()).toHaveLength(22);
+    activateAll(DAY_61, true);
+    expect(inCycle()).toHaveLength(23);
+  });
+
+  it('records the day each subject joined, and shares the whole cycle among the active ones', () => {
+    repo.updateDay(db, 0, 6);
+    repo.updateConfig(db, { target_subject_count: 20 });
+    repo.setPlan(db, true, DAY_1);
+    add(3);
+    const [a, b, c] = queued();
+    repo.activateSubject(db, a, DAY_1);
+    repo.activateSubject(db, b, DAY_61);
+    expect(subjects().map((s) => s.activated_on)).toEqual([DAY_1, DAY_61, null]);
+    const { days, config } = repo.getState(db);
+    expect(buildCycle(days, config, subjects(), DAY_1).items.map((i) => i.allocated)).toEqual([60, 60]);
+    repo.queueSubject(db, b);
+    expect(queued()).toEqual([b, c]);
+  });
+
+  it('skips queued subjects when the cycle advances', () => {
+    add(1);
+    repo.setPlan(db, true, DAY_1);
+    add(1);
+    repo.advanceCursorBlock(db, DAY_1);
+    repo.advanceCursorBlock(db, DAY_1);
+    const only = subjects()[0].id;
+    expect(repo.getState(db).cursor).toMatchObject({ stopped_subject_id: only, next_subject_id: only });
+  });
+
+  it('survives a backup', () => {
+    repo.setPlan(db, true, DAY_1);
+    add(2);
+    repo.activateSubject(db, queued()[0], DAY_1);
+    const backup = repo.exportData(db);
+    const before = repo.getState(db);
+    repo.resetDefaults(db);
+    repo.importData(db, backup);
+    expect(repo.getState(db)).toEqual(before);
+  });
+
+  it('starts with the set-up of a tax student: six in the cycle, three queued', () => {
+    const tax = careerAreas()[0];
+    repo.completeOnboarding(
+      db,
+      { fullName: 'Ana', targetArea: tax.name, goal: 'Revenue Service', level: 'advanced', examDate: null, dailyHours: 4, rampUp: false, subjects: tax.subjects, queued: tax.queued },
+      DAY_1,
+    );
+    expect(repo.getState(db).profile.plan_start).toBe(DAY_1);
+    expect(inCycle()).toEqual(tax.subjects);
+    expect([tax.subjects.length, queued().length]).toEqual([6, 3]);
+  });
+
+  it('is Post-Edital only while an exam is ahead', () => {
+    expect([planMode(null, DAY_1), planMode(DAY_1, DAY_1), planMode(DAY_1, DAY_60)]).toEqual(['pre', 'post', 'pre']);
+  });
+});

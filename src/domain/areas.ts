@@ -1,6 +1,6 @@
 /**
  * The careers a student can prepare for, each with the subjects its exams lean on: first the dominant axis,
- * then what tells it apart. The first set-up adds them to the cycle, where they can be renamed or removed.
+ * then what tells it apart. An area with a queue starts the progressive plan. The first set-up adds them to the cycle, where they can be renamed or removed.
  */
 import { localized } from '../i18n/locale';
 import en from '../locales/en-US/areas';
@@ -12,8 +12,12 @@ import type { SubjectId } from './catalog';
 type AreaId = keyof typeof en.areas;
 type Subject = SubjectId | keyof typeof en.subjects;
 
-const AREAS: { id: AreaId; subjects: Subject[] }[] = [
-  { id: 'tax', subjects: ['taxLaw', 'generalAccounting', 'auditing', 'mathematics', 'statistics', 'dataAnalysis'] },
+const AREAS: { id: AreaId; subjects: Subject[]; queued?: Subject[] }[] = [
+  {
+    id: 'tax',
+    subjects: ['taxLaw', 'generalAccounting', 'portugueseLanguage', 'constitutionalLaw', 'administrativeLaw', 'logicalAndMathematicalReasoning'],
+    queued: ['statistics', 'auditing', 'dataAnalysis'],
+  },
   { id: 'courts', subjects: ['civilProcedure', 'criminalProcedure', 'laborProcedure', 'electoralLaw', 'rulesOfProcedure'] },
   { id: 'judiciary', subjects: ['civilLaw', 'criminalLaw', 'constitutionalLaw', 'civilProcedure', 'criminalProcedure', 'caseLaw', 'judgmentDrafting'] },
   { id: 'legislature', subjects: ['legislativeProcess', 'rulesOfProcedure', 'publicFinancialManagementAndBudgeting', 'legislativeDrafting', 'publicPolicy'] },
@@ -32,9 +36,6 @@ const AREAS: { id: AreaId; subjects: Subject[] }[] = [
 export const careerAreas = localized((locale) => {
   const [text, catalog] = locale === 'pt-BR' ? [pt, catalogPt] : [en, catalogEn];
   const extra: Record<string, string> = text.subjects;
-  return AREAS.map(({ id, subjects }) => ({
-    id,
-    name: text.areas[id],
-    subjects: subjects.map((subject) => extra[subject] ?? catalog.subjects[subject as SubjectId].name),
-  }));
+  const named = (subjects: Subject[]) => subjects.map((subject) => extra[subject] ?? catalog.subjects[subject as SubjectId].name);
+  return AREAS.map(({ id, subjects, queued = [] }) => ({ id, name: text.areas[id], subjects: named(subjects), queued: named(queued) }));
 });

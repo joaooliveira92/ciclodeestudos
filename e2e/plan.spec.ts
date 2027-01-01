@@ -1,0 +1,56 @@
+import { addSubject, choose, expect, fillWeek, open, test } from './helpers';
+
+test('a tax student starts with six subjects in the cycle and three queued, and activates one', async ({ page }) => {
+  await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
+  await open(page, '#today');
+  await page.getByRole('button', { name: 'Build the cycle' }).click();
+  const wizard = page.getByRole('dialog', { name: 'Student profile' });
+  await wizard.getByRole('textbox', { name: 'Name' }).fill('Ana');
+  await choose(wizard.getByRole('combobox', { name: 'Field or career' }), 'Tax');
+  await expect(wizard.getByText('Queued for later: Statistics, Auditing, Data Analysis.')).toBeVisible();
+  await wizard.getByRole('button', { name: 'Next' }).click();
+  const routine = page.getByRole('dialog', { name: 'Goal and routine' });
+  await routine.getByRole('textbox', { name: 'Study goal' }).fill('Revenue Service');
+  await routine.getByRole('checkbox', { name: 'No date yet' }).click();
+  await routine.getByRole('button', { name: 'Finish and build the cycle' }).click();
+
+  await expect(page).toHaveURL(/#cycle$/);
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  const manager = page.getByRole('dialog');
+  const plan = manager.getByRole('region', { name: 'Progressive plan' });
+  await expect(plan).toContainText('Pre-Edital · day 1 · 6 of 8 active');
+  await manager.getByRole('button', { name: 'Activate Statistics' }).click();
+  await expect(plan).toContainText('7 of 8 active');
+  await page.reload();
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  await expect(plan).toContainText('7 of 8 active');
+});
+
+test('the plan asks before going over its limit, and stopping it brings every subject back', async ({ page }) => {
+  await fillWeek(page, 4);
+  for (let i = 1; i <= 8; i++) await addSubject(page, `Core ${i}`);
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  const manager = page.getByRole('dialog');
+  const plan = manager.getByRole('region', { name: 'Progressive plan' });
+  await manager.getByRole('button', { name: 'Start plan' }).click();
+  await expect(plan).toContainText('8 of 8 active');
+  await manager.getByRole('button', { name: 'Close' }).click();
+  await expect(manager).toBeHidden();
+
+  await addSubject(page, 'Ninth');
+  const count = page.getByRole('textbox', { name: 'Number of subjects in the cycle' });
+  await expect(count).toBeDisabled();
+  await expect(count).toHaveAttribute('placeholder', '8');
+
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  await manager.getByRole('button', { name: 'Activate Ninth' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('up to 8 active subjects');
+  await question.getByRole('button', { name: 'Activate' }).click();
+  await expect(plan).toContainText('9 of 8 active');
+
+  await plan.getByRole('button', { name: 'Stop plan' }).click();
+  await question.getByRole('button', { name: 'Stop plan' }).click();
+  await expect(plan.getByRole('button', { name: 'Start plan' })).toBeVisible();
+  await expect(manager.getByText('Queued')).toHaveCount(0);
+});

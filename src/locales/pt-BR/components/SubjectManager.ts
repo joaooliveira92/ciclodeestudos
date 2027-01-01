@@ -1,6 +1,21 @@
 import type en from '../../en-US/components/SubjectManager';
 
 const pt: typeof en = {
+  plan: 'Plano progressivo',
+  planOff: 'As matérias entram no ciclo aos poucos, a partir de uma fila. As que você tem agora continuam nele.',
+  startPlan: 'Iniciar plano',
+  stopPlan: 'Encerrar plano',
+  stopQuestion: 'Encerrar o plano?',
+  stopWarning: 'Todas as matérias voltam ao ciclo, e as datas do plano são esquecidas.',
+  preEdital: 'Pré-edital',
+  postEdital: (days: number) => (days === 0 ? 'Pós-edital, prova hoje' : `Pós-edital, ${days} ${days === 1 ? 'dia' : 'dias'} para a prova`),
+  planStatus: (day: number, active: number, cap: number) => `dia ${day} · ${active} de ${cap} ativas`,
+  queued: 'Na fila',
+  activate: 'Ativar',
+  activateOf: (name: string) => `Ativar ${name}`,
+  toQueue: 'Mover para a fila',
+  overCapQuestion: 'Passar do limite?',
+  overCapWarning: (cap: number) => `Por enquanto, o plano comporta até ${cap} matérias ativas. Cada nova matéria tira tempo das outras.`,
   nameOf: (name: string) => `Nome de ${name}`,
   namePlaceholder: 'Nome da disciplina',
   points: 'Pontos',

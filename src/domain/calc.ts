@@ -1,5 +1,6 @@
 import type { Config, Day, Subject } from '../db/types';
 import { HOURS_MAX } from './parse';
+import { isQueued, planTarget } from './plan';
 
 export const weeklyHours = (days: Day[]) => days.reduce((sum, d) => sum + d.net_hours, 0);
 
@@ -35,13 +36,13 @@ export interface CycleItem {
   allocated: number | null;
 }
 
-export function buildCycle(days: Day[], config: Config, subjects: Subject[]) {
+export function buildCycle(days: Day[], config: Config, subjects: Subject[], planStart: string | null = null) {
   const weekly = weeklyHours(days);
   const hours = cycleHours(weekly, config.cycle_divisor);
   const minutes = cycleMinutes(weekly, config.cycle_divisor);
-  const active = subjects.filter(isActive).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  const active = subjects.filter((s) => isActive(s) && !isQueued(s, planStart)).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
   // Until a number is typed, the cycle is shared by the subjects registered.
-  const base = baseMinutesPerSubject(minutes, config.target_subject_count ?? active.length);
+  const base = baseMinutesPerSubject(minutes, planTarget(config, planStart) ?? active.length);
   const shares = base === null ? null : wholeMinutes(active.map((subject) => base * subject.emphasis));
   const items: CycleItem[] = active.map((subject, i) => ({ subject, allocated: shares && shares[i] }));
 

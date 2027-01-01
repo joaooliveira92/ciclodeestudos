@@ -2,6 +2,8 @@ import type en from '../../en-US/db/repository';
 
 const pt: typeof en = {
   badGaps: 'Intervalos de revisão inválidos.',
+  badPlanDate: 'Data inválida para o plano de estudos.',
+  overCap: (cap: number) => `Por enquanto, o plano comporta até ${cap} matérias ativas.`,
   badTarget: 'Meta de acerto inválida.',
   badOnboarding: 'Confira os dados do perfil e da rotina.',
   cursorMoved: 'A posição no ciclo já mudou: não dá mais para desfazer.',

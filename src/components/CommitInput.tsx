@@ -9,6 +9,7 @@ interface Props {
   class?: string;
   inputMode?: 'decimal' | 'numeric';
   placeholder?: string;
+  disabled?: boolean;
   title?: string;
   'aria-label'?: string;
   'aria-invalid'?: boolean;

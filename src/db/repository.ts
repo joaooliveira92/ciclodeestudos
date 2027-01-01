@@ -3,6 +3,7 @@ import { COLOR_SLOTS } from '../domain/subjectColor';
 import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { mockProblem } from '../domain/mock';
+import { activeCap, isQueued } from '../domain/plan';
 import { rampAdvised, rampSchedule, rampStep } from '../domain/onboarding';
 import { checkRound, sessionPass } from '../domain/questions';
 import { clampHours, HOURS_MAX } from '../domain/parse';
@@ -179,6 +180,7 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   weight: 'REAL CHECK (weight IS NULL OR weight > 0)',
   accuracy_target: OWN_TARGET,
   color: `INTEGER CHECK (color BETWEEN 1 AND ${COLOR_SLOTS})`,
+  activated_on: "TEXT CHECK (activated_on IS NULL OR activated_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
 };
 
 const MODULE_COLUMNS: Record<string, string> = {
@@ -199,6 +201,7 @@ const PROFILE_ADDED_COLUMNS: Record<string, string> = {
   ramp_hours: "TEXT NOT NULL DEFAULT ''",
   ramp_applied: `REAL CHECK (ramp_applied >= 0 AND ramp_applied <= ${HOURS_MAX})`,
   onboarded_on: "TEXT CHECK (onboarded_on IS NULL OR onboarded_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
+  plan_start: "TEXT CHECK (plan_start IS NULL OR plan_start GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
 };
 
 const TOPIC_COLUMNS: Record<string, string> = {
@@ -362,7 +365,7 @@ function rows<T>(db: Database, sql: string): T[] {
 const orderedSubjects = (db: Database) =>
   rows<Subject>(
     db,
-    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color
+    `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color, activated_on
      FROM subjects ORDER BY sort_order ASC, id ASC`,
   );
 
@@ -394,7 +397,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
     rows<StudentProfile>(
       db,
       `SELECT full_name, education, birth_date, next_exam, exam_date, approvals, target_area, experience_level,
-              target_daily_hours, ramp_start, ramp_hours, ramp_applied, onboarded_on
+              target_daily_hours, ramp_start, ramp_hours, ramp_applied, onboarded_on, plan_start
        FROM student_profile WHERE id = 1`,
     )[0],
   progress: (db) => rows<SubjectProgress>(db, 'SELECT * FROM subject_progress'),
@@ -465,6 +468,42 @@ export function addSubject(db: Database, name = '', moduleId: number | null = nu
           SELECT ?, ?, COALESCE(MAX(sort_order) + 1, 0) FROM subjects`,
     bind: [name, moduleId],
   });
+}
+
+const activate = (db: Database, id: number, today: string) =>
+  db.exec({ sql: 'UPDATE subjects SET activated_on = ? WHERE id = ? AND activated_on IS NULL', bind: [today, id] });
+
+/** Starting keeps every subject already in the cycle; stopping forgets the queue and the dates. */
+function writePlan(db: Database, start: string | null) {
+  db.exec({ sql: 'UPDATE student_profile SET plan_start = ? WHERE id = 1', bind: [start] });
+  db.exec('UPDATE subjects SET activated_on = NULL');
+  if (start !== null) for (const subject of orderedSubjects(db).filter(isActive)) activate(db, subject.id, start);
+}
+
+export function setPlan(db: Database, on: boolean, today: string) {
+  if (!isDay(today)) throw new Error(msg.badPlanDate);
+  db.transaction(() => {
+    if (on && SLICES.profile(db).plan_start !== null) return;
+    writePlan(db, on ? today : null);
+  });
+}
+
+export function activateSubject(db: Database, id: number, today: string, override = false) {
+  if (!isDay(today)) throw new Error(msg.badPlanDate);
+  db.transaction(() => {
+    const { plan_start } = SLICES.profile(db);
+    const subjects = orderedSubjects(db);
+    const subject = subjects.find((s) => s.id === id);
+    if (plan_start === null || !subject || !isActive(subject) || !isQueued(subject, plan_start)) return;
+    const cap = activeCap(plan_start, today);
+    const active = subjects.filter((s) => isActive(s) && !isQueued(s, plan_start)).length;
+    if (active >= cap && !override) throw new Error(msg.overCap(cap));
+    activate(db, id, today);
+  });
+}
+
+export function queueSubject(db: Database, id: number) {
+  db.exec({ sql: 'UPDATE subjects SET activated_on = NULL WHERE id = ?', bind: [id] });
 }
 
 const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
@@ -648,8 +687,14 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
       bind: [fullName, targetArea, goal, level, examDate, target, schedule && today, schedule?.join(',') ?? '', schedule && hours, today],
     });
     db.exec({ sql: 'UPDATE daily_availability SET net_hours = ?', bind: [hours] });
-    for (const name of input.subjects) {
+    const queued = input.queued ?? [];
+    for (const name of [...input.subjects, ...queued]) {
       if (!isNameTaken(orderedSubjects(db), name)) addSubject(db, name);
+    }
+    if (queued.length === 0) return;
+    writePlan(db, today);
+    for (const subject of orderedSubjects(db)) {
+      if (queued.some((name) => normalize(name) === normalize(subject.name))) queueSubject(db, subject.id);
     }
   });
 }
@@ -729,7 +774,8 @@ export function advanceCursorBlock(db: Database, todayIso: string) {
   db.transaction(() => {
     const subjects = SLICES.subjects(db);
     const cursor = SLICES.cursor(db);
-    const ids = subjects.filter(isActive).map((s) => s.id);
+    const { plan_start } = SLICES.profile(db);
+    const ids = subjects.filter((s) => isActive(s) && !isQueued(s, plan_start)).map((s) => s.id);
     if (ids.length === 0) return;
     const after = (id: number | null) => ids[(ids.indexOf(id ?? -1) + 1) % ids.length];
     // With no usable "next" (unset or since renamed to blank), continue from where the student stopped.
@@ -1196,7 +1242,7 @@ export function exportData(db: Database): Backup {
   return { app: STORAGE_ID, version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
-const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on', 'ramp_start', 'onboarded_on', 'review_set_date']);
+const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on', 'ramp_start', 'onboarded_on', 'review_set_date', 'plan_start', 'activated_on']);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -1277,6 +1323,9 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     const deleted = deleteModule(db, id);
     return { ...read(db, 'modules', 'subjects'), deleted };
   },
+  setPlan: (db, ...args) => (setPlan(db, ...args), read(db, 'subjects', 'profile')),
+  activateSubject: (db, ...args) => (activateSubject(db, ...args), read(db, 'subjects')),
+  queueSubject: (db, id) => (queueSubject(db, id), read(db, 'subjects')),
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
   completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects')),
