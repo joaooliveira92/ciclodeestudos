@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import preact from '@preact/preset-vite';
 import tailwindcss from '@tailwindcss/vite';
-import legacy from './src/locales/pt-BR/legacy';
+import legacy from './src/locales/pt-BR/legacy.ts';
 
 /** The inline script of `index.html` can't import it. Goes before the policy, which hashes the result. */
 function storageId(): Plugin {
