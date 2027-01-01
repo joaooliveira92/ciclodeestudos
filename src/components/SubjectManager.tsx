@@ -471,7 +471,7 @@ export function SubjectManager(props: Props) {
                         subject={s}
                         {...props}
                         onRename={rename}
-                        queued={planStart === null ? null : isQueued(s, planStart)}
+                        queued={planStart === null || !isActive(s) ? null : isQueued(s, planStart)}
                         onActivate={activateSubject}
                       />
                     ))}
