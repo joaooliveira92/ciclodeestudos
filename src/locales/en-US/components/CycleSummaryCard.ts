@@ -4,6 +4,7 @@ export default {
   hour: ['hour', 'hours'] as [string, string],
   total: 'Total cycle length',
   divisor: (value: string) => `weekly hours ÷ ${value}`,
+  blockSum: 'sum of the blocks',
   totalMinutes: 'Total length in min',
   minute: ['minute', 'minutes'] as [string, string],
   count: 'Number of subjects in the cycle',

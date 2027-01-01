@@ -19,7 +19,7 @@ import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/h
 import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Config, Subject } from '../db/types';
-import { isTooShort } from '../domain/calc';
+import { anchoredMinutes, isTooShort } from '../domain/calc';
 import { formatDecimal, formatEmphasis, formatHoursMinutes, unit } from '../domain/format';
 import { commitEmphasis, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { formatAccuracy } from '../domain/questions';
@@ -58,16 +58,20 @@ interface Props {
   dragging: boolean;
 }
 
+const estimate = (config: Config, base: number, emphasis: number) =>
+  config.scheduling_mode === 'anchored' ? anchoredMinutes(base, emphasis) : Math.round(base * emphasis);
+
 /** "average × emphasis = time", which is how a subject's minutes come about. */
-function sum(base: number | null, allocated: number | null, saved: number, emphasis: number) {
+function sum(config: Config, base: number | null, allocated: number | null, saved: number, emphasis: number) {
   if (base === null || allocated === null) return msg.noTime;
+  if (config.scheduling_mode === 'fixed') return `${formatDecimal(allocated)} ${unit.minute}`;
   // The saved emphasis has its share already; another one is only an estimate.
-  const minutes = emphasis === saved ? allocated : Math.round(base * emphasis);
+  const minutes = emphasis === saved ? allocated : estimate(config, base, emphasis);
   return `${formatDecimal(base)} ${unit.minute} × ${formatEmphasis(emphasis)} = ${formatDecimal(minutes)} ${unit.minute}`;
 }
 
 /** The weight, typed or dragged without leaving the cycle. */
-function Emphasis({ subject, allocated, base, onEmphasis }: Pick<Props, 'subject' | 'allocated' | 'base' | 'onEmphasis'>) {
+function Emphasis({ subject, allocated, base, config, onEmphasis }: Pick<Props, 'subject' | 'allocated' | 'base' | 'config' | 'onEmphasis'>) {
   const [open, setOpen] = useState(false);
   const [dragged, setDragged] = useState<number | null>(null);
   const emphasis = dragged ?? subject.emphasis;
@@ -119,7 +123,7 @@ function Emphasis({ subject, allocated, base, onEmphasis }: Pick<Props, 'subject
             }}
           />
         </div>
-        <p class="num text-fg-2">{sum(base, allocated, subject.emphasis, emphasis)}</p>
+        <p class="num text-fg-2">{sum(config, base, allocated, subject.emphasis, emphasis)}</p>
       </PopoverContent>
     </Popover>
   );
@@ -164,33 +168,35 @@ function MenuItems({ subject, allocated, base, config, onEmphasis, onMoveUp, onM
         <MenuKeys id="menu-stats" />
       </ContextMenuItem>
       <ContextMenuSeparator />
-      <ContextMenuSub>
-        <ContextMenuSubTrigger className={ITEM} data-menu-cmd="menu-emphasis">
-          <Scale aria-hidden="true" />
-          {msg.emphasis}
-          <span class="num ml-auto text-fg-3">{formatEmphasis(subject.emphasis)}x</span>
-          <MenuKeys id="menu-emphasis" />
-        </ContextMenuSubTrigger>
-        <ContextMenuSubContent className={`${FLOATING} w-48`}>
-          <ContextMenuRadioGroup value={subject.emphasis} onValueChange={(value: number) => onEmphasis(value)}>
-            {EMPHASES.map((value, i) => {
-              // What the choice would give, before it is made.
-              const minutes = base === null ? null : Math.round(base * value);
-              return (
-                <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} data-menu-cmd={`menu-emphasis-${i + 1}`} closeOnClick>
-                  <span class="num">{formatEmphasis(value)}x</span>
-                  {minutes !== null && (
-                    <span class={`num ml-auto text-xs ${isTooShort(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
-                      {formatDecimal(minutes)} {unit.minute}
-                    </span>
-                  )}
-                  <MenuKeys id={`menu-emphasis-${i + 1}`} />
-                </ContextMenuRadioItem>
-              );
-            })}
-          </ContextMenuRadioGroup>
-        </ContextMenuSubContent>
-      </ContextMenuSub>
+      {config.scheduling_mode !== 'fixed' && (
+        <ContextMenuSub>
+          <ContextMenuSubTrigger className={ITEM} data-menu-cmd="menu-emphasis">
+            <Scale aria-hidden="true" />
+            {msg.emphasis}
+            <span class="num ml-auto text-fg-3">{formatEmphasis(subject.emphasis)}x</span>
+            <MenuKeys id="menu-emphasis" />
+          </ContextMenuSubTrigger>
+          <ContextMenuSubContent className={`${FLOATING} w-48`}>
+            <ContextMenuRadioGroup value={subject.emphasis} onValueChange={(value: number) => onEmphasis(value)}>
+              {EMPHASES.map((value, i) => {
+                // What the choice would give, before it is made.
+                const minutes = base === null ? null : estimate(config, base, value);
+                return (
+                  <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} data-menu-cmd={`menu-emphasis-${i + 1}`} closeOnClick>
+                    <span class="num">{formatEmphasis(value)}x</span>
+                    {minutes !== null && (
+                      <span class={`num ml-auto text-xs ${config.scheduling_mode === 'proportional' && isTooShort(minutes, config) ? 'text-warn' : 'text-fg-3'}`}>
+                        {formatDecimal(minutes)} {unit.minute}
+                      </span>
+                    )}
+                    <MenuKeys id={`menu-emphasis-${i + 1}`} />
+                  </ContextMenuRadioItem>
+                );
+              })}
+            </ContextMenuRadioGroup>
+          </ContextMenuSubContent>
+        </ContextMenuSub>
+      )}
       <ContextMenuItem className={ITEM} data-menu-cmd="row-move-up" disabled={!onMoveUp} onClick={onMoveUp}>
         <ArrowUp aria-hidden="true" />
         {msg.up}
@@ -247,14 +253,14 @@ function follow(e: PointerEvent) {
 }
 
 /** What the row leaves out, to read and nothing else. */
-function Preview({ subject, allocated, base, done }: Pick<Props, 'subject' | 'allocated' | 'base' | 'done'>) {
+function Preview({ subject, allocated, base, config, done }: Pick<Props, 'subject' | 'allocated' | 'base' | 'config' | 'done'>) {
   const target = useContext(AccuracyTarget);
   const time = allocated === null ? null : formatHoursMinutes(allocated);
   return (
     <HoverCardContent side="left" align="start" alignOffset={0} sideOffset={24} className={`${FLOATING} w-72 p-3 text-xs text-fg-2`}>
       <p class="text-[13px] font-medium break-words text-fg">{subject.name}</p>
       <p class="num mt-0.5">
-        {sum(base, allocated, subject.emphasis, subject.emphasis)}
+        {sum(config, base, allocated, subject.emphasis, subject.emphasis)}
         {time && ` (${time})`}
       </p>
       {done.topics === 0 && done.total === 0 ? (
@@ -287,6 +293,8 @@ function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onM
   const actions = { subject, allocated, base, config, onEmphasis, onMoveUp, onMoveDown };
   const extra = allocated === null ? null : formatHoursMinutes(allocated);
   const recorded = done.topics > 0 || done.total > 0;
+  // A fixed block ignores emphasis, so a changed one is not shown.
+  const emphasised = config.scheduling_mode !== 'fixed' && subject.emphasis !== 1;
 
   return (
     <ContextMenu
@@ -322,7 +330,7 @@ function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onM
               >
                 {subject.name}
               </HoverCardTrigger>
-              <Preview subject={subject} allocated={allocated} base={base} done={done} />
+              <Preview subject={subject} allocated={allocated} base={base} config={config} done={done} />
             </HoverCard>
           </span>
           <span class="num shrink-0 text-right">
@@ -331,9 +339,9 @@ function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onM
           </span>
           <Actions {...actions} />
         </div>
-        {(subject.emphasis !== 1 || recorded) && (
+        {(emphasised || recorded) && (
           <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
-            {subject.emphasis !== 1 && <Emphasis subject={subject} allocated={allocated} base={base} onEmphasis={onEmphasis} />}
+            {emphasised && <Emphasis subject={subject} allocated={allocated} base={base} config={config} onEmphasis={onEmphasis} />}
             {recorded && (
               <>
                 <span class="num">
@@ -351,7 +359,7 @@ function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onM
             )}
           </div>
         )}
-        {allocated !== null && <Ruler minutes={allocated} config={config} />}
+        {allocated !== null && config.scheduling_mode === 'proportional' && <Ruler minutes={allocated} config={config} />}
       </ContextMenuTrigger>
       <ContextMenuContent className={`${FLOATING} w-56`}>
         <MenuItems {...actions} />

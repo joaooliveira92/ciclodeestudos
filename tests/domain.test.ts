@@ -13,6 +13,8 @@ const config = (target_subject_count: number | null): Config => ({
   ideal_min_minutes: 50,
   ideal_max_minutes: 90,
   review_gaps: [1], accuracy_target: 85,
+  scheduling_mode: 'proportional',
+  base_block_minutes: null,
 });
 const subject = (id: number, name: string, emphasis = 1): Subject => ({
   id,
@@ -66,6 +68,38 @@ describe('buildCycle', () => {
     expect(even.totals).toEqual({ total: 400, delta: 0 });
     const six = buildCycle(days, config(6), [subject(1, 'A'), subject(2, 'B')]);
     expect(six.items.map((i) => i.allocated)).toEqual([67, 66]);
+  });
+});
+
+describe('scheduling style', () => {
+  const set = (scheduling_mode: Config['scheduling_mode'], base_block_minutes: number): Config => ({ ...config(8), scheduling_mode, base_block_minutes });
+  const five = [1, 1.25, 0.75, 1, 2].map((emphasis, i) => subject(i + 1, `S${i}`, emphasis));
+  const blocks = (c: Config, subjects = five) => buildCycle(days, c, subjects).items.map((i) => i.allocated);
+
+  it('splits 14 h among five subjects into 56 min each when proportional', () => {
+    const week = days.map((d) => ({ ...d, net_hours: 2 }));
+    const cycle = buildCycle(week, config(null), five.map((s) => ({ ...s, emphasis: 1 })));
+    expect(cycle.items.map((i) => i.allocated)).toEqual([56, 56, 56, 56, 56]);
+  });
+
+  it('gives every subject the same block when fixed, and is as long as their sum', () => {
+    const cycle = buildCycle(days, set('fixed', 40), five);
+    expect(cycle.items.map((i) => i.allocated)).toEqual([40, 40, 40, 40, 40]);
+    expect(cycle.minutes).toBe(200);
+    expect(cycle.totals).toEqual({ total: 200, delta: 0 });
+    expect(shortBlocks(cycle.items, cycle.base, set('fixed', 40))).toBeNull();
+  });
+
+  it('scales the base block by emphasis when anchored', () => {
+    const cycle = buildCycle(days, set('anchored', 40), five);
+    expect(cycle.items.map((i) => i.allocated)).toEqual([40, 50, 30, 40, 80]);
+    expect(cycle.minutes).toBe(240);
+  });
+
+  it('shortens no anchored block below 10 min, nor lengthens a shorter base', () => {
+    const half = [subject(1, 'A', 0.5)];
+    expect(blocks(set('anchored', 16), half)).toEqual([10]);
+    expect(blocks(set('anchored', 5), half)).toEqual([5]);
   });
 });
 

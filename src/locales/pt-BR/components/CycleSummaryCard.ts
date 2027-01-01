@@ -6,6 +6,7 @@ const pt: typeof en = {
   hour: ['hora', 'horas'] as [string, string],
   total: 'Duração total do Ciclo',
   divisor: (value: string) => `horas semanais ÷ ${value}`,
+  blockSum: 'soma dos blocos',
   totalMinutes: 'Duração total em min',
   minute: ['minuto', 'minutos'] as [string, string],
   count: 'Qtde de disciplinas do Ciclo',

@@ -31,7 +31,19 @@ describe('repository', () => {
       ideal_max_minutes: 90,
       review_gaps: [1, 7, 30, 40],
       accuracy_target: 85,
+      scheduling_mode: 'proportional',
+      base_block_minutes: null,
     });
+  });
+
+  it('keeps the base block while the scheduling style changes, and requires one to leave proportional', () => {
+    expect(() => repo.setScheduling(db, 'fixed', null)).toThrow();
+    expect(() => repo.setScheduling(db, 'fixed', 0)).toThrow();
+    repo.setScheduling(db, 'anchored', 30);
+    repo.setScheduling(db, 'proportional', null);
+    expect(repo.getState(db).config).toMatchObject({ scheduling_mode: 'proportional', base_block_minutes: 30 });
+    repo.setScheduling(db, 'fixed', null);
+    expect(repo.getState(db).config).toMatchObject({ scheduling_mode: 'fixed', base_block_minutes: 30 });
   });
 
   it('keeps sort_order contiguous through moves and deletes', () => {

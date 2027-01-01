@@ -229,6 +229,7 @@ export function App() {
               base={cycle.base}
               items={cycle.items}
               onTargetChange={actions.setTargetCount}
+              onSchedulingChange={actions.setScheduling}
             />
           </SidePanelLayout>
         )}

@@ -1,4 +1,4 @@
-import { MAX_ACTIVITY_PAGES, MAX_REVIEW_GAP } from '../db/types';
+import { MAX_ACTIVITY_PAGES, MAX_BLOCK_MINUTES, MAX_REVIEW_GAP } from '../db/types';
 import { locale } from '../i18n/locale';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/domain/parse';
@@ -47,6 +47,11 @@ export function commitSubjectCount(raw: string): number | null | undefined {
 export function commitEmphasis(raw: string): number | undefined {
   const value = parseDecimal(raw);
   return value === null ? undefined : Math.min(EMPHASIS_MAX, Math.max(EMPHASIS_MIN, toShown(value)));
+}
+
+export function commitBlockMinutes(raw: string): number | undefined {
+  const value = parseInteger(raw, 1);
+  return value === undefined || value > MAX_BLOCK_MINUTES ? undefined : value;
 }
 
 /** Whole numbers from `min` up. */

@@ -39,9 +39,23 @@ seven days. A beginner asking for more than 3 hours a day is offered a ramp-up: 
 weeks, then half an hour more each week up to the target, in larger steps when the exam is close. It is optional. As
 its weeks arrive the app raises the days that still hold the ramp-up's hours; a day changed by hand stays as it is.
 Once set up, `Build the cycle` goes straight to `Study Cycle`.
+The set-up ends with the [scheduling style](#scheduling-style).
 
 Each area of the list (Tax, Courts, Judiciary, Police, IT and so on) brings its usual subjects, shown
 before you go on and added to the cycle when you finish, to rename or remove there. `Other` adds none.
+
+### Scheduling style
+
+The last step of the set-up asks how blocks are sized; `Cycle length` on `Study Cycle` changes it later.
+
+| Style | Each subject's block | Cycle length |
+|---|---|---|
+| `Proportional` (default) | The cycle split among the subjects, by emphasis | Weekly hours ÷ 3 |
+| `Fixed` | The base block; emphasis is not used | Sum of the blocks |
+| `Anchored` | Base block × emphasis, at least 10 min | Sum of the blocks |
+
+The base block is 30, 40 or 50 min, or a number you type. Changing the style keeps it and every emphasis. `Fixed` and
+`Anchored` don't warn about short blocks, and leave aside the typed number of subjects.
 
 ### Progressive plan
 
@@ -63,7 +77,7 @@ queued.
 otherwise the next of the cycle) with a button that starts its countdown, lists the reviews due, each ready to
 record, and shows the time studied today and this week (Monday to Sunday) against the availability, the streak and
 the days to the exam. A block longer than the ideal range
-(90 minutes by default) is offered as equal sessions no longer than that, so `Study Cycle` doesn't flag it. Blocks
+(90 minutes by default) is offered as equal sessions no longer than that, so `Study Cycle` doesn't flag it. Proportional blocks
 shorter than the range (50 minutes by default) get one warning above the subjects, with what would fix it: more
 hours a week or fewer subjects, or a higher emphasis when only that shortens them. Its button adds the hours to the
 studied days with the fewest, or raises the emphasis, and can be undone. With an exam date and question

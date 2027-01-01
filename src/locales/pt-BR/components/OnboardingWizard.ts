@@ -1,7 +1,7 @@
 import type en from '../../en-US/components/OnboardingWizard';
 
 const pt: typeof en = {
-  titles: ['Perfil do Estudante', 'Objetivo e Rotina'],
+  titles: ['Perfil do Estudante', 'Objetivo e Rotina', 'Estilo de divisão'],
   step: (n: number, total: number) => `Passo ${n} de ${total}`,
   progress: 'Progresso',
   name: 'Nome',
