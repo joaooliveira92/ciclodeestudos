@@ -30,7 +30,7 @@ Applies the `vercel-react-best-practices` skill in small batches. Each batch run
 | 1 | App shell, loading and global events | `bundle-*, async-*, client-*, advanced-*` | 126 kB | done, see below |
 | 2 | Domain logic and database | `js-*, async-parallel, async-defer-await` | 166 kB | done, see below |
 | 3 | Cycle planning screen | `rerender-*, rendering-*` | 147 kB | pending |
-| 4 | Questions, activities and settings | `rerender-*, rendering-*, bundle-conditional` | 137 kB | pending |
+| 4 | Questions, activities and settings | `rerender-*, rendering-*, bundle-conditional` | 137 kB | done, see below |
 | 5 | Statistics and progress | `rerender-*, rendering-*, js-*, bundle-* (chart chunk)` | 136 kB | pending |
 | 6 | Shared UI pieces | `rendering-hoist-jsx, rerender-no-inline-components, rerender-memo-*` | 54 kB | pending |
 
@@ -135,6 +135,14 @@ Result:
 - `src/components/SubjectManager.tsx`
 
 ### 4. Questions, activities and settings
+
+Result:
+
+- Fixed: the Question Tracker copied the address's subject into the table's filter with an effect, so each subject switch painted one frame of the previous rows and rendered the table twice (`rerender-derived-state-no-effect`). The filter is now worked out during render. With 900 topics in headless Chromium, median time to switch: about 118 → 75 ms.
+- Fixed: the calendar's month and year lists and arrows were new component types on every render of `DatePopup`, so a re-render while it was open remounted them (`rerender-no-inline-components`). Not timed.
+- Main chunk unchanged. Question Tracker chunk: 81.12 kB (27.06 kB gzip), 0.19 kB more.
+- `npm test`: 184 passed, 4 expected failures. `npm run test:e2e`: all 80 pass.
+- Left as is, not timed: memoized table and card rows (opening the topic dialog renders the page of rows again); the settings' topic list rendering on each keystroke of the new-topic field; `content-visibility` for a long history range (two weeks by default). Nothing for `bundle-conditional`: the dialogs and the calendar already load on demand.
 
 - `src/components/AccuracyTargetForm.tsx`
 - `src/components/ActivityForms.tsx`

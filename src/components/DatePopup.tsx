@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-preact';
-import type { RefObject } from 'preact';
+import type { ComponentProps, RefObject } from 'preact';
 import { DayPicker, getDefaultClassNames } from 'react-day-picker';
 import { enUS, ptBR } from 'react-day-picker/locale';
 import { locale } from '../i18n/locale';
@@ -45,6 +45,25 @@ const CLASSES = {
 
 const CHEVRONS = { left: ChevronLeft, right: ChevronRight, up: ChevronDown, down: ChevronDown };
 
+// Declared out here: as new components on each render, the calendar would remount them, closing an open list.
+const COMPONENTS: ComponentProps<typeof DayPicker>['components'] = {
+  // Month and year, in place of the calendar's native selects.
+  Dropdown: ({ options = [], value, onChange, 'aria-label': label }) => (
+    <SelectMenu
+      class="field h-8! gap-1! px-2! capitalize"
+      aria-label={label as string}
+      value={String(value)}
+      options={options.map((o) => ({ value: String(o.value), label: o.label }))}
+      // The calendar only reads the chosen value from the event.
+      onChange={(next) => onChange?.({ target: { value: next } } as unknown as Parameters<typeof onChange>[0])}
+    />
+  ),
+  Chevron: ({ orientation = 'down' }) => {
+    const Icon = CHEVRONS[orientation];
+    return <Icon size={14} aria-hidden="true" />;
+  },
+};
+
 /** The calendar of `DatePicker`, as in ReUI's `c-calendar-24`: a popover holding a single-date calendar. */
 export function DatePopup({ anchor, open, label, value, onSelect, onClose, clearable }: DatePopupProps) {
   const today = dateOf(todayInSaoPaulo());
@@ -82,23 +101,7 @@ export function DatePopup({ anchor, open, label, value, onSelect, onClose, clear
               startMonth={dateOf(MIN_DATE)}
               endMonth={new Date(last, 11)}
               classNames={CLASSES}
-              components={{
-                // Month and year, in place of the calendar's native selects.
-                Dropdown: ({ options = [], value, onChange, 'aria-label': label }) => (
-                  <SelectMenu
-                    class="field h-8! gap-1! px-2! capitalize"
-                    aria-label={label as string}
-                    value={String(value)}
-                    options={options.map((o) => ({ value: String(o.value), label: o.label }))}
-                    // The calendar only reads the chosen value from the event.
-                    onChange={(next) => onChange?.({ target: { value: next } } as unknown as Parameters<typeof onChange>[0])}
-                  />
-                ),
-                Chevron: ({ orientation = 'down' }) => {
-                  const Icon = CHEVRONS[orientation];
-                  return <Icon size={14} aria-hidden="true" />;
-                },
-              }}
+              components={COMPONENTS}
               onSelect={(date: Date) => {
                 onSelect(isoOf(date));
                 onClose();
