@@ -50,6 +50,10 @@ hours a week or fewer subjects, or a higher emphasis when only that shortens the
 goals left to meet, it also says how many questions a day they take and the average of the last 30 days. A new student
 starts with no hours on any day.
 
+The card also shows where you left that subject: the last topic you studied in it and your last note, with its date,
+each from the most recent activity that has one. The button starts the session with that topic; to study another, or
+none, pick it through `Study something else`.
+
 The timer bar stays out of this page until a session is under way. `Study something else`, on the block's card, opens it
 to pick another subject, topic or countdown.
 
