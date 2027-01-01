@@ -18,6 +18,16 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   await expect(wizard.getByRole('textbox', { name: 'Name' })).toHaveValue('Ana');
   await wizard.getByRole('button', { name: 'Next' }).click();
 
+  // Each field explains itself: on hover, and on a click for a screen with none.
+  await routine.getByRole('button', { name: 'About: Study experience' }).hover();
+  await expect(page.getByText('is offered a gentler start')).toBeVisible();
+  await routine.getByRole('button', { name: 'About: Study hours a day' }).click();
+  await expect(page.getByText('breaks left out')).toBeVisible();
+  // Escape closes the note, not the set-up.
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('breaks left out')).toBeHidden();
+  await expect(routine).toBeVisible();
+
   await routine.getByRole('textbox', { name: 'Study goal' }).fill('Revenue Service');
   await pickDate(page, 'Exam date', '03/01/2030');
   await expect(routine.getByText('The exam date must be after today.')).toBeVisible();
@@ -54,7 +64,7 @@ test('an area outside the list adds no subjects, and the button then goes straig
   await page.getByRole('button', { name: 'Build the cycle' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Bia');
-  await choose(dialog.getByRole('combobox', { name: 'Field or career' }), 'Other');
+  await dialog.getByRole('combobox', { name: 'Field or career' }).fill('Astronomy');
   await dialog.getByRole('button', { name: 'Next' }).click();
   await dialog.getByRole('textbox', { name: 'Study goal' }).fill('Entrance exam');
   await dialog.getByRole('checkbox', { name: 'No date yet' }).click();
