@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { QUESTION_TYPES, type QuestionType } from '../db/types';
 import { Field } from './Field';
 import { SelectMenu } from './SelectMenu';
@@ -15,10 +16,12 @@ interface Props {
   /** Empty when not said. */
   type: QuestionType | '';
   onChange: (patch: { total?: string; correct?: string; type?: QuestionType | '' }) => void;
+  /** The field that shares the type's row, so the form stays short. */
+  children: ComponentChildren;
 }
 
 /** The questions answered during a session: the two counts are optional, together, and so is their type. */
-export function QuestionFields({ total, correct, type, onChange }: Props) {
+export function QuestionFields({ total, correct, type, onChange, children }: Props) {
   return (
     <div>
       <div class="grid grid-cols-2 gap-3">
@@ -28,7 +31,7 @@ export function QuestionFields({ total, correct, type, onChange }: Props) {
         <Field label={msg.correct}>
           <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" value={correct} onInput={(e) => onChange({ correct: e.currentTarget.value })} />
         </Field>
-        <Field label={msg.type} class="col-span-2">
+        <Field label={msg.type}>
           <SelectMenu
             value={type}
             disabled={!total.trim() && !correct.trim()}
@@ -36,6 +39,7 @@ export function QuestionFields({ total, correct, type, onChange }: Props) {
             onChange={(value) => onChange({ type: value as QuestionType | '' })}
           />
         </Field>
+        {children}
       </div>
       <p class="mt-1 text-xs text-fg-2">{msg.note}</p>
     </div>
