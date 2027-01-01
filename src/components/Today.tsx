@@ -19,6 +19,7 @@ import { useToday } from '../state/useToday';
 import { EmptyState } from './EmptyState';
 import { PanelHeader } from './PanelHeader';
 import { RoundCell } from './RoundCell';
+import { SIDE_PANEL, SidePanelLayout } from './SidePanelLayout';
 import { SubjectMark } from './SubjectMark';
 
 const msg = messages(
@@ -133,6 +134,8 @@ function Meter({ label, done, planned }: { label: string; done: number; planned:
 }
 
 interface Props {
+  /** The page's heading, read out only. */
+  title: string;
   state: AppState;
   /** The ledger as the screens count it. */
   questions: QuestionTopic[];
@@ -141,7 +144,7 @@ interface Props {
   onExport: () => Promise<Backup>;
 }
 
-export function Today({ state, questions, items, onSetRound, onExport }: Props) {
+export function Today({ title, state, questions, items, onSetRound, onExport }: Props) {
   const today = useToday();
   const backup = useBackupLog();
   const auto = useAutoBackupStatus();
@@ -161,9 +164,37 @@ export function Today({ state, questions, items, onSetRound, onExport }: Props) 
   const minutes = next?.minutes == null ? null : Math.min(next.minutes, MAX_ACTIVITY_MINUTES);
 
   return (
-    <div class="grid items-start gap-6 lg:grid-cols-12">
+    <SidePanelLayout
+      side={
+        <section class={SIDE_PANEL} aria-labelledby="today-effort">
+          <PanelHeader id="today-effort" eyebrow={msg.effort} title={msg.progress} />
+          <div class="space-y-4 px-5 py-5 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
+            <Meter label={msg.today} done={studied.get(today) ?? 0} planned={Math.round(hoursOn(state.days, today) * 60)} />
+            <Meter label={msg.week} done={week} planned={Math.round(weeklyHours(state.days) * 60)} />
+          </div>
+          <footer class="mt-auto border-t border-line px-5 py-4">
+            <dl class="space-y-1.5">
+              <div class="flex justify-between gap-3">
+                <dt class="text-fg-2">{msg.streak}</dt>
+                <dd class="num">{msg.days(streak)}</dd>
+              </div>
+              {examIn !== null && examIn >= 0 && (
+                <div class="flex justify-between gap-3">
+                  <dt class="flex items-center gap-1.5 text-fg-2">
+                    <CalendarCheck size={14} aria-hidden="true" />
+                    {msg.exam}
+                  </dt>
+                  <dd class="num">{msg.examIn(examIn)}</dd>
+                </div>
+              )}
+            </dl>
+          </footer>
+        </section>
+      }
+    >
+      <h1 class="sr-only">{title}</h1>
       {hasHistory(state) && stuck && (
-        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4 lg:col-span-12" aria-labelledby="today-auto-backup">
+        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-auto-backup">
           <div class="min-w-60 flex-1">
             <h2 id="today-auto-backup" class="font-semibold">
               {msg.stuckTitle}
@@ -176,7 +207,7 @@ export function Today({ state, questions, items, onSetRound, onExport }: Props) 
         </section>
       )}
       {hasHistory(state) && remind && (
-        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4 lg:col-span-12" aria-labelledby="today-backup">
+        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-backup">
           <div class="min-w-60 flex-1">
             <h2 id="today-backup" class="font-semibold">
               {msg.backupTitle}
@@ -199,108 +230,85 @@ export function Today({ state, questions, items, onSetRound, onExport }: Props) 
           </div>
         </section>
       )}
-      <div class="min-w-0 space-y-6 lg:col-span-7">
-        <section class="panel" aria-labelledby="today-study">
-          <PanelHeader id="today-study" eyebrow={msg.now} title={msg.study} />
-          {!next ? (
-            <EmptyState
-              icon={RefreshCw}
-              title={msg.emptyTitle}
-              action={
-                <a class="btn-primary" href="#ciclo">
-                  {msg.build}
-                </a>
-              }
-            >
-              {msg.empty}
-            </EmptyState>
-          ) : (
-            <div class="space-y-4 px-5 py-5">
-              <div>
-                <p class="text-2xl font-semibold break-words">
-                  <SubjectMark id={next.item.subject.id} class="mr-2.5" />
-                  {next.item.subject.name}
-                </p>
-                <p class="mt-1 text-fg-2">{next.continuing ? msg.continuing : msg.nextInCycle}</p>
-                {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
-              </div>
-              {session ? (
-                <p class="text-warn" role="status">
-                  {session.since === null ? msg.paused : msg.running}
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  class="btn-primary w-full justify-center gap-1.5 sm:w-auto"
-                  onClick={() => {
-                    if (minutes !== null) unlockAlarm();
-                    startSession(next.item.subject.id, null, minutes);
-                  }}
-                >
-                  <Play size={14} aria-hidden="true" />
-                  {msg.start(minutes)}
-                </button>
-              )}
+      <section class="panel" aria-labelledby="today-study">
+        <PanelHeader id="today-study" eyebrow={msg.now} title={msg.study} />
+        {!next ? (
+          <EmptyState
+            icon={RefreshCw}
+            title={msg.emptyTitle}
+            action={
+              <a class="btn-primary" href="#ciclo">
+                {msg.build}
+              </a>
+            }
+          >
+            {msg.empty}
+          </EmptyState>
+        ) : (
+          <div class="space-y-4 px-5 py-5">
+            <div>
+              <p class="text-2xl font-semibold break-words">
+                <SubjectMark id={next.item.subject.id} class="mr-2.5" />
+                {next.item.subject.name}
+              </p>
+              <p class="mt-1 text-fg-2">{next.continuing ? msg.continuing : msg.nextInCycle}</p>
+              {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
             </div>
-          )}
-        </section>
-
-        <section class="panel" aria-labelledby="today-reviews">
-          <PanelHeader id="today-reviews" eyebrow={msg.review} title={msg.reviews}>
-            <a class="btn" href="#questoes">
-              {msg.all}
-            </a>
-          </PanelHeader>
-          {reviews.length === 0 ? (
-            <p class="flex items-center gap-2 px-5 py-5 text-fg-2">
-              <CircleCheck size={16} class="shrink-0 text-ok" aria-hidden="true" />
-              {msg.none}
-            </p>
-          ) : (
-            <ul class="divide-y divide-line">
-              {reviews.slice(0, SHOWN).map(({ topic, index, due }) => (
-                <li key={topic.id} class="flex items-center gap-3 px-5 py-3">
-                  <div class="min-w-0 flex-1">
-                    <p class="font-medium break-words">{topic.topic}</p>
-                    <p class="text-xs text-fg-2">
-                      {topic.subject_id !== null && (
-                        <>
-                          <SubjectMark id={topic.subject_id} class="mr-1.5" />
-                          {names.get(topic.subject_id)} ·{' '}
-                        </>
-                      )}
-                      {ROUND_LABELS[index]} · {due === today ? msg.forToday : msg.late(daysBetween(due, today))}
-                    </p>
-                  </div>
-                  <RoundCell topic={topic} index={index} today={today} gaps={gaps} onSave={(round) => onSetRound(topic.id, index, round)} />
-                </li>
-              ))}
-            </ul>
-          )}
-          {reviews.length > SHOWN && <p class="border-t border-line px-5 py-3 text-xs text-fg-2">{msg.more(reviews.length - SHOWN)}</p>}
-        </section>
-      </div>
-
-      <section class="panel min-w-0 lg:col-span-5" aria-labelledby="today-effort">
-        <PanelHeader id="today-effort" eyebrow={msg.effort} title={msg.progress} />
-        <div class="space-y-4 px-5 py-5">
-          <Meter label={msg.today} done={studied.get(today) ?? 0} planned={Math.round(hoursOn(state.days, today) * 60)} />
-          <Meter label={msg.week} done={week} planned={Math.round(weeklyHours(state.days) * 60)} />
-          <p class="flex justify-between gap-3 text-xs">
-            <span class="text-fg-2">{msg.streak}</span>
-            <span class="num">{msg.days(streak)}</span>
-          </p>
-          {examIn !== null && examIn >= 0 && (
-            <p class="flex items-center justify-between gap-3 text-xs">
-              <span class="flex items-center gap-1.5 text-fg-2">
-                <CalendarCheck size={14} aria-hidden="true" />
-                {msg.exam}
-              </span>
-              <span class="num">{msg.examIn(examIn)}</span>
-            </p>
-          )}
-        </div>
+            {session ? (
+              <p class="text-warn" role="status">
+                {session.since === null ? msg.paused : msg.running}
+              </p>
+            ) : (
+              <button
+                type="button"
+                class="btn-primary w-full justify-center gap-1.5 sm:w-auto"
+                onClick={() => {
+                  if (minutes !== null) unlockAlarm();
+                  startSession(next.item.subject.id, null, minutes);
+                }}
+              >
+                <Play size={14} aria-hidden="true" />
+                {msg.start(minutes)}
+              </button>
+            )}
+          </div>
+        )}
       </section>
-    </div>
+
+      <section class="panel" aria-labelledby="today-reviews">
+        <PanelHeader id="today-reviews" eyebrow={msg.review} title={msg.reviews}>
+          <a class="btn" href="#questoes">
+            {msg.all}
+          </a>
+        </PanelHeader>
+        {reviews.length === 0 ? (
+          <p class="flex items-center gap-2 px-5 py-5 text-fg-2">
+            <CircleCheck size={16} class="shrink-0 text-ok" aria-hidden="true" />
+            {msg.none}
+          </p>
+        ) : (
+          <ul class="divide-y divide-line">
+            {reviews.slice(0, SHOWN).map(({ topic, index, due }) => (
+              <li key={topic.id} class="flex items-center gap-3 px-5 py-3">
+                <div class="min-w-0 flex-1">
+                  <p class="font-medium break-words">{topic.topic}</p>
+                  <p class="text-xs text-fg-2">
+                    {topic.subject_id !== null && (
+                      <>
+                        <SubjectMark id={topic.subject_id} class="mr-1.5" />
+                        {names.get(topic.subject_id)} ·{' '}
+                      </>
+                    )}
+                    {ROUND_LABELS[index]} · {due === today ? msg.forToday : msg.late(daysBetween(due, today))}
+                  </p>
+                </div>
+                <RoundCell topic={topic} index={index} today={today} gaps={gaps} onSave={(round) => onSetRound(topic.id, index, round)} />
+              </li>
+            ))}
+          </ul>
+        )}
+        {reviews.length > SHOWN && <p class="border-t border-line px-5 py-3 text-xs text-fg-2">{msg.more(reviews.length - SHOWN)}</p>}
+      </section>
+    </SidePanelLayout>
   );
 }
