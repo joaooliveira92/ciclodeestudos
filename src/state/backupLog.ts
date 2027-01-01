@@ -38,3 +38,12 @@ export function useBackupLog() {
   }, []);
   return current;
 }
+
+/** Whether the browser may delete the data. Only a plain "no" counts: one that can't say is left alone. */
+export function useMayDiscard() {
+  const [mayDiscard, setMayDiscard] = useState(false);
+  useEffect(() => {
+    navigator.storage?.persisted?.().then((kept) => setMayDiscard(!kept), () => {});
+  }, []);
+  return mayDiscard;
+}

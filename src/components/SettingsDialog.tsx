@@ -2,7 +2,7 @@ import { BookOpen, CalendarClock, Database, Download, Languages, RotateCcw, Sear
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { downloadBackup, restoreBackup } from '../backup';
 import { formatDate } from '../domain/date';
-import { useBackupLog } from '../state/backupLog';
+import { useBackupLog, useMayDiscard } from '../state/backupLog';
 import type { Backup, ProfilePatch, QuestionTopic, StudentProfile, Subject } from '../db/types';
 import { normalize } from '../domain/catalog';
 import { confirm } from '../state/confirm';
@@ -230,11 +230,7 @@ function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'o
   const list = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const { last } = useBackupLog();
-  // Only a plain "no" is worth a warning: a browser that can't say is left alone.
-  const [mayDiscard, setMayDiscard] = useState(false);
-  useEffect(() => {
-    navigator.storage?.persisted?.().then((kept) => setMayDiscard(!kept), () => {});
-  }, []);
+  const mayDiscard = useMayDiscard();
   // Asked for by its keyboard command.
   useEffect(() => {
     if (action) list.current!.querySelector<HTMLElement>(`[data-cmd=${action}]`)!.click();
