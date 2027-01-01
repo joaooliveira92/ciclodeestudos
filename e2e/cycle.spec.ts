@@ -97,6 +97,7 @@ test('long blocks are not flagged, and short ones are warned once with a fix', a
 
   await result.getByRole('button', { name: 'Set 25 h a week' }).click();
   await expect(result.getByText(/Blocks under/)).toBeHidden();
+  await page.getByRole('navigation', { name: 'Study Cycle pages' }).getByRole('link', { name: 'Weekly availability' }).click();
   // Monday holds a day’s most, so the hour left over goes to rest days.
   await expect(page.getByRole('textbox', { name: 'Net hours on Monday' })).toHaveValue('24');
   await expect(page.getByRole('textbox', { name: 'Net hours on Tuesday' })).toHaveValue('0.5');
