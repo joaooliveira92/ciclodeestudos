@@ -1,6 +1,6 @@
 import { DEFAULT_BLOCK_MINUTES, type Config, type SchedulingMode } from '../db/types';
 import { shortBlocks, type CycleItem } from '../domain/calc';
-import { formatDecimal, unit } from '../domain/format';
+import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
 import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { PanelHeader } from './PanelHeader';
@@ -17,7 +17,6 @@ interface Props {
   planned: boolean;
   config: Config;
   weekly: number;
-  hours: number;
   minutes: number;
   base: number | null;
   /** The subjects registered, whose number stands in until one is typed. */
@@ -26,36 +25,32 @@ interface Props {
   onSchedulingChange: (mode: SchedulingMode, blockMinutes: number | null) => void;
 }
 
-function Metric({ label, value, unit, hint }: { label: string; value: number; unit: [string, string]; hint?: string }) {
-  return (
-    <div class="px-5 py-4">
-      <dt class="text-xs text-fg-2">{label}</dt>
-      <dd class="num mt-2">
-        <span class="text-2xl font-medium"><SlidingNumber value={formatDecimal(value)} /></span>{' '}
-        <span class="text-xs text-fg-3">{value === 1 ? unit[0] : unit[1]}</span>
-        {hint && <span class="mt-1 block text-[11px] text-fg-3">{hint}</span>}
-      </dd>
-    </div>
-  );
-}
-
-export function CycleSummaryCard({ config, weekly, hours, minutes, base, items, onTargetChange, onSchedulingChange, planned }: Props) {
+export function CycleSummaryCard({ config, weekly, minutes, base, items, onTargetChange, onSchedulingChange, planned }: Props) {
   const registered = items.length;
   const short = shortBlocks(items, base, config);
   const proportional = config.scheduling_mode === 'proportional';
+  const length = Math.round(minutes);
   return (
     <section class="panel" aria-labelledby="cycle-title">
       <PanelHeader id="cycle-title" title={msg.title} />
-      <dl class="grid divide-y divide-line border-b border-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <Metric label={msg.weekly} value={weekly} unit={msg.hour} />
-        <Metric
-          label={msg.total}
-          value={hours}
-          unit={msg.hour}
-          hint={proportional ? msg.divisor(formatDecimal(config.cycle_divisor)) : msg.blockSum}
-        />
-        <Metric label={msg.totalMinutes} value={minutes} unit={msg.minute} />
-      </dl>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
+        <p>
+          <span class="text-xs text-fg-2">{msg.total}</span>{' '}
+          <span class="num ml-1 text-2xl font-medium">
+            <SlidingNumber value={formatHoursMinutes(length) ?? `${length} ${unit.minute}`} />
+          </span>
+        </p>
+        <p class="text-xs text-fg-3">
+          {proportional ? (
+            msg.divisor(formatDecimal(config.cycle_divisor))
+          ) : (
+            <>
+              {length > 0 && weekly > 0 && `${msg.perWeek(formatDecimal(Math.round((weekly * 600) / length) / 10))} · `}
+              {msg.blockSum}
+            </>
+          )}
+        </p>
+      </div>
       <div class={`px-5 py-4 ${proportional ? 'border-b border-line' : ''}`}>
         <SchedulingFields
           mode={config.scheduling_mode}

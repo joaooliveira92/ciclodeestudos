@@ -240,7 +240,6 @@ export function App() {
               config={config}
               planned={state.profile.plan_start !== null}
               weekly={cycle.weekly}
-              hours={cycle.hours}
               minutes={cycle.minutes}
               base={cycle.base}
               items={cycle.items}

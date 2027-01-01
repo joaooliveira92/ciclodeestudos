@@ -293,7 +293,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: repeating-linear-gradient(to top, transparent 0 calc(var(--hour) - 1px), var(--panel) calc(var(--hour) - 1px) var(--hour));
+  background: repeating-linear-gradient(to top, transparent 0 calc(var(--hour) - 1px), color-mix(in srgb, var(--panel) 25%, transparent) calc(var(--hour) - 1px) var(--hour));
 }
 
 .week-bar {

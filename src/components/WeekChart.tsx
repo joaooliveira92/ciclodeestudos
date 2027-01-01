@@ -77,7 +77,7 @@ export function WeekChart({ days, today, onChange }: Props) {
               ref={(el) => {
                 tracks.current[day.day_index] = el;
               }}
-              class={`week-track relative h-40 w-full cursor-ns-resize overflow-hidden rounded-lg border bg-surface ${day.net_hours === 0 ? 'border-dashed border-line-strong' : 'border-line'}`}
+              class={`week-track relative h-24 w-full cursor-ns-resize overflow-hidden rounded-lg border bg-surface ${day.net_hours === 0 ? 'border-dashed border-line-strong' : 'border-line'}`}
               style={{ '--hour': `${100 / scale}%` }}
               aria-hidden="true"
               data-track={name}

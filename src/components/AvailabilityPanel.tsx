@@ -73,17 +73,6 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
   const same = (targets: Day[], hours: number) => targets.every((d) => d.net_hours === hours);
   const clearWeek = () => setDays(days, 0, msg.weekCleared);
 
-  const total = weeklyHours(days);
-  const studied = days.filter((d) => d.net_hours > 0).length;
-  const oneDecimal = (hours: number) => hoursLabel(Math.round(hours * 10) / 10);
-  const stats = [
-    [msg.perDay, oneDecimal(studied ? total / studied : 0)],
-    [msg.onWorkdays, oneDecimal(weeklyHours(weekdays))],
-    [msg.onWeekend, oneDecimal(total - weeklyHours(weekdays))],
-    // An average month has 52 / 12 weeks.
-    [msg.perMonth, `≈ ${hoursLabel(Math.round((total * 52) / 12))}`],
-  ];
-
   useKeyCommands((command) => {
     if (command === 'week-clear' && !same(days, 0)) clearWeek();
   });
@@ -170,7 +159,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
         <PanelHeader id="availability-title" title={msg.title}>
           <div class="flex items-center gap-4">
             <p>
-              <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(total)} /></span>{' '}
+              <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(weeklyHours(days))} /></span>{' '}
               <span class="text-xs text-fg-3">{msg.net}</span>
             </p>
             <button ref={trigger} type="button" class="btn" data-cmd="availability" onClick={open} onPointerEnter={AvailabilityCalendar.warm} onFocus={AvailabilityCalendar.warm} aria-haspopup="dialog">
@@ -195,16 +184,6 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
           </div>
         </PanelHeader>
         <WeekChart days={days} today={today} onChange={onChange} />
-        <dl class="grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-4">
-          {stats.map(([label, value]) => (
-            <div key={label} class="bg-panel px-5 py-3">
-              <dt class="text-xs text-fg-3">{label}</dt>
-              <dd class="num mt-0.5 text-base font-semibold">
-                <SlidingNumber value={value} />
-              </dd>
-            </div>
-          ))}
-        </dl>
         </ContextMenuTrigger>
         <ContextMenuContent className={`${FLOATING} w-64`}>{menuItems(day)}</ContextMenuContent>
       </ContextMenu>
