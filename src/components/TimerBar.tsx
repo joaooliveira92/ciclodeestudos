@@ -12,7 +12,9 @@ import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { confirm } from '../state/confirm';
 import { ring, unlockAlarm } from '../state/alarm';
+import { askToNotify } from '../state/notify';
 import {
+  awayFitsCountdown,
   beat,
   chooseShowElapsed,
   discardSession,
@@ -29,7 +31,9 @@ import {
   useStale,
   type Session,
 } from '../state/timer';
+import { useTitleClock } from '../state/title';
 import { toast } from '../state/toast';
+import { useWakeLock } from '../state/useWakeLock';
 import { PagesField } from './PagesField';
 import { QuestionFields } from './QuestionFields';
 import { SubjectMark } from './SubjectMark';
@@ -70,6 +74,10 @@ const msg = messages(
     away: (time: string) => `O app ficou fechado ou suspenso por ${time}. Contar esse tempo como estudo?`,
     count: 'Contar',
     dontCount: 'Não contar',
+    counted: 'Tempo contado como estudo',
+    notCounted: 'Tempo não contado',
+    undo: 'Desfazer',
+    cannotUndo: 'A sessão já mudou: não dá mais para desfazer.',
     overADay: 'A sessão passou de 24 horas: só 24 horas serão registradas.',
     updateResume: 'Atualizar “Onde continuar”',
     resumeFromHere: 'Continuar o ciclo a partir desta disciplina',
@@ -106,6 +114,10 @@ const msg = messages(
     away: (time: string) => `The app was closed or suspended for ${time}. Count that time as study?`,
     count: 'Count it',
     dontCount: 'Don’t count it',
+    counted: 'Time counted as study',
+    notCounted: 'Time not counted',
+    undo: 'Undo',
+    cannotUndo: 'The session has changed: this can no longer be undone.',
     overADay: 'The session is over 24 hours: only 24 hours will be logged.',
     updateResume: 'Update “Where to continue”',
     resumeFromHere: 'Continue the cycle from this subject',
@@ -129,10 +141,15 @@ function useTicking(session: Session | null, tick: () => void) {
     const leave = () => beat(true);
     check();
     const timer = setInterval(check, 250);
+    // Keeps the clock in the tab's title going while the tab is in the background.
+    const worker = new Worker(new URL('../state/alarm.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = check;
+    worker.postMessage({ every: 1000 });
     addEventListener('pagehide', leave);
     document.addEventListener('visibilitychange', leave);
     return () => {
       clearInterval(timer);
+      worker.terminate();
       removeEventListener('pagehide', leave);
       document.removeEventListener('visibilitychange', leave);
     };
@@ -142,7 +159,7 @@ function useTicking(session: Session | null, tick: () => void) {
     if (!counting) return;
     const worker = new Worker(new URL('../state/alarm.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = () => beat();
-    worker.postMessage(remainingSeconds(session!)! * 1000);
+    worker.postMessage({ after: remainingSeconds(session!)! * 1000 });
     return () => worker.terminate();
   }, [counting, session?.since, session?.target]);
 
@@ -178,6 +195,7 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
   const running = session !== null && session.since !== null;
 
   useTicking(session, () => tick((n) => n + 1));
+  useWakeLock(running);
 
   // The page keeps as much room below as the bar takes.
   useLayoutEffect(() => {
@@ -206,6 +224,17 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
   const shown = showElapsed ? null : remaining;
   const subject = subjects.find((s) => s.id === session?.subjectId);
   const topic = questions.find((t) => t.id === session?.topicId);
+  const figure = session === null ? null : formatClock(shown ?? elapsedSeconds(session));
+  useTitleClock(figure);
+  const countFirst = session !== null && awayFitsCountdown(session);
+  const answerAway = (count: boolean) => {
+    const undo = settleAway(count);
+    if (!undo) return;
+    toast({
+      title: count ? msg.counted : msg.notCounted,
+      action: { label: msg.undo, run: () => void (undo() || toast({ title: msg.cannotUndo })) },
+    });
+  };
 
   return (
     <footer ref={bar} class="timer-bar border-t border-line-strong bg-panel" aria-label={msg.timer}>
@@ -243,7 +272,10 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
               disabled={!startable}
               data-cmd="timer"
               onClick={() => {
-                if (minutes !== null) unlockAlarm();
+                if (minutes !== null) {
+                  unlockAlarm();
+                  askToNotify();
+                }
                 startSession(subjectId!, topicId, minutes);
               }}
             >
@@ -261,7 +293,7 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
               title={remaining === null ? undefined : msg.switchClock}
               onDblClick={remaining === null ? undefined : () => chooseShowElapsed(!showElapsed)}
             >
-              {formatClock(shown ?? elapsedSeconds(session))}
+              {figure}
             </p>
             {remaining !== null && <span class="rise-in text-xs text-fg-2">{showElapsed ? msg.elapsed : msg.left}</span>}
             <p class="rise-in min-w-0 flex-1 truncate" style={{ '--i': 1 }}>
@@ -292,10 +324,10 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
             <div key={String(running)} class="rise-in ml-auto flex gap-2">
               {session.away > 0 ? (
                 <>
-                  <button type="button" class="btn" onClick={() => settleAway(true)}>
+                  <button type="button" class={countFirst ? 'btn-primary' : 'btn'} onClick={() => answerAway(true)}>
                     {msg.count}
                   </button>
-                  <button type="button" class="btn-primary" onClick={() => settleAway(false)}>
+                  <button type="button" class={countFirst ? 'btn' : 'btn-primary'} onClick={() => answerAway(false)}>
                     {msg.dontCount}
                   </button>
                 </>
@@ -328,6 +360,7 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
                       data-cmd="timer"
                       onClick={() => {
                         unlockAlarm();
+                        if (session.target !== null) askToNotify();
                         resumeSession();
                       }}
                     >

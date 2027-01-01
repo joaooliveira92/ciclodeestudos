@@ -48,8 +48,14 @@ the current one.
 The bar at the foot of every page times a session for one subject, with pauses kept apart. Given a number
 of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zero and sounds an alarm. During a
 countdown, double-clicking the clock, or `Configurações` > `Cronômetro`, switches between the time left and
-the time studied. If
-the app was closed or the computer asleep for over 5 minutes during a run, it asks whether that time counts.
+the time studied. The tab's title shows the same clock.
+
+While a session runs the screen is kept on, where the browser allows it. Starting a countdown asks permission to
+notify you when it ends. A phone locked by hand may suspend the page, and then neither the alarm nor the
+notification arrives on time.
+
+If the app was closed or the device asleep for over 5 minutes during a run, it asks whether that time counts.
+`Contar` is highlighted when that time still fits in the countdown. Either answer can be taken back with `Desfazer`.
 Saving a session of the block the cycle asks for updates `Onde continuar`. A session of any
 other subject is only logged, unless you tick the box to continue the cycle from it.
 

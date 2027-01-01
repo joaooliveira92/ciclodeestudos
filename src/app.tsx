@@ -29,6 +29,7 @@ import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
 import { ExecutionViews, preloadView, QuestionControl, Today } from './views';
 import { useToday } from './state/useToday';
+import { setPageTitle } from './state/title';
 import { messages } from './i18n/locale';
 
 const msg = messages(
@@ -108,7 +109,7 @@ export function App() {
   }, [ready]);
 
   useEffect(() => {
-    document.title = `${PAGE_TITLES[view]} · OCE`;
+    setPageTitle(`${PAGE_TITLES[view]} · OCE`);
   }, [view]);
 
   const computed = useMemo(

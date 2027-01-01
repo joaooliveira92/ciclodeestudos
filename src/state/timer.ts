@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { normalize } from '../domain/catalog';
 import { todayInSaoPaulo } from '../domain/date';
+import { dismissCountdownNotice, notifyCountdownEnd } from './notify';
 
 export interface Session {
   subjectId: number;
@@ -100,26 +101,47 @@ export function beat(keep = false) {
   if (gap > AWAY_MS) return set({ ...session, away: session.away + gap, awayFrom: session.awayFrom ?? from, seen: now });
   const { target, away } = session;
   const over = target === null || away > 0 ? -1 : elapsedMs(session, now) - target;
-  if (over >= 0) set({ ...session, elapsed: target!, since: null, pausedAt: now - over, target: null, ringing: true, seen: now });
-  else if (keep || now - session.seen >= SEEN_EVERY_MS) set({ ...session, seen: now });
+  if (over >= 0) {
+    set({ ...session, elapsed: target!, since: null, pausedAt: now - over, target: null, ringing: true, seen: now });
+    notifyCountdownEnd();
+  } else if (keep || now - session.seen >= SEEN_EVERY_MS) set({ ...session, seen: now });
 }
 
-/** Answers for the time the app was not running: it counts as study, or it is left out. */
-export function settleAway(count: boolean) {
-  if (!session?.away) return;
+/** Whether the time away still fits in the countdown: then it was most likely spent studying away from the screen. */
+export const awayFitsCountdown = ({ target, since, awayFrom, elapsed, away }: Session) =>
+  target !== null && since !== null && awayFrom !== null && elapsed + Math.max(0, awayFrom - since) + away <= target;
+
+/**
+ * Answers for the time the app was not running: it counts as study, or it is left out. Returns what takes the
+ * answer back and asks again, which is false once the session has moved on.
+ */
+export function settleAway(count: boolean): (() => boolean) | null {
+  if (!session?.away) return null;
+  const previous = session;
   const now = Date.now();
-  const { startedAt, since, elapsed, away, awayFrom } = session;
+  const { startedAt, since, elapsed, away, awayFrom } = previous;
   const answered = { away: 0, awayFrom: null, seen: now };
   // Dropping a gap that began on an earlier day ends the session there: what comes next is another one.
   if (!count && since !== null && awayFrom !== null && isOver(startedAt, awayFrom, now)) {
-    return set({ ...session, ...answered, elapsed: elapsed + Math.max(0, awayFrom - since), since: null, pausedAt: awayFrom, target: null });
+    set({ ...previous, ...answered, elapsed: elapsed + Math.max(0, awayFrom - since), since: null, pausedAt: awayFrom, target: null });
+  } else {
+    set({ ...previous, ...answered, elapsed: count ? elapsed : elapsed - away });
+    beat();
   }
-  set({ ...session, ...answered, elapsed: count ? elapsed : elapsed - away });
-  beat();
+  const after = session!;
+  return () => {
+    const moved = (['startedAt', 'since', 'elapsed', 'pausedAt', 'awayFrom'] as const).some((key) => session?.[key] !== after[key]);
+    if (moved) return false;
+    silenceAlarm();
+    set({ ...previous, seen: Date.now() });
+    return true;
+  };
 }
 
 export function silenceAlarm() {
-  if (session?.ringing) set({ ...session, ringing: false });
+  if (!session?.ringing) return;
+  set({ ...session, ringing: false });
+  dismissCountdownNotice();
 }
 
 /** With `minutes`, the session counts down and rings at the end. */
@@ -143,6 +165,7 @@ export function resumeSession() {
   const { pausedAt, pausedMs, pauses } = session;
   const counted =
     pausedAt === null || pausedMs === null || pauses === null ? {} : { pausedMs: pausedMs + Math.max(0, now - pausedAt), pauses: pauses + 1 };
+  if (session.ringing) dismissCountdownNotice();
   set({ ...session, ...counted, since: now, pausedAt: null, ringing: false, seen: now });
 }
 
@@ -150,7 +173,10 @@ export function resumeSession() {
 export const sessionPause = ({ pausedMs, pauses }: Session) =>
   pausedMs === null || pauses === null ? null : { seconds: Math.round(pausedMs / 1000), count: pauses };
 
-export const discardSession = () => set(null);
+export function discardSession() {
+  if (session?.ringing) dismissCountdownNotice();
+  set(null);
+}
 
 interface Named {
   subjects: { id: number; name: string }[];

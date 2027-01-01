@@ -16,6 +16,7 @@ import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
 import { snoozeBackup, useBackupLog } from '../state/backupLog';
+import { askToNotify } from '../state/notify';
 import { startSession, useSession, useStale } from '../state/timer';
 import { useToday } from '../state/useToday';
 import { EmptyState } from './EmptyState';
@@ -337,7 +338,10 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 type="button"
                 class="btn-primary w-full justify-center gap-1.5 sm:w-auto"
                 onClick={() => {
-                  if (minutes !== null) unlockAlarm();
+                  if (minutes !== null) {
+                    unlockAlarm();
+                    askToNotify();
+                  }
                   startSession(next.item.subject.id, null, minutes);
                 }}
               >

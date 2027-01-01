@@ -130,3 +130,39 @@ describe('time with the app not running', () => {
     expect(timer.elapsedSeconds(stored())).toBe(1800);
   });
 });
+
+describe('the answer for time away', () => {
+  const gone = async (minutesAway: number, count: boolean) => {
+    const timer = await load();
+    timer.startSession(1, null, 30);
+    open(timer, 10);
+    minutes(minutesAway);
+    timer.beat();
+    const fits = timer.awayFitsCountdown(stored());
+    return { timer, fits, undo: timer.settleAway(count)! };
+  };
+
+  it('is counted by default only while it fits in the countdown', async () => {
+    expect((await gone(15, true)).fits).toBe(true);
+    localStorage.removeItem('ciclo-pre.timer');
+    expect((await gone(60, true)).fits).toBe(false);
+  });
+
+  it('can be taken back, whichever it was', async () => {
+    for (const [away, count] of [[15, true], [15, false], [60, true], [60, false]] as const) {
+      localStorage.removeItem('ciclo-pre.timer');
+      const { timer, undo } = await gone(away, count);
+      expect(undo()).toBe(true);
+      expect(stored()).toMatchObject({ away: away * 60_000, ringing: false });
+      expect(timer.elapsedSeconds(stored())).toBe(600);
+    }
+  });
+
+  it('stays once the session has moved on', async () => {
+    const { timer, undo } = await gone(15, false);
+    open(timer, 1);
+    timer.pauseSession();
+    expect(undo()).toBe(false);
+    expect(timer.elapsedSeconds(stored())).toBe(660);
+  });
+});
