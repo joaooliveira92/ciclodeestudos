@@ -1,4 +1,4 @@
-import { Calculator, Ellipsis, Info, ListEnd, Plus, Trash2, X } from 'lucide-preact';
+import { Calculator, Ellipsis, Info, MoonStar, Plus, Trash2, X } from 'lucide-preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
 import { Checkbox } from '@/components/ui/checkbox';
 import {
@@ -214,7 +214,7 @@ function RowMenu({ subject, modules, withProgress, onUpdate, onDelete, queued, o
         )}
         {queued === false && (
           <DropdownMenuItem onClick={() => onQueue(subject.id)}>
-            <ListEnd aria-hidden="true" />
+            <MoonStar aria-hidden="true" />
             {msg.toQueue}
           </DropdownMenuItem>
         )}
@@ -340,7 +340,9 @@ function Row(props: RowProps) {
         />
         {props.queued && (
           <>
-            <span class="shrink-0 text-xs text-fg-3">{msg.queued}</span>
+            <span class="shrink-0 text-fg-3" role="img" aria-label={msg.queued} title={msg.queued}>
+              <MoonStar size={16} aria-hidden="true" />
+            </span>
             <button type="button" class="btn shrink-0" aria-label={msg.activateOf(name)} onClick={() => props.onActivate(subject)}>
               {msg.activate}
             </button>
