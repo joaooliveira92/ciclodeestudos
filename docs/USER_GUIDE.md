@@ -3,6 +3,7 @@
 How to use Ciclo Pré. Screen names are the Portuguese ones; `Configurações` > `Idioma` switches the app to English.
 
 - [Getting around](#getting-around)
+- [Getting started](#getting-started)
 - [Hoje](#hoje)
 - [Study timer](#study-timer)
 - [Questions and mock exams](#questions-and-mock-exams)
@@ -21,6 +22,11 @@ history, `Acompanhamento` and `Visão anual`) and `Progresso` (where to resume a
 `Configurações`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
 and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied. For a discipline of the catalog, common
 exam-notice topics are suggested there, to add one by one or all at once.
+
+## Getting started
+
+Until something is recorded, `Ciclo Pré` opens with a short guide: enter each day's hours, add the subjects, then go to
+`Hoje`. It also restores a backup.
 
 ## Hoje
 
