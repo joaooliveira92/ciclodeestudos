@@ -626,8 +626,8 @@ export function updateProfile(db: Database, patch: ProfilePatch) {
 }
 
 /**
- * The first set-up, stored whole or not at all: who studies, for what, and the week's hours, which are the
- * ramp-up's first ones when it was accepted.
+ * The first set-up, stored whole or not at all: who studies, for what, the subjects of the area, and the
+ * week's hours, which are the ramp-up's first ones when it was accepted.
  */
 export function completeOnboarding(db: Database, input: OnboardingInput, today: string) {
   const { level, examDate } = input;
@@ -646,6 +646,9 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
       bind: [fullName, targetArea, goal, level, examDate, target, schedule && today, schedule?.join(',') ?? '', schedule && hours, today],
     });
     db.exec({ sql: 'UPDATE daily_availability SET net_hours = ?', bind: [hours] });
+    for (const name of input.subjects) {
+      if (!isNameTaken(orderedSubjects(db), name)) addSubject(db, name);
+    }
   });
 }
 
@@ -1206,7 +1209,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   },
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
-  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days')),
+  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects')),
   advanceRampUp: (db, today) => (advanceRampUp(db, today), read(db, 'profile', 'days')),
   updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
   updateCursor: (db, patch) => cursorMove(db, () => updateCursor(db, patch)),

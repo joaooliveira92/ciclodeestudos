@@ -1,7 +1,15 @@
 import { ArrowLeft, ArrowRight, Check, Sprout } from 'lucide-preact';
-import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EXPERIENCE_LEVELS, type ExperienceLevel, type OnboardingInput } from '../db/types';
+import { CAREER_AREAS } from '../domain/areas';
 import { formatDate } from '../domain/date';
 import { formatDecimal, formatForInput } from '../domain/format';
 import { RAMP_CAP, RAMP_WEEKS, rampAdvised, rampSchedule } from '../domain/onboarding';
@@ -19,7 +27,11 @@ const msg = messages(
     name: 'Nome',
     namePlaceholder: 'Como podemos chamar você?',
     area: 'Área ou carreira',
-    areaPlaceholder: 'Ex.: Fiscal, Tribunais, Policial, TI',
+    areaPlaceholder: 'Escolha a área',
+    otherArea: 'Outra',
+    subjects: 'Disciplinas que vamos adicionar',
+    subjectsHint: 'Você pode renomear ou remover depois, no Ciclo Pré.',
+    noSubjects: 'Você adiciona as disciplinas depois, no Ciclo Pré.',
     goal: 'Objetivo de estudo',
     goalPlaceholder: 'Concurso ou órgão. Ex.: Receita Federal',
     level: 'Experiência com estudos',
@@ -56,7 +68,11 @@ const msg = messages(
     name: 'Name',
     namePlaceholder: 'What should we call you?',
     area: 'Field or career',
-    areaPlaceholder: 'E.g. Tax, Courts, Police, IT',
+    areaPlaceholder: 'Choose the field',
+    otherArea: 'Other',
+    subjects: 'Subjects we will add',
+    subjectsHint: 'You can rename or remove them later, in Study Cycle.',
+    noSubjects: 'You add your subjects later, in Study Cycle.',
     goal: 'Study goal',
     goalPlaceholder: 'Exam or organization',
     level: 'Study experience',
@@ -94,27 +110,16 @@ interface Props {
   onComplete: (input: OnboardingInput) => Promise<void>;
 }
 
-/** A caption, its control and what is wrong with it. */
-function Row({ id, label, error, children }: { id: string; label: string; error?: string | false; children: ComponentChildren }) {
-  return (
-    <div>
-      <label for={id} class="mb-1 block text-xs text-fg-2">
-        {label}
-      </label>
-      {children}
-      {error && (
-        <p id={`${id}-error`} class="mt-1 text-xs text-danger" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
+/** What is wrong with a control, and the link from the control to it. */
 const invalid = (id: string, error: unknown) =>
   error ? ({ 'aria-invalid': true, 'aria-describedby': `${id}-error` } as const) : {};
 
-const CHOICE = 'flex min-h-9 cursor-pointer items-center gap-2 rounded-md border border-line px-3 text-[13px] has-checked:border-fg has-checked:bg-surface pointer-coarse:min-h-11';
+function Wrong({ id, error }: { id: string; error: string | false }) {
+  return error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null;
+}
+
+/** Taller than the registry's, to give a finger room. */
+const INPUT = 'h-10 px-3 pointer-coarse:h-11';
 
 /** The set-up of a brand-new app, one step at a time. It holds what was typed while closed. */
 export function OnboardingWizard({ open, onClose, onComplete }: Props) {
@@ -133,13 +138,15 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const [rampUp, setRampUp] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
+  // None for an area outside the list.
+  const subjects = CAREER_AREAS.find((a) => a.area === targetArea)?.subjects ?? [];
   const parsed = parseDecimal(hoursText);
   const hours = parsed !== null && parsed >= 0.25 && parsed <= HOURS_MAX ? clampHours(parsed) : null;
   const date = undecided ? null : examDate;
   const errors = [
     {
       name: !fullName.trim() && msg.errors.name,
-      area: !targetArea.trim() && msg.errors.area,
+      area: !targetArea && msg.errors.area,
     },
     {
       goal: !goal.trim() && msg.errors.goal,
@@ -166,24 +173,27 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
     setTried(false);
     if (!last) return setStep(step + 1);
     setSaving(true);
-    await onComplete({ fullName, targetArea, goal, level, examDate: date, dailyHours: hours!, rampUp: ramping });
+    await onComplete({ fullName, targetArea, goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects });
     setSaving(false);
   };
 
   return (
-    <Modal open={open} onClose={onClose} title={msg.titles[step]} description={msg.step(step + 1, errors.length)}>
-      <div class="mt-3 flex gap-1" role="progressbar" aria-label={msg.progress} aria-valuemin={1} aria-valuemax={errors.length} aria-valuenow={step + 1}>
-        {errors.map((_, i) => (
-          <span key={i} class={`h-1 flex-1 rounded-full ${i <= step ? 'bg-fg' : 'bg-surface'}`} />
-        ))}
-      </div>
-      <form ref={form} class="mt-4 space-y-4" noValidate onSubmit={submit}>
+    <Modal
+      open={open}
+      onClose={onClose}
+      title={msg.titles[step]}
+      description={msg.step(step + 1, errors.length)}
+      class="w-[min(36rem,calc(100%-2rem))]! p-6 sm:p-8"
+    >
+      <Progress className="mt-5" aria-label={msg.progress} value={((step + 1) / errors.length) * 100} />
+      <form ref={form} class="mt-8" noValidate onSubmit={submit}>
         {step === 0 ? (
-          <div key="profile" class="space-y-4">
-            <Row id="onboarding-name" label={msg.name} error={tried && profile.name}>
-              <input
+          <FieldGroup key="profile" className="gap-7">
+            <Field data-invalid={tried && !!profile.name}>
+              <FieldLabel htmlFor="onboarding-name">{msg.name}</FieldLabel>
+              <Input
                 id="onboarding-name"
-                class="field w-full"
+                className={INPUT}
                 autocomplete="name"
                 required
                 autoFocus
@@ -192,25 +202,48 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
                 onInput={(e) => setFullName(e.currentTarget.value)}
                 {...invalid('onboarding-name', tried && profile.name)}
               />
-            </Row>
-            <Row id="onboarding-area" label={msg.area} error={tried && profile.area}>
-              <input
-                id="onboarding-area"
-                class="field w-full"
-                required
-                placeholder={msg.areaPlaceholder}
-                value={targetArea}
-                onInput={(e) => setTargetArea(e.currentTarget.value)}
-                {...invalid('onboarding-area', tried && profile.area)}
-              />
-            </Row>
-          </div>
+              <Wrong id="onboarding-name" error={tried && profile.name} />
+            </Field>
+            <Field data-invalid={tried && !!profile.area}>
+              <FieldLabel htmlFor="onboarding-area">{msg.area}</FieldLabel>
+              <Select value={targetArea || null} onValueChange={(value) => setTargetArea(value as string)}>
+                <SelectTrigger id="onboarding-area" className="h-10 w-full rounded-lg pointer-coarse:h-11" {...invalid('onboarding-area', tried && profile.area)}>
+                  <SelectValue>{(value: string | null) => value ?? <span class="text-fg-3">{msg.areaPlaceholder}</span>}</SelectValue>
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                  {[...CAREER_AREAS.map((a) => a.area), msg.otherArea].map((area) => (
+                    <SelectItem key={area} value={area}>
+                      {area}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Wrong id="onboarding-area" error={tried && profile.area} />
+              {targetArea && subjects.length === 0 && <FieldDescription>{msg.noSubjects}</FieldDescription>}
+            </Field>
+            {subjects.length > 0 && (
+              <section class="rounded-lg border border-line bg-surface p-4" aria-labelledby="onboarding-subjects">
+                <h3 id="onboarding-subjects" class="text-sm font-medium">
+                  {msg.subjects}
+                </h3>
+                <ul class="mt-3 flex flex-wrap gap-2">
+                  {subjects.map((name) => (
+                    <li key={name} class="rounded-md border border-line-strong bg-panel px-2.5 py-1 text-xs">
+                      {name}
+                    </li>
+                  ))}
+                </ul>
+                <p class="mt-3 text-xs text-fg-3">{msg.subjectsHint}</p>
+              </section>
+            )}
+          </FieldGroup>
         ) : (
-          <div key="routine" class="space-y-4">
-            <Row id="onboarding-goal" label={msg.goal} error={tried && routine.goal}>
-              <input
+          <FieldGroup key="routine" className="gap-7">
+            <Field data-invalid={tried && !!routine.goal}>
+              <FieldLabel htmlFor="onboarding-goal">{msg.goal}</FieldLabel>
+              <Input
                 id="onboarding-goal"
-                class="field w-full"
+                className={INPUT}
                 required
                 autoFocus
                 placeholder={msg.goalPlaceholder}
@@ -218,101 +251,111 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
                 onInput={(e) => setGoal(e.currentTarget.value)}
                 {...invalid('onboarding-goal', tried && routine.goal)}
               />
-            </Row>
-            <fieldset>
-              <legend class="mb-1 text-xs text-fg-2">{msg.level}</legend>
-              <div class="flex flex-wrap gap-2">
+              <Wrong id="onboarding-goal" error={tried && routine.goal} />
+            </Field>
+            <FieldSet className="gap-3">
+              <FieldLegend variant="label">{msg.level}</FieldLegend>
+              <RadioGroup aria-label={msg.level} className="gap-3 sm:grid-cols-3" value={level} onValueChange={(value) => setLevel(value as ExperienceLevel)}>
                 {EXPERIENCE_LEVELS.map((value) => (
-                  <label key={value} class={CHOICE}>
-                    <input type="radio" name="onboarding-level" checked={level === value} onChange={() => setLevel(value)} />
-                    {msg.levels[value]}
-                  </label>
+                  <FieldLabel key={value} htmlFor={`onboarding-${value}`} className="border-line-strong has-data-checked:border-fg">
+                    <Field orientation="horizontal" className="min-h-11">
+                      <RadioGroupItem value={value} id={`onboarding-${value}`} />
+                      {msg.levels[value]}
+                    </Field>
+                  </FieldLabel>
                 ))}
-              </div>
-            </fieldset>
-            <div>
-              <p class="mb-1 text-xs text-fg-2">{msg.examDate}</p>
-              <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-                {!undecided && <DatePicker label={msg.examDate} value={examDate} onChange={setExamDate} class="field w-44" />}
-                <label class="flex min-h-9 cursor-pointer items-center gap-2 text-[13px] pointer-coarse:min-h-11">
-                  <input type="checkbox" checked={undecided} onChange={(e) => setUndecided(e.currentTarget.checked)} />
-                  {msg.undecided}
-                </label>
-              </div>
+              </RadioGroup>
+            </FieldSet>
+            <div class="grid items-start gap-7 sm:grid-cols-2 sm:gap-5">
               {/* A past date is wrong as soon as it is picked; a missing one, only on trying to go on. */}
-              {routine.exam && (tried || examDate !== null) && (
-                <p class="mt-1 text-xs text-danger" role="alert">
-                  {routine.exam}
-                </p>
-              )}
-            </div>
-            <Row id="onboarding-hours" label={msg.hours} error={tried && routine.hours}>
-              <div class="flex flex-wrap items-center gap-3">
-                <input
+              <Field data-invalid={!!routine.exam && (tried || examDate !== null)}>
+                <FieldLabel>{msg.examDate}</FieldLabel>
+                <DatePicker
+                  label={msg.examDate}
+                  value={undecided ? null : examDate}
+                  onChange={(value) => {
+                    setExamDate(value);
+                    setUndecided(false);
+                  }}
+                  class={`h-10 w-full rounded-lg border border-input px-3 text-sm pointer-coarse:h-11 ${undecided ? 'opacity-50' : ''}`}
+                />
+                <Field orientation="horizontal" className="min-h-8 pointer-coarse:min-h-11">
+                  <Checkbox id="onboarding-undecided" checked={undecided} onCheckedChange={(checked) => setUndecided(checked === true)} />
+                  <FieldLabel htmlFor="onboarding-undecided" className="font-normal">
+                    {msg.undecided}
+                  </FieldLabel>
+                </Field>
+                {routine.exam && (tried || examDate !== null) && <FieldError>{routine.exam}</FieldError>}
+              </Field>
+              <Field data-invalid={tried && !!routine.hours}>
+                <FieldLabel htmlFor="onboarding-hours">{msg.hours}</FieldLabel>
+                <Input
                   id="onboarding-hours"
-                  class="field num w-20 text-center"
+                  className={`num ${INPUT}`}
                   inputMode="decimal"
                   required
                   value={hoursText}
                   onInput={(e) => setHoursText(e.currentTarget.value)}
                   {...invalid('onboarding-hours', tried && routine.hours)}
                 />
+                <Wrong id="onboarding-hours" error={tried && routine.hours} />
                 {hours !== null && (
-                  <output for="onboarding-hours" class="num font-semibold">
+                  <output for="onboarding-hours" class="num text-sm font-semibold">
                     {ramping
                       ? msg.weeklyRamp(formatDecimal(schedule[0] * 7), formatDecimal(hours * 7))
                       : msg.weekly(formatDecimal(hours * 7))}
                   </output>
                 )}
-              </div>
-              <p class="mt-1 text-xs text-fg-3">{msg.hoursHint}</p>
-            </Row>
+                <FieldDescription className="text-xs">{msg.hoursHint}</FieldDescription>
+              </Field>
+            </div>
             {schedule && (
-              <section class="rounded-md border border-line-strong bg-surface p-3" aria-labelledby="onboarding-advice">
-                <h3 id="onboarding-advice" class="flex items-center gap-2 font-semibold">
-                  <Sprout size={16} class="shrink-0 text-ok" aria-hidden="true" />
-                  {msg.adviceTitle}
-                </h3>
-                <p class="mt-1 text-xs text-fg-2">{msg.advice}</p>
-                {ramping && (
-                  <p class="mt-2 text-xs" role="status">
-                    {msg.capped(formatDecimal(schedule[0]))}{' '}
-                    {schedule.at(-1) === hours ? msg.rises(formatDecimal(hours!), schedule.length) : msg.noRoom(formatDate(date))}
-                  </p>
-                )}
-                <div class="mt-2 flex flex-wrap gap-2">
-                  <button type="button" class={ramping ? 'btn-primary gap-1.5' : 'btn'} aria-pressed={ramping} onClick={() => setRampUp(true)}>
-                    {ramping && <Check size={14} aria-hidden="true" />}
-                    {msg.apply}
-                  </button>
-                  <button type="button" class="btn" aria-pressed={!ramping} onClick={() => setRampUp(false)}>
-                    {msg.keep(formatDecimal(hours!))}
-                  </button>
-                </div>
-              </section>
+              <Alert className="gap-y-2 border-line bg-surface p-4">
+                <Sprout class="text-ok" aria-hidden="true" />
+                <AlertTitle>{msg.adviceTitle}</AlertTitle>
+                <AlertDescription>
+                  <p>{msg.advice}</p>
+                  {ramping && (
+                    <p class="mt-2 text-foreground" role="status">
+                      {msg.capped(formatDecimal(schedule[0]))}{' '}
+                      {schedule.at(-1) === hours ? msg.rises(formatDecimal(hours!), schedule.length) : msg.noRoom(formatDate(date))}
+                    </p>
+                  )}
+                  <div class="mt-4 flex flex-wrap gap-2">
+                    <Button variant={ramping ? 'default' : 'outline'} size="lg" aria-pressed={ramping} onClick={() => setRampUp(true)}>
+                      {ramping && <Check data-icon="inline-start" aria-hidden="true" />}
+                      {msg.apply}
+                    </Button>
+                    <Button variant={ramping ? 'outline' : 'secondary'} size="lg" aria-pressed={!ramping} onClick={() => setRampUp(false)}>
+                      {msg.keep(formatDecimal(hours!))}
+                    </Button>
+                  </div>
+                </AlertDescription>
+              </Alert>
             )}
-          </div>
+          </FieldGroup>
         )}
-        <div class="flex justify-between gap-2">
+        <div class="mt-8 flex justify-between gap-3 border-t border-line pt-6">
           {step > 0 ? (
-            <button
-              type="button"
-              class="btn gap-1.5"
+            <Button
+              variant="outline"
+              size="lg"
+              className="h-10 px-4 pointer-coarse:h-11"
               onClick={() => {
                 setTried(false);
                 setStep(step - 1);
               }}
             >
-              <ArrowLeft size={14} aria-hidden="true" />
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
               {msg.back}
-            </button>
+            </Button>
           ) : (
             <span />
           )}
-          <button type="submit" class="btn-primary gap-1.5" disabled={saving}>
+          <Button type="submit" size="lg" className="h-10 px-4 pointer-coarse:h-11" disabled={saving}>
             {last ? msg.finish : msg.next}
-            {!last && <ArrowRight size={14} aria-hidden="true" />}
-          </button>
+            {!last && <ArrowRight data-icon="inline-end" aria-hidden="true" />}
+          </Button>
         </div>
       </form>
     </Modal>
