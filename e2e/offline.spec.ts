@@ -20,7 +20,7 @@ test('the app opens and saves without a connection', async ({ page, context }) =
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(heading);
     await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
   }
-  await open(page);
+  await open(page, '#ciclo');
   await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toBeVisible();
 });
 

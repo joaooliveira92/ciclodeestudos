@@ -67,7 +67,7 @@ test('the cycle has times before a number of subjects is typed, and a way down t
   await addSubject(page, 'Redes');
   // The pointer is left over a menu that opens on hover.
   await page.reload();
-  await open(page);
+  await open(page, '#ciclo');
   const cycle = page.getByRole('region', { name: 'Seu ciclo' });
   await expect(cycle.getByRole('listitem')).toContainText(/\d+ min/);
   await expect(page.getByText('Acompanhando as disciplinas cadastradas')).toBeVisible();

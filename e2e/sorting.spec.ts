@@ -27,7 +27,8 @@ test('a subject keeps the colour chosen for it', async ({ page }) => {
   await module.click();
   await dialog.getByRole('menuitemradio', { name: 'Verde', exact: true }).click();
   await expect(module.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '6');
-  await open(page);
+  await open(page, '#ciclo');
+  await page.reload();
   await page.getByRole('button', { name: 'Gerenciar disciplinas' }).click();
   await expect(trigger.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '5');
   await expect(module.locator('[data-subject-color]')).toHaveAttribute('data-subject-color', '6');

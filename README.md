@@ -45,6 +45,11 @@ npm run preview  # serve the build
 
 ## Features
 
+`Hoje` is where the app opens once a subject is registered. It names the block to study (the one left unfinished,
+otherwise the next of the cycle) with a button that starts its countdown, lists the reviews due, each ready to
+record, and shows the time studied today and this week (Monday to Sunday) against the availability, the streak and
+the days to the exam.
+
 `Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and its reviews, by default
 four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
 how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
@@ -96,7 +101,7 @@ series; the rest share `Outras`.
 Each subject has a colour, shown as a small mark beside its name and in the charts of `Acompanhamento`. It follows the order
 of registration, and repeats past eight subjects.
 
-The top bar has four sections: `Ciclo Pré`, `Questões` (subjects and `Estatísticas`), `Atividades` (calendar,
+The top bar has five sections: `Hoje`, `Ciclo Pré`, `Questões` (subjects and `Estatísticas`), `Atividades` (calendar,
 history, `Acompanhamento` and `Visão anual`) and `Progresso` (where to resume and where you stopped). The gear opens
 `Configurações`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
 and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied. For a discipline of the catalog, common
@@ -172,7 +177,7 @@ that into the screen. A new write has to name every slice it can change, foreign
 
 ## Loading and headers
 
-Only `Ciclo Pré` is in the first script; other pages and dialogs are fetched on first use (`src/views.tsx`,
+Only `Ciclo Pré` is in the first script; `Hoje`, other pages and dialogs are fetched on first use (`src/views.tsx`,
 `src/lazy.tsx`). The build adds a Content-Security-Policy to `index.html`, so a new external host has to be
 listed in `vite.config.ts`. `public/_headers` sets caching and security headers on Netlify and Cloudflare Pages;
 other hosts need the same in their own config, plus Brotli or gzip for `.js`, `.css` and `.wasm`.
