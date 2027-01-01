@@ -8,6 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "lint": "oxlint",
     "test": "vitest run --dir tests",
     "test:e2e": "playwright test"
   },
@@ -34,6 +35,8 @@
     "@playwright/test": "^1.63.0",
     "@preact/preset-vite": "^2.10.6",
     "@tailwindcss/vite": "^4.3.5",
+    "oxlint": "^1.100.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",

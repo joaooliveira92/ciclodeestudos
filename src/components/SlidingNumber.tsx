@@ -77,7 +77,7 @@ export function SlidingNumber({ value }: { value: string | number }) {
         const whole = separator < 0 ? part.length : separator;
         return (
           <Fragment key={`number${number}`}>
-            {[...part].map((char, at) => {
+            {Array.from(part).map((char, at) => {
               // Counted from the decimal separator, so the units stay the units when a number grows.
               const key = at - whole;
               return char >= '0' && char <= '9' ? (

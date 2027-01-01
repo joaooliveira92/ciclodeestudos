@@ -19,11 +19,12 @@ export function useWakeLock(active: boolean) {
       }
       asking = false;
     };
-    void acquire();
-    document.addEventListener('visibilitychange', acquire);
+    const ask = () => void acquire();
+    ask();
+    document.addEventListener('visibilitychange', ask);
     return () => {
       done = true;
-      document.removeEventListener('visibilitychange', acquire);
+      document.removeEventListener('visibilitychange', ask);
       void lock?.release().catch(() => {});
     };
   }, [active]);

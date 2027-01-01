@@ -17,7 +17,7 @@ const msg = messages(
 );
 
 /** Moves the availability along the beginner's ramp-up as its weeks arrive, saying so. */
-export function useRampUp(state: AppState | null, today: string, advance: (today: string) => void) {
+export function useRampUp(state: AppState | null, today: string, advance: (today: string) => unknown) {
   const step = state && rampStep(state.profile, state.days, today);
   // Asked once for each change, or a write still in flight would be sent again.
   const asked = useRef('');

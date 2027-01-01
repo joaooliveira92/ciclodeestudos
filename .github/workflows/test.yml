@@ -23,6 +23,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run lint
       - run: npm test
       # The browser tests build the app first, type check included.
       - run: npx playwright install --with-deps chromium
