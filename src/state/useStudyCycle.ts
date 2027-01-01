@@ -28,6 +28,7 @@ const msg = messages(
   {
     topicDeleted: (name: string) => `Assunto “${name}” excluído`,
     activityDeleted: 'Atividade excluída',
+    cursorMoved: '“Onde continuar” atualizado',
     mockDeleted: (name: string) => `Simulado “${name}” excluído`,
     moduleRemoved: (name: string) => `Módulo “${name}” removido`,
     subjectRemoved: (name: string) => `Disciplina “${name}” removida`,
@@ -42,6 +43,7 @@ const msg = messages(
   {
     topicDeleted: (name: string) => `Topic “${name}” deleted`,
     activityDeleted: 'Activity deleted',
+    cursorMoved: '“Where to continue” updated',
     mockDeleted: (name: string) => `Mock exam “${name}” deleted`,
     moduleRemoved: (name: string) => `Module “${name}” removed`,
     subjectRemoved: (name: string) => `Subject “${name}” removed`,
@@ -62,6 +64,7 @@ export type SaveStatus = 'saved' | 'syncing' | 'error';
 function removed(deleted: Deleted) {
   if (deleted.kind === 'topic') return msg.topicDeleted(deleted.topic.topic);
   if (deleted.kind === 'activity') return msg.activityDeleted;
+  if (deleted.kind === 'cursor') return msg.cursorMoved;
   if (deleted.kind === 'mock') return msg.mockDeleted(deleted.exam.title);
   if (deleted.kind === 'module') return msg.moduleRemoved(deleted.module.name || common.noNameLower);
   return msg.subjectRemoved(deleted.subject.name.trim() || common.noNameLower);
@@ -239,7 +242,9 @@ export function useStudyCycle() {
       // These two adopt the stored state directly; no field depends on an instant echo.
       updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),
       updateCursor: (patch: CursorPatch) => mutate(null, 'updateCursor', patch),
-      advanceCursorBlock: () => mutate(null, 'advanceCursorBlock', todayInSaoPaulo()),
+      // A move earned by studying or skipping, unlike a position typed by hand, can be undone.
+      advanceCursor: (patch: CursorPatch) => mutateThen(offerUndo, 'updateCursor', patch),
+      advanceCursorBlock: () => mutateThen(offerUndo, 'advanceCursorBlock', todayInSaoPaulo()),
       addQuestionTopic: (input: QuestionTopicInput) => mutate(null, 'addQuestionTopic', input),
       updateQuestionTopic: (id: number, patch: Partial<QuestionTopicInput>) =>
         mutate(null, 'updateQuestionTopic', id, patch),

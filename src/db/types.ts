@@ -250,7 +250,7 @@ export interface Backup {
   tables: Record<string, Record<string, string | number | null>[]>;
 }
 
-/** Everything one delete removed or unlinked, kept by the screen so that it can be undone. */
+/** Everything one delete removed or unlinked, or one move in the cycle replaced, kept by the screen so that it can be undone. */
 export type Deleted =
   | {
       kind: 'subject';
@@ -266,6 +266,7 @@ export type Deleted =
       mockResultIds: number[];
     }
   | { kind: 'activity'; activity: Activity }
+  | { kind: 'cursor'; before: StudyCursor; after: StudyCursor }
   | { kind: 'mock'; exam: MockExam }
   | { kind: 'module'; module: StudyModule; subjectIds: number[] }
   | {
