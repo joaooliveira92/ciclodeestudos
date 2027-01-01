@@ -12,7 +12,7 @@ test('the app opens and saves without a connection', async ({ page, context }) =
 
   await page.reload();
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   // Parts fetched only on use, the charts among them.
   for (const [hash, heading] of [['#questions', 'Question Tracker'], ['#statistics', 'Statistics']]) {
     await open(page, hash);

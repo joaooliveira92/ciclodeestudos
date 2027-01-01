@@ -10,9 +10,8 @@ import catalogPt from '../locales/pt-BR/catalog';
 import type { SubjectId } from './catalog';
 
 type AreaId = keyof typeof en.areas;
-type Subject = SubjectId | keyof typeof en.subjects;
 
-const AREAS: { id: AreaId; subjects: Subject[]; queued?: Subject[] }[] = [
+const AREAS: { id: AreaId; subjects: SubjectId[]; queued?: SubjectId[] }[] = [
   {
     id: 'tax',
     subjects: ['taxLaw', 'generalAccounting', 'portugueseLanguage', 'constitutionalLaw', 'administrativeLaw', 'logicalAndMathematicalReasoning'],
@@ -21,7 +20,7 @@ const AREAS: { id: AreaId; subjects: Subject[]; queued?: Subject[] }[] = [
   { id: 'courts', subjects: ['civilProcedure', 'criminalProcedure', 'laborProcedure', 'electoralLaw', 'rulesOfProcedure'] },
   { id: 'judiciary', subjects: ['civilLaw', 'criminalLaw', 'constitutionalLaw', 'civilProcedure', 'criminalProcedure', 'caseLaw', 'judgmentDrafting'] },
   { id: 'legislature', subjects: ['legislativeProcess', 'rulesOfProcedure', 'publicFinancialManagementAndBudgeting', 'legislativeDrafting', 'publicPolicy'] },
-  { id: 'medicine', subjects: ['medicalSpecialty', 'internalMedicine', 'publicHealthAndTheSus', 'epidemiology'] },
+  { id: 'medicine', subjects: ['internalMedicine', 'generalSurgery', 'pediatrics', 'gynecologyAndObstetrics', 'publicHealthAndTheSus', 'epidemiology'] },
   { id: 'auditCourts', subjects: ['governmentAuditing', 'publicFinancialManagementAndBudgeting', 'publicSectorAccounting', 'externalOversight', 'publicProcurement', 'dataAnalysis'] },
   { id: 'police', subjects: ['criminalLaw', 'criminalProcedure', 'specialCriminalLaws', 'generalAccounting', 'computingBasics', 'trafficLaw', 'physicalFitnessTest'] },
   { id: 'administrative', subjects: ['generalManagement', 'publicAdministration', 'publicFinancialManagementAndBudgeting', 'archivalScience', 'publicProcurement', 'peopleManagement'] },
@@ -29,13 +28,12 @@ const AREAS: { id: AreaId; subjects: Subject[]; queued?: Subject[] }[] = [
   { id: 'banking', subjects: ['bankingKnowledge', 'financialMarkets', 'salesAndNegotiation', 'financialMathematics', 'currentAffairs'] },
   { id: 'regulatoryAgencies', subjects: ['regulation', 'administrativeLaw', 'economics', 'publicPolicy', 'specificLegislation'] },
   { id: 'diplomacy', subjects: ['history', 'internationalPolitics', 'economics', 'portugueseLanguage', 'essayWriting', 'englishLanguage', 'spanishLanguage', 'frenchLanguage'] },
-  { id: 'education', subjects: ['didactics', 'educationFrameworkLaw', 'nationalCurriculum', 'pedagogy', 'subjectMatterKnowledge'] },
+  { id: 'education', subjects: ['didactics', 'educationFrameworkLaw', 'nationalCurriculum', 'pedagogy', 'educationLegislation'] },
 ];
 
 /** Named in the app's language, as the subjects will be stored. */
 export const careerAreas = localized((locale) => {
   const [text, catalog] = locale === 'pt-BR' ? [pt, catalogPt] : [en, catalogEn];
-  const extra: Record<string, string> = text.subjects;
-  const named = (subjects: Subject[]) => subjects.map((subject) => extra[subject] ?? catalog.subjects[subject as SubjectId].name);
+  const named = (subjects: SubjectId[]) => subjects.map((subject) => catalog.subjects[subject].name);
   return AREAS.map(({ id, subjects, queued = [] }) => ({ id, name: text.areas[id], subjects: named(subjects), queued: named(queued) }));
 });

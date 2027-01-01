@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { careerAreas } from '../src/domain/areas';
 import { catalog, normalize, searchCatalog } from '../src/domain/catalog';
 import { suggestedTopics } from '../src/domain/topics';
 
@@ -25,5 +26,11 @@ describe('subject catalog', () => {
     }
     expect(suggestedTopics('  criminal   LAW ')).toEqual(suggestedTopics('Criminal Law'));
     expect(suggestedTopics('Networks')).toEqual([]);
+  });
+
+  it('holds every subject a career area starts with, so each one has topics', () => {
+    for (const { subjects, queued } of careerAreas()) {
+      for (const name of [...subjects, ...queued]) expect(suggestedTopics(name).length, name).toBeGreaterThan(0);
+    }
   });
 });

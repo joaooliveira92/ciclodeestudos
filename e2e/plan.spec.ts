@@ -76,7 +76,7 @@ test('the plan asks before going over its limit, and stopping it brings every su
 test('finishing a reading brings the offer of the next subject to today', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await fillWeek(page, 1);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const manager = page.getByRole('dialog');
   await manager.getByRole('button', { name: 'Start plan' }).click();
@@ -84,7 +84,7 @@ test('finishing a reading brings the offer of the next subject to today', async 
   await addSubject(page, 'Banks');
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   await expect(manager.getByText('set how many each one has below')).toBeVisible();
-  for (const label of ['Total lessons of Networks', 'Lessons read of Networks']) {
+  for (const label of ['Total lessons of Notarial Practice', 'Lessons read of Notarial Practice']) {
     const field = manager.getByRole('textbox', { name: label });
     await field.fill('1');
     await field.press('Enter');
@@ -94,7 +94,7 @@ test('finishing a reading brings the offer of the next subject to today', async 
 
   await open(page, '#new-activity');
   const form = page.getByRole('region', { name: 'Log activity' });
-  await choose(form.getByRole('combobox', { name: 'Subject' }), 'Networks');
+  await choose(form.getByRole('combobox', { name: 'Subject' }), 'Notarial Practice');
   await form.locator('input[type=time]').fill('08:00');
   await form.getByRole('textbox', { name: 'Focus time (min)' }).fill('60');
   await form.getByRole('button', { name: 'Log', exact: true }).click();

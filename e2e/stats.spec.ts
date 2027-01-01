@@ -71,10 +71,10 @@ async function setTarget(page: Page, percent: number) {
 
 test('the statistics follow the data, the subject in focus and the target', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await addSubject(page, 'German');
   await open(page, '#questions');
-  await study(page, 'Networks', 'Routing', 40, 20);
+  await study(page, 'Notarial Practice', 'Routing', 40, 20);
   await study(page, 'German', 'Syntax', 40, 36);
 
   await open(page, '#statistics');
@@ -82,7 +82,7 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   // No points are registered, so both weigh the same: (50% + 90%) / 2.
   await expect(page.locator('[data-projection]')).toContainText('70.0%');
   await expect(page.locator('[data-steps] li')).toHaveCount(1);
-  await expect(page.locator('[data-steps]')).toContainText('1. Networks');
+  await expect(page.locator('[data-steps]')).toContainText('1. Notarial Practice');
 
   // A higher target puts the second subject to work too.
   await setTarget(page, 95);
@@ -112,31 +112,31 @@ test('the statistics follow the data, the subject in focus and the target', asyn
 
 test('the subjects are ranked by accuracy and open onto their topics', async ({ page }) => {
   await open(page);
-  for (const name of ['Networks', 'German', 'Banks']) await addSubject(page, name);
+  for (const name of ['Notarial Practice', 'German', 'Banks']) await addSubject(page, name);
   await open(page, '#questions');
   await study(page, 'German', 'Syntax', 40, 36);
-  await study(page, 'Networks', 'Camadas', 10, 9);
-  await study(page, 'Networks', 'Routing', 40, 10);
+  await study(page, 'Notarial Practice', 'Camadas', 10, 9);
+  await study(page, 'Notarial Practice', 'Routing', 40, 10);
 
   await open(page, '#statistics');
   const areas = page.locator('[data-areas]');
   const names = areas.locator('tbody th button');
-  await expect(names).toHaveText(['Networks', 'German', 'Banks']);
+  await expect(names).toHaveText(['Notarial Practice', 'German', 'Banks']);
   await expect(areas.getByRole('row', { name: /Banks/ })).toContainText('No questions');
 
   await areas.getByRole('button', { name: '% correct' }).click();
-  await expect(names).toHaveText(['German', 'Networks', 'Banks']);
+  await expect(names).toHaveText(['German', 'Notarial Practice', 'Banks']);
 
-  await areas.getByRole('button', { name: 'Networks', exact: true }).click();
+  await areas.getByRole('button', { name: 'Notarial Practice', exact: true }).click();
   const topics = areas.locator('[data-topic]');
   await expect(topics).toHaveText([/Routing.*40.*10.*25.0%/, /Camadas.*10.*9.*90.0%/]);
-  await areas.getByRole('link', { name: 'Open the questions of Networks' }).click();
+  await areas.getByRole('link', { name: 'Open the questions of Notarial Practice' }).click();
   await expect(page).toHaveURL(/#questions\/\d+$/);
 });
 
 test('the countdown and the study hours start from what is recorded', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#statistics');
   await expect(page.getByText('No data yet')).toBeVisible();
 
@@ -168,9 +168,9 @@ test('the countdown and the study hours start from what is recorded', async ({ p
 
 test('a subject and a topic can have their own accuracy target', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
-  await study(page, 'Networks', 'Routing', 40, 30);
+  await study(page, 'Notarial Practice', 'Routing', 40, 30);
   const accuracy = page.getByRole('row', { name: /Routing/ }).getByRole('button', { name: /^Performance/ }).locator('span').first();
   // 75% against the general 85%.
   await expect(accuracy).toHaveClass(/text-caution/);
@@ -187,7 +187,7 @@ test('a subject and a topic can have their own accuracy target', async ({ page }
     await expect(settings).toBeHidden();
   };
 
-  await inSettings('Accuracy target of Networks', '70');
+  await inSettings('Accuracy target of Notarial Practice', '70');
   await expect(accuracy).toHaveClass(/text-ok/);
   await inSettings('Accuracy target of topic Routing', '95');
   await expect(accuracy).toHaveClass(/text-danger/);

@@ -20,21 +20,21 @@ test('? toggles the shortcuts panel, but is only text in a field', async ({ page
 
 test('pages, subjects and topics without the mouse', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await addSubject(page, 'Banks');
   await page.locator('body').click({ position: { x: 5, y: 300 } });
 
   // J moves the selected subject down, + raises its emphasis.
   await page.keyboard.press('j');
   const rows = page.getByRole('region', { name: 'Your cycle' }).locator('[data-row=subject]');
-  const row = rows.filter({ hasText: 'Networks' });
+  const row = rows.filter({ hasText: 'Notarial Practice' });
   await expect(row).toBeFocused();
   await page.keyboard.press('J');
-  await expect(rows.last()).toContainText('Networks');
+  await expect(rows.last()).toContainText('Notarial Practice');
   // The row keeps the keys after moving.
   await expect(row).toBeFocused();
   await page.keyboard.press('+');
-  await expect(row.getByRole('button', { name: 'Weight of Networks: 1.1x' })).toBeVisible();
+  await expect(row.getByRole('button', { name: 'Weight of Notarial Practice: 1.1x' })).toBeVisible();
   await page.keyboard.press('Escape');
 
   await page.keyboard.press('g');
@@ -106,7 +106,7 @@ test('the settings commands open their section, or run its action', async ({ pag
 
 test('the keys beside the entries of a topic’s menu work while it is open', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await page.goto('/#questions');
   await page.getByRole('button', { name: 'New topic' }).click();
   const dialog = page.getByRole('dialog');
@@ -135,7 +135,7 @@ test.describe('on a phone', () => {
 
   test('no key hints, not even for a visibly focused control or in menus', async ({ page }) => {
     await open(page);
-    await addSubject(page, 'Networks');
+    await addSubject(page, 'Notarial Practice');
     // A hardware keyboard, Esc or a text field before it gives a control visible focus on a phone too.
     // The top bar is always on screen: a scroll to the control would hide the tip by itself.
     const theme = page.locator('[data-cmd=theme]');

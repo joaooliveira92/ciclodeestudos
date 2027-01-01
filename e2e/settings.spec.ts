@@ -50,15 +50,15 @@ test('on a narrow screen the subject is chosen from a list box', async ({ page }
   await open(page);
   const dialog = await openSubjects(page);
   const search = dialog.getByRole('combobox', { name: 'Add subject' });
-  for (const name of ['Networks', 'Auditing']) {
+  for (const name of ['Notarial Practice', 'Auditing']) {
     await search.fill(name);
     await search.press('Enter');
   }
   await search.press('Escape');
   const choice = dialog.getByRole('combobox', { name: 'Subject', exact: true });
   await expect(choice).toContainText('Auditing (0 topics)');
-  await choose(choice, 'Networks (0 topics)');
-  await expect(dialog.getByRole('textbox', { name: 'New topic of Networks' })).toBeVisible();
+  await choose(choice, 'Notarial Practice (0 topics)');
+  await expect(dialog.getByRole('textbox', { name: 'New topic of Notarial Practice' })).toBeVisible();
 });
 
 test('the defaults are restored from the settings', async ({ page }) => {
@@ -72,7 +72,7 @@ test('the defaults are restored from the settings', async ({ page }) => {
 
 test('the review intervals are edited in the settings', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const dialog = page.getByRole('dialog');

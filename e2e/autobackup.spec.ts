@@ -46,7 +46,7 @@ async function addTopic(page: Page, name: string) {
 test('the picked file follows the data, across visits, until a reset', async ({ page }) => {
   await stubPicker(page);
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await addTopic(page, 'Routing');
 
   await open(page, '#today');

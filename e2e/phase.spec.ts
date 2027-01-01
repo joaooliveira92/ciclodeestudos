@@ -3,7 +3,7 @@ import { addSubject, expect, fillWeek, pickDate, test } from './helpers';
 test('the post-notice phase is proposed near the exam, and changes nothing until it is confirmed', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await fillWeek(page, 2);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await addSubject(page, 'Databases');
   const pre = page.getByRole('region', { name: 'Pre-notice (pré-edital)' });
   await expect(pre.getByRole('button', { name: 'Notice published: switch to post-notice…' })).toBeDisabled();

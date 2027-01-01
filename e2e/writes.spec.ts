@@ -3,7 +3,7 @@ import { addSubject, choose, expect, open, openRound, pickDate, roundButton, tes
 /** A write sends back only what it changed, so each kind of change has to reach the screen. */
 test('results, edits and deletions show without a reload', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
 
   await page.getByRole('button', { name: 'New topic' }).first().click();
@@ -32,7 +32,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   // Deleting the subject reaches the ledger through the database's foreign key.
   await open(page, '#cycle');
   await page.getByRole('button', { name: 'Manage subjects' }).click();
-  await removeSubject(dialog, 'Networks');
+  await removeSubject(dialog, 'Notarial Practice');
   await dialog.getByRole('button', { name: 'Close' }).click();
   await page.getByRole('link', { name: 'Question Tracker' }).click();
   await expect(page.getByRole('cell').getByText('No subject')).toBeVisible();
@@ -45,7 +45,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
 
 test('a custom period is picked on the calendar', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const dialog = page.getByRole('dialog');
@@ -60,7 +60,7 @@ test('a custom period is picked on the calendar', async ({ page }) => {
 
 test('the scorecard pops when a result first reaches the target, and not for a saved one', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Networks');
+  await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const dialog = page.getByRole('dialog');
