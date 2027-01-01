@@ -11,7 +11,7 @@ import { formatDate, formatDayMonth } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import type { PracticeResult } from '../domain/practice';
-import { bySubject, datedPasses, periodSummary, series, upcomingReviews } from '../domain/stats';
+import { bySubject, datedPasses, periodSummary, series, upcomingReviews, type Bucket } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
@@ -152,13 +152,153 @@ const focusOn = (id: number | null) => {
   location.hash = id === null ? 'estatisticas' : `estatisticas/${id}`;
 };
 
-export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, extra, subjectId }: Props) {
+/**
+ * The questions of a chosen period. The choice lives here, so that changing it leaves the other
+ * charts of the page alone.
+ */
+function PeriodPanel({ dated, undated, target }: { dated: Bucket[]; undated: number; target: number }) {
   const tone = useTone();
   const today = useToday();
   const [period, setPeriod] = useState<Period>('30');
   const [custom, setCustom] = useState({ from: addDays(today, -30), to: today });
   const [chosenUnit, setUnit] = useState<Unit>('day');
   const [cumulative, setCumulative] = useState(false);
+  const days = dated.map((p) => p.date).sort();
+  const [from, to] =
+    period === 'custom'
+      ? [custom.from, custom.to]
+      : period === 'all'
+        ? [days[0] ?? today, days.at(-1)! > today ? days.at(-1)! : today]
+        : // Today and the days before it, counted as the spreadsheet does.
+          [addDays(today, -Number(period)), today];
+
+  const summary = periodSummary(dated, from, to);
+  const unit: Unit = summary.days > MAX_DAILY ? 'week' : chosenUnit;
+  const buckets = summary.days > 0 ? series(dated, from, to, unit) : [];
+  const studied = buckets.filter((b) => b.total > 0).reverse();
+  const when = (date: string) => (unit === 'week' ? msg.weekOf(formatDate(date)) : formatDate(date));
+
+  return (
+    <section class="panel" aria-labelledby="stats-title">
+      <PanelHeader id="stats-title" eyebrow={msg.stats} title={msg.inPeriod}>
+        <div class="flex flex-wrap items-end gap-2">
+          <SelectMenu
+            class="field"
+            aria-label={msg.period}
+            value={period}
+            options={[
+              { value: '30', label: msg.last30 },
+              { value: '90', label: msg.last90 },
+              { value: 'all', label: msg.fromStart },
+              { value: 'custom', label: msg.pick },
+            ]}
+            onChange={(value) => setPeriod(value as Period)}
+          />
+          {period === 'custom' &&
+            (['from', 'to'] as const).map((key) => (
+              <Field key={key} label={key === 'from' ? msg.from : msg.to}>
+                <DatePicker
+                  label={key === 'from' ? msg.from : msg.to}
+                  class="field"
+                  clearable={false}
+                  value={custom[key]}
+                  onChange={(date) => date && setCustom({ ...custom, [key]: date })}
+                />
+              </Field>
+            ))}
+        </div>
+      </PanelHeader>
+
+      <div class="space-y-5 p-5">
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-tiles>
+          <Tile label={msg.questions}>
+            <SlidingNumber value={formatDecimal(summary.total)} />
+          </Tile>
+          <Tile label={msg.correct}>
+            <SlidingNumber value={formatDecimal(summary.correct)} />
+          </Tile>
+          <Tile label={msg.accuracy}>
+            <AccuracyTicker ratio={summary.accuracy} />
+          </Tile>
+          <Tile label={msg.perDay}>
+            <SlidingNumber value={whole(summary.perDay)} />
+          </Tile>
+          <Tile label={msg.perWeek}>
+            <SlidingNumber value={whole(summary.perWeek)} />
+          </Tile>
+        </dl>
+        <p class="text-xs text-fg-2">
+          {summary.days > 0
+            ? msg.summary(formatDate(from), formatDate(to), summary.daysStudied, summary.days)
+            : msg.inverted}
+          {undated > 0 && ` ${msg.undated(formatDecimal(undated))}`}
+        </p>
+
+        {summary.total === 0 ? (
+          <p class="py-8 text-center text-fg-3">{msg.nothing}</p>
+        ) : (
+          <>
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="font-semibold">{unit === 'day' ? msg.perDay : msg.perWeek}</h3>
+              <div class="flex flex-wrap justify-end gap-1" role="group" aria-label={msg.groupBy}>
+                <button
+                  type="button"
+                  class={`btn mr-2 ${cumulative ? 'border-line-strong! bg-surface text-fg!' : ''}`}
+                  aria-pressed={cumulative}
+                  onClick={() => setCumulative(!cumulative)}
+                >
+                  {msg.cumulative}
+                </button>
+                {(['day', 'week'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    class={`btn ${unit === value ? 'border-line-strong! bg-surface text-fg!' : ''}`}
+                    aria-pressed={unit === value}
+                    disabled={value === 'day' && summary.days > MAX_DAILY}
+                    onClick={() => setUnit(value)}
+                  >
+                    {value === 'day' ? msg.day : msg.week}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <BarChart
+              cumulative={cumulative}
+              label={unit === 'day' ? msg.perDay : msg.perWeek}
+              bars={buckets.map((b) => ({
+                key: b.date,
+                value: b.total,
+                tick: formatDayMonth(b.date),
+                detail: `${msg.detail(when(b.date), b.total, b.correct)}${b.total ? ` (${formatAccuracy(accuracy(b.correct, b.total))})` : ''}`,
+              }))}
+            />
+            <div class="max-h-72 overflow-auto rounded-lg border border-line">
+              <table class="w-full text-[13px]" aria-label={msg.asTable}>
+                <Head columns={[unit === 'day' ? msg.day : msg.week, msg.questions, msg.correct, msg.percent]} />
+                <tbody class="divide-y divide-line">
+                  {studied.map((b) => (
+                    <tr key={b.date}>
+                      <td class="num px-2 sm:px-3 py-1.5">{formatDate(b.date)}</td>
+                      <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.total)}</td>
+                      <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.correct)}</td>
+                      <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(accuracy(b.correct, b.total), target)}`}>
+                        {formatAccuracy(accuracy(b.correct, b.total))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, extra, subjectId }: Props) {
+  const today = useToday();
 
   if (questions.length === 0 && studyLog.length === 0 && extra.length === 0) {
     return (
@@ -191,21 +331,6 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
 
   const answered = focus === null ? extra : extra.filter((r) => r.subjectId === focus);
   const { dated, undated } = datedPasses(topics, gaps, answered);
-  const days = dated.map((p) => p.date).sort();
-  const [from, to] =
-    period === 'custom'
-      ? [custom.from, custom.to]
-      : period === 'all'
-        ? [days[0] ?? today, days.at(-1)! > today ? days.at(-1)! : today]
-        : // Today and the days before it, counted as the spreadsheet does.
-          [addDays(today, -Number(period)), today];
-
-  const summary = periodSummary(dated, from, to);
-  const unit: Unit = summary.days > MAX_DAILY ? 'week' : chosenUnit;
-  const buckets = summary.days > 0 ? series(dated, from, to, unit) : [];
-  const studied = buckets.filter((b) => b.total > 0).reverse();
-  const when = (date: string) => (unit === 'week' ? msg.weekOf(formatDate(date)) : formatDate(date));
-
   const lateReviews = topics.flatMap((q) => reviewStatuses(q, today, gaps)).filter((s) => s === 'late').length;
   const upcoming = upcomingReviews(topics, today, 8, gaps);
   const dayName = (i: number, date: string) => (i === 0 ? msg.today : i === 1 ? msg.tomorrow : formatDayMonth(date));
@@ -240,121 +365,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         planned={focus === null ? weeklyHours(week) : null}
       />
 
-      <section class="panel" aria-labelledby="stats-title">
-        <PanelHeader id="stats-title" eyebrow={msg.stats} title={msg.inPeriod}>
-          <div class="flex flex-wrap items-end gap-2">
-            <SelectMenu
-              class="field"
-              aria-label={msg.period}
-              value={period}
-              options={[
-                { value: '30', label: msg.last30 },
-                { value: '90', label: msg.last90 },
-                { value: 'all', label: msg.fromStart },
-                { value: 'custom', label: msg.pick },
-              ]}
-              onChange={(value) => setPeriod(value as Period)}
-            />
-            {period === 'custom' &&
-              (['from', 'to'] as const).map((key) => (
-                <Field key={key} label={key === 'from' ? msg.from : msg.to}>
-                  <DatePicker
-                    label={key === 'from' ? msg.from : msg.to}
-                    class="field"
-                    clearable={false}
-                    value={custom[key]}
-                    onChange={(date) => date && setCustom({ ...custom, [key]: date })}
-                  />
-                </Field>
-              ))}
-          </div>
-        </PanelHeader>
-
-        <div class="space-y-5 p-5">
-          <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-tiles>
-            <Tile label={msg.questions}>
-              <SlidingNumber value={formatDecimal(summary.total)} />
-            </Tile>
-            <Tile label={msg.correct}>
-              <SlidingNumber value={formatDecimal(summary.correct)} />
-            </Tile>
-            <Tile label={msg.accuracy}>
-              <AccuracyTicker ratio={summary.accuracy} />
-            </Tile>
-            <Tile label={msg.perDay}>
-              <SlidingNumber value={whole(summary.perDay)} />
-            </Tile>
-            <Tile label={msg.perWeek}>
-              <SlidingNumber value={whole(summary.perWeek)} />
-            </Tile>
-          </dl>
-          <p class="text-xs text-fg-2">
-            {summary.days > 0
-              ? msg.summary(formatDate(from), formatDate(to), summary.daysStudied, summary.days)
-              : msg.inverted}
-            {undated > 0 && ` ${msg.undated(formatDecimal(undated))}`}
-          </p>
-
-          {summary.total === 0 ? (
-            <p class="py-8 text-center text-fg-3">{msg.nothing}</p>
-          ) : (
-            <>
-              <div class="flex items-center justify-between gap-3">
-                <h3 class="font-semibold">{unit === 'day' ? msg.perDay : msg.perWeek}</h3>
-                <div class="flex flex-wrap justify-end gap-1" role="group" aria-label={msg.groupBy}>
-                  <button
-                    type="button"
-                    class={`btn mr-2 ${cumulative ? 'border-line-strong! bg-surface text-fg!' : ''}`}
-                    aria-pressed={cumulative}
-                    onClick={() => setCumulative(!cumulative)}
-                  >
-                    {msg.cumulative}
-                  </button>
-                  {(['day', 'week'] as const).map((value) => (
-                    <button
-                      key={value}
-                      type="button"
-                      class={`btn ${unit === value ? 'border-line-strong! bg-surface text-fg!' : ''}`}
-                      aria-pressed={unit === value}
-                      disabled={value === 'day' && summary.days > MAX_DAILY}
-                      onClick={() => setUnit(value)}
-                    >
-                      {value === 'day' ? msg.day : msg.week}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <BarChart
-                cumulative={cumulative}
-                label={unit === 'day' ? msg.perDay : msg.perWeek}
-                bars={buckets.map((b) => ({
-                  key: b.date,
-                  value: b.total,
-                  tick: formatDayMonth(b.date),
-                  detail: `${msg.detail(when(b.date), b.total, b.correct)}${b.total ? ` (${formatAccuracy(accuracy(b.correct, b.total))})` : ''}`,
-                }))}
-              />
-              <div class="max-h-72 overflow-auto rounded-lg border border-line">
-                <table class="w-full text-[13px]" aria-label={msg.asTable}>
-                  <Head columns={[unit === 'day' ? msg.day : msg.week, msg.questions, msg.correct, msg.percent]} />
-                  <tbody class="divide-y divide-line">
-                    {studied.map((b) => (
-                      <tr key={b.date}>
-                        <td class="num px-2 sm:px-3 py-1.5">{formatDate(b.date)}</td>
-                        <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.total)}</td>
-                        <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.correct)}</td>
-                        <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(accuracy(b.correct, b.total), inFocus)}`}>
-                          {formatAccuracy(accuracy(b.correct, b.total))}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
-        </div>
-      </section>
+      <PeriodPanel dated={dated} undated={undated} target={inFocus} />
 
       <section class="panel" aria-labelledby="upcoming-title">
         <PanelHeader id="upcoming-title" eyebrow={msg.reviews} title={msg.nextDays}>
