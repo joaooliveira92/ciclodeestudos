@@ -163,7 +163,7 @@ export function App() {
       {/* A page that breaks leaves the top bar working, and leaving it tries again. */}
       <ErrorBoundary resetKey={view}>
         {view === 'hoje' ? (
-          <Today title={PAGE_TITLES.hoje} state={state} questions={questions} items={cycle.items} onSetRound={actions.setQuestionRound} />
+          <Today title={PAGE_TITLES.hoje} state={state} questions={questions} items={cycle.items} onSetRound={actions.setQuestionRound} onExport={actions.exportData} />
         ) : view !== 'ciclo' ? (
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>

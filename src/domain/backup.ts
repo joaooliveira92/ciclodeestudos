@@ -1,0 +1,18 @@
+/** When "Hoje" asks for a backup: the data lives in one browser, and an old copy loses what came after. */
+import type { AppState } from '../db/types';
+import { daysBetween } from './questions';
+
+/** A backup this many days old is due for another. */
+export const BACKUP_EVERY_DAYS = 7;
+/** How long "Agora não" keeps the reminder away. */
+export const SNOOZE_DAYS = 3;
+
+/** Whether anything was recorded that couldn't simply be typed in again. */
+export const hasHistory = ({ studyLog, activities, mockExams, questions }: AppState) =>
+  studyLog.length > 0 || activities.length > 0 || mockExams.length > 0 || questions.length > 0;
+
+/** `last` is the day of the last export on this device, and `snoozed` the day the reminder was put off. */
+export function backupDue(last: string | null, snoozed: string | null, today: string) {
+  if (snoozed !== null && daysBetween(snoozed, today) < SNOOZE_DAYS) return false;
+  return last === null || daysBetween(last, today) >= BACKUP_EVERY_DAYS;
+}

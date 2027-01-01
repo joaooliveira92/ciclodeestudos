@@ -128,7 +128,7 @@ describe('effects', () => {
     'components/CycleTree.tsx': 1,
     'components/ExpandingDialog.tsx': 2,
     'components/Keyboard.tsx': 4,
-    'components/QuestionControl.tsx': 3,
+    'components/QuestionControl.tsx': 2,
     'components/SettingsDialog.tsx': 1,
     'components/ShortcutsHelp.tsx': 1,
     'components/SlidingNumber.tsx': 3,

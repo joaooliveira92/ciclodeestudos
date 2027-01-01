@@ -1,6 +1,9 @@
-import { CalendarCheck, CircleCheck, Play, RefreshCw } from 'lucide-preact';
-import type { AppState, QuestionTopic, Round } from '../db/types';
+import { CalendarCheck, CircleCheck, Download, Play, RefreshCw } from 'lucide-preact';
+import type { AppState, Backup, QuestionTopic, Round } from '../db/types';
 import { MAX_ACTIVITY_MINUTES } from '../db/types';
+import { downloadBackup } from '../backup';
+import { backupDue, hasHistory } from '../domain/backup';
+import { formatDate } from '../domain/date';
 import { currentStreak, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
 import { hoursOn, weekDates } from '../domain/calendar';
@@ -9,6 +12,7 @@ import { daysBetween, ROUND_LABELS } from '../domain/questions';
 import { dueReviews, nextStudy } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
+import { snoozeBackup, useBackupLog } from '../state/backupLog';
 import { startSession, useSession } from '../state/timer';
 import { useToday } from '../state/useToday';
 import { EmptyState } from './EmptyState';
@@ -46,6 +50,11 @@ const msg = messages(
     forToday: 'para hoje',
     all: 'Ver todas em Questões',
     more: (n: number) => `Mais ${n} em Controle de Questões`,
+    backupTitle: 'Guarde uma cópia do seu histórico',
+    neverBackedUp: 'Seus dados ficam só neste navegador. Se ele for limpo ou o aparelho se perder, o histórico se perde junto.',
+    oldBackup: (date: string) => `Seu último backup é de ${date}. O que veio depois só existe neste navegador.`,
+    backupButton: 'Exportar backup',
+    later: 'Agora não',
   },
   {
     now: 'Now',
@@ -75,6 +84,11 @@ const msg = messages(
     forToday: 'due today',
     all: 'See all in Questions',
     more: (n: number) => `${n} more in Question Tracker`,
+    backupTitle: 'Keep a copy of your history',
+    neverBackedUp: 'Your data lives only in this browser. If it is cleared or the device is lost, your history goes with it.',
+    oldBackup: (date: string) => `Your last backup is from ${date}. What came after exists only in this browser.`,
+    backupButton: 'Export backup',
+    later: 'Not now',
   },
 );
 
@@ -116,10 +130,12 @@ interface Props {
   questions: QuestionTopic[];
   items: CycleItem[];
   onSetRound: (id: number, index: number, round: Round) => void;
+  onExport: () => Promise<Backup>;
 }
 
-export function Today({ title, state, questions, items, onSetRound }: Props) {
+export function Today({ title, state, questions, items, onSetRound, onExport }: Props) {
   const today = useToday();
+  const backup = useBackupLog();
   const session = useSession();
   const gaps = state.config.review_gaps;
   const next = nextStudy(items, state.cursor);
@@ -162,6 +178,25 @@ export function Today({ title, state, questions, items, onSetRound }: Props) {
       }
     >
       <h1 class="sr-only">{title}</h1>
+      {hasHistory(state) && backupDue(backup.last, backup.snoozed, today) && (
+        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-backup">
+          <div class="min-w-60 flex-1">
+            <h2 id="today-backup" class="font-semibold">
+              {msg.backupTitle}
+            </h2>
+            <p class="mt-1 text-fg-2">{backup.last === null ? msg.neverBackedUp : msg.oldBackup(formatDate(backup.last))}</p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="btn" onClick={() => snoozeBackup(today)}>
+              {msg.later}
+            </button>
+            <button type="button" class="btn-primary gap-1.5" onClick={() => void downloadBackup(onExport)}>
+              <Download size={14} aria-hidden="true" />
+              {msg.backupButton}
+            </button>
+          </div>
+        </section>
+      )}
       <section class="panel" aria-labelledby="today-study">
         <PanelHeader id="today-study" eyebrow={msg.now} title={msg.study} />
         {!next ? (
