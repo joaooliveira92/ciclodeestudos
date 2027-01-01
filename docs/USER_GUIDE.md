@@ -148,8 +148,8 @@ of registration, and repeats past eight subjects.
 
 ## Backup
 
-Once there is history, `Hoje` asks for a backup if none was exported on the device in the last 7 days; `Agora não`
-hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
+Once there is history, `Hoje` asks for a backup, below the day's reviews, if none was exported on the device in the
+last 7 days; `Agora não` hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
 to keep the data.
 
 Chromium browsers on computers can also back up on their own: `Backup automático` (in `Dados e backup`, or `Fazer
