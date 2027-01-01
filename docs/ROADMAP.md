@@ -4,7 +4,7 @@ In order. Items come from gaps noted in pull requests, `INVARIANTS.md` and a rev
 
 ## Now
 
-- [x] **Offline support.** A service worker keeps a copy of the app, see `README.md`.
+- [x] **Offline support.** A service worker keeps a copy of the app, see `docs/ARCHITECTURE.md`.
 
 ## Next
 
