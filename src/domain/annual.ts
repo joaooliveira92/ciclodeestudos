@@ -1,7 +1,7 @@
 /** The figures of "Visão anual": one calendar year of the study log, day by day. */
-import type { Activity, StudyLogEntry } from '../db/types';
+import type { Activity, Day, StudyLogEntry } from '../db/types';
 import { pauseSummary } from './activity';
-import { addDays, addMonths, weekdayIndex } from './calendar';
+import { addDays, addMonths, hoursOn, weekdayIndex } from './calendar';
 import type { Bucket } from './stats';
 
 export interface HeatDay {
@@ -11,7 +11,7 @@ export interface HeatDay {
   level: number;
 }
 
-/** A run of studied days with nothing but rest days between them; `days` counts the studied ones. */
+/** A run of studied days with none missed; rest days neither count nor break it. */
 export interface Streak {
   days: number;
   from: string;
@@ -38,34 +38,37 @@ export function heatYear(days: Map<string, number>, year: number): HeatDay[] {
   return list;
 }
 
-const never = () => false;
-
-/** Whether only rest days lie between two studied dates. */
-function joined(from: string, to: string, rest: (date: string) => boolean) {
-  for (let date = addDays(from, 1); date < to; date = addDays(date, 1)) if (!rest(date)) return false;
-  return true;
+/** The weekdays planned with no hours. With no hours at all there is no plan, so no day is rest. */
+export function restDays(availability: Day[]) {
+  const planned = availability.some((d) => d.net_hours > 0);
+  return (date: string) => planned && hoursOn(availability, date) === 0;
 }
 
+type IsRest = (date: string) => boolean;
+const noRest: IsRest = () => false;
+
 /** The longest run among the dates from `from` to `to`; the latest one when two tie. */
-export function longestStreak(days: Map<string, number>, from = '', to = '9999-99-99', rest: (date: string) => boolean = never): Streak | null {
+export function longestStreak(days: Map<string, number>, from = '', to = '9999-99-99', isRest = noRest): Streak | null {
   let best: Streak | null = null;
   let run: Streak | null = null;
   for (const date of [...days.keys()].sort()) {
     if (date < from || date > to) continue;
-    run = run && joined(run.to, date, rest) ? { days: run.days + 1, from: run.from, to: date } : { days: 1, from: date, to: date };
+    let next: string | null = run && addDays(run.to, 1);
+    while (next && next < date && isRest(next)) next = addDays(next, 1);
+    run = run && next === date ? { days: run.days + 1, from: run.from, to: date } : { days: 1, from: date, to: date };
     if (!best || run.days >= best.days) best = run;
   }
   return best;
 }
 
-/** The run that reaches today, which can still be studied. A rest day neither counts nor breaks it. */
-export function currentStreak(days: Map<string, number>, today: string, rest: (date: string) => boolean = never): number {
-  let first = today;
-  for (const date of days.keys()) if (date < first) first = date;
+/** The run that reaches today, or yesterday while today can still be studied. */
+export function currentStreak(days: Map<string, number>, today: string, isRest = noRest): number {
+  const first = [...days.keys()].reduce((a, b) => (a < b ? a : b), today);
+  let date = days.has(today) ? today : addDays(today, -1);
   let length = 0;
-  for (let date = today; date >= first; date = addDays(date, -1)) {
+  while (date >= first && (days.has(date) || isRest(date))) {
     if (days.has(date)) length++;
-    else if (date !== today && !rest(date)) break;
+    date = addDays(date, -1);
   }
   return length;
 }

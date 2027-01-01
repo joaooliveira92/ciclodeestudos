@@ -55,9 +55,9 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
   if (view === 'anual') {
     return (
       <AnnualOverview
+        availability={state.days}
         subjects={state.subjects}
         studyLog={state.studyLog}
-        week={state.days}
         activities={state.activities}
         passes={datedPasses(state.questions, state.config.review_gaps, extra).dated}
       />

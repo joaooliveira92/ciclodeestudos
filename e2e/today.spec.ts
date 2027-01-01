@@ -70,7 +70,7 @@ test('"Hoje" says how the week stands against the plan once something was studie
   await fillWeek(page, 2);
   await open(page, '#hoje');
   // 14 hours a week over the divisor of 3, all for one subject: a block of 280 minutes.
-  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('estude em 4 sessões');
+  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('faça em 4 sessões');
   const effort = page.getByRole('region', { name: 'Seu ritmo' });
   await expect(effort).not.toContainText('plano');
 

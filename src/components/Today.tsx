@@ -4,14 +4,14 @@ import { MAX_ACTIVITY_MINUTES } from '../db/types';
 import { downloadBackup } from '../backup';
 import { backupDue, hasHistory } from '../domain/backup';
 import { formatDate } from '../domain/date';
-import { currentStreak, studiedDays } from '../domain/annual';
+import { currentStreak, restDays, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
-import { addDays, hoursOn, restDays, shortDate, weekDates } from '../domain/calendar';
+import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatDecimal, formatHoursMinutes } from '../domain/format';
 import { daysBetween, ROUND_LABELS } from '../domain/questions';
 import { pace } from '../domain/analytics';
 import type { PracticeResult } from '../domain/practice';
-import { dueReviews, nextStudy, splitBlock, weekReview, type WeekReview } from '../domain/today';
+import { dueReviews, nextSession, nextStudy, weekReview, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
@@ -30,7 +30,7 @@ const msg = messages(
     study: 'Estude agora',
     continuing: 'Continue o bloco que ficou pela metade.',
     nextInCycle: 'Próximo bloco do seu ciclo.',
-    split: (block: number, sessions: number) => `O bloco tem ${block} min: estude em ${sessions} sessões.`,
+    split: (minutes: number, sessions: number) => `Faltam ${minutes} min deste bloco: faça em ${sessions} sessões, com pausa entre elas.`,
     questions: 'Questões por dia',
     pace: (needed: string, current: string) => `${needed} até a prova; você faz ${current}`,
     noTime: 'Informe sua disponibilidade no Ciclo Pré para saber quanto dura cada bloco.',
@@ -82,7 +82,7 @@ const msg = messages(
     study: 'Study now',
     continuing: 'Finish the block you left halfway.',
     nextInCycle: 'The next block of your cycle.',
-    split: (block: number, sessions: number) => `The block is ${block} min: study it in ${sessions} sessions.`,
+    split: (minutes: number, sessions: number) => `${minutes} min left in this block: take it in ${sessions} sessions, with a break between them.`,
     questions: 'Questions a day',
     pace: (needed: string, current: string) => `${needed} until the exam; you do ${current}`,
     noTime: 'Enter your availability in Study Cycle to know how long each block lasts.',
@@ -216,7 +216,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
   const review = weekReview(state.days, studied, today);
   const examIn = state.profile.exam_date === null ? null : daysBetween(today, state.profile.exam_date);
   const names = new Map(state.subjects.map((s) => [s.id, s.name]));
-  const split = next?.minutes == null ? null : splitBlock(next.minutes, state.config.ideal_max_minutes);
+  const split = next?.minutes == null ? null : nextSession(next.minutes, state.config.ideal_max_minutes);
   const minutes = split && Math.min(split.minutes, MAX_ACTIVITY_MINUTES);
   const questionPace = state.profile.exam_date === null ? null : pace(questions, gaps, today, state.profile.exam_date, extra);
 
@@ -322,8 +322,8 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 {next.item.subject.name}
               </p>
               <p class="mt-1 text-fg-2">{next.continuing ? msg.continuing : msg.nextInCycle}</p>
-              {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
               {split && split.sessions > 1 && <p class="mt-1 text-fg-2">{msg.split(next.minutes!, split.sessions)}</p>}
+              {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
             </div>
             {session ? (
               <p class="text-warn" role="status">

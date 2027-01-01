@@ -48,11 +48,10 @@ npm run preview  # serve the build
 `Hoje` is where the app opens once a subject is registered. It names the block to study (the one left unfinished,
 otherwise the next of the cycle) with a button that starts its countdown, lists the reviews due, each ready to
 record, and shows the time studied today and this week (Monday to Sunday) against the availability, the streak and
-the days to the exam. With an exam date and question goals left to meet, it also says how many questions a day they
-take and the average of the last 30 days. A new student starts with no hours on any day.
-
-The button times at most the cycle's ideal maximum (90 minutes): a longer block is split into equal sessions. A day
-with no hours planned is rest: it neither counts in a streak nor breaks it, judged by the current availability.
+the days to the exam. A block longer than the ideal range
+(90 minutes by default) is offered as equal sessions no longer than that. With an exam date and question
+goals left to meet, it also says how many questions a day they take and the average of the last 30 days. A new student
+starts with no hours on any day.
 
 Once something was studied, `Hoje` also says whether the week is on plan (by what was planned up to yesterday), the
 time a day that would meet it over the study days left, and the three weeks before. Three whole weeks in a row under
@@ -93,7 +92,7 @@ closed: pause before leaving, or correct the time afterwards. The date and start
 
 A session can also record the pages read in it. `Visão anual`, under `Atividades`, shows one year at a time: its time,
 exercises, pages and efficiency (focus over focus plus pause time, across the sessions that have pause data), the
-change in time from the year before, the longest and current streaks of studied days, and a square for every day,
+change in time from the year before, the longest and current streaks of studied days (a weekday with no hours planned neither counts nor breaks one, going by the current availability), and a square for every day,
 shaded by the time studied; choosing one shows what was recorded on it. The year under way is compared with the
 previous one up to the same day; a finished year, whole with whole. A studied day is one with time in the daily log,
 so hours typed into `CH estudada` count, and questions alone don't.

@@ -1,9 +1,9 @@
 import { ChevronLeft, ChevronRight } from 'lucide-preact';
 import { useContext, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import type { Activity, Day, StudyLogEntry, Subject } from '../db/types';
+import type { Activity, StudyLogEntry, Subject, Day } from '../db/types';
 import { formatMinutes } from '../domain/activity';
-import { compareYears, currentStreak, heatYear, leadingCells, longestStreak, studiedDays, yearTotals, type HeatDay, type Streak } from '../domain/annual';
-import { addDays, restDays, WEEKDAY_SHORT_NAMES } from '../domain/calendar';
+import { compareYears, currentStreak, heatYear, leadingCells, longestStreak, restDays, studiedDays, yearTotals, type HeatDay, type Streak } from '../domain/annual';
+import { addDays, WEEKDAY_SHORT_NAMES } from '../domain/calendar';
 import { formatDate, formatDayMonth } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { formatAccuracy } from '../domain/questions';
@@ -41,7 +41,7 @@ const msg = messages(
     inYear: (year: number) => `Maior sequência em ${year}`,
     ever: 'Maior sequência de todas',
     current: 'Sequência atual',
-    currentHint: 'Dias seguidos até hoje ou ontem.',
+    currentHint: 'Até hoje ou ontem; dias sem horas no plano não quebram.',
     day: '1 dia',
     days: (n: string) => `${n} dias`,
     noDay: 'Nenhum dia estudado.',
@@ -84,7 +84,7 @@ const msg = messages(
     inYear: (year: number) => `Longest streak in ${year}`,
     ever: 'Longest streak ever',
     current: 'Current streak',
-    currentHint: 'Days in a row up to today or yesterday.',
+    currentHint: 'Up to today or yesterday; days with no hours planned don’t break it.',
     day: '1 day',
     days: (n: string) => `${n} days`,
     noDay: 'No day studied.',
@@ -238,16 +238,15 @@ function DayDetails({ date, subjects, log, activities }: { date: string; subject
 }
 
 interface Props {
+  availability: Day[];
   subjects: Subject[];
   studyLog: StudyLogEntry[];
-  /** The availability, whose empty days don't break a streak. */
-  week: Day[];
   activities: Activity[];
   /** Every dated set of questions: ledger passes, sessions and mock exams. */
   passes: Bucket[];
 }
 
-export function AnnualOverview({ subjects, studyLog, week, activities, passes }: Props) {
+export function AnnualOverview({ availability, subjects, studyLog, activities, passes }: Props) {
   const today = useToday();
   const current = Number(today.slice(0, 4));
   // Null follows today, also past New Year.
@@ -261,8 +260,9 @@ export function AnnualOverview({ subjects, studyLog, week, activities, passes }:
   const days = heatYear(studied, year);
   const totals = yearTotals(studyLog, activities, passes, year);
   const versus = compareYears(studyLog, year, today);
-  const inYear = longestStreak(studied, `${year}-01-01`, `${year}-12-31`, restDays(week));
-  const ever = longestStreak(studied, undefined, undefined, restDays(week));
+  const isRest = restDays(availability);
+  const inYear = longestStreak(studied, `${year}-01-01`, `${year}-12-31`, isRest);
+  const ever = longestStreak(studied, '', '9999-99-99', isRest);
   const daysStudied = days.filter((d) => d.minutes > 0).length;
 
   const go = (by: 1 | -1) => {
@@ -316,7 +316,7 @@ export function AnnualOverview({ subjects, studyLog, week, activities, passes }:
           <dl class="grid gap-3 sm:grid-cols-3" aria-label={msg.streaks}>
             <Figure label={msg.inYear(year)} value={count(inYear?.days ?? 0)} hint={span(inYear)} />
             <Figure label={msg.ever} value={count(ever?.days ?? 0)} hint={span(ever)} />
-            <Figure label={msg.current} value={count(currentStreak(studied, today, restDays(week)))} hint={msg.currentHint} />
+            <Figure label={msg.current} value={count(currentStreak(studied, today, isRest))} hint={msg.currentHint} />
           </dl>
         </div>
       </section>
