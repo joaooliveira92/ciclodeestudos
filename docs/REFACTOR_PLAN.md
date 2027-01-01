@@ -31,7 +31,7 @@ Applies the `vercel-react-best-practices` skill in small batches. Each batch run
 | 2 | Domain logic and database | `js-*, async-parallel, async-defer-await` | 166 kB | done, see below |
 | 3 | Cycle planning screen | `rerender-*, rendering-*` | 147 kB | pending |
 | 4 | Questions, activities and settings | `rerender-*, rendering-*, bundle-conditional` | 137 kB | done, see below |
-| 5 | Statistics and progress | `rerender-*, rendering-*, js-*, bundle-* (chart chunk)` | 136 kB | pending |
+| 5 | Statistics and progress | `rerender-*, rendering-*, js-*, bundle-* (chart chunk)` | 136 kB | done, see below |
 | 6 | Shared UI pieces | `rendering-hoist-jsx, rerender-no-inline-components, rerender-memo-*` | 54 kB | pending |
 
 ### 1. App shell, loading and global events
@@ -166,6 +166,13 @@ Result:
 - `src/components/TopicPreview.tsx`
 
 ### 5. Statistics and progress
+
+Result:
+
+- Fixed: on the Statistics page, the period, cumulative and day/week controls re-rendered every chart and the subject table. Their state now lives in the period panel itself (`rerender-*`: state kept where it is used). With 400 topics in headless Chromium, median from click to the next frame: cumulative 34 → 13 ms, day/week 47 → 20 ms.
+- Chunks unchanged: `QuestionStats` 103.90 kB (28.91 kB gzip), chart 333.93 kB (99.54 kB gzip).
+- `npm test`: 205 passed, 4 expected failures. `npm run test:e2e`: all 85 pass.
+- Left as is: the year view (picking a day takes about 6 ms); not timed: the mock exams chart rendering again when the dialog opens, and tick labels looked up with `find` over at most a few hundred bars. Nothing for `bundle-*`: the chart chunk is already loaded only with the pages that draw charts.
 
 - `src/components/AnnualOverview.tsx`
 - `src/components/BarChart.tsx`
