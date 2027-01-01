@@ -45,3 +45,11 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(fetch(request).catch(async () => (await page()) ?? Response.error()));
   }
 });
+
+// Touching the "block finished" notification brings the app back.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((pages) => (pages[0] ? pages[0].focus() : self.clients.openWindow('/'))),
+  );
+});

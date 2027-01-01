@@ -53,8 +53,14 @@ of minutes (or the subject's block, with `Bloco`), it counts down, ends the bloc
 break then counts down: a fifth of the block, from 5 to 15 minutes. `Pular pausa` ends it at once, and the next
 session is offered when it ends or is skipped. The ended block takes no more time: save or discard it. During a
 countdown, double-clicking the clock, or `Configurações` > `Cronômetro`, switches between the time left and
-the time studied. If
-the app was closed or the computer asleep for over 5 minutes during a run, it asks whether that time counts.
+the time studied. The tab's title shows the same clock.
+
+While a session runs the screen is kept on, where the browser allows it. Starting a countdown asks permission to
+notify you when it ends. A phone locked by hand may suspend the page, and then neither the alarm nor the
+notification arrives on time.
+
+If the app was closed or the device asleep for over 5 minutes during a run, it asks whether that time counts.
+`Contar` is highlighted when that time still fits in the countdown. Either answer can be taken back with `Desfazer`.
 Saving a session of the block the cycle asks for updates `Onde continuar`. A session of any
 other subject is only logged, unless you tick the box to continue the cycle from it.
 

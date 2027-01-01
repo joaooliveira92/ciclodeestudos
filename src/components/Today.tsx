@@ -17,6 +17,7 @@ import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
 import { snoozeBackup, useBackupLog } from '../state/backupLog';
+import { askToNotify } from '../state/notify';
 import { skipBreak, startSession, useBreak, useSession, useStale } from '../state/timer';
 import { useToday } from '../state/useToday';
 import { EmptyState } from './EmptyState';
@@ -361,7 +362,10 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                   // With the bar open, the key starts what was picked there.
                   data-cmd={choosing ? undefined : 'timer'}
                   onClick={() => {
-                    if (minutes !== null) unlockAlarm();
+                    if (minutes !== null) {
+                      unlockAlarm();
+                      askToNotify();
+                    }
                     onChoosing(false);
                     startSession(next.item.subject.id, null, minutes);
                   }}
