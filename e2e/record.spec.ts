@@ -1,6 +1,6 @@
 /** That what is on record is what happened: the day of a session, the place in the cycle and the reviews. */
 import type { Locator, Page } from '@playwright/test';
-import { addSubject, choose, expect, fillWeek, open, roundButton, test } from './helpers';
+import { addSubject, choose, expect, fillWeek, open, roundButton, test, shown } from './helpers';
 
 const bar = (page: Page) => page.getByRole('contentinfo', { name: 'Timer' });
 
@@ -92,8 +92,8 @@ test('a session outside the block under way leaves the cycle where it was', asyn
 
   await page.goto('/#progress');
   const resume = page.getByRole('region', { name: 'Where to continue' });
-  await expect(resume.getByRole('combobox', { name: 'Where I stopped' })).toHaveText('Networks');
-  await expect(resume.getByRole('textbox', { name: 'Time elapsed (min)' })).toHaveValue('10');
+  await expect(shown(resume, 'Where I stopped')).toHaveText('Networks');
+  await expect(shown(resume, 'Time elapsed (min)')).toHaveText('10');
 });
 
 test('what is typed about a session survives closing and a reload, until it is saved or discarded', async ({ page }) => {
@@ -161,20 +161,20 @@ test('a manual entry advances the cycle only for the block under way, and the mo
   await log(page, 'Banks', 5, 'Continue the cycle from this subject', false);
   await page.goto('/#progress');
   const resume = page.getByRole('region', { name: 'Where to continue' });
-  const stopped = resume.getByRole('combobox', { name: 'Where I stopped' });
-  const elapsed = resume.getByRole('textbox', { name: 'Time elapsed (min)' });
-  await expect(stopped).toHaveText('Select');
+  const stopped = shown(resume, 'Where I stopped');
+  const elapsed = shown(resume, 'Time elapsed (min)');
+  await expect(stopped).toHaveText('—');
 
   await log(page, 'Networks', 10, 'Update “Where to continue”', true);
   const moved = page.locator('.toast', { hasText: '“Where to continue” updated' });
   await expect(moved).toBeVisible();
   await page.goto('/#progress');
   await expect(stopped).toHaveText('Networks');
-  await expect(elapsed).toHaveValue('10');
+  await expect(elapsed).toHaveText('10');
 
   await moved.getByRole('button', { name: 'Undo' }).click();
-  await expect(stopped).toHaveText('Select');
-  await expect(elapsed).toHaveValue('0');
+  await expect(stopped).toHaveText('—');
+  await expect(elapsed).toHaveText('0');
   await page.goto('/#history');
   await expect(page.getByRole('main')).toContainText('2 activities');
 });
@@ -183,19 +183,24 @@ test('finishing a block by hand or on the timer can be undone', async ({ page })
   await fillWeek(page, 2);
   await page.goto('/#progress');
   const resume = page.getByRole('region', { name: 'Where to continue' });
-  const stopped = resume.getByRole('combobox', { name: 'Where I stopped' });
+  const stopped = shown(resume, 'Where I stopped');
+  const next = shown(resume, 'Next subject');
   const moved = page.locator('.toast', { hasText: '“Where to continue” updated' });
+  await expect(next).toHaveText('Networks');
+  await expect(resume.getByRole('textbox')).toHaveCount(0);
+  await expect(resume.getByRole('combobox')).toHaveCount(0);
+  await expect(resume.getByRole('button')).toHaveText(['Finish block and advance']);
   await resume.getByRole('button', { name: 'Finish block and advance' }).click();
   await expect(stopped).toHaveText('Networks');
   await moved.getByRole('button', { name: 'Undo' }).click();
-  await expect(stopped).toHaveText('Select');
+  await expect(stopped).toHaveText('—');
 
   await start(page, 'Networks');
   await study(page, 10);
   await save(page);
   await expect(stopped).toHaveText('Networks');
   await moved.getByRole('button', { name: 'Undo' }).click();
-  await expect(stopped).toHaveText('Select');
+  await expect(stopped).toHaveText('—');
 });
 
 test('a session dates the first study of a topic and records the review due', async ({ page }) => {

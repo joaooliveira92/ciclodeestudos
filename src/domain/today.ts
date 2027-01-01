@@ -14,19 +14,24 @@ export interface NextStudy {
   continuing: boolean;
 }
 
+/** The subject after the block under way: the one the cursor names, or the next in the order of the cycle. */
+export function followingItem(items: CycleItem[], cursor: StudyCursor): CycleItem | undefined {
+  const at = items.findIndex((i) => i.subject.id === cursor.stopped_subject_id);
+  return items.find((i) => i.subject.id === cursor.next_subject_id) ?? items[(at + 1) % items.length];
+}
+
 /**
  * The block the student stopped in, while part of it is left. Otherwise the next subject, as set in
  * the resume bar or by the order of the cycle.
  */
 export function nextStudy(items: CycleItem[], cursor: StudyCursor): NextStudy | null {
   if (items.length === 0) return null;
-  const at = items.findIndex((i) => i.subject.id === cursor.stopped_subject_id);
-  const stopped = items[at];
+  const stopped = items.find((i) => i.subject.id === cursor.stopped_subject_id);
   if (stopped && cursor.elapsed_minutes > 0) {
     const { remaining } = blockTime(stopped.allocated, cursor.elapsed_minutes);
     if (remaining) return { item: stopped, minutes: remaining, continuing: true };
   }
-  const item = items.find((i) => i.subject.id === cursor.next_subject_id) ?? items[(at + 1) % items.length];
+  const item = followingItem(items, cursor)!;
   const minutes = item.allocated === null ? 0 : Math.round(item.allocated);
   return { item, minutes: minutes || null, continuing: false };
 }

@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addSubject, choose, expect, open, pickDate, test } from './helpers';
+import { addSubject, choose, expect, open, pickDate, test, shown } from './helpers';
 
 /** Registers subjects through the form's own selector, then an activity for the one chosen. */
 async function register(page: Page, subject: string, time: string, minutes: string) {
@@ -259,7 +259,7 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   await expect(bar).toBeHidden();
   await page.goto('/#progress');
   const resume = page.getByRole('region', { name: 'Where to continue' });
-  await expect(resume.getByRole('textbox', { name: 'Time elapsed (min)' })).toHaveValue('2');
+  await expect(shown(resume, 'Time elapsed (min)')).toHaveText('2');
   await expect(resume).toContainText('Subject A');
 });
 

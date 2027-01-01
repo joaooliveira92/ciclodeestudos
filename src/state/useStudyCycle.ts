@@ -217,8 +217,7 @@ export function useStudyCycle() {
       deleteActivity: (id: number) => mutateThen(offerUndo, 'deleteActivity', id),
       // These two adopt the stored state directly; no field depends on an instant echo.
       updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),
-      updateCursor: (patch: CursorPatch) => mutate(null, 'updateCursor', patch),
-      // A move earned by studying or skipping, unlike a position typed by hand, can be undone.
+      // Every move, by studying or skipping, can be undone.
       advanceCursor: (patch: CursorPatch) => mutateThen(offerUndo, 'updateCursor', patch),
       advanceCursorBlock: () => mutateThen(offerUndo, 'advanceCursorBlock', todayInSaoPaulo()),
       addQuestionTopic: (input: QuestionTopicInput) => mutate(null, 'addQuestionTopic', input),

@@ -1,5 +1,4 @@
 export default {
-  select: 'Select',
   resume: 'Resume',
   title: 'Where to continue',
   advance: 'Finish block and advance',

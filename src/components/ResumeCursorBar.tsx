@@ -1,13 +1,10 @@
 import { SkipForward } from 'lucide-preact';
-import type { CursorPatch, StudyCursor } from '../db/types';
+import type { StudyCursor } from '../db/types';
 import type { CycleItem } from '../domain/calc';
 import { blockTime } from '../domain/progress';
-import { commitCounter } from '../domain/parse';
-import { CommitInput } from './CommitInput';
-import { DatePicker } from './DatePicker';
-import { Field } from './Field';
+import { formatDate } from '../domain/date';
+import { followingItem } from '../domain/today';
 import { PanelHeader } from './PanelHeader';
-import { SelectMenu } from './SelectMenu';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/ResumeCursorBar';
@@ -19,31 +16,27 @@ const msg = messages(en, pt);
 interface Props {
   cursor: StudyCursor;
   items: CycleItem[];
-  onChange: (patch: CursorPatch) => void;
   onAdvance: () => void;
 }
 
-interface SelectProps {
-  value: number | null;
-  items: CycleItem[];
-  onSelect: (id: number | null) => void;
-}
-
-function SubjectSelect({ value, items, onSelect }: SelectProps) {
-  // A stored subject whose name was since blanked is not selectable, so it reads as unset.
-  const selected = items.some((i) => i.subject.id === value) ? value : null;
+/** A value with its caption. */
+function Value({ label, class: className, children }: { label: string; class: string; children: string }) {
   return (
-    <SelectMenu
-      value={String(selected ?? '')}
-      options={[{ value: '', label: msg.select }, ...items.map(({ subject }) => ({ value: String(subject.id), label: subject.name }))]}
-      onChange={(value) => onSelect(value === '' ? null : Number(value))}
-    />
+    <div class={`min-w-0 ${className}`}>
+      <dt class="mb-1 text-xs text-fg-2">{label}</dt>
+      <dd class="flex min-h-9 items-center text-sm font-medium break-words tabular-nums">
+        {children}
+      </dd>
+    </div>
   );
 }
 
-export function ResumeCursorBar({ cursor, items, onChange, onAdvance }: Props) {
-  const allocated = items.find((i) => i.subject.id === cursor.stopped_subject_id)?.allocated ?? null;
-  const { remaining, excess } = blockTime(allocated, cursor.elapsed_minutes);
+/** The position in the cycle, which only studying, or moving on, changes: see the undo offered by each move. */
+export function ResumeCursorBar({ cursor, items, onAdvance }: Props) {
+  // A stored subject whose name was since blanked is not in the cycle, so it reads as unset.
+  const stopped = items.find((i) => i.subject.id === cursor.stopped_subject_id);
+  const next = followingItem(items, cursor);
+  const { remaining, excess } = blockTime(stopped?.allocated ?? null, cursor.elapsed_minutes);
 
   return (
     <section class="panel" aria-labelledby="resume-title">
@@ -53,39 +46,31 @@ export function ResumeCursorBar({ cursor, items, onChange, onAdvance }: Props) {
           {msg.advance}
         </button>
       </PanelHeader>
-      <div class="grid grid-cols-2 items-end gap-3 px-5 py-4 lg:grid-cols-12">
-        <Field label={msg.stopped} class="col-span-2 md:col-span-1 lg:col-span-3">
-          <SubjectSelect value={cursor.stopped_subject_id} items={items} onSelect={(id) => onChange({ stoppedSubjectId: id })} />
-        </Field>
-        <Field label={msg.next} class="col-span-2 md:col-span-1 lg:col-span-3">
-          <SubjectSelect value={cursor.next_subject_id} items={items} onSelect={(id) => onChange({ nextSubjectId: id })} />
-        </Field>
-        <Field label={common.date} class="lg:col-span-2">
-          <DatePicker label={common.date} value={cursor.updated_on} onChange={(updatedOn) => onChange({ updatedOn })} />
-        </Field>
-        <Field label={msg.elapsed} class="lg:col-span-2">
-          <CommitInput
-            class="field num w-full text-right"
-            inputMode="numeric"
-            value={String(cursor.elapsed_minutes)}
-            onCommit={(raw) => {
-              const elapsedMinutes = commitCounter(raw);
-              if (elapsedMinutes !== undefined) onChange({ elapsedMinutes });
-            }}
-          />
-        </Field>
-        <div class="col-span-2 lg:col-span-2 lg:text-right" role="group" aria-label={msg.remaining}>
-          <p class="mb-1 text-xs text-fg-2">{msg.remaining}</p>
-          <p class="flex h-9 items-center gap-2 lg:justify-end">
+      <dl class="grid grid-cols-2 items-start gap-3 px-5 py-4 lg:grid-cols-12">
+        <Value label={msg.stopped} class="col-span-2 md:col-span-1 lg:col-span-3">
+          {stopped?.subject.name ?? '—'}
+        </Value>
+        <Value label={msg.next} class="col-span-2 md:col-span-1 lg:col-span-3">
+          {next?.subject.name ?? '—'}
+        </Value>
+        <Value label={common.date} class="lg:col-span-2">
+          {cursor.updated_on === null ? '—' : formatDate(cursor.updated_on)}
+        </Value>
+        <Value label={msg.elapsed} class="lg:col-span-2">
+          {String(cursor.elapsed_minutes)}
+        </Value>
+        <div class="col-span-2 min-w-0 lg:text-right">
+          <dt class="mb-1 text-xs text-fg-2">{msg.remaining}</dt>
+          <dd class="flex min-h-9 items-center gap-2 lg:justify-end">
             {excess > 0 && (
               <span class="num rounded-full border border-warn px-2 py-0.5 text-[11px] whitespace-nowrap text-warn">
                 +{excess} {unit.minute}
               </span>
             )}
             <span class="num text-xl font-medium whitespace-nowrap">{remaining === null ? '—' : `${remaining} ${unit.minute}`}</span>
-          </p>
+          </dd>
         </div>
-      </div>
+      </dl>
     </section>
   );
 }
