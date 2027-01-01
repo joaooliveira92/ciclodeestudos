@@ -713,6 +713,12 @@ function topicPatch(db: Database, id: number): StatePatch {
   return topic ? { topic } : { removedTopicId: id };
 }
 
+/** What saving an activity changes: its time, and the first study of the topic it names. */
+const activityPatch = (db: Database, topicId: number | null): StatePatch => ({
+  ...read(db, 'progress', 'studyLog', 'activities'),
+  ...(topicId === null ? {} : topicPatch(db, topicId)),
+});
+
 function writeRound(db: Database, topicId: number, index: number, round: Round) {
   db.exec({
     sql: `INSERT INTO question_rounds (topic_id, round, date, total, correct) VALUES (?, ?, ?, ?, ?)
@@ -849,11 +855,25 @@ function pauseColumns({ mode, pause }: ActivityInput) {
   return { pause_seconds: pause.seconds, pause_count: pause.count };
 }
 
+/**
+ * The first session of a topic is its first study, so that its reviews are scheduled. Only for a topic
+ * with nothing on its passes: a date or result already there stands.
+ */
+function noteFirstStudy(db: Database, topicId: number | null, date: string) {
+  if (topicId === null) return;
+  const noted = rows(
+    db,
+    `SELECT 1 FROM question_rounds WHERE topic_id = ${Number(topicId)} AND (date IS NOT NULL OR total IS NOT NULL)`,
+  );
+  if (noted.length === 0) writeStudyDate(db, topicId, date);
+}
+
 export function addActivity(db: Database, input: ActivityInput) {
   db.transaction(() => {
     const row = { ...activityRow(db, input), mode: input.mode, ...pauseColumns(input) };
     insert(db, 'activities', row);
     countActivity(db, row);
+    noteFirstStudy(db, row.topic_id, row.date);
   });
 }
 
@@ -869,6 +889,8 @@ export function updateActivity(db: Database, id: number, input: Omit<ActivityInp
       bind: [...Object.values(row), id],
     });
     countActivity(db, row);
+    // Only a topic newly named: one the student cleared the date of stays cleared.
+    if (row.topic_id !== previous.topic_id) noteFirstStudy(db, row.topic_id, row.date);
   });
 }
 
@@ -1122,8 +1144,8 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     const deleted = deleteQuestionTopic(db, id);
     return { removedTopicId: id, ...read(db, 'activities'), deleted };
   },
-  addActivity: (db, input) => (addActivity(db, input), read(db, 'progress', 'studyLog', 'activities')),
-  updateActivity: (db, id, input) => (updateActivity(db, id, input), read(db, 'progress', 'studyLog', 'activities')),
+  addActivity: (db, input) => (addActivity(db, input), activityPatch(db, input.topicId)),
+  updateActivity: (db, id, input) => (updateActivity(db, id, input), activityPatch(db, input.topicId)),
   deleteActivity: (db, id) => {
     const deleted = deleteActivity(db, id);
     return { ...read(db, 'progress', 'studyLog', 'activities'), deleted };

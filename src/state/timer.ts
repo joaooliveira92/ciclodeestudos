@@ -1,6 +1,7 @@
 /** The running study session. Kept in `localStorage`, so that a reload doesn't lose it. */
 import { useEffect, useState } from 'preact/hooks';
 import { normalize } from '../domain/catalog';
+import { todayInSaoPaulo } from '../domain/date';
 
 export interface Session {
   subjectId: number;
@@ -24,11 +25,22 @@ export interface Session {
   seen: number;
   /** Time the app was closed or suspended during a run, waiting for the student to keep or drop it. */
   away: number;
+  /** When the first unanswered gap began; null with none. */
+  awayFrom: number | null;
 }
 
 /** Longer than any throttling of a background tab: past it, the app was not running. */
 export const AWAY_MS = 5 * 60_000;
 const SEEN_EVERY_MS = 5000;
+/** A break longer than this, in a session begun on an earlier day, ends it: a short one may cross midnight. */
+export const STALE_MS = 3 * 3600_000;
+
+/** Whether a session that stopped at `stopped` belongs to a day gone by, and can take no more time. */
+const isOver = (startedAt: number, stopped: number, now: number) =>
+  now - stopped > STALE_MS && todayInSaoPaulo(new Date(startedAt)) !== todayInSaoPaulo(new Date(now));
+
+/** A paused session that can only be saved, on the day it began, or discarded. */
+export const isStale = ({ since, startedAt, pausedAt, seen }: Session, now = Date.now()) => since === null && isOver(startedAt, pausedAt ?? seen, now);
 
 const KEY = 'ciclo-pre.timer';
 
@@ -45,6 +57,7 @@ function load(): Session | null {
       ringing: stored.ringing === true,
       seen: Number.isFinite(stored.seen) ? stored.seen : (stored.since ?? Date.now()),
       away: Number.isFinite(stored.away) ? stored.away : 0,
+      awayFrom: Number.isFinite(stored.awayFrom) ? stored.awayFrom : null,
     };
     return known ? whole : { ...whole, pausedAt: null, pausedMs: null, pauses: null };
   } catch {
@@ -82,8 +95,9 @@ export const remainingSeconds = (current: Session, now = Date.now()) =>
 export function beat(keep = false) {
   if (!session || session.since === null) return;
   const now = Date.now();
-  const gap = now - Math.max(session.seen, session.since);
-  if (gap > AWAY_MS) return set({ ...session, away: session.away + gap, seen: now });
+  const from = Math.max(session.seen, session.since);
+  const gap = now - from;
+  if (gap > AWAY_MS) return set({ ...session, away: session.away + gap, awayFrom: session.awayFrom ?? from, seen: now });
   const { target, away } = session;
   const over = target === null || away > 0 ? -1 : elapsedMs(session, now) - target;
   if (over >= 0) set({ ...session, elapsed: target!, since: null, pausedAt: now - over, target: null, ringing: true, seen: now });
@@ -93,7 +107,14 @@ export function beat(keep = false) {
 /** Answers for the time the app was not running: it counts as study, or it is left out. */
 export function settleAway(count: boolean) {
   if (!session?.away) return;
-  set({ ...session, elapsed: count ? session.elapsed : session.elapsed - session.away, away: 0, seen: Date.now() });
+  const now = Date.now();
+  const { startedAt, since, elapsed, away, awayFrom } = session;
+  const answered = { away: 0, awayFrom: null, seen: now };
+  // Dropping a gap that began on an earlier day ends the session there: what comes next is another one.
+  if (!count && since !== null && awayFrom !== null && isOver(startedAt, awayFrom, now)) {
+    return set({ ...session, ...answered, elapsed: elapsed + Math.max(0, awayFrom - since), since: null, pausedAt: awayFrom, target: null });
+  }
+  set({ ...session, ...answered, elapsed: count ? elapsed : elapsed - away });
   beat();
 }
 
@@ -106,7 +127,7 @@ export function startSession(subjectId: number, topicId: number | null, minutes:
   if (session) return;
   const now = Date.now();
   const target = minutes === null ? null : minutes * 60_000;
-  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now, pausedAt: null, pausedMs: 0, pauses: 0, target, ringing: false, seen: now, away: 0 });
+  set({ subjectId, topicId, startedAt: now, elapsed: 0, since: now, pausedAt: null, pausedMs: 0, pauses: 0, target, ringing: false, seen: now, away: 0, awayFrom: null });
 }
 
 export function pauseSession() {
@@ -117,7 +138,7 @@ export function pauseSession() {
 }
 
 export function resumeSession() {
-  if (!session || session.since !== null) return;
+  if (!session || session.since !== null || isStale(session)) return;
   const now = Date.now();
   const { pausedAt, pausedMs, pauses } = session;
   const counted =
@@ -198,4 +219,21 @@ export function useSession() {
     return () => void listeners.delete(listener);
   }, []);
   return current;
+}
+
+/** Whether the session is stale, checked again while the app stays open. */
+export function useStale(current: Session | null) {
+  const [, check] = useState(0);
+  const paused = current !== null && current.since === null;
+  useEffect(() => {
+    if (!paused) return;
+    const again = () => check((n) => n + 1);
+    const timer = setInterval(again, 30_000);
+    document.addEventListener('visibilitychange', again);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', again);
+    };
+  }, [paused]);
+  return current !== null && isStale(current);
 }
