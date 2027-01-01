@@ -7,6 +7,7 @@ import type { buildCycle } from '../domain/calc';
 import { formatDecimal, formatDelta } from '../domain/format';
 import type { bySubject } from '../domain/stats';
 import { PanelHeader } from './PanelHeader';
+import { SIDE_PANEL } from './SidePanelLayout';
 import { SlidingNumber } from './SlidingNumber';
 import { SubjectCycleRow } from './SubjectCycleRow';
 import { Tip } from './Tip';
@@ -58,7 +59,7 @@ export function GeneratedCyclePanel({ items, totals, minutes, config, practice, 
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
 
   return (
-    <section class="panel flex min-h-0 flex-col lg:grow lg:rounded-none lg:border-y-0 lg:border-r-0" aria-labelledby="generated-title">
+    <section class={SIDE_PANEL} aria-labelledby="generated-title">
       <PanelHeader id="generated-title" eyebrow={msg.result} title={msg.title}>
         {target !== null && target !== items.length && (
           <Tip text={msg.countTip}>
