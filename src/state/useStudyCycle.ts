@@ -9,7 +9,6 @@ import type {
   EmphasisChange,
   BlockReason,
   ProfilePatch,
-  ProgressPatch,
   QuestionTopicInput,
   Requests,
   Round,
@@ -237,10 +236,8 @@ export function useStudyCycle() {
       createTopic: (subjectId: number, topic: string) =>
         created((p) => p.topic?.id, 'addQuestionTopic', { topic, priority: null, subjectId, studyDate: null }),
       deleteActivity: (id: number) => mutateThen(offerUndo, 'deleteActivity', id),
-      // These three adopt the stored state directly; no field depends on an instant echo.
+      // These two adopt the stored state directly; no field depends on an instant echo.
       updateProfile: (patch: ProfilePatch) => mutate(null, 'updateProfile', patch),
-      updateSubjectProgress: (subjectId: number, patch: ProgressPatch) =>
-        mutate(null, 'updateSubjectProgress', subjectId, patch, todayInSaoPaulo()),
       updateCursor: (patch: CursorPatch) => mutate(null, 'updateCursor', patch),
       advanceCursorBlock: () => mutate(null, 'advanceCursorBlock', todayInSaoPaulo()),
       addQuestionTopic: (input: QuestionTopicInput) => mutate(null, 'addQuestionTopic', input),

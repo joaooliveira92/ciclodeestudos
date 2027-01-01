@@ -11,7 +11,6 @@ const msg = messages(
     tracking: 'Acompanhamento',
     annual: 'Visão anual',
     resume: 'Retomada e avanço',
-    where: 'Onde parei',
     today: 'Hoje',
     cycle: 'Ciclo Pré',
     questions: 'Questões',
@@ -30,7 +29,6 @@ const msg = messages(
     tracking: 'Tracking',
     annual: 'Year view',
     resume: 'Resume and progress',
-    where: 'Where I stopped',
     today: 'Today',
     cycle: 'Study Cycle',
     questions: 'Questions',
@@ -62,7 +60,6 @@ const TAB_LABELS: Record<(typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[number]
   acompanhamento: msg.tracking,
   anual: msg.annual,
   execucao: msg.resume,
-  registro: msg.where,
 };
 
 const tabsOf = (views: readonly (keyof typeof TAB_LABELS)[]) => views.map((view) => [view, TAB_LABELS[view]] as const);
