@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROUND_COUNT, type Activity, type Day, type QuestionTopic, type StudyCursor } from '../src/db/types';
 import type { CycleItem } from '../src/domain/calc';
-import { dueReviews, lastStudy, nextSession, nextStudy, weekReview } from '../src/domain/today';
+import { dueReviews, lastStudy, nextSession, nextStudy, weekReview, withSession } from '../src/domain/today';
 
 const items = [1, 2, 3].map((id) => ({ subject: { id, name: `S${id}` }, allocated: 60 }) as CycleItem);
 const cursor = (stopped: number | null, elapsed = 0, next: number | null = null): StudyCursor => ({
@@ -80,7 +80,7 @@ describe('weekReview', () => {
 
   it('counts the shortfall up to yesterday and spreads the rest over the study days left', () => {
     const review = weekReview(days, studied({ '2030-03-04': 60, '2030-03-11': 90 }), WEDNESDAY)!;
-    expect(review).toMatchObject({ behind: 150, left: 510, daysLeft: 3 });
+    expect(review).toMatchObject({ behind: 150, left: 510, daysLeft: 3, daily: null, over: 150 });
     expect(review.weeks).toEqual([
       { from: '2030-03-11', planned: 600, done: 90 },
       { from: '2030-03-04', planned: 600, done: 60 },
@@ -91,6 +91,21 @@ describe('weekReview', () => {
     const review = weekReview(days, studied({ [WEDNESDAY]: 30 }), WEDNESDAY)!;
     expect(review).toMatchObject({ behind: 0, left: 330 });
     expect(review.weeks).toHaveLength(1);
+  });
+
+  it('shares what is left only while no day is asked for more than its plan', () => {
+    const on = (entries: Record<string, number>, list = days) => weekReview(list, studied(entries), WEDNESDAY)!;
+    // Ahead: 300 minutes over three days of 120.
+    expect(on({ '2030-03-11': 180, '2030-03-12': 120 })).toMatchObject({ daysLeft: 3, daily: 100, over: 0 });
+    // A share of exactly the day's hours still fits.
+    expect(on({ '2030-03-11': 120, '2030-03-12': 120 })).toMatchObject({ daily: 120, over: 0 });
+    // Wednesday's hours are met, so only what is over them can't be asked of it again.
+    expect(on({ '2030-03-11': 60, [WEDNESDAY]: 120 })).toMatchObject({ left: 420, daysLeft: 2, daily: null, over: 180 });
+    // With 60 of today's 120 done, an equal 120 would take today past its plan.
+    expect(on({ '2030-03-11': 60, [WEDNESDAY]: 60 })).toMatchObject({ daysLeft: 3, daily: null, over: 180 });
+    // A short Friday: the plan still covers the week, but not in equal shares.
+    const short = days.map((d) => (d.day_index === 4 ? { ...d, net_hours: 1 } : d));
+    expect(on({ '2030-03-11': 120, '2030-03-12': 120 }, short)).toMatchObject({ left: 300, daily: null, over: 0 });
   });
 
   it('has no study day left at the weekend', () => {
@@ -104,6 +119,21 @@ describe('weekReview', () => {
     // Starting on a Tuesday leaves that week out.
     const late = { '2030-02-19': 60, '2030-02-25': 60, '2030-03-04': 60 };
     expect(weekReview(days, studied(late), WEDNESDAY)!.keepsMissing).toBe(false);
+  });
+});
+
+describe('withSession', () => {
+  // 23:30 on the Tuesday in Sao Paulo.
+  const startedAt = Date.parse('2030-03-13T02:30:00Z');
+  const saved = studied({ '2030-03-12': 30 });
+
+  it('adds the session to the day it began, rounded as saving does', () => {
+    expect(withSession(saved, startedAt, 40 * 60 + 30)).toEqual(studied({ '2030-03-12': 71 }));
+    expect(saved).toEqual(studied({ '2030-03-12': 30 }));
+  });
+
+  it('adds nothing for a session of seconds', () => {
+    expect(withSession(studied({}), startedAt, 29)).toEqual(studied({}));
   });
 });
 

@@ -57,10 +57,13 @@ none, pick it through `Study something else`.
 The timer bar stays out of this page until a session is under way. `Study something else`, on the block's card, opens it
 to pick another subject, topic or countdown.
 
+The time of the session under way or paused is already in today's and the week's figures, before it is saved.
+
 Once something was studied, `Today` also says whether the week is on plan (by what was planned up to yesterday), the
-time a day that would meet it over the study days left, and the three weeks before. Three whole weeks in a row under
-90% of the plan bring a suggestion to review the hours. Past availability isn't stored, so every week is compared with
-the current one.
+time a day that would meet it over the study days left, and the three weeks before. It never asks a day for more than
+its planned hours: when an equal share would, it says to follow the plan, and what doesn't fit in the week is let go,
+not carried over. Three whole weeks in a row under 90% of the plan bring a suggestion to review the hours. Past
+availability isn't stored, so every week is compared with the current one.
 
 ## Study timer
 

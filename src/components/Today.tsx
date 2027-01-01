@@ -1,7 +1,7 @@
 import { CalendarCheck, CircleCheck, Download, Play, RefreshCw, SkipForward } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import type { AppState, Backup, OnboardingInput, QuestionTopic, Round } from '../db/types';
-import { MAX_ACTIVITY_MINUTES } from '../db/types';
+import { MAX_ACTIVITY_MINUTES, MAX_ACTIVITY_SECONDS } from '../db/types';
 import { downloadBackup } from '../backup';
 import { backupDue, hasHistory } from '../domain/backup';
 import { formatClock } from '../domain/activity';
@@ -14,13 +14,13 @@ import { daysBetween, roundLabels } from '../domain/questions';
 import { pace } from '../domain/analytics';
 import { needsOnboarding } from '../domain/onboarding';
 import type { PracticeResult } from '../domain/practice';
-import { dueReviews, lastStudy, nextSession, nextStudy, weekReview, type WeekReview } from '../domain/today';
+import { dueReviews, lastStudy, nextSession, nextStudy, weekReview, withSession, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
 import { snoozeBackup, useBackupLog } from '../state/backupLog';
 import { askToNotify } from '../state/notify';
-import { skipBreak, startSession, useBreak, useSession, useStale } from '../state/timer';
+import { elapsedSeconds, skipBreak, startSession, useBreak, useSession, useStale } from '../state/timer';
 import { useToday } from '../state/useToday';
 import { loadFailed } from '../lazy';
 import { OnboardingWizard } from '../views';
@@ -65,15 +65,21 @@ function Meter({ label, done, planned }: { label: string; done: number; planned:
 }
 
 function Verdict({ review }: { review: WeekReview }) {
-  const { behind, left, daysLeft, keepsMissing } = review;
+  const { behind, left, daysLeft, daily, over, keepsMissing } = review;
   return (
     <div class="space-y-1">
-      <p class={`font-semibold ${behind > 0 ? 'text-warn' : 'text-ok'}`}>
+      <p class={`font-semibold ${behind > 0 ? '' : 'text-ok'}`}>
         {left === 0 ? msg.met : behind > 0 ? msg.behind(duration(behind)) : msg.onPlan}
       </p>
       {left > 0 && (
         <p class="text-xs text-fg-2">
-          {daysLeft > 0 ? msg.catchUp(duration(Math.ceil(left / daysLeft)), daysLeft) : msg.missed(duration(left))}
+          {daysLeft === 0
+            ? msg.missed(duration(left))
+            : over > 0
+              ? msg.letGo(duration(over), daysLeft)
+              : daily === null
+                ? msg.keepTo(daysLeft)
+                : msg.catchUp(duration(daily), daysLeft)}
         </p>
       )}
       {keepsMissing && (
@@ -126,8 +132,10 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
 
   const studied = studiedDays(state.studyLog, today);
   const streak = currentStreak(studied, today, restDays(state.days));
-  const week = weekDates(today).reduce((sum, date) => sum + (studied.get(date) ?? 0), 0);
-  const review = weekReview(state.days, studied, today);
+  // The meters and the verdict count the session before it is saved; the streak waits for it to be.
+  const effort = session ? withSession(studied, session.startedAt, Math.min(MAX_ACTIVITY_SECONDS, elapsedSeconds(session))) : studied;
+  const week = weekDates(today).reduce((sum, date) => sum + (effort.get(date) ?? 0), 0);
+  const review = weekReview(state.days, effort, today);
   const examIn = state.profile.exam_date === null ? null : daysBetween(today, state.profile.exam_date);
   const names = new Map(state.subjects.map((s) => [s.id, s.name]));
   const split = next?.minutes == null ? null : nextSession(next.minutes, state.config.ideal_max_minutes);
@@ -141,7 +149,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
           <PanelHeader id="today-effort" eyebrow={msg.effort} title={msg.progress} />
           <div class="space-y-4 px-5 py-5 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
             {review && <Verdict review={review} />}
-            <Meter label={msg.today} done={studied.get(today) ?? 0} planned={Math.round(hoursOn(state.days, today) * 60)} />
+            <Meter label={msg.today} done={effort.get(today) ?? 0} planned={Math.round(hoursOn(state.days, today) * 60)} />
             <Meter label={msg.week} done={week} planned={review?.weeks[0].planned ?? Math.round(weeklyHours(state.days) * 60)} />
             {review?.weeks.slice(1).map(({ from, planned, done }) => (
               <Meter key={from} label={msg.weekOf(shortDate(from), shortDate(addDays(from, 6)))} done={done} planned={planned} />
