@@ -9,12 +9,12 @@ async function study(page: Page, subject: string, topic: string, total: number, 
   await dialog.getByRole('textbox', { name: 'Topic' }).fill(topic);
   await dialog.getByRole('button', { name: 'Add' }).click();
   await expect(dialog).toBeHidden();
-  await openRound(page, `Estudo de ${topic}`);
+  await openRound(page, `Study of ${topic}`);
   await page.getByRole('textbox', { name: `Study of ${topic}: questions done` }).fill(String(total));
-  const right = page.getByRole('textbox', { name: `Estudo of ${topic}: correct` });
+  const right = page.getByRole('textbox', { name: `Study of ${topic}: correct` });
   await right.fill(String(correct));
   await right.press('Enter');
-  await expect(roundButton(page, `Estudo de ${topic}`)).toContainText('%');
+  await expect(roundButton(page, `Study of ${topic}`)).toContainText('%');
 }
 
 /** Restores the app's own backup with `minutes` added as the screens for `CH estudada` stored them: no activity. */
@@ -80,7 +80,7 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   await open(page, '#statistics');
   const card = (name: string) => page.getByRole('region', { name, exact: true });
   // No points are registered, so both weigh the same: (50% + 90%) / 2.
-  await expect(page.locator('[data-projection]')).toContainText('70,0%');
+  await expect(page.locator('[data-projection]')).toContainText('70.0%');
   await expect(page.locator('[data-steps] li')).toHaveCount(1);
   await expect(page.locator('[data-steps]')).toContainText('1. Networks');
 
@@ -91,13 +91,13 @@ test('the statistics follow the data, the subject in focus and the target', asyn
 
   await page.getByRole('group', { name: 'Subject in focus' }).getByRole('button', { name: 'German' }).click();
   await expect(page).toHaveURL(/#statistics\/\d+$/);
-  await expect(page.locator('[data-projection]')).toContainText('90,0%');
+  await expect(page.locator('[data-projection]')).toContainText('90.0%');
   await expect(page.locator('[data-tiles]')).toContainText('40');
   await page.goBack();
-  await expect(page.locator('[data-projection]')).toContainText('70,0%');
+  await expect(page.locator('[data-projection]')).toContainText('70.0%');
 
   await card('Retention curve').getByRole('button', { name: 'Table' }).click();
-  await expect(card('Retention curve').getByRole('cell', { name: '70,0%' })).toBeVisible();
+  await expect(card('Retention curve').getByRole('cell', { name: '70.0%' })).toBeVisible();
 
   // The plots are reached and read with the keyboard.
   const plot = card('Emphasis at stake').locator('svg.recharts-surface');
@@ -129,7 +129,7 @@ test('the subjects are ranked by accuracy and open onto their topics', async ({ 
 
   await areas.getByRole('button', { name: 'Networks', exact: true }).click();
   const topics = areas.locator('[data-topic]');
-  await expect(topics).toHaveText([/Routing.*40.*10.*25,0%/, /Camadas.*10.*9.*90,0%/]);
+  await expect(topics).toHaveText([/Routing.*40.*10.*25.0%/, /Camadas.*10.*9.*90.0%/]);
   await areas.getByRole('link', { name: 'Open the questions of Networks' }).click();
   await expect(page).toHaveURL(/#questions\/\d+$/);
 });
@@ -145,7 +145,7 @@ test('the countdown and the study hours start from what is recorded', async ({ p
 
   await open(page, '#statistics');
   await page.getByRole('button', { name: 'Enter the exam date' }).click();
-  await pickDate(page, 'Exam date', `31/12/${new Date().getFullYear() + 5}`);
+  await pickDate(page, 'Exam date', `12/31/${new Date().getFullYear() + 5}`);
   await page.getByRole('button', { name: 'Close' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 
@@ -153,9 +153,9 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   await expect(page.locator('[data-countdown]')).toContainText('days');
   const hours = page.getByRole('region', { name: 'Hours studied', exact: true });
   await hours.getByRole('button', { name: 'Table' }).click();
-  await expect(hours.getByRole('cell', { name: '1,5' })).toBeVisible();
+  await expect(hours.getByRole('cell', { name: '1.5' })).toBeVisible();
 
-  // With a topic to meet a goal on, "Hoje" says what that takes a day.
+  // With a topic to meet a goal on, the today page says what that takes a day.
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const add = page.getByRole('dialog');

@@ -31,24 +31,24 @@ test('the removed progress screens have no link, shortcut or page', async ({ pag
   await expect(page).toHaveURL(/#progress$/);
 
   // An old bookmark opens the app's fallback page.
-  await open(page, '#registro');
+  await open(page, '#record');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Study Cycle');
 });
 
 test('a subject and a topic are still there after a reload', async ({ page }) => {
   await open(page);
-  await addSubject(page, 'Disciplina de teste');
+  await addSubject(page, 'Test subject');
 
   await open(page, '#questions');
   await page.getByRole('button', { name: 'New topic' }).first().click();
   const dialog = page.getByRole('dialog');
-  await dialog.getByRole('textbox', { name: 'Topic' }).fill('Assunto de teste');
+  await dialog.getByRole('textbox', { name: 'Topic' }).fill('Test topic');
   await dialog.getByRole('button', { name: 'Add' }).click();
-  await expect(page.getByRole('button', { name: 'Assunto de teste', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Test topic', exact: true })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: 'Changes saved' })).toBeAttached();
 
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Assunto de teste', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Test topic', exact: true })).toBeVisible();
 });
 
 test('the theme choice survives a reload', async ({ page }) => {
@@ -91,7 +91,7 @@ test('the cycle has times before a number of subjects is typed, and a way down t
 });
 
 // The page's code arrives after the address opens, so wait for what it draws.
-test('Acompanhamento with no time recorded shows its empty state', async ({ page }) => {
+test('Tracking with no time recorded shows its empty state', async ({ page }) => {
   await open(page, '#timeline');
   await expect(page.getByText('No time logged')).toBeVisible();
 });

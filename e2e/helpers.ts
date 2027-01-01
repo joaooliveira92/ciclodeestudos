@@ -60,14 +60,14 @@ export async function choose(select: Locator, name: string | RegExp) {
   await select.page().getByRole('option', { name, exact: true }).click();
 }
 
-/** Chooses a `DD/MM/AAAA` date in the calendar of the button named `label`. */
+/** Chooses a `MM/DD/YYYY` date in the calendar of the button named `label`. */
 export async function pickDate(page: Page, label: string, date: string) {
-  const [day, month, year] = date.split('/').map(Number);
+  const [month, day, year] = date.split('/').map(Number);
   await page.getByRole('button', { name: new RegExp(`^${label}:`) }).click();
   const calendar = page.getByRole('dialog', { name: label, exact: true });
   const selects = calendar.getByRole('combobox');
   await choose(selects.last(), String(year));
-  const monthName = new Intl.DateTimeFormat('pt-BR', { month: 'short' }).format(new Date(year, month - 1));
+  const monthName = new Intl.DateTimeFormat('en-US', { month: 'short' }).format(new Date(year, month - 1));
   await choose(selects.first(), new RegExp(`^${monthName.replace('.', '')}`, 'i'));
   await calendar.locator(`[data-day="${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}"] button`).click();
   await expect(calendar).toBeHidden();
@@ -75,7 +75,7 @@ export async function pickDate(page: Page, label: string, date: string) {
 
 export const dateButton = (page: Page, label: string) => page.getByRole('button', { name: new RegExp(`^${label}:`) });
 
-/** The value of a pass in the table or the cards, such as `R1 de Networks`; its name carries date and result. */
+/** The value of a pass in the table or the cards, such as `R1 of Networks`; its name carries date and result. */
 export const roundButton = (page: Page, name: string) => page.getByRole('button', { name: new RegExp(`^${name},`) });
 
 /** Opens the popover where a pass's result and date are typed. */

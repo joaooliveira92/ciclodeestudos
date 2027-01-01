@@ -72,7 +72,7 @@ test('emphasis is set in a node popover and changes its share', async ({ page })
   await value.press('Enter');
   await expect(popover).toContainText('50% of the cycle');
   await popover.getByRole('button', { name: 'Less emphasis on Networks' }).click();
-  await expect(value).toHaveValue('1,9');
+  await expect(value).toHaveValue('1.9');
 });
 
 test('a full cycle of 20 subjects keeps its nodes apart on a phone', async ({ page }) => {

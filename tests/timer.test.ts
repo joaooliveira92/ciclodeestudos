@@ -54,9 +54,9 @@ describe('the draft about a session', () => {
   it('outlives a reload, belongs to that session only and goes with it', async () => {
     const timer = await load();
     timer.startSession(1, null);
-    timer.keepDraft(stored(), { ...timer.sessionDraft(stored()), notes: 'Rever NAT', total: '5' });
+    timer.keepDraft(stored(), { ...timer.sessionDraft(stored()), notes: 'Review NAT', total: '5' });
     const reopened = await load();
-    expect(reopened.sessionDraft(stored())).toMatchObject({ notes: 'Rever NAT', total: '5', choice: null });
+    expect(reopened.sessionDraft(stored())).toMatchObject({ notes: 'Review NAT', total: '5', choice: null });
     expect(reopened.sessionDraft({ ...stored(), startedAt: 1 }).notes).toBe('');
     reopened.discardSession();
     expect(localStorage.getItem(`${STORAGE_ID}.timer-draft`)).toBeNull();

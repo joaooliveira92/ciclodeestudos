@@ -92,10 +92,10 @@ test('the usual topics of a discipline can be added from the suggestions', async
   await page.getByRole('button', { name: 'Settings' }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await dialog.getByRole('button', { name: 'Subjects and topics' }).click();
-  const topics = dialog.getByRole('region', { name: 'Topics of Direito Penal' });
+  const topics = dialog.getByRole('region', { name: 'Topics of Criminal Law' });
   await topics.getByText('Suggested topics').click();
-  await topics.getByRole('button', { name: 'Add the topic Penas', exact: true }).click();
-  await expect(topics.getByRole('textbox', { name: 'Name of topic Penas' })).toBeVisible();
+  await topics.getByRole('button', { name: 'Add the topic Penalties', exact: true }).click();
+  await expect(topics.getByRole('textbox', { name: 'Name of topic Penalties' })).toBeVisible();
   await topics.getByRole('button', { name: 'Add all' }).click();
   await expect(topics.getByText('Suggested topics')).toBeHidden();
   await expect(topics.getByRole('textbox', { name: /^Name of topic / })).toHaveCount(12);

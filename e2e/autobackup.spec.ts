@@ -73,7 +73,7 @@ test('the picked file follows the data, across visits, until a reset', async ({ 
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await page.getByRole('button', { name: 'Settings' }).click();
   await dialog.getByRole('button', { name: 'Data and backup' }).click();
-  await expect(dialog).toContainText('Gravando em “auto.json”');
+  await expect(dialog).toContainText('Writing to “auto.json”');
   await dialog.getByRole('button', { name: 'Restore defaults' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Erase everything' }).click();
   await expect(page.getByText('Automatic backup was turned off')).toBeVisible();

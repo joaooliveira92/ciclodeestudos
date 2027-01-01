@@ -10,7 +10,7 @@ const fresh = () => {
   return db;
 };
 
-/** "BACEN, Perfil 2": two modules of four subjects each. */
+/** "BACEN, profile 2": two modules of four subjects each. */
 function perfil2() {
   const db = fresh();
   repo.addModule(db, 'Module I');

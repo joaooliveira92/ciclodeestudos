@@ -10,11 +10,11 @@ test('each subject of the cycle has a preview, a weight popover and a menu of ac
 
   await cycle.getByRole('button', { name: /^Weight of Networks/ }).click();
   const weight = page.getByRole('textbox', { name: 'Emphasis value of Networks in the cycle' });
-  await weight.fill('1,5');
+  await weight.fill('1.5');
   // Closing keeps what was typed.
   await page.mouse.click(5, 300);
   await expect(weight).toBeHidden();
-  await expect(cycle.getByRole('button', { name: 'Weight of Networks: 1,5x' })).toBeVisible();
+  await expect(cycle.getByRole('button', { name: 'Weight of Networks: 1.5x' })).toBeVisible();
 
   await cycle.getByRole('button', { name: 'Actions for Networks' }).click();
   await page.getByRole('menuitem', { name: 'See questions' }).click();
@@ -49,8 +49,8 @@ test('a right click on a row offers the same actions, emphasis and order', async
 
   await openMenu();
   await page.getByRole('menuitem', { name: /^Emphasis/ }).click();
-  await page.getByRole('menuitemradio', { name: /^1,5x/ }).click();
-  await expect(cycle.getByRole('button', { name: 'Weight of Networks: 1,5x' })).toBeVisible();
+  await page.getByRole('menuitemradio', { name: /^1\.5x/ }).click();
+  await expect(cycle.getByRole('button', { name: 'Weight of Networks: 1.5x' })).toBeVisible();
 });
 
 test('the keys beside the entries of a row’s menu work while it is open', async ({ page }) => {
@@ -64,7 +64,7 @@ test('the keys beside the entries of a row’s menu work while it is open', asyn
   await page.keyboard.press('e');
   await expect(page.getByRole('menuitemradio').first()).toBeVisible();
   await page.keyboard.press('5');
-  await expect(cycle.getByRole('button', { name: 'Weight of Networks: 1,5x' })).toBeVisible();
+  await expect(cycle.getByRole('button', { name: 'Weight of Networks: 1.5x' })).toBeVisible();
   // The menus are still leaving for a moment; opening the next one over them would show two.
   await expect(page.getByRole('menu')).toHaveCount(0);
 
@@ -90,9 +90,9 @@ test('a right click on a subject of the circle offers its actions', async ({ pag
   await page.getByRole('menuitem', { name: 'Adjust emphasis' }).click();
   const value = page.getByRole('textbox', { name: 'Emphasis value of Networks', exact: true });
   await expect(value).toBeVisible();
-  await value.fill('1,5');
+  await value.fill('1.5');
   await value.press('Enter');
-  await expect(node).toHaveAccessibleName(/emphasis 1,5/);
+  await expect(node).toHaveAccessibleName(/emphasis 1.5/);
   await page.keyboard.press('Escape');
   await expect(value).toBeHidden();
 
@@ -125,16 +125,16 @@ test('the keys beside the entries of the circle’s menu work while it is open',
 
 test('long blocks are not flagged, and short ones are warned once with a fix', async ({ page }) => {
   await open(page);
-  // 20 h a week make a 400 min cycle: one long block, which `Hoje` splits.
-  await page.getByRole('textbox', { name: 'Net hours on Segunda' }).fill('20');
+  // 20 h a week make a 400 min cycle: one long block, which the today page splits.
+  await page.getByRole('textbox', { name: 'Net hours on Monday' }).fill('20');
   await page.keyboard.press('Tab');
   await addSubject(page, 'Networks');
   const summary = page.getByRole('region', { name: 'Cycle length' });
-  await expect(summary.getByText(/Blocos abaixo de/)).toBeHidden();
+  await expect(summary.getByText(/Blocks under/)).toBeHidden();
 
   const count = summary.getByLabel('Number of subjects in the cycle');
   await count.fill('10');
   await count.press('Tab');
-  await expect(page.getByText(/Blocos abaixo de/)).toHaveCount(1);
+  await expect(page.getByText(/Blocks under/)).toHaveCount(1);
   await expect(summary.getByText('Blocks under 50 min. Raise your availability to 25 h a week or keep up to 8 subjects in the cycle.')).toBeVisible();
 });

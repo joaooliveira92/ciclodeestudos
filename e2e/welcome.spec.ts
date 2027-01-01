@@ -5,7 +5,7 @@ test('a new student is led from the first screen to what to study', async ({ pag
   const welcome = page.getByRole('region', { name: 'Build your study plan' });
   const done = welcome.getByRole('img', { name: 'Done:' });
   await expect(done).toHaveCount(0);
-  const monday = page.getByRole('textbox', { name: 'Net hours on Segunda' });
+  const monday = page.getByRole('textbox', { name: 'Net hours on Monday' });
   await monday.fill('2');
   await monday.press('Enter');
   await expect(done).toHaveCount(1);

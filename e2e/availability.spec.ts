@@ -35,7 +35,7 @@ test('the button has the same actions, and the keys beside them work', async ({ 
   await field('Monday').fill('8');
   await field('Monday').press('Enter');
 
-  // Inside the menu: 1 opens Segunda's submenu, t copies it to every day.
+  // Inside the menu: 1 opens Monday's submenu, t copies it to every day.
   await button.click();
   await expect(page.getByRole('menuitem', { name: 'Monday' })).toBeVisible();
   await page.keyboard.press('1');

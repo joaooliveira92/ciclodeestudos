@@ -28,12 +28,12 @@ describe('a running session when the stored data is replaced', () => {
     startSession(1, null);
     // A draft is tied to its session by when that began.
     const session = { startedAt: 1000 } as Session;
-    keepDraft(session, { ...sessionDraft(session), choice: [2, null], notes: 'Rever' });
+    keepDraft(session, { ...sessionDraft(session), choice: [2, null], notes: 'Review' });
     const undo = keepSessionAcross(two('Banks'), two('Libras'));
-    expect(sessionDraft(session)).toMatchObject({ choice: null, notes: 'Rever' });
-    keepDraft(session, { ...sessionDraft(session), notes: 'Rever NAT' });
+    expect(sessionDraft(session)).toMatchObject({ choice: null, notes: 'Review' });
+    keepDraft(session, { ...sessionDraft(session), notes: 'Review NAT' });
     undo!();
-    expect(sessionDraft(session)).toMatchObject({ choice: [2, null], notes: 'Rever NAT' });
+    expect(sessionDraft(session)).toMatchObject({ choice: [2, null], notes: 'Review NAT' });
     vi.useRealTimers();
   });
 

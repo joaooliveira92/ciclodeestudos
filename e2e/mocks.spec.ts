@@ -6,7 +6,7 @@ async function register(page: Page, title: string, total: string, correct: strin
   const dialog = page.getByRole('dialog', { name: 'Log mock exam' });
   await dialog.getByRole('textbox', { name: 'Title' }).fill(title);
   await dialog.getByRole('textbox', { name: 'Questions done' }).fill(total);
-  await dialog.getByRole('textbox', { name: 'Correct', exact: true }).fill(correct);
+  await dialog.getByRole('textbox', { name: 'Correct answers', exact: true }).fill(correct);
   if (subject) {
     await dialog.getByRole('button', { name: 'Add subject' }).click();
     await choose(dialog.getByRole('combobox', { name: 'Subject' }), subject[0]);

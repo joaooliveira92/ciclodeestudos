@@ -1,6 +1,6 @@
 import { addSubject, choose, expect, open, pickDate, test } from './helpers';
 
-test('"Revisar hoje" follows the date past midnight', async ({ page }) => {
+test('"Review today" follows the date past midnight', async ({ page }) => {
   // 23:59 in Sao Paulo, the eve of the first review.
   await page.clock.install({ time: new Date('2030-03-11T02:59:00Z') });
   await open(page);

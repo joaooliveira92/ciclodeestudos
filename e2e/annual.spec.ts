@@ -29,12 +29,12 @@ test('the year shows what was recorded, and follows edits and deletes', async ({
   const details = page.getByRole('region', { name: 'Details of 07/15/2026' });
   await expect(details).toContainText('Pages read: 25');
   await today.press('ArrowDown');
-  await expect(year.getByRole('button', { name: 'No study on 07/16/2026:' })).toBeFocused();
+  await expect(year.getByRole('button', { name: '07/16/2026: no study' })).toBeFocused();
 
   await details.getByRole('link', { name: /Networks/ }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.goto('/#annual');
-  await expect(year.getByRole('button', { name: 'No study on 07/15/2026:' })).toBeVisible();
+  await expect(year.getByRole('button', { name: '07/15/2026: no study' })).toBeVisible();
   await expect(totals).not.toContainText('1h 30m');
 
   // Nothing recorded before this year, so there is no year to go back to.

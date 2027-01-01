@@ -120,7 +120,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await bar.getByRole('button', { name: 'Save' }).click();
   const dialog = page.getByRole('dialog', { name: 'How was the session?' });
   // Five minutes paused and resumed from; the pause before saving doesn't count.
-  await expect(dialog.locator('[data-session]')).toContainText(/Tempo de foco00:12:0\d/);
+  await expect(dialog.locator('[data-session]')).toContainText(/Focus time00:12:0\d/);
   // Only the time, the subject, the topic and the save button show first.
   await expect(dialog).not.toContainText(/Pauses|Efficiency/);
   await expect(dialog.getByRole('textbox', { name: 'Notes (optional)' })).toBeHidden();
@@ -128,7 +128,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await dialog.getByRole('textbox', { name: 'Notes (optional)' }).fill('Went well');
   await dialog.getByRole('button', { name: 'Save activity' }).click();
   await expect(dialog).toBeHidden();
-  // Saved on "Hoje", where the idle bar stays out of the way.
+  // Saved on the today page, where the idle bar stays out of the way.
   await expect(bar).toBeHidden();
 
   await page.goto('/#activities');
@@ -149,11 +149,11 @@ test('the tracking views step through periods and take custom dates', async ({ p
   const list = time.getByRole('list', { name: 'Time by subject' });
   await expect(time).toContainText('March 2026');
   await time.getByRole('button', { name: 'Previous period' }).click();
-  await expect(time).toContainText('fevereiro de 2026');
+  await expect(time).toContainText('February 2026');
   await expect(list).toBeHidden();
   await time.getByRole('button', { name: 'Next period' }).click();
   await time.getByRole('button', { name: 'By week' }).click();
-  await expect(time).toContainText('03/08/2026 a 03/14/2026');
+  await expect(time).toContainText('03/08/2026 to 03/14/2026');
   await expect(list).toContainText('1h 30m · 100%');
   await time.getByRole('button', { name: 'All time' }).click();
   await expect(time.getByRole('button', { name: 'Previous period' })).toBeDisabled();
@@ -162,7 +162,7 @@ test('the tracking views step through periods and take custom dates', async ({ p
   await pickDate(page, 'End date', '03/01/2026');
   await time.getByRole('button', { name: 'Update' }).click();
   await expect(list).toBeHidden();
-  await time.getByRole('button', { name: 'Data final: 03/01/2026' }).click();
+  await time.getByRole('button', { name: 'End date: 03/01/2026' }).click();
   await page.getByRole('button', { name: 'Clear date' }).click();
   await time.getByRole('button', { name: 'Update' }).click();
   await expect(list).toContainText('1h 30m');
@@ -170,11 +170,11 @@ test('the tracking views step through periods and take custom dates', async ({ p
   await page.getByRole('button', { name: 'Timeline', exact: true }).click();
   const chart = page.getByRole('region', { name: 'Timeline' });
   await expect(chart).toContainText('per day?');
-  await expect(chart).toContainText('03/08/2026 a 03/14/2026');
+  await expect(chart).toContainText('03/08/2026 to 03/14/2026');
   await chart.getByRole('button', { name: 'By month' }).click();
   await expect(chart).toContainText('per week?');
   await chart.getByRole('button', { name: 'Table' }).click();
-  await expect(chart.getByRole('row').nth(1)).toContainText('03/08/2026 a 03/14/2026');
+  await expect(chart.getByRole('row').nth(1)).toContainText('03/08/2026 to 03/14/2026');
   await chart.getByRole('button', { name: 'Previous period' }).click();
   await expect(chart).toContainText('No time logged in this period.');
   await expect(chart.getByRole('button', { name: 'By week' })).toBeVisible();
@@ -194,7 +194,7 @@ test('the questions of a session are recorded and count in the statistics', asyn
   await expect(form.getByRole('alert')).toHaveText('Correct answers can’t exceed the questions done.');
   await form.getByRole('textbox', { name: 'Correct' }).fill('15');
   await form.getByRole('button', { name: 'Log', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'Recent activities' })).toContainText('Exercises done: 20 · Correct: 15 (75.0%)');
+  await expect(page.getByRole('list', { name: 'Recent activities' })).toContainText('Questions done: 20 · Correct: 15 (75.0%)');
 
   await page.goto('/#statistics');
   const areas = page.locator('[data-areas]');
@@ -216,9 +216,9 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   await addSubject(page, 'Subject A');
   const bar = page.getByRole('contentinfo', { name: 'Timer' });
   await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Subject A');
-  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('2');
+  await bar.getByRole('textbox', { name: /Countdown in minutes/ }).fill('2');
   await bar.getByRole('button', { name: 'Start' }).click();
-  const left = bar.getByRole('timer', { name: 'Time remaining' });
+  const left = bar.getByRole('timer', { name: 'Time left' });
   await page.clock.runFor('01:00');
   await expect(left).toHaveText(/^00:0(1:00|0:5\d)$/);
   // The clock can show the time studied instead, also after a reload.
@@ -230,7 +230,7 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   const settings = page.getByRole('dialog', { name: 'Settings' });
   await settings.getByRole('button', { name: 'Timer' }).click();
   await expect(settings.getByRole('radio', { name: 'Elapsed time' })).toBeChecked();
-  await settings.getByRole('radio', { name: 'Time remaining' }).check();
+  await settings.getByRole('radio', { name: 'Time left' }).check();
   await settings.getByRole('button', { name: 'Close' }).click();
   await expect(left).toBeVisible();
   await page.clock.runFor('02:00');
@@ -250,7 +250,7 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   // The next session waits for the break to end.
   await page.goto('/#today');
   const study = page.getByRole('region', { name: 'Study now' });
-  await expect(study).toContainText('Pausa:');
+  await expect(study).toContainText('Break:');
   await expect(study.getByRole('button', { name: /^Start/ })).toBeHidden();
   await expect(bar.getByRole('button', { name: 'Start' })).toBeHidden();
   await page.clock.runFor('05:00');
@@ -284,7 +284,7 @@ test('time away inside a countdown is counted by default, and the answer can be 
   await addSubject(page, 'Subject A');
   const bar = page.getByRole('contentinfo', { name: 'Timer' });
   await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Subject A');
-  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('60');
+  await bar.getByRole('textbox', { name: /Countdown in minutes/ }).fill('60');
   await bar.getByRole('button', { name: 'Start' }).click();
   await expect(page).toHaveTitle(/^(01:00:00|00:59:5\d) · /);
   await page.clock.fastForward('20:00');
@@ -329,7 +329,7 @@ test('a running session keeps the screen on, and the end of a countdown is notif
   await addSubject(page, 'Subject A');
   const bar = page.getByRole('contentinfo', { name: 'Timer' });
   await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Subject A');
-  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('1');
+  await bar.getByRole('textbox', { name: /Countdown in minutes/ }).fill('1');
   await bar.getByRole('button', { name: 'Start' }).click();
   await expect.poll(seen).toEqual([[true], []]);
   await page.clock.runFor('01:05');
@@ -350,7 +350,7 @@ test('an alarm not yet silenced sounds again after a reload, on the first click'
   await addSubject(page, 'Subject A');
   const bar = page.getByRole('contentinfo', { name: 'Timer' });
   await choose(bar.getByRole('combobox', { name: 'Subject' }), 'Subject A');
-  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('1');
+  await bar.getByRole('textbox', { name: /Countdown in minutes/ }).fill('1');
   await bar.getByRole('button', { name: 'Start' }).click();
   await page.clock.runFor('01:05');
   await expect(bar.getByRole('alert')).toContainText('Block finished');
@@ -371,7 +371,7 @@ test('the subject of the timer is found by typing part of its name', async ({ pa
   const box = page.getByRole('contentinfo', { name: 'Timer' }).getByRole('combobox', { name: 'Subject' });
   // Tab accepts the suggestion, Enter the highlighted one (accents aside), and Esc keeps what was chosen.
   await box.click();
-  await box.pressSequentially('dir');
+  await box.pressSequentially('adm');
   await box.press('Tab');
   await expect(box).toHaveValue('Administrative Law');
   await box.fill('lingua');

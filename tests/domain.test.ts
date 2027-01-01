@@ -109,7 +109,7 @@ describe('input rules', () => {
     expect(commitHours('')).toBe(0);
     expect(commitHours('-1')).toBeUndefined();
     expect(commitSubjectCount('')).toBeNull();
-    for (const bad of ['0', '-2', '1,5', 'x']) expect(commitSubjectCount(bad)).toBeUndefined();
+    for (const bad of ['0', '-2', '1.5', 'x']) expect(commitSubjectCount(bad)).toBeUndefined();
     expect(commitEmphasis('9')).toBe(2);
     expect(commitEmphasis('0.1')).toBe(0.5);
     expect(commitEmphasis('')).toBeUndefined();

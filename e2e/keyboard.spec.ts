@@ -12,7 +12,7 @@ test('? toggles the shortcuts panel, but is only text in a field', async ({ page
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
 
-  const hours = page.getByRole('textbox', { name: 'Net hours on Segunda' });
+  const hours = page.getByRole('textbox', { name: 'Net hours on Monday' });
   await hours.focus();
   await page.keyboard.press('Shift+?');
   await expect(panel).toBeHidden();
@@ -33,7 +33,7 @@ test('pages, subjects and topics without the mouse', async ({ page }) => {
   // The node keeps the keys after moving.
   await expect(node).toBeFocused();
   await page.keyboard.press('+');
-  await expect(node).toHaveAccessibleName(/emphasis 1,1/);
+  await expect(node).toHaveAccessibleName(/emphasis 1.1/);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog', { name: 'Networks' })).toBeVisible();
   // The first Esc may only dismiss the tooltip of the button the popover focuses.
@@ -62,9 +62,9 @@ test('pages, subjects and topics without the mouse', async ({ page }) => {
   await expect(page.locator('[data-row=topic]')).toBeFocused();
   await expect(page.getByRole('tooltip')).toContainText('Delete the topic');
   await page.keyboard.press('p');
-  await expect(page.getByRole('button', { name: /^Priority/ }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: /priority$/ }).first()).toBeVisible();
   await page.keyboard.press('r');
-  await expect(page.getByRole('dialog', { name: /de Routing$/ })).toBeVisible();
+  await expect(page.getByRole('dialog', { name: /of Routing$/ })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.keyboard.press('/');
@@ -81,7 +81,7 @@ test('pages, subjects and topics without the mouse', async ({ page }) => {
 test('f labels the controls, and hovering one shows its keys', async ({ page }) => {
   await open(page);
   await page.getByRole('button', { name: 'Switch to light theme' }).or(page.getByRole('button', { name: 'Switch to dark theme' })).hover();
-  await expect(page.getByRole('tooltip')).toContainText('Alternar tema');
+  await expect(page.getByRole('tooltip')).toContainText('Switch light and dark theme');
 
   await page.mouse.move(5, 300);
   await page.keyboard.press('f');
@@ -125,7 +125,7 @@ test('the keys beside the entries of a topic’s menu work while it is open', as
   await page.keyboard.press('p');
   await expect(page.getByRole('menuitemradio', { name: /^High/ })).toBeVisible();
   await page.keyboard.press('1');
-  await expect(page.getByRole('button', { name: 'alta priority' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'High priority' })).toBeVisible();
 
   await expect(page.getByRole('menu')).toHaveCount(0);
   await button.click();
@@ -167,5 +167,5 @@ test('keyboard focus shows a control’s keys', async ({ page }) => {
   await open(page);
   await page.keyboard.press('Tab');
   await page.locator('[data-cmd=theme]').focus();
-  await expect(page.getByRole('tooltip')).toContainText('Alternar tema');
+  await expect(page.getByRole('tooltip')).toContainText('Switch light and dark theme');
 });

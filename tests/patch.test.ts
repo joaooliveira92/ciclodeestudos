@@ -32,7 +32,7 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
   const orNone = <T>(value: T) => (next(4) ? value : null);
   const module = () => pick(s.modules.map((x) => x.id), 999);
   const topic = () => pick(s.questions.map((x) => x.id), 999);
-  const input = () => ({ topic: `t${next(9)}`, priority: orNone('alta'), subjectId: orNone(subject()), studyDate: orNone('2026-01-05') });
+  const input = () => ({ topic: `t${next(9)}`, priority: orNone('high'), subjectId: orNone(subject()), studyDate: orNone('2026-01-05') });
   const mock = () => ({
     date: `2026-01-0${1 + next(9)}`,
     title: `s${next(9)}`,
@@ -62,7 +62,7 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
     updateCursor: () => [{ stoppedSubjectId: orNone(subject()), elapsedMinutes: next(90) }],
     advanceCursorBlock: () => ['2026-02-01'],
     addQuestionTopic: () => [input()],
-    updateQuestionTopic: () => [topic(), next(2) ? input() : { priority: orNone('baixa') }],
+    updateQuestionTopic: () => [topic(), next(2) ? input() : { priority: orNone('low') }],
     setQuestionRound: () => [topic(), next(11), { date: orNone('2026-03-01'), total: 9, correct: next(10) }],
     deleteQuestionTopic: () => [topic()],
     addActivity: () => {

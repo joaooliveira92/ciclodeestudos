@@ -3,7 +3,7 @@ import { addSubject, expect, open, test } from './helpers';
 test('the result panel keeps its title and totals while only its rows scroll', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 600 });
   await open(page, '#cycle');
-  for (const name of ['Disciplina 1', 'Disciplina 2', 'Disciplina 3', 'Disciplina 4', 'Disciplina 5']) await addSubject(page, name);
+  for (const name of ['Subject 1', 'Subject 2', 'Subject 3', 'Subject 4', 'Subject 5']) await addSubject(page, name);
 
   const panel = page.getByRole('region', { name: 'Your cycle' });
   const rows = panel.getByRole('list');

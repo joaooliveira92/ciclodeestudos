@@ -50,7 +50,7 @@ test('a session paused on an earlier day takes no more time, and is saved to its
 
   await page.goto('/#history');
   await expect(page.getByRole('main')).toContainText('03/11/2030');
-  await expect(page.getByRole('main')).not.toContainText('12/03/2030 1 activity');
+  await expect(page.getByRole('main')).not.toContainText('03/12/2030 1 activity');
   await expect(bar(page).getByRole('button', { name: 'Start' })).toBeVisible();
 });
 
@@ -102,17 +102,17 @@ test('what is typed about a session survives closing and a reload, until it is s
   await study(page, 10);
   let dialog = await finish(page);
   await dialog.getByText('Add details').click();
-  await notes(dialog).fill('Rever NAT');
+  await notes(dialog).fill('Review NAT');
   await dialog.getByRole('textbox', { name: 'Pages read (optional)' }).fill('7');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 
   // What was written shows without asking for it.
   dialog = await finish(page);
-  await expect(notes(dialog)).toHaveValue('Rever NAT');
+  await expect(notes(dialog)).toHaveValue('Review NAT');
   await page.reload();
   dialog = await finish(page);
-  await expect(notes(dialog)).toHaveValue('Rever NAT');
+  await expect(notes(dialog)).toHaveValue('Review NAT');
   await expect(dialog.getByRole('textbox', { name: 'Pages read (optional)' })).toHaveValue('7');
 
   await dialog.getByRole('button', { name: 'Close' }).click();
@@ -160,5 +160,5 @@ test('the first session of a topic schedules its review', async ({ page }) => {
   await save(page);
 
   // One day later, without a reload in between.
-  await expect(roundButton(page, 'R1 de Routing')).toHaveAccessibleName(/12\/03\/2030/);
+  await expect(roundButton(page, 'R1 of Routing')).toHaveAccessibleName(/03\/12\/2030/);
 });

@@ -24,7 +24,7 @@ test('a subject and its topics are registered in the settings', async ({ page })
     await input.press('Enter');
     await expect(dialog.getByRole('textbox', { name: `Name of topic ${topic}` })).toHaveValue(topic);
   }
-  await input.fill('gramatica');
+  await input.fill('grammar');
   await input.press('Enter');
   await expect(dialog.getByRole('alert')).toContainText('already has the topic');
   // Esc clears the field first, and the dialog stays.
@@ -92,7 +92,7 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Close' }).first().click();
   await expect(dialog).toBeHidden();
 
-  await expect(roundButton(page, 'R1 de Routing')).toHaveAccessibleName(/13\/03\/2020/);
+  await expect(roundButton(page, 'R1 of Routing')).toHaveAccessibleName(/03\/13\/2020/);
   await expect(roundButton(page, 'R3 de Routing')).toHaveAccessibleName(/31\/03\/2020/);
   await expect(page.getByRole('group', { name: 'R4 de Routing' })).toHaveCount(0);
 

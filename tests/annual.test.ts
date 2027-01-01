@@ -66,7 +66,7 @@ describe('totals', () => {
 
   it('take whole pages only', () => {
     expect([commitPages(''), commitPages('0'), commitPages('12')]).toEqual([{ pages: null }, { pages: 0 }, { pages: 12 }]);
-    for (const raw of ['-1', '1,5', '10001', 'x']) expect(commitPages(raw)).toHaveProperty('error');
+    for (const raw of ['-1', '1.5', '10001', 'x']) expect(commitPages(raw)).toHaveProperty('error');
   });
 });
 

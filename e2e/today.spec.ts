@@ -1,6 +1,6 @@
 import { addSubject, choose, expect, fillWeek, open, pickDate, test } from './helpers';
 
-test('"Hoje" guides a new student to the cycle, then opens the app on the next block', async ({ page }) => {
+test('the today page guides a new student to the cycle, then opens the app on the next block', async ({ page }) => {
   await open(page);
   await expect(page).not.toHaveURL(/#today/);
   await open(page, '#today');
@@ -16,7 +16,7 @@ test('"Hoje" guides a new student to the cycle, then opens the app on the next b
   await expect(study.getByRole('status')).toContainText('Session under way');
 });
 
-test('a review due today is recorded from "Hoje"', async ({ page }) => {
+test('a review due today is recorded from the today page', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await open(page);
   await addSubject(page, 'Networks');
@@ -30,15 +30,15 @@ test('a review due today is recorded from "Hoje"', async ({ page }) => {
 
   await page.getByRole('link', { name: 'Today', exact: true }).click();
   const reviews = page.getByRole('region', { name: 'Today’s reviews' });
-  await reviews.getByRole('button', { name: /^R1 de Routing,/ }).click();
-  const popover = page.getByRole('dialog', { name: 'R1 de Routing', exact: true });
+  await reviews.getByRole('button', { name: /^R1 of Routing,/ }).click();
+  const popover = page.getByRole('dialog', { name: 'R1 of Routing', exact: true });
   await popover.getByRole('textbox').first().fill('10');
   await popover.getByRole('textbox').nth(1).fill('9');
   await popover.getByRole('textbox').nth(1).press('Enter');
   await expect(reviews).toContainText('No reviews pending.');
 });
 
-test('"Hoje" asks for a backup once there is history, until one is exported', async ({ page }) => {
+test('the today page asks for a backup once there is history, until one is exported', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Networks');
   await open(page, '#today');
@@ -62,7 +62,7 @@ test('"Hoje" asks for a backup once there is history, until one is exported', as
   await expect(reminder).toHaveCount(0);
 });
 
-test('"Hoje" says how the week stands against the plan once something was studied', async ({ page }) => {
+test('the today page says how the week stands against the plan once something was studied', async ({ page }) => {
   // A Wednesday.
   await page.clock.install({ time: new Date('2030-03-13T15:00:00Z') });
   await open(page);
@@ -82,16 +82,16 @@ test('"Hoje" says how the week stands against the plan once something was studie
   await bar.getByRole('button', { name: 'Save' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Save activity' }).click();
   await expect(effort).toContainText('on plan');
-  await expect(effort).toContainText('per day on the 5 study days left');
+  await expect(effort).toContainText('a day over the 5 study days left');
   // The block is now halfway, so what is left of it is what counts.
   await expect(page.getByRole('region', { name: 'Study now' })).toContainText('279 min left in this block: take it in 4 sessions');
 });
 
-test('"Hoje" words the split of a new block in English, with uneven sessions as a ceiling', async ({ page }) => {
+test('the today page words the split of a new block in English, with uneven sessions as a ceiling', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Networks');
   await fillWeek(page, 2);
-  const monday = page.getByRole('textbox', { name: 'Net hours on Segunda' });
+  const monday = page.getByRole('textbox', { name: 'Net hours on Monday' });
   await monday.fill('1');
   await monday.press('Enter');
   await expect(monday).toHaveValue('1');
@@ -110,7 +110,7 @@ test('"Hoje" words the split of a new block in English, with uneven sessions as 
   await expect(page.getByRole('region', { name: 'Study now' })).toContainText('260-min block: 3 sessions of up to 87,');
 });
 
-test('"Hoje" offers one way to start, and brings the timer bar on request', async ({ page }) => {
+test('the today page offers one way to start, and brings the timer bar on request', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Networks');
   await addSubject(page, 'Banks');
@@ -127,7 +127,7 @@ test('"Hoje" offers one way to start, and brings the timer bar on request', asyn
 
   // The choice is kept, and the key starts what was picked.
   await other.click();
-  await bar.getByRole('textbox', { name: /Contagem regressiva/ }).fill('');
+  await bar.getByRole('textbox', { name: /Countdown in minutes/ }).fill('');
   await page.locator('h1').click({ force: true });
   await page.keyboard.press('s');
   await expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();

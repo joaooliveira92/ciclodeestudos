@@ -12,9 +12,9 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Add' }).click();
 
   // Typed into the pass's popover: nothing is stored until the focus leaves the pair.
-  await openRound(page, 'Estudo de Routing');
+  await openRound(page, 'Study of Routing');
   const total = page.getByRole('textbox', { name: 'Study of Routing: questions done' });
-  const correct = page.getByRole('textbox', { name: 'Estudo of Routing: correct' });
+  const correct = page.getByRole('textbox', { name: 'Study of Routing: correct' });
   await total.fill('20');
   await total.press('Tab');
   await expect(correct).toBeFocused();
@@ -26,8 +26,8 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   // Closing the popover by clicking away saves too.
   await page.mouse.click(5, 300);
   await expect(correct).toBeHidden();
-  await expect(roundButton(page, 'Estudo de Routing')).toContainText('75.0%');
-  await expect(page.locator('[data-summary]')).toContainText('75,00%');
+  await expect(roundButton(page, 'Study of Routing')).toContainText('75.0%');
+  await expect(page.locator('[data-summary]')).toContainText('75.00%');
 
   // Deleting the subject reaches the ledger through the database's foreign key.
   await open(page, '#cycle');
@@ -55,7 +55,7 @@ test('a custom period is picked on the calendar', async ({ page }) => {
   await open(page, '#statistics');
   await choose(page.getByRole('combobox', { name: 'Period' }), 'Choose dates');
   await pickDate(page, 'From', '01/02/2020');
-  await expect(page.getByText(/days with questions/)).toContainText('02/01/2020 to ');
+  await expect(page.getByText(/days with questions/)).toContainText('01/02/2020 to ');
 });
 
 test('the scorecard pops when a result first reaches the target, and not for a saved one', async ({ page }) => {
@@ -67,9 +67,9 @@ test('the scorecard pops when a result first reaches the target, and not for a s
   await dialog.getByRole('textbox', { name: 'Topic' }).fill('Routing');
   await dialog.getByRole('button', { name: 'Add' }).click();
 
-  const popover = await openRound(page, 'Estudo de Routing');
+  const popover = await openRound(page, 'Study of Routing');
   const total = popover.getByRole('textbox', { name: 'Study of Routing: questions done' });
-  const correct = popover.getByRole('textbox', { name: 'Estudo of Routing: correct' });
+  const correct = popover.getByRole('textbox', { name: 'Study of Routing: correct' });
   const pop = popover.locator('.ring-pop');
   await total.fill('20');
   await correct.fill('10');
@@ -83,7 +83,7 @@ test('the scorecard pops when a result first reaches the target, and not for a s
   await correct.press('Enter');
   await expect(popover).toBeHidden();
 
-  await openRound(page, 'Estudo de Routing');
+  await openRound(page, 'Study of Routing');
   await expect(popover).toContainText('Target reached');
   await expect(pop).toHaveCount(0);
 });
