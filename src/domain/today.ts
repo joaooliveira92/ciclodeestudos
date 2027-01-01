@@ -30,6 +30,15 @@ export function nextStudy(items: CycleItem[], cursor: StudyCursor): NextStudy | 
   return { item, minutes: minutes || null, continuing: false };
 }
 
+/**
+ * A block longer than `max` minutes is studied in equal sessions that fit it, so the first one asks
+ * for no more than the ideal range does. What is saved stays on the cursor, and the rest comes next.
+ */
+export function splitBlock(minutes: number, max: number) {
+  const sessions = Math.max(1, Math.ceil(minutes / max));
+  return { sessions, minutes: Math.ceil(minutes / sessions) };
+}
+
 export interface DueReview {
   topic: QuestionTopic;
   /** The pass to do: 1 for R1. */

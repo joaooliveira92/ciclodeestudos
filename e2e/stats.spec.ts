@@ -115,6 +115,16 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   const hours = page.getByRole('region', { name: 'Horas estudadas', exact: true });
   await hours.getByRole('button', { name: 'Tabela' }).click();
   await expect(hours.getByRole('cell', { name: '1,5' })).toBeVisible();
+
+  // With a topic to meet a goal on, "Hoje" says what that takes a day.
+  await open(page, '#questoes');
+  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  const add = page.getByRole('dialog');
+  await add.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
+  await add.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(add).toBeHidden();
+  await open(page, '#hoje');
+  await expect(page.getByRole('region', { name: 'Seu ritmo' })).toContainText('Questões por dia1 até a prova; você faz 0');
 });
 
 test('a subject and a topic can have their own accuracy target', async ({ page }) => {

@@ -72,6 +72,12 @@ export const hoursOn = (days: Day[], iso: string) => days[weekdayIndex(iso)].net
 
 export const totalHours = (days: Day[], dates: string[]) => dates.reduce((sum, d) => sum + hoursOn(days, d), 0);
 
+/** Which dates have no hours planned. With none planned at all there is no plan, so no date is rest. */
+export function restDays(days: Day[]) {
+  const planned = days.some((d) => d.net_hours > 0);
+  return (iso: string) => planned && hoursOn(days, iso) === 0;
+}
+
 export function shift(view: CalendarView, iso: string, direction: -1 | 1): string {
   if (view === 'month') return addMonths(iso, direction);
   return addDays(iso, direction * (view === 'week' ? 7 : 1));

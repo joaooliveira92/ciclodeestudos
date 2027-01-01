@@ -17,6 +17,16 @@ describe('the year by day', () => {
 });
 
 describe('streaks', () => {
+  it('carries over rest days, which add nothing', () => {
+    // 2026-03-07 and 08 are a weekend.
+    const rest = (date: string) => date === '2026-03-07' || date === '2026-03-08';
+    const studied = days('2026-03-06', '2026-03-09');
+    expect(currentStreak(studied, '2026-03-09', rest)).toBe(2);
+    expect(currentStreak(days('2026-03-06'), '2026-03-09', rest)).toBe(1);
+    expect(currentStreak(days('2026-03-05'), '2026-03-09', rest)).toBe(0);
+    expect(longestStreak(studied, '', '9999-99-99', rest)).toEqual({ days: 2, from: '2026-03-06', to: '2026-03-09' });
+  });
+
   it('count a day once and run across months, years and 29 February', () => {
     expect(longestStreak(studiedDays([entry('2026-01-01'), entry('2026-01-01', 5, 2)], '2026-12-31'))?.days).toBe(1);
     expect(longestStreak(days('2028-02-28', '2028-02-29', '2028-03-01'))?.days).toBe(3);

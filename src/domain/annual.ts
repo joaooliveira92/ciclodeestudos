@@ -11,7 +11,7 @@ export interface HeatDay {
   level: number;
 }
 
-/** A run of consecutive studied days. */
+/** A run of studied days with nothing but rest days between them; `days` counts the studied ones. */
 export interface Streak {
   days: number;
   from: string;
@@ -38,25 +38,34 @@ export function heatYear(days: Map<string, number>, year: number): HeatDay[] {
   return list;
 }
 
+const never = () => false;
+
+/** Whether only rest days lie between two studied dates. */
+function joined(from: string, to: string, rest: (date: string) => boolean) {
+  for (let date = addDays(from, 1); date < to; date = addDays(date, 1)) if (!rest(date)) return false;
+  return true;
+}
+
 /** The longest run among the dates from `from` to `to`; the latest one when two tie. */
-export function longestStreak(days: Map<string, number>, from = '', to = '9999-99-99'): Streak | null {
+export function longestStreak(days: Map<string, number>, from = '', to = '9999-99-99', rest: (date: string) => boolean = never): Streak | null {
   let best: Streak | null = null;
   let run: Streak | null = null;
   for (const date of [...days.keys()].sort()) {
     if (date < from || date > to) continue;
-    run = run && addDays(run.to, 1) === date ? { days: run.days + 1, from: run.from, to: date } : { days: 1, from: date, to: date };
+    run = run && joined(run.to, date, rest) ? { days: run.days + 1, from: run.from, to: date } : { days: 1, from: date, to: date };
     if (!best || run.days >= best.days) best = run;
   }
   return best;
 }
 
-/** The run that reaches today, or yesterday while today can still be studied. */
-export function currentStreak(days: Map<string, number>, today: string): number {
-  let date = days.has(today) ? today : addDays(today, -1);
+/** The run that reaches today, which can still be studied. A rest day neither counts nor breaks it. */
+export function currentStreak(days: Map<string, number>, today: string, rest: (date: string) => boolean = never): number {
+  let first = today;
+  for (const date of days.keys()) if (date < first) first = date;
   let length = 0;
-  while (days.has(date)) {
-    length++;
-    date = addDays(date, -1);
+  for (let date = today; date >= first; date = addDays(date, -1)) {
+    if (days.has(date)) length++;
+    else if (date !== today && !rest(date)) break;
   }
   return length;
 }
