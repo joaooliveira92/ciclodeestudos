@@ -4,12 +4,12 @@ import { MAX_ACTIVITY_MINUTES } from '../db/types';
 import { downloadBackup } from '../backup';
 import { backupDue, hasHistory } from '../domain/backup';
 import { formatDate } from '../domain/date';
-import { currentStreak, studiedDays } from '../domain/annual';
+import { currentStreak, restDays, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
 import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatHoursMinutes } from '../domain/format';
 import { daysBetween, ROUND_LABELS } from '../domain/questions';
-import { dueReviews, nextStudy, weekReview, type WeekReview } from '../domain/today';
+import { dueReviews, nextSession, nextStudy, weekReview, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
@@ -28,6 +28,7 @@ const msg = messages(
     study: 'Estude agora',
     continuing: 'Continue o bloco que ficou pela metade.',
     nextInCycle: 'Próximo bloco do seu ciclo.',
+    split: (minutes: number, sessions: number) => `Faltam ${minutes} min deste bloco: faça em ${sessions} sessões, com pausa entre elas.`,
     noTime: 'Informe sua disponibilidade no Ciclo Pré para saber quanto dura cada bloco.',
     start: (minutes: number | null) => (minutes === null ? 'Começar a estudar' : `Começar ${minutes} min`),
     running: 'Sessão em andamento. Pause e salve na barra do cronômetro.',
@@ -77,6 +78,7 @@ const msg = messages(
     study: 'Study now',
     continuing: 'Finish the block you left halfway.',
     nextInCycle: 'The next block of your cycle.',
+    split: (minutes: number, sessions: number) => `${minutes} min left in this block: take it in ${sessions} sessions, with a break between them.`,
     noTime: 'Enter your availability in Study Cycle to know how long each block lasts.',
     start: (minutes: number | null) => (minutes === null ? 'Start studying' : `Start ${minutes} min`),
     running: 'Session under way. Pause and save it on the timer bar.',
@@ -201,12 +203,13 @@ export function Today({ title, state, questions, items, onSetRound, onExport }: 
   const reviews = dueReviews(questions, today, gaps);
 
   const studied = studiedDays(state.studyLog, today);
-  const streak = currentStreak(studied, today);
+  const streak = currentStreak(studied, today, restDays(state.days));
   const week = weekDates(today).reduce((sum, date) => sum + (studied.get(date) ?? 0), 0);
   const review = weekReview(state.days, studied, today);
   const examIn = state.profile.exam_date === null ? null : daysBetween(today, state.profile.exam_date);
   const names = new Map(state.subjects.map((s) => [s.id, s.name]));
-  const minutes = next?.minutes == null ? null : Math.min(next.minutes, MAX_ACTIVITY_MINUTES);
+  const split = next?.minutes == null ? null : nextSession(next.minutes, state.config.ideal_max_minutes);
+  const minutes = split && Math.min(split.minutes, MAX_ACTIVITY_MINUTES);
 
   return (
     <SidePanelLayout
@@ -302,6 +305,7 @@ export function Today({ title, state, questions, items, onSetRound, onExport }: 
                 {next.item.subject.name}
               </p>
               <p class="mt-1 text-fg-2">{next.continuing ? msg.continuing : msg.nextInCycle}</p>
+              {split && split.sessions > 1 && <p class="mt-1 text-fg-2">{msg.split(next.minutes!, split.sessions)}</p>}
               {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
             </div>
             {session ? (

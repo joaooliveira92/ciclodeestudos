@@ -98,3 +98,12 @@ export function weekReview(days: Day[], studied: Map<string, number>, today: str
     keepsMissing: past.length === 3 && past.every((w) => w.from >= start && w.done < w.planned * ON_PLAN),
   };
 }
+
+/**
+ * A block longer than `max` minutes is studied in equal sessions no longer than it. Returns the next
+ * one; what is left of the block splits the same way afterwards.
+ */
+export function nextSession(minutes: number, max: number) {
+  const sessions = max > 0 ? Math.ceil(minutes / max) : 1;
+  return { sessions, minutes: Math.ceil(minutes / sessions) };
+}

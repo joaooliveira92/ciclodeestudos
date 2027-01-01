@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ROUND_COUNT, type Day, type QuestionTopic, type StudyCursor } from '../src/db/types';
 import type { CycleItem } from '../src/domain/calc';
-import { dueReviews, nextStudy, weekReview } from '../src/domain/today';
+import { dueReviews, nextSession, nextStudy, weekReview } from '../src/domain/today';
 
 const items = [1, 2, 3].map((id) => ({ subject: { id, name: `S${id}` }, allocated: 60 }) as CycleItem);
 const cursor = (stopped: number | null, elapsed = 0, next: number | null = null): StudyCursor => ({
@@ -104,5 +104,15 @@ describe('weekReview', () => {
     // Starting on a Tuesday leaves that week out.
     const late = { '2030-02-19': 60, '2030-02-25': 60, '2030-03-04': 60 };
     expect(weekReview(days, studied(late), WEDNESDAY)!.keepsMissing).toBe(false);
+  });
+});
+
+describe('nextSession', () => {
+  it('splits a long block into equal sessions that stay the same as it is worked through', () => {
+    expect(nextSession(90, 90)).toEqual({ sessions: 1, minutes: 90 });
+    expect(nextSession(133, 90)).toEqual({ sessions: 2, minutes: 67 });
+    expect(nextSession(133 - 67, 90)).toEqual({ sessions: 1, minutes: 66 });
+    expect(nextSession(200, 90)).toEqual({ sessions: 3, minutes: 67 });
+    expect(nextSession(200 - 67, 90)).toEqual({ sessions: 2, minutes: 67 });
   });
 });
