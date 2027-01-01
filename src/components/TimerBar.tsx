@@ -424,9 +424,9 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
   return (
     <Modal open onClose={onClose} title={msg.finish}>
       <form class="mt-4 space-y-3" onSubmit={submit} noValidate>
-        <dl class="rounded-md border border-line px-3 py-2" data-session>
+        <dl class="flex items-center justify-between rounded-md border border-line px-3 py-2" data-session>
           <dt class="text-xs text-fg-2">{msg.focus}</dt>
-          <dd class="num mt-0.5 font-semibold">{formatClock(seconds)}</dd>
+          <dd class="num font-semibold">{formatClock(seconds)}</dd>
         </dl>
         {elapsedSeconds(session) > MAX_ACTIVITY_SECONDS && (
           <p class="text-xs text-warn" role="alert">
@@ -441,12 +441,13 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
         <details open={details} onToggle={(e) => setDetails(e.currentTarget.open)}>
           <summary class="cursor-pointer py-1 text-sm text-fg-2 hover:text-fg pointer-coarse:py-3">{msg.addDetails}</summary>
           <div class="mt-2 space-y-3">
-            <QuestionFields total={total} correct={correct} type={type} onChange={update} />
-            <PagesField value={pages} onChange={(pages) => update({ pages })} />
+            <QuestionFields total={total} correct={correct} type={type} onChange={update}>
+              <PagesField value={pages} onChange={(pages) => update({ pages })} />
+            </QuestionFields>
             <label class="block">
               <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
               <textarea
-                class="field h-28 w-full py-2"
+                class="field h-16 w-full py-2"
                 maxLength={MAX_NOTES_LENGTH}
                 placeholder={msg.notesPlaceholder}
                 value={notes}

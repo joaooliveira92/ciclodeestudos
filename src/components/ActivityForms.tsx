@@ -98,8 +98,9 @@ function Fields({ draft, set, today }: ReturnType<typeof useDraft>) {
         </Field>
       </div>
       <p class="text-xs text-fg-2">{msg.focusNote}</p>
-      <QuestionFields total={draft.total} correct={draft.correct} type={draft.type} onChange={set} />
-      <PagesField value={draft.pages} onChange={(pages) => set({ pages })} />
+      <QuestionFields total={draft.total} correct={draft.correct} type={draft.type} onChange={set}>
+        <PagesField value={draft.pages} onChange={(pages) => set({ pages })} />
+      </QuestionFields>
       <label class="block">
         <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
         <textarea class="field h-24 w-full py-2" maxLength={MAX_NOTES_LENGTH} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
