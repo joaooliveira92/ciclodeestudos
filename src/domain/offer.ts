@@ -48,6 +48,7 @@ export function nextOffer({ subjects, profile, days, progress, studyLog }: Read,
   const cap = activeCap(start, today);
   if (active.length >= cap) return offer({ kind: 'limit', cap });
 
+  const ids = new Set(active.map((s) => s.id));
   if (planMode(exam, today) === 'post') {
     if (daysBetween(today, exam!) <= EXAM_LOCK_DAYS) return offer({ kind: 'exam' });
     const latest = active.reduce((last, s) => (s.activated_on! > last ? s.activated_on! : last), start);
@@ -55,7 +56,6 @@ export function nextOffer({ subjects, profile, days, progress, studyLog }: Read,
     if (wait > 0) return offer({ kind: 'spacing', days: wait });
   } else {
     // Each finished reading earns one subject beyond those the plan started with.
-    const ids = new Set(active.map((s) => s.id));
     const lessons = progress.filter((p) => ids.has(p.subject_id) && (p.total_lessons ?? 0) > 0);
     const finished = lessons.filter((p) => p.current_lesson >= p.total_lessons!).length;
     const added = active.filter((s) => s.activated_on! > start).length;
@@ -64,7 +64,8 @@ export function nextOffer({ subjects, profile, days, progress, studyLog }: Read,
 
   const earliest = addDays(today, 1 - PACE_DAYS);
   const from = earliest > start ? earliest : start;
-  const recent = studyLog.filter((e) => e.date >= from && e.date <= today);
+  // Time on a queued subject is not keeping up with the plan.
+  const recent = studyLog.filter((e) => ids.has(e.subject_id) && e.date >= from && e.date <= today);
   // Today can still be studied, so its hours are not asked for yet.
   const dates: string[] = [];
   for (let date = from; date < today; date = addDays(date, 1)) dates.push(date);

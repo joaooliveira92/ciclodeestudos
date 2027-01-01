@@ -44,6 +44,8 @@ export interface Subject {
   color: number | null;
   /** The day it joined the cycle under the progressive plan; null while queued, and without a plan. */
   activated_on: string | null;
+  /** Days in the cycle before the last time it was sent to the queue. */
+  active_days: number;
 }
 
 /** A block of subjects, such as "General knowledge (Module I)". */
@@ -393,7 +395,7 @@ export interface Requests {
   setPlan: { args: [on: boolean, today: string]; result: StatePatch };
   /** `override` goes past the plan's cap, once the student confirmed it. */
   activateSubject: { args: [id: number, today: string, override?: boolean]; result: StatePatch };
-  queueSubject: { args: [id: number]; result: StatePatch };
+  queueSubject: { args: [id: number, today: string]; result: StatePatch };
   resetDefaults: { args: []; result: StatePatch };
   updateProfile: { args: [patch: ProfilePatch]; result: StatePatch };
   completeOnboarding: { args: [input: OnboardingInput, today: string]; result: StatePatch };

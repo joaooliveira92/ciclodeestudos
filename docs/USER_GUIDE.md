@@ -60,16 +60,16 @@ The base block is 30, 40 or 50 min, or a number you type. Changing the style kee
 ### Progressive plan
 
 The plan brings subjects into the cycle a few at a time. A queued subject gets no time in the cycle; its topics,
-reviews and sessions work as usual. Start or stop it at the top of `Manage subjects`: starting keeps every subject you
-have in the cycle, and new ones wait in the queue until you press `Activate`. A row's menu has `Study later`, which moves one back to
-the queue; a moon marks the subjects waiting there.
+reviews and sessions work as usual. Start or stop it at the top of `Manage subjects`: starting keeps your first
+8 subjects, in order of study, in the cycle. Any others, and new ones, wait in the queue until you press `Activate`. A row's menu has `Study later`, which moves one back to
+the queue; a moon marks the subjects waiting there. A subject activated again resumes the days it had in the cycle.
 
 The plan holds 8 active subjects in its first 60 days and 22 after; `Activate` asks before going past that. While it
 is on, the cycle is shared by the active subjects, and the typed number of subjects is left aside. The plan is shown
 as Post-Edital while there is an exam date ahead, and as Pre-Edital otherwise.
 
 The plan offers the first subject of the queue, on `Today` and in `Manage subjects`, where it also says what is
-missing. An offer needs, over the last 28 days, 80% of the planned time and every active subject studied. With no exam
+missing. An offer needs, over the last 28 days, 80% of the planned time studied on active subjects and every one of them studied. With no exam
 date it also needs a finished reading for each subject added: `Lessons read` up to the total, typed on each active
 subject's row in `Manage subjects`. With an
 exam date more than 90 days ahead it asks for 30 days since the last subject instead, and from 90 days on it offers

@@ -2,7 +2,7 @@ import type en from '../../en-US/components/SubjectManager';
 
 const pt: typeof en = {
   plan: 'Plano progressivo',
-  planOff: 'As matérias entram no ciclo aos poucos, a partir de uma fila. As que você tem agora continuam nele.',
+  planOff: (cap: number) => `As matérias entram no ciclo aos poucos, a partir de uma fila. As ${cap} primeiras continuam nele; as demais esperam na fila.`,
   startPlan: 'Iniciar plano',
   stopPlan: 'Encerrar plano',
   stopQuestion: 'Encerrar o plano?',

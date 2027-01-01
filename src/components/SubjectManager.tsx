@@ -19,7 +19,7 @@ import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
 import type { Offer } from '../domain/offer';
 import type { Split } from '../domain/split';
-import { activeCap, isQueued, planDay, planMode } from '../domain/plan';
+import { activeCap, CORE_CAP, isQueued, planDay, planMode } from '../domain/plan';
 import { daysBetween } from '../domain/questions';
 import { commitLessons, commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
@@ -458,7 +458,7 @@ export function SubjectManager(props: Props) {
               <h3 class="font-medium">{msg.plan}</h3>
               <p class="text-xs text-fg-2">
                 {planStart === null
-                  ? msg.planOff
+                  ? msg.planOff(CORE_CAP)
                   : `${planMode(examDate, today) === 'post' ? msg.postEdital(daysBetween(today, examDate!)) : msg.preEdital} · ${msg.planStatus(planDay(planStart, today), active, cap!)}`}
               </p>
             </div>

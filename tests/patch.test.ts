@@ -59,7 +59,7 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
     deleteModule: () => [module()],
     setPlan: () => [next(3) > 0, '2026-01-01'],
     activateSubject: () => [subject(), '2026-02-01', next(2) === 1],
-    queueSubject: () => [subject()],
+    queueSubject: () => [subject(), '2026-02-15'],
     resetDefaults: () => [],
     updateProfile: () => [{ fullName: `p${next(9)}` }],
     completeOnboarding: () => [
