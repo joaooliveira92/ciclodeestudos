@@ -1,6 +1,7 @@
 /**
  * Questions answered in study sessions, counted beside the ledger's passes. A result with a topic
- * belongs to that topic, wherever it now is; one without belongs to the session's subject.
+ * belongs to that topic, wherever it now is; one without belongs to the session's subject. One that
+ * a pass holds, because the session recorded it, is counted there alone.
  */
 import type { Activity, QuestionTopic, Results } from '../db/types';
 
@@ -14,9 +15,11 @@ export interface PracticeResult extends Results {
 
 export function sessionResults(activities: Activity[], topics: QuestionTopic[]): PracticeResult[] {
   const byId = new Map(topics.map((t) => [t.id, t]));
-  return activities.flatMap(({ date, subject_id, topic_id, questions_total: total, questions_correct: correct }) => {
+  return activities.flatMap(({ date, subject_id, topic_id, review_round, questions_total: total, questions_correct: correct }) => {
     if (!total) return [];
     const topic = byId.get(topic_id!);
+    // Already on the pass this session recorded, while that pass has a result.
+    if (topic && review_round !== null && topic.rounds[review_round].total !== null) return [];
     return [{ date, total, correct: correct!, topicId: topic?.id ?? null, subjectId: topic ? topic.subject_id : subject_id }];
   });
 }

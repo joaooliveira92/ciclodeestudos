@@ -5,5 +5,5 @@ export default {
   correct: 'Correct answers',
   type: 'Question type (optional)',
   types: { multiple_choice: 'Multiple choice', right_wrong: 'Right/wrong' } as Record<QuestionType, string>,
-  note: 'Optional. Don’t repeat what you already recorded in the Question Tracker: it would count twice.',
+  note: 'Optional. With a topic, the session records its first study or the review due: no need to enter them again.',
 };

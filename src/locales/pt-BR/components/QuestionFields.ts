@@ -6,7 +6,7 @@ const pt: typeof en = {
   correct: 'Acertos',
   type: 'Tipo de questão (opcional)',
   types: { multiple_choice: 'Múltipla escolha', right_wrong: 'Certo ou errado' } as Record<QuestionType, string>,
-  note: 'Opcional. Não repita o que já lançou no Controle de Questões: contaria duas vezes.',
+  note: 'Opcional. Com um assunto, a sessão já registra o primeiro estudo ou a revisão vencida: não é preciso lançar de novo.',
 };
 
 export default pt;

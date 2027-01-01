@@ -97,6 +97,20 @@ export function checkRound(
   return { round: saved };
 }
 
+/**
+ * The pass a topic's session on `date` does, if any: the first study of a topic with nothing on its
+ * passes (or, with questions to put there, one dated that day and still without results), otherwise
+ * the review due by then.
+ */
+export function sessionPass(rounds: Round[], date: string, answered: boolean, gaps: number[]): number | null {
+  if (rounds.every((r) => r.date === null && r.total === null)) return 0;
+  if (answered && rounds[0].total === null && rounds[0].date === date) return 0;
+  const due = dueDates(rounds, gaps);
+  const index = gaps.findIndex((_, i) => rounds[i + 1].total === null && due[i + 1] !== null && due[i + 1]! <= date) + 1;
+  // Not one that would end up out of order with the passes around it.
+  return index > 0 && 'round' in checkRound(rounds, index, { date, total: 0, correct: 0 }, date, gaps) ? index : null;
+}
+
 export type RoundStatus = 'done' | 'late' | 'today' | 'upcoming' | 'unscheduled';
 
 export function roundStatus(round: Round, due: string | null, today: string): RoundStatus {

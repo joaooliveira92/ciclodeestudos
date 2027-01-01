@@ -4,6 +4,7 @@ import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { mockProblem } from '../domain/mock';
 import { rampAdvised, rampSchedule, rampStep } from '../domain/onboarding';
+import { checkRound, sessionPass } from '../domain/questions';
 import { clampHours, HOURS_MAX } from '../domain/parse';
 import type {
   Activity,
@@ -220,6 +221,9 @@ const ACTIVITY_COLUMNS: Record<string, string> = {
   // Added after `questions_total`, which the check names.
   question_type: `TEXT CHECK (question_type IS NULL OR (questions_total IS NOT NULL AND question_type IN (${QUESTION_TYPES.map((t) => `'${t}'`).join(', ')})))`,
   pages_read: `INTEGER CHECK (pages_read IS NULL OR (typeof(pages_read) = 'integer' AND pages_read BETWEEN 0 AND ${MAX_ACTIVITY_PAGES}))`,
+  // The pass this session recorded (0 is the first study), and the due date set by hand it replaced.
+  review_round: `INTEGER CHECK (review_round BETWEEN 0 AND ${MAX_REVIEWS})`,
+  review_set_date: "TEXT CHECK (review_set_date IS NULL OR review_set_date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')",
 };
 
 /** For activities recorded before durations were kept in seconds, in the file or in a backup. */
@@ -366,7 +370,7 @@ const selectActivities = (db: Database, where = '') =>
   rows<Activity>(
     db,
     `SELECT id, date, subject_id, topic_id, minutes, duration_seconds, start_time, mode, notes, pause_seconds, pause_count,
-            questions_total, questions_correct, question_type, pages_read
+            questions_total, questions_correct, question_type, pages_read, review_round, review_set_date
      FROM activities ${where} ORDER BY date, start_time, id`,
   );
 
@@ -774,7 +778,7 @@ function topicPatch(db: Database, id: number): StatePatch {
   return topic ? { topic } : { removedTopicId: id };
 }
 
-/** What saving an activity changes: its time, and the first study of the topic it names. */
+/** What saving or deleting an activity changes: its time, and the passes of the topic it names. */
 const activityPatch = (db: Database, topicId: number | null): StatePatch => ({
   ...read(db, 'progress', 'studyLog', 'activities'),
   ...(topicId === null ? {} : topicPatch(db, topicId)),
@@ -916,25 +920,79 @@ function pauseColumns({ mode, pause }: ActivityInput) {
   return { pause_seconds: pause.seconds, pause_count: pause.count };
 }
 
+/** What a session puts on the pass it does. A review without questions was still done: 0 of 0. */
+function sessionRound(activity: Activity, index: number, firstStudy: string | null): Round {
+  const none = index === 0 ? null : 0;
+  return {
+    date: index === 0 ? firstStudy : activity.date,
+    total: activity.questions_total ?? none,
+    correct: activity.questions_correct ?? none,
+  };
+}
+
+/** Whether the pass still holds what the session put there, not changed by hand since. */
+function holds(round: Round, activity: Activity, index: number) {
+  const put = sessionRound(activity, index, round.date);
+  return round.date === put.date && round.total === put.total && round.correct === put.correct;
+}
+
+/** The pass a session recorded, while it still names the topic. */
+function recorded(db: Database, { topic_id, review_round: index }: Activity) {
+  if (topic_id === null || index === null) return null;
+  const topic = questionTopics(db, topic_id)[0];
+  return topic ? { topicId: topic_id, index, rounds: topic.rounds, round: topic.rounds[index] } : null;
+}
+
+/** A pass is recorded by one session: the others naming it let it go. */
+function releasePass(db: Database, topicId: number, index: number) {
+  db.exec({
+    sql: 'UPDATE activities SET review_round = NULL, review_set_date = NULL WHERE topic_id = ? AND review_round = ?',
+    bind: [topicId, index],
+  });
+}
+
+/** Records on its topic the first study or the review that a session does, if it does one. */
+function recordPass(db: Database, id: number) {
+  const activity = activityById(db, id);
+  if (!activity || activity.topic_id === null) return;
+  const { rounds } = questionTopics(db, activity.topic_id)[0];
+  const index = sessionPass(rounds, activity.date, activity.questions_total !== null, SLICES.config(db).review_gaps);
+  if (index === null) return;
+  releasePass(db, activity.topic_id, index);
+  db.exec({
+    sql: 'UPDATE activities SET review_round = ?, review_set_date = ? WHERE id = ?',
+    bind: [index, rounds[index].date, id],
+  });
+  writeRound(db, activity.topic_id, index, sessionRound(activity, index, activity.date));
+}
+
 /**
- * The first session of a topic is its first study, so that its reviews are scheduled. Only for a topic
- * with nothing on its passes: a date or result already there stands.
+ * Takes off the pass what a session put there, unless it was changed by hand since. A review is due
+ * again; the first study keeps its date, which later reviews count from.
  */
-function noteFirstStudy(db: Database, topicId: number | null, date: string) {
-  if (topicId === null) return;
-  const noted = rows(
-    db,
-    `SELECT 1 FROM question_rounds WHERE topic_id = ${Number(topicId)} AND (date IS NOT NULL OR total IS NOT NULL)`,
-  );
-  if (noted.length === 0) writeStudyDate(db, topicId, date);
+function takeBackPass(db: Database, activity: Activity) {
+  const pass = recorded(db, activity);
+  if (!pass || !holds(pass.round, activity, pass.index)) return;
+  const date = pass.index === 0 ? pass.round.date : activity.review_set_date;
+  writeRound(db, pass.topicId, pass.index, { date, total: null, correct: null });
+}
+
+/** After an edit, the pass it recorded follows the session, unless it was changed by hand since. */
+function followPass(db: Database, previous: Activity, activity: Activity) {
+  const pass = recorded(db, previous);
+  if (!pass || !holds(pass.round, previous, pass.index)) return;
+  const { topicId, index, rounds, round } = pass;
+  const next = sessionRound(activity, index, round.date === previous.date ? activity.date : round.date);
+  if ('round' in checkRound(rounds, index, next, activity.date, SLICES.config(db).review_gaps)) writeRound(db, topicId, index, next);
 }
 
 export function addActivity(db: Database, input: ActivityInput) {
   db.transaction(() => {
     const row = { ...activityRow(db, input), mode: input.mode, ...pauseColumns(input) };
     insert(db, 'activities', row);
+    const [{ id }] = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id');
     countActivity(db, row);
-    noteFirstStudy(db, row.topic_id, row.date);
+    recordPass(db, id);
   });
 }
 
@@ -950,8 +1008,11 @@ export function updateActivity(db: Database, id: number, input: Omit<ActivityInp
       bind: [...Object.values(row), id],
     });
     countActivity(db, row);
-    // Only a topic newly named: one the student cleared the date of stays cleared.
-    if (row.topic_id !== previous.topic_id) noteFirstStudy(db, row.topic_id, row.date);
+    if (row.topic_id === previous.topic_id) return followPass(db, previous, activityById(db, id)!);
+    // Only a topic newly named records a pass: a first study the student cleared the date of stays cleared.
+    takeBackPass(db, previous);
+    db.exec({ sql: 'UPDATE activities SET review_round = NULL, review_set_date = NULL WHERE id = ?', bind: [id] });
+    recordPass(db, id);
   });
 }
 
@@ -961,6 +1022,7 @@ export function deleteActivity(db: Database, id: number): Deleted | undefined {
     if (!activity) return;
     db.exec({ sql: 'DELETE FROM activities WHERE id = ?', bind: [id] });
     discountActivity(db, activity);
+    takeBackPass(db, activity);
     return { kind: 'activity' as const, activity };
   });
 }
@@ -1057,9 +1119,19 @@ export function restore(db: Database, deleted: Deleted) {
       if (!orderedSubjects(db).some((s) => s.id === activity.subject_id)) {
         throw new Error(msg.goneSubject);
       }
-      const restored = { ...activity, topic_id: contentOf(db, activity.topic_id, activity.subject_id) };
+      const topic_id = contentOf(db, activity.topic_id, activity.subject_id);
+      // Not the pass another session recorded in the meantime, nor one of a topic no longer there.
+      const taken =
+        topic_id === null ||
+        rows(db, `SELECT 1 FROM activities WHERE topic_id = ${Number(topic_id)} AND review_round = ${Number(activity.review_round)}`).length > 0;
+      const restored = { ...activity, topic_id, ...(taken && { review_round: null, review_set_date: null }) };
       insert(db, 'activities', restored);
       countActivity(db, restored);
+      const pass = recorded(db, restored);
+      if (pass && pass.round.total === null) {
+        const put = sessionRound(restored, pass.index, pass.round.date ?? restored.date);
+        if (put.total !== null) writeRound(db, pass.topicId, pass.index, put);
+      }
     } else if (deleted.kind === 'topic') {
       const { subject_id } = deleted.topic;
       const kept = orderedSubjects(db).some((s) => s.id === subject_id);
@@ -1124,7 +1196,7 @@ export function exportData(db: Database): Backup {
   return { app: STORAGE_ID, version: 1, exportedAt: new Date().toISOString(), tables };
 }
 
-const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on', 'ramp_start', 'onboarded_on']);
+const DATE_COLUMNS = new Set(['date', 'birth_date', 'exam_date', 'last_studied_on', 'updated_on', 'ramp_start', 'onboarded_on', 'review_set_date']);
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -1220,10 +1292,11 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
     return { removedTopicId: id, ...read(db, 'activities'), deleted };
   },
   addActivity: (db, input) => (addActivity(db, input), activityPatch(db, input.topicId)),
-  updateActivity: (db, id, input) => (updateActivity(db, id, input), activityPatch(db, input.topicId)),
+  // The edit may move a pass from one topic to another, so the whole ledger goes back.
+  updateActivity: (db, id, input) => (updateActivity(db, id, input), read(db, 'progress', 'studyLog', 'activities', 'questions')),
   deleteActivity: (db, id) => {
     const deleted = deleteActivity(db, id);
-    return { ...read(db, 'progress', 'studyLog', 'activities'), deleted };
+    return { ...activityPatch(db, deleted?.kind === 'activity' ? deleted.activity.topic_id : null), deleted };
   },
   addMockExam: (db, input) => (addMockExam(db, input), read(db, 'mockExams')),
   updateMockExam: (db, id, input) => (updateMockExam(db, id, input), read(db, 'mockExams')),
@@ -1235,7 +1308,7 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   restore: (db, deleted) => {
     restore(db, deleted);
     if (deleted.kind === 'topic') return { ...topicPatch(db, deleted.topic.id), ...read(db, 'activities') };
-    if (deleted.kind === 'activity') return read(db, 'progress', 'studyLog', 'activities');
+    if (deleted.kind === 'activity') return activityPatch(db, deleted.activity.topic_id);
     if (deleted.kind === 'mock') return read(db, 'mockExams');
     if (deleted.kind === 'cursor') return read(db, 'cursor');
     return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams');
