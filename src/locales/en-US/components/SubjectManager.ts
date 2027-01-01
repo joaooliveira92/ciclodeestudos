@@ -17,6 +17,8 @@ export default {
   removeQuestion: 'Remove subject?',
   removeWarning: (name: string) => `The progress recorded in “${name}” will be erased.`,
   title: 'Subjects and modules',
+  view: 'View',
+  views: { list: 'List', cycle: 'Cycle' },
   subject: 'subject',
   subjects: 'subjects',
   pointsTotal: (points: string) => `, ${points} points`,

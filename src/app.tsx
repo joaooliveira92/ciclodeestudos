@@ -184,6 +184,7 @@ export function App() {
                       subjects={state.subjects}
                       modules={state.modules}
                       target={state.config.target_subject_count}
+                      items={cycle.items}
                       withProgress={new Set(state.progress.map((p) => p.subject_id))}
                       onAdd={actions.addSubject}
                       onUpdate={actions.updateSubject}

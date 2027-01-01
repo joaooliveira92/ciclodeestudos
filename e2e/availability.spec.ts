@@ -48,6 +48,8 @@ test('the button has the same actions, and the keys beside them work', async ({ 
   await expect(page.getByRole('menu')).toBeVisible();
   await page.keyboard.press('0');
   await expect(field('Tuesday')).toHaveValue('0');
+  // It is still leaving for a moment; the next menu opened over it would show two.
+  await expect(page.getByRole('menu')).toHaveCount(0);
 
   // On the page, without the menu.
   await page.locator('body').click({ position: { x: 5, y: 300 } });

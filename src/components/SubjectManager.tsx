@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import type { EmphasisChange, StudyModule, Subject, SubjectPatch } from '../db/types';
-import { isActive } from '../domain/calc';
+import { isActive, type CycleItem } from '../domain/calc';
 import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
 import { commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
@@ -21,6 +21,7 @@ import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { COLOR_SLOTS } from '../domain/subjectColor';
 import { confirm } from '../state/confirm';
 import { CommitInput } from './CommitInput';
+import { CycleRing } from './CycleRing';
 import { SubjectColors } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
 import { SlidingNumber } from './SlidingNumber';
@@ -48,6 +49,8 @@ interface Props extends ManagerActions {
   subjects: Subject[];
   modules: StudyModule[];
   target: number | null;
+  /** The cycle the subjects make, in the order of study. */
+  items: CycleItem[];
   /** Subjects with recorded progress, which deleting would erase. */
   withProgress: Set<number>;
   onClose: () => void;
@@ -276,6 +279,7 @@ function Row(props: RowProps) {
 
 export function SubjectManager(props: Props) {
   const { titleId, subjects, modules, target, onClose } = props;
+  const [view, setView] = useState<'list' | 'cycle'>('list');
   const [applied, setApplied] = useState<number | null>(null);
   const [refused, setRefused] = useState<string | null>(null);
   const rename = (id: number, name: string) => {
@@ -305,7 +309,7 @@ export function SubjectManager(props: Props) {
 
   return (
     <>
-      <header class="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-6">
+      <header class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-4 sm:px-6">
         <div>
           <h2 id={titleId} class="text-base font-semibold tracking-tight">
             {msg.title}
@@ -316,13 +320,27 @@ export function SubjectManager(props: Props) {
             {points > 0 && <SlidingNumber value={msg.pointsTotal(formatDecimal(points))} />}
           </p>
         </div>
-        <button type="button" class={ICON} onClick={onClose} aria-label={common.close} title={common.close}>
+        <div class="order-last flex w-full gap-1 sm:order-none sm:ml-auto sm:w-auto" role="group" aria-label={msg.view}>
+          {(['list', 'cycle'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              class={`btn ${view === value ? 'border-transparent! bg-surface text-fg!' : ''}`}
+              aria-pressed={view === value}
+              onClick={() => setView(value)}
+            >
+              {msg.views[value]}
+            </button>
+          ))}
+        </div>
+        <button type="button" class={`${ICON} ml-auto sm:ml-0`} onClick={onClose} aria-label={common.close} title={common.close}>
           <X size={16} aria-hidden="true" />
         </button>
       </header>
 
       <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6" data-scroll>
-        <div ref={list} class="mx-auto max-w-3xl space-y-4">
+        {view === 'cycle' && <CycleRing items={props.items} />}
+        <div ref={list} class="mx-auto max-w-3xl space-y-4" hidden={view !== 'list'}>
           {subjects.length > 0 && (
             <div class={`hidden! px-[calc(0.5rem+1px)] text-xs text-fg-3 sm:grid! ${ROW}`} aria-hidden="true">
               <span class="pl-12">{common.subject}</span>
@@ -421,7 +439,7 @@ export function SubjectManager(props: Props) {
         </div>
       </div>
 
-      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6">
+      <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 sm:px-6" hidden={view !== 'list'}>
         <div class="flex min-w-0 items-center gap-2">
           <HelpCard suggestions={suggestions} />
           <p class={`max-w-md text-xs ${refused !== null ? 'text-danger' : 'text-fg-2'}`} role="status">
