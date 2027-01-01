@@ -30,7 +30,7 @@ const fresh = () => {
 
 const empty: Round = { date: null, total: null, correct: null };
 const subject = (id: number, name: string, patch: Partial<Subject> = {}): Subject => ({
-  id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, ...patch,
+  id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, ...patch,
 });
 const topic = (rounds: Round[], subject_id: number | null = null, id = 1): QuestionTopic => ({
   id, topic: `T${id}`, priority: null, subject_id, accuracy_target: null, rounds: Array.from({ length: 11 }, (_, i) => i).map((i) => rounds[i] ?? empty),
