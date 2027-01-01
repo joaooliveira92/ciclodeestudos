@@ -39,3 +39,22 @@ test('subjects are reordered by keyboard and menu, and stay so', async ({ page }
   await page.reload();
   await order(['Banks', 'Zootecnia', 'Networks']);
 });
+
+test('subjects are reordered by dragging a row, and stay so', async ({ page }) => {
+  await open(page, '#cycle');
+  for (const name of ['Networks', 'Banks', 'Zootecnia']) await addSubject(page, name);
+  const rows = page.getByRole('region', { name: 'Your cycle' }).locator('[data-row=subject]');
+  const order = (names: string[]) => expect(rows).toContainText(names);
+  const row = (name: string) => rows.filter({ hasText: name });
+
+  // Down the list, grabbed by its name, which is a link: it moves the row and opens nothing.
+  await row('Networks').getByRole('link', { name: 'Networks' }).dragTo(row('Zootecnia'));
+  await order(['Banks', 'Zootecnia', 'Networks']);
+  await expect(page).toHaveURL(/#cycle$/);
+
+  await row('Networks').dragTo(row('Banks'));
+  await order(['Networks', 'Banks', 'Zootecnia']);
+
+  await page.reload();
+  await order(['Networks', 'Banks', 'Zootecnia']);
+});
