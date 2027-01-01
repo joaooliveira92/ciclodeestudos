@@ -85,3 +85,14 @@ export async function openRound(page: Page, name: string) {
   await expect(popover).toBeVisible();
   return popover;
 }
+
+/** Types the hours of the same weekdays on every day, on `Ciclo Pré`; a new week has none. */
+export async function fillWeek(page: Page, hours: number) {
+  await open(page, '#ciclo');
+  for (const day of ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']) {
+    const field = page.getByRole('textbox', { name: `Horas líq. de ${day}` });
+    await field.fill(String(hours));
+    await field.press('Enter');
+  }
+  await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
+}

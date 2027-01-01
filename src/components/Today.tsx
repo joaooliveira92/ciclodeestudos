@@ -7,8 +7,10 @@ import { formatDate } from '../domain/date';
 import { currentStreak, restDays, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
 import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
-import { formatHoursMinutes } from '../domain/format';
+import { formatDecimal, formatHoursMinutes } from '../domain/format';
 import { daysBetween, ROUND_LABELS } from '../domain/questions';
+import { pace } from '../domain/analytics';
+import type { PracticeResult } from '../domain/practice';
 import { dueReviews, nextSession, nextStudy, weekReview, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
@@ -29,6 +31,8 @@ const msg = messages(
     continuing: 'Continue o bloco que ficou pela metade.',
     nextInCycle: 'Próximo bloco do seu ciclo.',
     split: (minutes: number, sessions: number) => `Faltam ${minutes} min deste bloco: faça em ${sessions} sessões, com pausa entre elas.`,
+    questions: 'Questões por dia',
+    pace: (needed: string, current: string) => `${needed} até a prova; você faz ${current}`,
     noTime: 'Informe sua disponibilidade no Ciclo Pré para saber quanto dura cada bloco.',
     start: (minutes: number | null) => (minutes === null ? 'Começar a estudar' : `Começar ${minutes} min`),
     running: 'Sessão em andamento. Pause e salve na barra do cronômetro.',
@@ -79,6 +83,8 @@ const msg = messages(
     continuing: 'Finish the block you left halfway.',
     nextInCycle: 'The next block of your cycle.',
     split: (minutes: number, sessions: number) => `${minutes} min left in this block: take it in ${sessions} sessions, with a break between them.`,
+    questions: 'Questions a day',
+    pace: (needed: string, current: string) => `${needed} until the exam; you do ${current}`,
     noTime: 'Enter your availability in Study Cycle to know how long each block lasts.',
     start: (minutes: number | null) => (minutes === null ? 'Start studying' : `Start ${minutes} min`),
     running: 'Session under way. Pause and save it on the timer bar.',
@@ -185,12 +191,14 @@ interface Props {
   state: AppState;
   /** The ledger as the screens count it. */
   questions: QuestionTopic[];
+  /** Results from outside the ledger's passes. */
+  extra: PracticeResult[];
   items: CycleItem[];
   onSetRound: (id: number, index: number, round: Round) => void;
   onExport: () => Promise<Backup>;
 }
 
-export function Today({ title, state, questions, items, onSetRound, onExport }: Props) {
+export function Today({ title, state, questions, extra, items, onSetRound, onExport }: Props) {
   const today = useToday();
   const backup = useBackupLog();
   const auto = useAutoBackupStatus();
@@ -210,6 +218,7 @@ export function Today({ title, state, questions, items, onSetRound, onExport }: 
   const names = new Map(state.subjects.map((s) => [s.id, s.name]));
   const split = next?.minutes == null ? null : nextSession(next.minutes, state.config.ideal_max_minutes);
   const minutes = split && Math.min(split.minutes, MAX_ACTIVITY_MINUTES);
+  const questionPace = state.profile.exam_date === null ? null : pace(questions, gaps, today, state.profile.exam_date, extra);
 
   return (
     <SidePanelLayout
@@ -238,6 +247,14 @@ export function Today({ title, state, questions, items, onSetRound, onExport }: 
                     {msg.exam}
                   </dt>
                   <dd class="num">{msg.examIn(examIn)}</dd>
+                </div>
+              )}
+              {questionPace !== null && questionPace.needed !== null && questionPace.needed > 0 && (
+                <div class="flex justify-between gap-3">
+                  <dt class="shrink-0 text-fg-2">{msg.questions}</dt>
+                  <dd class="num text-right">
+                    {msg.pace(formatDecimal(Math.ceil(questionPace.needed)), formatDecimal(Math.round(questionPace.current)))}
+                  </dd>
                 </div>
               )}
             </dl>

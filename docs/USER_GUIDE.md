@@ -1,0 +1,163 @@
+# User guide
+
+How to use Ciclo Pré. Screen names are the Portuguese ones; `Configurações` > `Idioma` switches the app to English.
+
+- [Getting around](#getting-around)
+- [Hoje](#hoje)
+- [Study timer](#study-timer)
+- [Questions and mock exams](#questions-and-mock-exams)
+- [Activities and tracking](#activities-and-tracking)
+- [Backup](#backup)
+- [Errors and deletions](#errors-and-deletions)
+- [Offline use](#offline-use)
+- [Language](#language)
+- [Keyboard](#keyboard)
+- [Screenshots](#screenshots)
+
+## Getting around
+
+The top bar has five sections: `Hoje`, `Ciclo Pré`, `Questões` (subjects and `Estatísticas`), `Atividades` (calendar,
+history, `Acompanhamento` and `Visão anual`) and `Progresso` (where to resume and where you stopped). The gear opens
+`Configurações`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
+and backups with `Restaurar padrões`. A topic added there is a row of `Controle de Questões`, not yet studied. For a discipline of the catalog, common
+exam-notice topics are suggested there, to add one by one or all at once.
+
+## Hoje
+
+`Hoje` is where the app opens once a subject is registered. It names the block to study (the one left unfinished,
+otherwise the next of the cycle) with a button that starts its countdown, lists the reviews due, each ready to
+record, and shows the time studied today and this week (Monday to Sunday) against the availability, the streak and
+the days to the exam. A block longer than the ideal range
+(90 minutes by default) is offered as equal sessions no longer than that. With an exam date and question
+goals left to meet, it also says how many questions a day they take and the average of the last 30 days. A new student
+starts with no hours on any day.
+
+Once something was studied, `Hoje` also says whether the week is on plan (by what was planned up to yesterday), the
+time a day that would meet it over the study days left, and the three weeks before. Three whole weeks in a row under
+90% of the plan bring a suggestion to review the hours. Past availability isn't stored, so every week is compared with
+the current one.
+
+## Study timer
+
+The bar at the foot of every page times a session for one subject, with pauses kept apart. Given a number
+of minutes (or the subject's block, with `Bloco`), it counts down, pauses at zero and sounds an alarm. During a
+countdown, double-clicking the clock, or `Configurações` > `Cronômetro`, switches between the time left and
+the time studied. If
+the app was closed or the computer asleep for over 5 minutes during a run, it asks whether that time counts.
+Saving a session can update `Onde continuar`.
+
+## Questions and mock exams
+
+`Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and its reviews, by default
+four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
+how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
+It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
+target set in `Configurações` > `Meta de acerto` (85% by default), and simulates the review backlog. A subject or a
+topic can have its own target, typed under `Disciplinas e assuntos` (a topic's also in its edit dialog); the topic's wins
+over its subject's, which wins over the general one. Figures about a whole subject use the subject's. Choosing a
+subject narrows the page to it (`#estatisticas/3`). `Por disciplina` ranks the subjects by share of correct
+answers, worst or best first, and each opens onto its topics, the weakest first.
+
+A session can also record the questions answered in it, when saved by the timer, typed by hand or edited. They
+count in the subject's totals, the charts and the topic's goal on its date, but not in the passes, the review
+schedule or the retention curve. Those of a session with no topic show as `Sem assunto`, and are not in
+`Controle de Questões`. A set typed in both places counts twice.
+
+`Simulados` records mock exams: date, title, questions, right answers, an optional score and notes, and if wanted each
+subject's share. It lists them with the change from the one before and charts the share of correct answers. The
+subjects' shares count in their accuracy like a session's results; what a breakdown leaves over belongs to no subject. Hours per week come from changes to `CH estudada`, dated the
+day they are typed; time recorded before this log existed has no date and isn't shown there.
+
+## Activities and tracking
+
+`Atividades` records net study time for a subject and, if wanted, one of its contents (a topic of `Controle de
+Questões`), with its date, start time, duration and notes. Its calendar shows each day's total and count; choosing a
+day lists its activities, and choosing an activity edits or deletes it. `Histórico` groups them by day, over the last
+two weeks by default, filtered by subject, content and dates. The subject and content selectors can register new ones,
+and the edit screen can rename them.
+
+The timer bar at the foot of every page starts, pauses and resumes a session, and asks for notes when it is saved.
+The session is kept in the browser, so a reload doesn't lose it. It also counts the
+pauses you resume from and their time, and shows the efficiency: focus time over focus plus pause time. The pause
+that ends a session isn't counted, and manual entries have no pause data, so they show a dash. A running one keeps counting while the app is
+closed: pause before leaving, or correct the time afterwards. The date and start time are São Paulo's.
+
+A session can also record the pages read in it. `Visão anual`, under `Atividades`, shows one year at a time: its time,
+exercises, pages and efficiency (focus over focus plus pause time, across the sessions that have pause data), the
+change in time from the year before, the longest and current streaks of studied days (a weekday with no hours planned neither counts nor breaks one, going by the current availability), and a square for every day,
+shaded by the time studied; choosing one shows what was recorded on it. The year under way is compared with the
+previous one up to the same day; a finished year, whole with whole. A studied day is one with time in the daily log,
+so hours typed into `CH estudada` count, and questions alone don't.
+
+An activity's time is added to `CH estudada` and to the daily log, rounded to whole minutes (at least one); editing
+moves it and deleting takes it back, and `CH estudada` can't be typed below what a subject's activities add up to.
+`Acompanhamento` charts that log in two views. `Tempo de estudo` totals each subject over a day, week, month, year
+or the whole log. `Linha do tempo` stacks the subjects in columns: one per day of a week, or one per week of a month.
+Weeks there start on Sunday. The arrows step through periods, and `Customizar` takes a start and an end date; one
+left empty reaches the end of the log, and both left empty show everything. A range chosen that way is drawn by day
+up to 31 days, by week up to 366, then by month. In the timeline the eight most studied subjects have their own
+series; the rest share `Outras`.
+
+Each subject has a colour, shown as a small mark beside its name and in the charts of `Acompanhamento`. It follows the order
+of registration, and repeats past eight subjects.
+
+## Backup
+
+Once there is history, `Hoje` asks for a backup if none was exported on the device in the last 7 days; `Agora não`
+hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
+to keep the data.
+
+Chromium browsers on computers can also back up on their own: `Backup automático` (in `Dados e backup`, or `Fazer
+automaticamente` on the reminder) asks for a file once and rewrites it after each change. An empty history is never
+written, and restoring a file or `Restaurar padrões` turns it off, so the file isn't overwritten with older or
+emptied data. A browser may ask for permission again on a later visit; `Hoje` then offers `Reativar`.
+
+`Configurações` > `Dados e backup` > `Exportar backup` saves every stored row to a JSON file, and `Restaurar backup` replaces the data
+with a file's, offering `Desfazer`. A bad file changes nothing. After the first write the app asks the browser to keep its storage.
+
+Restoring a backup keeps a running timer only if its subject is the same in the restored data.
+
+## Errors and deletions
+
+A refused write is reported in a toast with its reason. Deleting a subject, module or topic offers `Desfazer`
+for a few seconds, and asks first if there is history to lose.
+
+## Offline use
+
+The app keeps a copy of itself, so that it opens without a connection. A new version shows from the load after the one that finds it. Nothing is stored ahead when data saver is on.
+
+OPFS needs a secure context (`https:` or `localhost`). If it is unavailable, or another tab holds the database,
+the app shows why and offers to try again instead of opening, so nothing is typed that would not be saved.
+
+## Language
+
+`Configurações` > `Idioma` switches between Portuguese (`pt-BR`, the default) and English (`en-US`): texts, dates,
+numbers, the discipline catalog and its suggested topics. The choice is kept per device, like the theme, outside
+backups and `Restaurar padrões`; changing it reloads the page. What was typed is stored as typed. The names in this
+guide are the Portuguese ones, and the installed app's manifest stays in Portuguese.
+
+## Keyboard
+
+The app can be driven the way Vim is. `?` opens and closes the list of commands, `j` and `k` select rows, `g` goes
+to a page (`gq` for `Controle de Questões`), `,` reaches the settings and `f` labels every control on screen so it can
+be typed. Resting the pointer on a control, or selecting a row, shows its keys.
+
+## Screenshots
+
+The data shown is made up.
+
+### Ciclo Pré
+
+![Weekly availability, cycle duration and the generated study cycle](screenshots/ciclo-pre.png)
+
+### Controle de Questões
+
+![Ledger of topics with the first study and each review](screenshots/questoes.png)
+
+### Progresso
+
+![Where to resume and progress per subject](screenshots/execucao.png)
+
+### Estatísticas
+
+![Projected score, points at stake and retention curve](screenshots/estatisticas.png)
