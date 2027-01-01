@@ -101,17 +101,17 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
                 <button
                   key={date}
                   type="button"
-                  class={`flex min-h-16 min-w-0 flex-col items-start gap-0.5 p-1 text-left hover:bg-surface sm:min-h-20 sm:p-2 ${day ? 'bg-surface' : 'bg-panel'} ${outside ? 'opacity-45' : ''}`}
+                  class={`flex min-h-16 min-w-0 flex-col items-start gap-0.5 p-1 text-left hover:bg-surface sm:min-h-20 sm:p-2 ${day ? 'bg-surface' : outside ? 'bg-canvas' : 'bg-panel'} ${outside ? 'text-fg-3' : ''}`}
                   data-date={date}
                   aria-label={`${formatDate(date)}: ${day ? `${countLabel(day.activities.length)}, ${formatMinutes(day.minutes)}` : msg.none}`}
                   aria-current={date === today ? 'date' : undefined}
                   onClick={() => Modal.need().then(() => setOpen(date), loadFailed)}
                 >
-                  <span class={`num text-xs ${date === today ? 'rounded bg-fg px-1 text-canvas' : 'text-fg-2'}`}>{Number(date.slice(8))}</span>
+                  <span class={`num text-xs ${date === today ? 'rounded bg-fg px-1 text-canvas' : outside ? '' : 'text-fg'}`}>{Number(date.slice(8))}</span>
                   {day && (
                     <>
                       <span class="num text-xs font-semibold sm:text-sm">{short(day.minutes)}</span>
-                      <span class="text-[10px] text-fg-2 sm:text-xs">
+                      <span class={`text-[10px] sm:text-xs ${outside ? '' : 'text-fg-2'}`}>
                         <span class="sm:hidden">{day.activities.length}×</span>
                         <span class="max-sm:hidden">{countLabel(day.activities.length)}</span>
                       </span>
