@@ -160,7 +160,7 @@ interface Props {
 }
 
 /** The study timer, at the foot of every page. */
-export function TimerBar({ cursor, items }: Props) {
+export function TimerBar({ cursor, items, suggested }: Props & { suggested?: number }) {
   const { subjects, questions } = useContext(Catalog);
   const session = useSession();
   const showElapsed = useShowElapsed();
@@ -186,8 +186,8 @@ export function TimerBar({ cursor, items }: Props) {
     };
   }, []);
 
-  // Until something is picked, the subject where the student stopped.
-  const [subjectId, topicId] = picked ?? [cursor.stopped_subject_id, null];
+  // Until something is picked, the one the page suggests, or where the student stopped.
+  const [subjectId, topicId] = picked ?? [suggested ?? cursor.stopped_subject_id, null];
   const minutes = duration.trim() === '' ? null : Number(duration);
   const validMinutes = minutes === null || (Number.isInteger(minutes) && minutes >= 1 && minutes <= MAX_ACTIVITY_MINUTES);
   const startable = validMinutes && subjects.some((s) => s.id === subjectId && isActive(s));

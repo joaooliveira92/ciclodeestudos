@@ -1,0 +1,238 @@
+import { CalendarCheck, CircleCheck, Play, RefreshCw } from 'lucide-preact';
+import type { AppState, QuestionTopic, Round } from '../db/types';
+import { MAX_ACTIVITY_MINUTES } from '../db/types';
+import { currentStreak, studiedDays } from '../domain/annual';
+import { weeklyHours, type CycleItem } from '../domain/calc';
+import { hoursOn, weekDates } from '../domain/calendar';
+import { formatHoursMinutes } from '../domain/format';
+import { daysBetween, ROUND_LABELS } from '../domain/questions';
+import { dueReviews, nextStudy } from '../domain/today';
+import { messages } from '../i18n/locale';
+import { unlockAlarm } from '../state/alarm';
+import { startSession, useSession } from '../state/timer';
+import { useToday } from '../state/useToday';
+import { EmptyState } from './EmptyState';
+import { PanelHeader } from './PanelHeader';
+import { RoundCell } from './RoundCell';
+import { SubjectMark } from './SubjectMark';
+
+const msg = messages(
+  {
+    now: 'Agora',
+    study: 'Estude agora',
+    continuing: 'Continue o bloco que ficou pela metade.',
+    nextInCycle: 'Próximo bloco do seu ciclo.',
+    noTime: 'Informe sua disponibilidade no Ciclo Pré para saber quanto dura cada bloco.',
+    start: (minutes: number | null) => (minutes === null ? 'Começar a estudar' : `Começar ${minutes} min`),
+    running: 'Sessão em andamento. Pause e salve na barra do cronômetro.',
+    paused: 'Sessão pausada. Retome ou salve na barra do cronômetro.',
+    emptyTitle: 'Monte seu ciclo de estudos',
+    empty: 'Informe suas horas da semana e suas disciplinas. Depois, esta tela diz o que estudar.',
+    build: 'Montar o ciclo',
+    effort: 'Esforço',
+    progress: 'Seu ritmo',
+    today: 'Hoje',
+    week: 'Semana',
+    of: (done: string, planned: string) => `${done} de ${planned}`,
+    streak: 'Sequência',
+    days: (n: number) => (n === 1 ? '1 dia' : `${n} dias`),
+    exam: 'Prova',
+    examIn: (n: number) => (n === 0 ? 'é hoje' : n === 1 ? 'amanhã' : `em ${n} dias`),
+    review: 'Revisão',
+    reviews: 'Revisões de hoje',
+    none: 'Nenhuma revisão pendente.',
+    late: (n: number) => (n === 1 ? '1 dia de atraso' : `${n} dias de atraso`),
+    forToday: 'para hoje',
+    all: 'Ver todas em Questões',
+    more: (n: number) => `Mais ${n} em Controle de Questões`,
+  },
+  {
+    now: 'Now',
+    study: 'Study now',
+    continuing: 'Finish the block you left halfway.',
+    nextInCycle: 'The next block of your cycle.',
+    noTime: 'Enter your availability in Study Cycle to know how long each block lasts.',
+    start: (minutes: number | null) => (minutes === null ? 'Start studying' : `Start ${minutes} min`),
+    running: 'Session under way. Pause and save it on the timer bar.',
+    paused: 'Session paused. Resume or save it on the timer bar.',
+    emptyTitle: 'Build your study cycle',
+    empty: 'Enter your weekly hours and your subjects. This page then says what to study.',
+    build: 'Build the cycle',
+    effort: 'Effort',
+    progress: 'Your pace',
+    today: 'Today',
+    week: 'Week',
+    of: (done: string, planned: string) => `${done} of ${planned}`,
+    streak: 'Streak',
+    days: (n: number) => (n === 1 ? '1 day' : `${n} days`),
+    exam: 'Exam',
+    examIn: (n: number) => (n === 0 ? 'is today' : n === 1 ? 'tomorrow' : `in ${n} days`),
+    review: 'Review',
+    reviews: 'Today’s reviews',
+    none: 'No reviews pending.',
+    late: (n: number) => (n === 1 ? '1 day late' : `${n} days late`),
+    forToday: 'due today',
+    all: 'See all in Questions',
+    more: (n: number) => `${n} more in Question Tracker`,
+  },
+);
+
+/** A long backlog is worked a few at a time; the rest stays in the ledger. */
+const SHOWN = 8;
+
+const duration = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} min`;
+
+function Meter({ label, done, planned }: { label: string; done: number; planned: number }) {
+  const text = planned > 0 ? msg.of(duration(done), duration(planned)) : duration(done);
+  return (
+    <div>
+      <p class="flex justify-between gap-3 text-xs">
+        <span class="text-fg-2">{label}</span>
+        <span class="num">{text}</span>
+      </p>
+      {planned > 0 && (
+        <div
+          class="mt-1.5 h-2 overflow-hidden rounded-full bg-surface"
+          role="meter"
+          aria-label={label}
+          aria-valuemin={0}
+          aria-valuemax={planned}
+          aria-valuenow={Math.min(done, planned)}
+          aria-valuetext={text}
+        >
+          <div class={`h-full ${done >= planned ? 'bg-ok' : 'bg-fg'}`} style={{ width: `${Math.min(100, (done / planned) * 100)}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface Props {
+  state: AppState;
+  /** The ledger as the screens count it. */
+  questions: QuestionTopic[];
+  items: CycleItem[];
+  onSetRound: (id: number, index: number, round: Round) => void;
+}
+
+export function Today({ state, questions, items, onSetRound }: Props) {
+  const today = useToday();
+  const session = useSession();
+  const gaps = state.config.review_gaps;
+  const next = nextStudy(items, state.cursor);
+  const reviews = dueReviews(questions, today, gaps);
+
+  const studied = studiedDays(state.studyLog, today);
+  const streak = currentStreak(studied, today);
+  const week = weekDates(today).reduce((sum, date) => sum + (studied.get(date) ?? 0), 0);
+  const examIn = state.profile.exam_date === null ? null : daysBetween(today, state.profile.exam_date);
+  const names = new Map(state.subjects.map((s) => [s.id, s.name]));
+  const minutes = next?.minutes == null ? null : Math.min(next.minutes, MAX_ACTIVITY_MINUTES);
+
+  return (
+    <div class="grid items-start gap-6 lg:grid-cols-12">
+      <div class="min-w-0 space-y-6 lg:col-span-7">
+        <section class="panel" aria-labelledby="today-study">
+          <PanelHeader id="today-study" eyebrow={msg.now} title={msg.study} />
+          {!next ? (
+            <EmptyState
+              icon={RefreshCw}
+              title={msg.emptyTitle}
+              action={
+                <a class="btn-primary" href="#ciclo">
+                  {msg.build}
+                </a>
+              }
+            >
+              {msg.empty}
+            </EmptyState>
+          ) : (
+            <div class="space-y-4 px-5 py-5">
+              <div>
+                <p class="text-2xl font-semibold break-words">
+                  <SubjectMark id={next.item.subject.id} class="mr-2.5" />
+                  {next.item.subject.name}
+                </p>
+                <p class="mt-1 text-fg-2">{next.continuing ? msg.continuing : msg.nextInCycle}</p>
+                {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
+              </div>
+              {session ? (
+                <p class="text-warn" role="status">
+                  {session.since === null ? msg.paused : msg.running}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  class="btn-primary w-full justify-center gap-1.5 sm:w-auto"
+                  onClick={() => {
+                    if (minutes !== null) unlockAlarm();
+                    startSession(next.item.subject.id, null, minutes);
+                  }}
+                >
+                  <Play size={14} aria-hidden="true" />
+                  {msg.start(minutes)}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section class="panel" aria-labelledby="today-reviews">
+          <PanelHeader id="today-reviews" eyebrow={msg.review} title={msg.reviews}>
+            <a class="btn" href="#questoes">
+              {msg.all}
+            </a>
+          </PanelHeader>
+          {reviews.length === 0 ? (
+            <p class="flex items-center gap-2 px-5 py-5 text-fg-2">
+              <CircleCheck size={16} class="shrink-0 text-ok" aria-hidden="true" />
+              {msg.none}
+            </p>
+          ) : (
+            <ul class="divide-y divide-line">
+              {reviews.slice(0, SHOWN).map(({ topic, index, due }) => (
+                <li key={topic.id} class="flex items-center gap-3 px-5 py-3">
+                  <div class="min-w-0 flex-1">
+                    <p class="font-medium break-words">{topic.topic}</p>
+                    <p class="text-xs text-fg-2">
+                      {topic.subject_id !== null && (
+                        <>
+                          <SubjectMark id={topic.subject_id} class="mr-1.5" />
+                          {names.get(topic.subject_id)} ·{' '}
+                        </>
+                      )}
+                      {ROUND_LABELS[index]} · {due === today ? msg.forToday : msg.late(daysBetween(due, today))}
+                    </p>
+                  </div>
+                  <RoundCell topic={topic} index={index} today={today} gaps={gaps} onSave={(round) => onSetRound(topic.id, index, round)} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {reviews.length > SHOWN && <p class="border-t border-line px-5 py-3 text-xs text-fg-2">{msg.more(reviews.length - SHOWN)}</p>}
+        </section>
+      </div>
+
+      <section class="panel min-w-0 lg:col-span-5" aria-labelledby="today-effort">
+        <PanelHeader id="today-effort" eyebrow={msg.effort} title={msg.progress} />
+        <div class="space-y-4 px-5 py-5">
+          <Meter label={msg.today} done={studied.get(today) ?? 0} planned={Math.round(hoursOn(state.days, today) * 60)} />
+          <Meter label={msg.week} done={week} planned={Math.round(weeklyHours(state.days) * 60)} />
+          <p class="flex justify-between gap-3 text-xs">
+            <span class="text-fg-2">{msg.streak}</span>
+            <span class="num">{msg.days(streak)}</span>
+          </p>
+          {examIn !== null && examIn >= 0 && (
+            <p class="flex items-center justify-between gap-3 text-xs">
+              <span class="flex items-center gap-1.5 text-fg-2">
+                <CalendarCheck size={14} aria-hidden="true" />
+                {msg.exam}
+              </span>
+              <span class="num">{msg.examIn(examIn)}</span>
+            </p>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
