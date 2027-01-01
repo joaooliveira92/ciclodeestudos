@@ -8,7 +8,6 @@ const pt: typeof en = {
   today: 'Veja o que estudar hoje e comece o cronômetro.',
   done: 'Feito:',
   add: 'Adicionar disciplinas',
-  go: 'Ver o que estudar hoje',
   restore: 'Já tenho um backup',
 };
 

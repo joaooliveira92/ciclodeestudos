@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { dateOf, formatDate, isoOf, todayInSaoPaulo } from '../src/domain/date';
 import { blockTime, emptyProgress, isSegmentFilled, progressRatio, SEGMENTS } from '../src/domain/progress';
 import type { Config, Day, Subject } from '../src/db/types';
-import { buildCycle, shortBlocks } from '../src/domain/calc';
+import { buildCycle, raiseWeek, shortBlocks } from '../src/domain/calc';
 import { formatDecimal, formatDelta, formatEmphasis } from '../src/domain/format';
 import { commitEmphasis, commitHours, commitSubjectCount, parseDecimal } from '../src/domain/parse';
 
@@ -57,11 +57,15 @@ describe('buildCycle', () => {
     }
   });
 
-  it('totals the unrounded values and notes the rounding gap', () => {
+  it('shares whole minutes that add up to the total', () => {
     const cycle = buildCycle(days, config(7), [subject(1, 'A'), subject(2, 'B'), subject(3, 'C')]);
-    expect(cycle.totals).toEqual({ total: 171, delta: -229, hasRoundingGap: false });
+    expect(cycle.totals).toEqual({ total: 171, delta: -229 });
+    // 400 min between 6 is 66.67 each: the four left over go to the first four.
+    const even = buildCycle(days, config(null), Array.from({ length: 6 }, (_, i) => subject(i + 1, `S${i}`)));
+    expect(even.items.map((i) => i.allocated)).toEqual([67, 67, 67, 67, 66, 66]);
+    expect(even.totals).toEqual({ total: 400, delta: 0 });
     const six = buildCycle(days, config(6), [subject(1, 'A'), subject(2, 'B')]);
-    expect(six.totals).toEqual({ total: 133, delta: -267, hasRoundingGap: true });
+    expect(six.items.map((i) => i.allocated)).toEqual([67, 66]);
   });
 });
 
@@ -95,6 +99,29 @@ describe('shortBlocks', () => {
     expect(warn(null, [])).toBeNull();
     // A short average that emphasis makes up for.
     expect(warn(10, five(1.5))).toBeNull();
+  });
+});
+
+describe('raiseWeek', () => {
+  const week = (hours: number[]): Day[] => hours.map((net_hours, i) => ({ day_index: i, day_label: `d${i}`, net_hours }));
+
+  it('adds to the studied days with the fewest hours, and leaves rest days alone', () => {
+    expect(raiseWeek(week([3, 2, 2, 0]), 8.2).map((d) => [d.day_index, d.net_hours])).toEqual([[1, 2.7], [2, 2.5]]);
+    expect(raiseWeek(week([0, 0]), 1).map((d) => d.net_hours)).toEqual([0.5, 0.5]);
+    expect(raiseWeek(week([2, 2]), 4)).toEqual([]);
+    expect(raiseWeek(week([20, 0]), 25).map((d) => d.net_hours)).toEqual([24, 1]);
+  });
+
+  it('ends a short average', () => {
+    const subjects = Array.from({ length: 6 }, (_, i) => subject(i + 1, 'S'));
+    const before = week([2, 2, 2, 2, 2, 2, 2]);
+    const { items, base } = buildCycle(before, config(null), subjects);
+    const short = shortBlocks(items, base, config(null));
+    expect(short).toMatchObject({ kind: 'average', hours: 15 });
+    const changed = raiseWeek(before, 15);
+    const after = before.map((d) => changed.find((c) => c.day_index === d.day_index) ?? d);
+    const next = buildCycle(after, config(null), subjects);
+    expect(shortBlocks(next.items, next.base, config(null))).toBeNull();
   });
 });
 

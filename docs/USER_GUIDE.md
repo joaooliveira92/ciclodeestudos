@@ -25,8 +25,12 @@ exam-notice topics are suggested there, to add one by one or all at once.
 
 ## Getting started
 
-Until something is recorded, `Study Cycle` opens with a short guide: enter each day's hours, add the subjects, then go to
-`Today`. It also restores a backup.
+Until the week has hours and there is a subject, `Study Cycle` opens with a short guide: enter each day's hours, add the
+subjects, then go to `Today`. It also restores a backup.
+
+`Your cycle` lists the subjects in order of study, each with its block in whole minutes; the blocks add up to the cycle
+length. `Manage subjects` adds, renames and removes them. A row's menu (`…` or right click) changes its emphasis and
+its place, and a weight other than 1.0 is shown on the row.
 
 In a brand-new app (no name, no subject, no hours), `Build the cycle` on `Today` first asks for the profile (name and
 area) and then the goal, experience level, exam date (or that there is none yet) and hours a day, which go to all
@@ -45,8 +49,9 @@ otherwise the next of the cycle) with a button that starts its countdown, lists 
 record, and shows the time studied today and this week (Monday to Sunday) against the availability, the streak and
 the days to the exam. A block longer than the ideal range
 (90 minutes by default) is offered as equal sessions no longer than that, so `Study Cycle` doesn't flag it. Blocks
-shorter than the range (50 minutes by default) get one warning under the average time, with what would fix it: more
-hours a week or fewer subjects, or a higher emphasis when only that shortens them. With an exam date and question
+shorter than the range (50 minutes by default) get one warning above the subjects, with what would fix it: more
+hours a week or fewer subjects, or a higher emphasis when only that shortens them. Its button adds the hours to the
+studied days with the fewest, or raises the emphasis, and can be undone. With an exam date and question
 goals left to meet, it also says how many questions a day they take and the average of the last 30 days. A new student
 starts with no hours on any day.
 

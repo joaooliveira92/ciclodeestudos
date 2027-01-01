@@ -1,5 +1,4 @@
 export default {
-  step: 'Step 1',
   title: 'Weekly availability',
   net: 'net',
   calendar: 'Calendar',

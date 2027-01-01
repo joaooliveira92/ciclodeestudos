@@ -8,6 +8,11 @@ test('each subject of the cycle has a preview, a weight popover and a menu of ac
   await cycle.getByRole('link', { name: 'Networks' }).hover();
   await expect(page.getByText('No topics registered yet.')).toBeVisible();
 
+  // A weight is shown once it is not the normal one.
+  await expect(cycle.getByRole('button', { name: /^Weight of Networks/ })).toHaveCount(0);
+  await cycle.getByRole('button', { name: 'Actions for Networks' }).click();
+  await page.getByRole('menuitem', { name: /^Emphasis/ }).click();
+  await page.getByRole('menuitemradio', { name: /^1\.2x/ }).click();
   await cycle.getByRole('button', { name: /^Weight of Networks/ }).click();
   const weight = page.getByRole('textbox', { name: 'Emphasis value of Networks in the cycle' });
   await weight.fill('1.5');
@@ -30,7 +35,7 @@ test('each subject of the cycle has a preview, a weight popover and a menu of ac
 test('a click anywhere on the row opens the subject’s questions', async ({ page }) => {
   await open(page);
   await addSubject(page, 'Networks');
-  await page.getByRole('region', { name: 'Your cycle' }).getByText('Record questions →').click({ force: true });
+  await page.getByRole('region', { name: 'Your cycle' }).locator('[data-row=subject]').click();
   await expect(page).toHaveURL(/#questions\/\d+$/);
 });
 
@@ -39,7 +44,7 @@ test('a right click on a row offers the same actions, emphasis and order', async
   await addSubject(page, 'Networks');
   await addSubject(page, 'Databases');
   const cycle = page.getByRole('region', { name: 'Your cycle' });
-  const rows = cycle.locator('[data-row=cycle]');
+  const rows = cycle.locator('[data-row=subject]');
   const openMenu = () => cycle.getByRole('link', { name: 'Networks' }).click({ button: 'right' });
 
   await openMenu();
@@ -74,67 +79,26 @@ test('the keys beside the entries of a row’s menu work while it is open', asyn
   await expect(page).toHaveURL(/#questions\/\d+$/);
 });
 
-test('a right click on a subject of the circle offers its actions', async ({ page }) => {
-  await open(page);
-  await addSubject(page, 'Networks');
-  await addSubject(page, 'Databases');
-  const circle = page.getByRole('region', { name: 'Subjects and emphasis' });
-  const node = circle.getByRole('button', { name: /^Networks, position/ });
-  const openMenu = () => node.click({ button: 'right' });
-
-  await openMenu();
-  await page.getByRole('menuitem', { name: 'Study later' }).click();
-  await expect(node).toHaveAccessibleName(/position 2 of 2/);
-
-  await openMenu();
-  await page.getByRole('menuitem', { name: 'Adjust emphasis' }).click();
-  const value = page.getByRole('textbox', { name: 'Emphasis value of Networks', exact: true });
-  await expect(value).toBeVisible();
-  await value.fill('1.5');
-  await value.press('Enter');
-  await expect(node).toHaveAccessibleName(/emphasis 1.5/);
-  await page.keyboard.press('Escape');
-  await expect(value).toBeHidden();
-
-  // The keyboard reaches it too.
-  await node.focus();
-  await page.keyboard.press('Shift+F10');
-  await page.getByRole('menuitem', { name: 'Remove' }).click();
-  await expect(node).toHaveCount(0);
-});
-
-test('the keys beside the entries of the circle’s menu work while it is open', async ({ page }) => {
-  await open(page);
-  await addSubject(page, 'Networks');
-  await addSubject(page, 'Databases');
-  const circle = page.getByRole('region', { name: 'Subjects and emphasis' });
-  const node = circle.getByRole('button', { name: /^Networks, position/ });
-
-  await node.click({ button: 'right' });
-  await expect(page.getByRole('menu')).toBeVisible();
-  await page.keyboard.press('Shift+J');
-  await expect(node).toHaveAccessibleName(/position 2 of 2/);
-
-  await expect(page.getByRole('menu')).toHaveCount(0);
-  await node.click({ button: 'right' });
-  await expect(page.getByRole('menu')).toBeVisible();
-  await page.keyboard.press('d');
-  await page.keyboard.press('d');
-  await expect(node).toHaveCount(0);
-});
-
 test('long blocks are not flagged, and short ones are warned once with a fix', async ({ page }) => {
   await open(page);
   // 20 h a week make a 400 min cycle: one long block, which the today page splits.
   await page.getByRole('textbox', { name: 'Net hours on Monday' }).fill('20');
   await page.keyboard.press('Tab');
   await addSubject(page, 'Networks');
-  const summary = page.getByRole('region', { name: 'Cycle length' });
-  await expect(summary.getByText(/Blocks under/)).toBeHidden();
+  const result = page.getByRole('region', { name: 'Your cycle' });
+  await expect(result.getByText(/Blocks under/)).toBeHidden();
 
-  const count = summary.getByLabel('Number of subjects in the cycle');
+  const count = page.getByRole('region', { name: 'Cycle length' }).getByLabel('Number of subjects in the cycle');
   await count.fill('10');
   await count.press('Tab');
   await expect(page.getByText(/Blocks under/)).toHaveCount(1);
-  await expect(summary.getByText('Blocks under 50 min. Raise your availability to 25 h a week or keep up to 8 subjects in the cycle.')).toBeVisible();
+  await expect(result.getByText('Blocks under 50 min. Raise your availability to 25 h a week or keep up to 8 subjects in the cycle.')).toBeVisible();
+
+  await result.getByRole('button', { name: 'Set 25 h a week' }).click();
+  await expect(result.getByText(/Blocks under/)).toBeHidden();
+  // Monday holds a day’s most, so the hour left over goes to rest days.
+  await expect(page.getByRole('textbox', { name: 'Net hours on Monday' })).toHaveValue('24');
+  await expect(page.getByRole('textbox', { name: 'Net hours on Tuesday' })).toHaveValue('0.5');
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByRole('textbox', { name: 'Net hours on Monday' })).toHaveValue('20');
 });

@@ -159,7 +159,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
     <section ref={panel} class="panel" aria-labelledby="availability-title">
       <ContextMenu>
         <ContextMenuTrigger render={<div />} className="select-text pointer-coarse:select-none" onPointerDownCapture={point} onContextMenuCapture={point}>
-        <PanelHeader id="availability-title" eyebrow={msg.step} title={msg.title}>
+        <PanelHeader id="availability-title" title={msg.title}>
           <div class="flex items-center gap-4">
             <p>
               <span class="num text-2xl font-semibold"><SlidingNumber value={hoursLabel(weeklyHours(days))} /></span>{' '}
@@ -189,7 +189,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
         <ul class="grid grid-cols-7 gap-1 px-3 py-4 sm:gap-2 sm:px-5">
           {days.map((day) => (
             <li key={day.day_index} data-day={day.day_index} class="flex min-w-0 flex-col items-center gap-2" style={{ '--col': day.day_index }}>
-              <div class="h-40 w-full">
+              <div class="h-20 w-full">
                 <HourBlocks hours={day.net_hours} scale={scale} name={weekdayNames()[day.day_index]} onChange={(h) => onChange(day.day_index, h)} />
               </div>
               <label

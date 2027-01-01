@@ -23,7 +23,7 @@ test('a backup is exported and restored, and the restore can be undone', async (
 
   await menu('Restore defaults');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Erase everything' }).click();
-  const listed = page.getByText('No subjects yet');
+  const listed = page.getByText('Your cycle is empty');
   await close();
   await expect(listed).toBeVisible();
 

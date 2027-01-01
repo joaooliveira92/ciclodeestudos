@@ -21,7 +21,6 @@ export default {
   correct: 'Correct answers',
   target: 'Accuracy target',
   lateTopics: 'Topics behind',
-  record: 'Record questions',
   topic: 'topic',
   topics: 'topics',
   questions: 'questions',

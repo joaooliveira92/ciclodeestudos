@@ -1,4 +1,5 @@
 import type { Config, Day, Subject } from '../db/types';
+import { HOURS_MAX } from './parse';
 
 export const weeklyHours = (days: Day[]) => days.reduce((sum, d) => sum + d.net_hours, 0);
 
@@ -18,9 +19,19 @@ export const isActive = (s: Subject) => s.name.trim() !== '';
  */
 export const isTooShort = (minutes: number, config: Config) => Math.round(minutes) < config.ideal_min_minutes;
 
+/** Whole minutes adding up to the rounded total: what is left over goes to the largest fractions, earliest first on a tie. */
+function wholeMinutes(exact: number[]) {
+  const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
+  const minutes = exact.map(Math.floor);
+  const left = Math.round(sum(exact)) - sum(minutes);
+  const byFraction = exact.map((_, i) => i).sort((a, b) => exact[b] - minutes[b] - (exact[a] - minutes[a]));
+  for (const i of byFraction.slice(0, left)) minutes[i]++;
+  return minutes;
+}
+
 export interface CycleItem {
   subject: Subject;
-  /** Unrounded; null while the subject count is unknown. */
+  /** Whole minutes; null while the subject count is unknown. */
   allocated: number | null;
 }
 
@@ -31,21 +42,14 @@ export function buildCycle(days: Day[], config: Config, subjects: Subject[]) {
   const active = subjects.filter(isActive).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
   // Until a number is typed, the cycle is shared by the subjects registered.
   const base = baseMinutesPerSubject(minutes, config.target_subject_count ?? active.length);
-  const items: CycleItem[] = active.map((subject) => ({
-    subject,
-    allocated: base === null ? null : base * subject.emphasis,
-  }));
+  const shares = base === null ? null : wholeMinutes(active.map((subject) => base * subject.emphasis));
+  const items: CycleItem[] = active.map((subject, i) => ({ subject, allocated: shares && shares[i] }));
 
-  let totals: { total: number; delta: number; hasRoundingGap: boolean } | null = null;
-  if (base !== null) {
-    const sum = items.reduce((acc, i) => acc + i.allocated!, 0);
-    const roundedCards = items.reduce((acc, i) => acc + Math.round(i.allocated!), 0);
-    totals = {
-      total: Math.round(sum),
-      // Between the two numbers shown, so the footer adds up.
-      delta: Math.round(sum) - Math.round(minutes),
-      hasRoundingGap: roundedCards !== Math.round(sum),
-    };
+  let totals: { total: number; delta: number } | null = null;
+  if (shares) {
+    const total = shares.reduce((a, b) => a + b, 0);
+    // Between the two numbers shown, so the footer adds up.
+    totals = { total, delta: total - Math.round(minutes) };
   }
 
   return { weekly, hours, minutes, base, items, totals };
@@ -64,16 +68,34 @@ export function shortBlocks(items: CycleItem[], base: number | null, config: Con
   // With a number typed and no subject yet, the average is all there is to judge.
   if (items.length ? short.length === 0 : !isTooShort(base, config)) return null;
   const min = config.ideal_min_minutes;
-  // The least that is shown as `min`.
-  const least = min - 0.5;
-  if (!isTooShort(base, config)) {
-    return { kind: 'emphasis', names: short.map((i) => i.subject.name), emphasis: Math.ceil((least / base) * 10) / 10 };
+  // Of `min` or more, and not below it: a share of 49.5 can be rounded either way.
+  if (base >= min) {
+    return { kind: 'emphasis', names: short.map((i) => i.subject.name), emphasis: Math.ceil((min / base) * 10) / 10 };
   }
   const count = config.target_subject_count ?? items.length;
   return {
     kind: 'average',
     hours: Math.ceil((min * count * config.cycle_divisor) / 6) / 10,
     // The cycle is `base * count` minutes long.
-    subjects: Math.floor((base * count) / least),
+    subjects: Math.floor((base * count) / min),
   };
+}
+
+/**
+ * The days to change for the week to reach `weekly` hours: half an hour at a time, to the studied day with the
+ * fewest. Rest days are used only once those are full.
+ */
+export function raiseWeek(days: Day[], weekly: number): Day[] {
+  const next = days.map((d) => ({ ...d }));
+  const studied = next.filter((d) => d.net_hours > 0);
+  let missing = weekly - weeklyHours(days);
+  while (missing > 1e-9) {
+    const room = (days: Day[]) => days.filter((d) => d.net_hours < HOURS_MAX);
+    const day = (room(studied).length ? room(studied) : room(next)).sort((a, b) => a.net_hours - b.net_hours)[0];
+    if (!day) break;
+    const step = Math.min(0.5, missing, HOURS_MAX - day.net_hours);
+    day.net_hours = Math.round((day.net_hours + step) * 100) / 100;
+    missing -= step;
+  }
+  return next.filter((d, i) => d.net_hours !== days[i].net_hours);
 }

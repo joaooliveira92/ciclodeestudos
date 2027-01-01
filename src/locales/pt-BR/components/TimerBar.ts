@@ -25,7 +25,7 @@ const pt: typeof en = {
   switchClock: 'Clique duas vezes para alternar entre tempo restante e decorrido',
   countdown: 'Regressiva',
   countdownLabel: 'Contagem regressiva em minutos (opcional)',
-  block: (minutes: number) => `Bloco: ${minutes} min`,
+  block: (minutes: number) => `Usar bloco: ${minutes} min`,
   blockDone: 'Bloco concluído: hora de parar ou revisar.',
   silence: 'Silenciar',
   onBreak: 'Pausa',

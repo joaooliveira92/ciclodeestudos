@@ -415,52 +415,6 @@
   }
 }
 
-/* ── Study cycle circle ──────────────────────────────────────────────── */
-
-.cycle-node {
-  transition:
-    left 400ms var(--ease-glide),
-    top 400ms var(--ease-glide);
-}
-
-.cycle-tree button[data-subject-node] {
-  transition:
-    width 200ms var(--ease-glide),
-    height 200ms var(--ease-glide),
-    background-color 150ms ease,
-    box-shadow 200ms ease,
-    scale 200ms var(--ease-glide);
-}
-
-.cycle-slice {
-  transition:
-    stroke-width 200ms var(--ease-glide),
-    opacity 200ms ease;
-}
-
-/* The lit way from the cycle to a subject draws itself. */
-.cycle-branch {
-  stroke-dasharray: 1;
-  animation: branch 350ms var(--ease-glide);
-}
-
-@keyframes branch {
-  from {
-    stroke-dashoffset: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cycle-node,
-  .cycle-tree button[data-subject-node],
-  .cycle-slice {
-    transition: none;
-  }
-  .cycle-branch {
-    animation: none;
-  }
-}
-
 /* ── Cycle rows ──────────────────────────────────────────────────────── */
 
 /*
@@ -557,11 +511,6 @@
   scale: 1 1;
 }
 
-.cycle-arrow {
-  display: inline-block;
-  transition: translate 300ms var(--ease-glide);
-}
-
 /* One row in focus: the rest recede. */
 .cycle-list:has(.cycle-row[data-popup-open]) .cycle-row:not([data-popup-open]) {
   opacity: 0.4;
@@ -579,9 +528,6 @@
   .cycle-row:hover .cycle-ruler-fill {
     scale: 1 1;
   }
-  .cycle-row:hover .cycle-arrow {
-    translate: 4px 0;
-  }
   /* Late enough that crossing the list doesn't make it flicker. */
   .cycle-list:has(.cycle-row:hover) .cycle-row:not(:hover, [data-popup-open]) {
     opacity: 0.45;
@@ -594,8 +540,7 @@
   .cycle-row::before,
   .cycle-row::after,
   .cycle-ruler,
-  .cycle-ruler-fill,
-  .cycle-arrow {
+  .cycle-ruler-fill {
     transition: none;
   }
   .cycle-row:hover {
