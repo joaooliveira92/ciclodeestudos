@@ -1,13 +1,13 @@
 import { ArrowLeft, ArrowRight, Check, Sprout } from 'lucide-preact';
+import type { ComponentChildren } from 'preact';
 import { useRef, useState } from 'preact/hooks';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from '@/components/ui/field';
+import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { EXPERIENCE_LEVELS, type ExperienceLevel, type OnboardingInput } from '../db/types';
 import { careerAreas } from '../domain/areas';
 import { formatDate } from '../domain/date';
@@ -18,7 +18,9 @@ import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/OnboardingWizard';
 import pt from '../locales/pt-BR/components/OnboardingWizard';
 import { useToday } from '../state/useToday';
+import { AreaInput } from './AreaInput';
 import { DatePicker } from './DatePicker';
+import { Hint } from './Hint';
 import { Modal } from './Modal';
 
 const msg = messages(en, pt);
@@ -28,9 +30,6 @@ interface Props {
   onClose: () => void;
   onComplete: (input: OnboardingInput) => Promise<void>;
 }
-
-/** An area outside the list: it adds no subjects. */
-const OTHER = 'other';
 
 /** What is wrong with a control, and the link from the control to it. */
 const invalid = (id: string, error: unknown) =>
@@ -43,6 +42,19 @@ function Wrong({ id, error }: { id: string; error: string | false }) {
 /** Taller than the registry's, to give a finger room. */
 const INPUT = 'h-10 px-3 pointer-coarse:h-11';
 
+/** The routine step's controls answer the pointer; a wrong one keeps its red border. */
+const HOVER = 'not-aria-invalid:hover:border-fg-3';
+
+/** A label and the note that explains it. */
+function Explained({ about, text, children }: { about: string; text: string; children: ComponentChildren }) {
+  return (
+    <div class="flex items-center gap-1">
+      {children}
+      <Hint label={msg.about(about)} text={text} />
+    </div>
+  );
+}
+
 /** The set-up of a brand-new app, one step at a time. It holds what was typed while closed. */
 export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const today = useToday();
@@ -51,7 +63,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const [tried, setTried] = useState(false);
   const [saving, setSaving] = useState(false);
   const [fullName, setFullName] = useState('');
-  // The area's id, or `OTHER`: its name follows the language.
+  // Picked from the list or typed: only a listed name adds subjects.
   const [area, setArea] = useState('');
   const [goal, setGoal] = useState('');
   const [level, setLevel] = useState<ExperienceLevel>('beginner');
@@ -61,10 +73,9 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const [rampUp, setRampUp] = useState(false);
   const form = useRef<HTMLFormElement>(null);
 
-  // None for an area outside the list.
+  // None for a field outside the list.
   const areas = careerAreas();
-  const chosen = areas.find((a) => a.id === area);
-  const areaName = (id: string) => areas.find((a) => a.id === id)?.name ?? msg.otherArea;
+  const chosen = areas.find((a) => a.name.toLocaleLowerCase() === area.trim().toLocaleLowerCase());
   const subjects = chosen?.subjects ?? [];
   const parsed = parseDecimal(hoursText);
   const hours = parsed !== null && parsed >= 0.25 && parsed <= HOURS_MAX ? clampHours(parsed) : null;
@@ -72,7 +83,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const errors = [
     {
       name: !fullName.trim() && msg.errors.name,
-      area: !area && msg.errors.area,
+      area: !area.trim() && msg.errors.area,
     },
     {
       goal: !goal.trim() && msg.errors.goal,
@@ -99,7 +110,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
     setTried(false);
     if (!last) return setStep(step + 1);
     setSaving(true);
-    await onComplete({ fullName, targetArea: areaName(area), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects });
+    await onComplete({ fullName, targetArea: chosen?.name ?? area.trim(), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects });
     setSaving(false);
   };
 
@@ -132,20 +143,18 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
             </Field>
             <Field data-invalid={tried && !!profile.area}>
               <FieldLabel htmlFor="onboarding-area">{msg.area}</FieldLabel>
-              <Select value={area || null} onValueChange={(value) => setArea(value as string)}>
-                <SelectTrigger id="onboarding-area" className="h-10 w-full rounded-lg pointer-coarse:h-11" {...invalid('onboarding-area', tried && profile.area)}>
-                  <SelectValue>{(value: string | null) => (value ? areaName(value) : <span class="text-fg-3">{msg.areaPlaceholder}</span>)}</SelectValue>
-                </SelectTrigger>
-                <SelectContent alignItemWithTrigger={false}>
-                  {[...areas.map((a) => a.id), OTHER].map((id) => (
-                    <SelectItem key={id} value={id}>
-                      {areaName(id)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <AreaInput
+                id="onboarding-area"
+                className={INPUT}
+                required
+                placeholder={msg.areaPlaceholder}
+                value={area}
+                onChange={setArea}
+                suggestions={areas.map((a) => a.name)}
+                {...invalid('onboarding-area', tried && profile.area)}
+              />
               <Wrong id="onboarding-area" error={tried && profile.area} />
-              {area && subjects.length === 0 && <FieldDescription>{msg.noSubjects}</FieldDescription>}
+              {area.trim() && subjects.length === 0 && <FieldDescription>{msg.noSubjects}</FieldDescription>}
             </Field>
             {subjects.length > 0 && (
               <section class="rounded-lg border border-line bg-surface p-4" aria-labelledby="onboarding-subjects">
@@ -166,10 +175,12 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
         ) : (
           <FieldGroup key="routine" className="gap-7">
             <Field data-invalid={tried && !!routine.goal}>
-              <FieldLabel htmlFor="onboarding-goal">{msg.goal}</FieldLabel>
+              <Explained about={msg.goal} text={msg.tips.goal}>
+                <FieldLabel htmlFor="onboarding-goal">{msg.goal}</FieldLabel>
+              </Explained>
               <Input
                 id="onboarding-goal"
-                className={INPUT}
+                className={`${INPUT} ${HOVER}`}
                 required
                 autoFocus
                 placeholder={msg.goalPlaceholder}
@@ -179,11 +190,13 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
               />
               <Wrong id="onboarding-goal" error={tried && routine.goal} />
             </Field>
-            <FieldSet className="gap-3">
-              <FieldLegend variant="label">{msg.level}</FieldLegend>
+            <Field className="gap-3">
+              <Explained about={msg.level} text={msg.tips.level(RAMP_CAP)}>
+                <span class="text-sm font-medium">{msg.level}</span>
+              </Explained>
               <RadioGroup aria-label={msg.level} className="gap-3 sm:grid-cols-3" value={level} onValueChange={(value) => setLevel(value as ExperienceLevel)}>
                 {EXPERIENCE_LEVELS.map((value) => (
-                  <FieldLabel key={value} htmlFor={`onboarding-${value}`} className="border-line-strong has-data-checked:border-fg">
+                  <FieldLabel key={value} htmlFor={`onboarding-${value}`} className="cursor-pointer border-line-strong transition-colors hover:border-fg-3 has-data-checked:border-fg">
                     <Field orientation="horizontal" className="min-h-11">
                       <RadioGroupItem value={value} id={`onboarding-${value}`} />
                       {msg.levels[value]}
@@ -191,11 +204,13 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
                   </FieldLabel>
                 ))}
               </RadioGroup>
-            </FieldSet>
+            </Field>
             <div class="grid items-start gap-7 sm:grid-cols-2 sm:gap-5">
               {/* A past date is wrong as soon as it is picked; a missing one, only on trying to go on. */}
               <Field data-invalid={!!routine.exam && (tried || examDate !== null)}>
-                <FieldLabel>{msg.examDate}</FieldLabel>
+                <Explained about={msg.examDate} text={msg.tips.examDate}>
+                  <FieldLabel>{msg.examDate}</FieldLabel>
+                </Explained>
                 <DatePicker
                   label={msg.examDate}
                   value={undecided ? null : examDate}
@@ -203,21 +218,23 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
                     setExamDate(value);
                     setUndecided(false);
                   }}
-                  class={`h-10 w-full rounded-lg border border-input px-3 text-sm pointer-coarse:h-11 ${undecided ? 'opacity-50' : ''}`}
+                  class={`h-10 w-full rounded-lg border border-input px-3 text-sm transition-colors hover:border-fg-3 pointer-coarse:h-11 ${undecided ? 'opacity-50' : ''}`}
                 />
                 <Field orientation="horizontal" className="min-h-8 pointer-coarse:min-h-11">
-                  <Checkbox id="onboarding-undecided" checked={undecided} onCheckedChange={(checked) => setUndecided(checked === true)} />
-                  <FieldLabel htmlFor="onboarding-undecided" className="font-normal">
+                  <Checkbox id="onboarding-undecided" className="cursor-pointer hover:border-fg-3" checked={undecided} onCheckedChange={(checked) => setUndecided(checked === true)} />
+                  <FieldLabel htmlFor="onboarding-undecided" className="cursor-pointer font-normal hover:text-fg">
                     {msg.undecided}
                   </FieldLabel>
                 </Field>
                 {routine.exam && (tried || examDate !== null) && <FieldError>{routine.exam}</FieldError>}
               </Field>
               <Field data-invalid={tried && !!routine.hours}>
-                <FieldLabel htmlFor="onboarding-hours">{msg.hours}</FieldLabel>
+                <Explained about={msg.hours} text={msg.tips.hours}>
+                  <FieldLabel htmlFor="onboarding-hours">{msg.hours}</FieldLabel>
+                </Explained>
                 <Input
                   id="onboarding-hours"
-                  className={`num ${INPUT}`}
+                  className={`num ${INPUT} ${HOVER}`}
                   inputMode="decimal"
                   required
                   value={hoursText}
