@@ -1,6 +1,8 @@
 import { BookOpen, CalendarClock, Database, Download, Languages, RotateCcw, Search, SunMoon, Target, Timer, Upload, UserRound, X } from 'lucide-preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { downloadBackup, restoreBackup } from '../backup';
+import { formatDate } from '../domain/date';
+import { useBackupLog } from '../state/backupLog';
 import type { Backup, ProfilePatch, QuestionTopic, StudentProfile, Subject } from '../db/types';
 import { normalize } from '../domain/catalog';
 import { confirm } from '../state/confirm';
@@ -38,6 +40,9 @@ const msg = messages(
     languageNotKept: 'O navegador não deixa guardar a escolha do idioma.',
     exportTitle: 'Exportar',
     exportText: 'Baixa um arquivo com todos os seus dados.',
+    lastBackup: (date: string) => `Último backup neste aparelho: ${date}.`,
+    noBackup: 'Nenhum backup feito neste aparelho.',
+    mayDiscard: 'O navegador pode apagar os dados para liberar espaço. Mantenha um backup recente.',
     exportButton: 'Exportar backup',
     importTitle: 'Restaurar',
     importText: 'Substitui os dados atuais pelos de um arquivo de backup.',
@@ -77,6 +82,9 @@ const msg = messages(
     languageNotKept: 'The browser doesn’t allow the language choice to be saved.',
     exportTitle: 'Export',
     exportText: 'Downloads a file with all your data.',
+    lastBackup: (date: string) => `Last backup on this device: ${date}.`,
+    noBackup: 'No backup made on this device.',
+    mayDiscard: 'The browser may delete the data to free up space. Keep a recent backup.',
     exportButton: 'Export backup',
     importTitle: 'Restore',
     importText: 'Replaces the current data with a backup file’s.',
@@ -221,6 +229,12 @@ function Action({ command, title, description, label, Icon, danger = false, onCl
 function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'onExport' | 'onImport' | 'onReset'>) {
   const list = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
+  const { last } = useBackupLog();
+  // Only a plain "no" is worth a warning: a browser that can't say is left alone.
+  const [mayDiscard, setMayDiscard] = useState(false);
+  useEffect(() => {
+    navigator.storage?.persisted?.().then((kept) => setMayDiscard(!kept), () => {});
+  }, []);
   // Asked for by its keyboard command.
   useEffect(() => {
     if (action) list.current!.querySelector<HTMLElement>(`[data-cmd=${action}]`)!.click();
@@ -230,7 +244,7 @@ function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'o
       <Action
         command="settings-export"
         title={msg.exportTitle}
-        description={msg.exportText}
+        description={`${msg.exportText} ${last === null ? msg.noBackup : msg.lastBackup(formatDate(last))}`}
         label={msg.exportButton}
         Icon={Download}
         onClick={() => void downloadBackup(onExport)}
@@ -258,6 +272,7 @@ function Data({ action, onExport, onImport, onReset }: Pick<Props, 'action' | 'o
           }).then((yes) => yes && onReset())
         }
       />
+      {mayDiscard && <p class="py-3 text-xs text-warn">{msg.mayDiscard}</p>}
       <input
         ref={file}
         type="file"

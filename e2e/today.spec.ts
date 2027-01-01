@@ -37,3 +37,27 @@ test('a review due today is recorded from "Hoje"', async ({ page }) => {
   await popover.getByRole('textbox').nth(1).press('Enter');
   await expect(reviews).toContainText('Nenhuma revisão pendente.');
 });
+
+test('"Hoje" asks for a backup once there is history, until one is exported', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'Redes');
+  await open(page, '#hoje');
+  const reminder = page.getByRole('region', { name: 'Guarde uma cópia do seu histórico' });
+  await expect(reminder).toHaveCount(0);
+
+  await open(page, '#questoes');
+  await page.getByRole('button', { name: 'Novo assunto' }).first().click();
+  const add = page.getByRole('dialog');
+  await add.getByRole('textbox', { name: 'Assunto' }).fill('Roteamento');
+  await add.getByRole('button', { name: 'Adicionar' }).click();
+  await expect(add).toBeHidden();
+
+  await open(page, '#hoje');
+  const downloading = page.waitForEvent('download');
+  await reminder.getByRole('button', { name: 'Exportar backup' }).click();
+  await downloading;
+  await expect(reminder).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Estude agora' })).toBeVisible();
+  await expect(reminder).toHaveCount(0);
+});
