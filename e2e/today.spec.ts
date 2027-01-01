@@ -61,3 +61,22 @@ test('"Hoje" asks for a backup once there is history, until one is exported', as
   await expect(page.getByRole('region', { name: 'Estude agora' })).toBeVisible();
   await expect(reminder).toHaveCount(0);
 });
+
+test('"Hoje" says how the week stands against the plan once something was studied', async ({ page }) => {
+  // A Wednesday.
+  await page.clock.install({ time: new Date('2030-03-13T15:00:00Z') });
+  await open(page);
+  await addSubject(page, 'Redes');
+  await open(page, '#hoje');
+  const effort = page.getByRole('region', { name: 'Seu ritmo' });
+  await expect(effort).not.toContainText('plano');
+
+  await page.getByRole('button', { name: /^Começar \d/ }).click();
+  await page.clock.fastForward('01:00');
+  const bar = page.getByRole('contentinfo', { name: 'Cronômetro' });
+  await bar.getByRole('button', { name: 'Pausar' }).click();
+  await bar.getByRole('button', { name: 'Salvar' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Salvar atividade' }).click();
+  await expect(effort).toContainText('em dia com o plano');
+  await expect(effort).toContainText('por dia nos 5 dias de estudo que restam');
+});

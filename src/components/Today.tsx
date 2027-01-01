@@ -6,10 +6,10 @@ import { backupDue, hasHistory } from '../domain/backup';
 import { formatDate } from '../domain/date';
 import { currentStreak, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
-import { hoursOn, weekDates } from '../domain/calendar';
+import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatHoursMinutes } from '../domain/format';
 import { daysBetween, ROUND_LABELS } from '../domain/questions';
-import { dueReviews, nextStudy } from '../domain/today';
+import { dueReviews, nextStudy, weekReview, type WeekReview } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
 import { snoozeBackup, useBackupLog } from '../state/backupLog';
@@ -37,6 +37,16 @@ const msg = messages(
     progress: 'Seu ritmo',
     today: 'Hoje',
     week: 'Semana',
+    weekOf: (from: string, to: string) => `${from} a ${to}`,
+    behind: (time: string) => `Você está ${time} atrás do plano.`,
+    onPlan: 'Você está em dia com o plano.',
+    met: 'Plano da semana cumprido.',
+    catchUp: (time: string, n: number) =>
+      n === 1 ? `Falta ${time} no último dia de estudo da semana.` : `Para fechar a semana: ${time} por dia nos ${n} dias de estudo que restam.`,
+    missed: (time: string) => `Não há mais dias de estudo nesta semana. Faltou ${time}.`,
+    keepsMissing: 'Nas últimas 3 semanas você ficou abaixo de 90% do plano. Talvez ele esteja pesado demais.',
+    adjust: 'Rever minhas horas',
+    basis: 'Semanas passadas são comparadas com a disponibilidade atual, contando a partir do primeiro estudo.',
     of: (done: string, planned: string) => `${done} de ${planned}`,
     streak: 'Sequência',
     days: (n: number) => (n === 1 ? '1 dia' : `${n} dias`),
@@ -71,6 +81,16 @@ const msg = messages(
     progress: 'Your pace',
     today: 'Today',
     week: 'Week',
+    weekOf: (from: string, to: string) => `${from} to ${to}`,
+    behind: (time: string) => `You are ${time} behind plan.`,
+    onPlan: 'You are on plan.',
+    met: 'This week’s plan is met.',
+    catchUp: (time: string, n: number) =>
+      n === 1 ? `${time} to go on the week’s last study day.` : `To finish the week: ${time} a day over the ${n} study days left.`,
+    missed: (time: string) => `No study days left this week. You were ${time} short.`,
+    keepsMissing: 'You were under 90% of the plan in each of the last 3 weeks. It may be too heavy.',
+    adjust: 'Review my hours',
+    basis: 'Past weeks are compared with your current availability, counting from your first study.',
     of: (done: string, planned: string) => `${done} of ${planned}`,
     streak: 'Streak',
     days: (n: number) => (n === 1 ? '1 day' : `${n} days`),
@@ -121,6 +141,30 @@ function Meter({ label, done, planned }: { label: string; done: number; planned:
   );
 }
 
+function Verdict({ review }: { review: WeekReview }) {
+  const { behind, left, daysLeft, keepsMissing } = review;
+  return (
+    <div class="space-y-1">
+      <p class={`font-semibold ${behind > 0 ? 'text-warn' : 'text-ok'}`}>
+        {left === 0 ? msg.met : behind > 0 ? msg.behind(duration(behind)) : msg.onPlan}
+      </p>
+      {left > 0 && (
+        <p class="text-xs text-fg-2">
+          {daysLeft > 0 ? msg.catchUp(duration(Math.ceil(left / daysLeft)), daysLeft) : msg.missed(duration(left))}
+        </p>
+      )}
+      {keepsMissing && (
+        <p class="text-xs text-fg-2">
+          {msg.keepsMissing}{' '}
+          <a class="underline" href="#ciclo">
+            {msg.adjust}
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   state: AppState;
   /** The ledger as the screens count it. */
@@ -141,6 +185,7 @@ export function Today({ state, questions, items, onSetRound, onExport }: Props) 
   const studied = studiedDays(state.studyLog, today);
   const streak = currentStreak(studied, today);
   const week = weekDates(today).reduce((sum, date) => sum + (studied.get(date) ?? 0), 0);
+  const review = weekReview(state.days, studied, today);
   const examIn = state.profile.exam_date === null ? null : daysBetween(today, state.profile.exam_date);
   const names = new Map(state.subjects.map((s) => [s.id, s.name]));
   const minutes = next?.minutes == null ? null : Math.min(next.minutes, MAX_ACTIVITY_MINUTES);
@@ -251,8 +296,13 @@ export function Today({ state, questions, items, onSetRound, onExport }: Props) 
       <section class="panel min-w-0 lg:col-span-5" aria-labelledby="today-effort">
         <PanelHeader id="today-effort" eyebrow={msg.effort} title={msg.progress} />
         <div class="space-y-4 px-5 py-5">
+          {review && <Verdict review={review} />}
           <Meter label={msg.today} done={studied.get(today) ?? 0} planned={Math.round(hoursOn(state.days, today) * 60)} />
-          <Meter label={msg.week} done={week} planned={Math.round(weeklyHours(state.days) * 60)} />
+          <Meter label={msg.week} done={week} planned={review?.weeks[0].planned ?? Math.round(weeklyHours(state.days) * 60)} />
+          {review?.weeks.slice(1).map(({ from, planned, done }) => (
+            <Meter key={from} label={msg.weekOf(shortDate(from), shortDate(addDays(from, 6)))} done={done} planned={planned} />
+          ))}
+          {review && review.weeks.length > 1 && <p class="text-xs text-fg-2">{msg.basis}</p>}
           <p class="flex justify-between gap-3 text-xs">
             <span class="text-fg-2">{msg.streak}</span>
             <span class="num">{msg.days(streak)}</span>

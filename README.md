@@ -50,6 +50,11 @@ otherwise the next of the cycle) with a button that starts its countdown, lists 
 record, and shows the time studied today and this week (Monday to Sunday) against the availability, the streak and
 the days to the exam.
 
+Once something was studied, `Hoje` also says whether the week is on plan (by what was planned up to yesterday), the
+time a day that would meet it over the study days left, and the three weeks before. Three whole weeks in a row under
+90% of the plan bring a suggestion to review the hours. Past availability isn't stored, so every week is compared with
+the current one.
+
 `Controle de Questões` tracks each topic of a `Ciclo Pré` subject through a first study and its reviews, by default
 four, due 1, 7, 30 and 40 days after the pass before. `Configurações` > `Intervalos de revisão` changes the days and
 how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Estatísticas` counts each pass's questions on that pass's date.
