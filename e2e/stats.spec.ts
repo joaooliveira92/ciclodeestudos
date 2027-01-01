@@ -163,7 +163,7 @@ test('the countdown and the study hours start from what is recorded', async ({ p
   await add.getByRole('button', { name: 'Add' }).click();
   await expect(add).toBeHidden();
   await open(page, '#today');
-  await expect(page.getByRole('region', { name: 'Your pace' })).toContainText('Questions per day1 until the exam; you do 0');
+  await expect(page.getByRole('region', { name: 'Your pace' })).toContainText('Questions a day1 until the exam; you do 0');
 });
 
 test('a subject and a topic can have their own accuracy target', async ({ page }) => {

@@ -19,7 +19,7 @@ test('the language changes at once, keeping what is on screen, and stays after a
   // The database answers in the same language.
   await settings.getByRole('button', { name: 'Disciplinas e assuntos' }).click();
   const topics = settings.getByRole('region', { name: 'Assuntos de Criminal Law' });
-  await topics.getByText('Assuntos sugeridos').click();
+  await topics.getByText('Sugestões de assuntos').click();
   await expect(topics.getByRole('button', { name: 'Adicionar o assunto Penas' })).toBeVisible();
 
   await page.reload();

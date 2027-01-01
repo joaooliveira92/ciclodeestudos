@@ -23,7 +23,7 @@ describe('subject catalog', () => {
       expect(topics.length, name).toBeGreaterThan(0);
       expect(new Set(topics).size, name).toBe(topics.length);
     }
-    expect(suggestedTopics('  direito   PENAL ')).toEqual(suggestedTopics('Criminal Law'));
+    expect(suggestedTopics('  criminal   LAW ')).toEqual(suggestedTopics('Criminal Law'));
     expect(suggestedTopics('Networks')).toEqual([]);
   });
 });

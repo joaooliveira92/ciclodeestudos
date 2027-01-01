@@ -24,9 +24,9 @@ that there are no others. "Proved" says how:
 | H10 | A date survives the trip through the calendar (years 1900–2999) | All cases |
 | H11 | A month grid is whole Monday–Sunday weeks with each day of the month once (1900–2999) | All cases |
 | H12 | `mondayOf` is a Monday at most six days back (1900–2999) | All cases |
-| H13 | "Concluir bloco" visits every named subject in order and wraps | Argument; all cases to 8 |
+| H13 | "Finish block" visits every named subject in order and wraps | Argument; all cases to 8 |
 | H14 | Period totals equal the sum of the daily columns | Argument; sampled |
-| H15 | Every topic is in exactly one row of "Por disciplina" | Argument; sampled |
+| H15 | Every topic is in exactly one row of "By subject" | Argument; sampled |
 | H16 | What a field accepts, the database accepts (hours, points, weight, counters) | Sampled |
 | H17 | Catalog suggestions have distinct DOM ids | All cases |
 | H18 | A subject with fewer than 30 answers is left out of the projected score, never counted as zero | Sampled |
@@ -103,7 +103,7 @@ These did not hold at first. Each is now enforced, with a test in `tests/invaria
 | F7 | A field shows the value it holds | Values are kept to two decimals; longer saved ones are rounded on open |
 | F8 | Subject names are unique, ignoring case, accents and spacing | Refused on add and rename |
 | F9 | Suggestions have distinct DOM ids | `normalize` collapses spaces; all catalog names retyped with other spacing and punctuation |
-| F14 | "Revisar hoje" means today | The filter holds no date; `useToday` renews it past midnight (`e2e/day.spec.ts`) |
+| F14 | "Review today" means today | The filter holds no date; `useToday` renews it past midnight (`e2e/day.spec.ts`) |
 | F15 | A failed upgrade does not look like lost data | It has its own notice, which says the data is still stored (`e2e/upgrade.spec.ts`) |
 
 F3, F4 and F8 are kept on the way in. Topics and names saved before this can still break them: they are not
@@ -117,7 +117,7 @@ tampering.
 
 | # | Expected | Counterexample | What the student sees | Possible fix | Test |
 |---|---|---|---|---|---|
-| F10 | Suggested ênfases are numbers | Points `1` followed by 308 zeros, weight 2 | "Calcular ênfase" fails to save | Cap points and weight | yes |
+| F10 | Suggested emphases are numbers | Points `1` followed by 308 zeros, weight 2 | "Calculate emphasis" fails to save | Cap points and weight | yes |
 | F11 | Dates stay `YYYY-MM-DD` | Study date 31/12/9999 | Review dates like `+010000-01` | Cap the year | yes |
 | F12 | A segment fills only when its share is done | Total 10¹², current one short of half | The 50% segment fills early | Cap totals | yes |
 | F13 | Stored dates are real | Insert `2026-99-99` outside the UI | The ledger throws on render | Stricter `CHECK` | yes |

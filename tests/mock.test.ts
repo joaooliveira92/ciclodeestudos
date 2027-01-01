@@ -6,7 +6,7 @@ import { evolution, mockProblem, mockResults } from '../src/domain/mock';
 import { bySubject } from '../src/domain/stats';
 
 const sqlite3 = await sqlite3InitModule();
-const exam: MockExamInput = { date: '2026-03-01', title: 'Simulado 1', total: 50, correct: 30, score: null, notes: '', results: [] };
+const exam: MockExamInput = { date: '2026-03-01', title: 'Mock 1', total: 50, correct: 30, score: null, notes: '', results: [] };
 const share = (subjectId: number | null, total: number, correct: number) => ({ subjectId, total, correct });
 
 function withSubject() {

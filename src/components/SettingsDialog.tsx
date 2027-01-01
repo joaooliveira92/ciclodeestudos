@@ -6,7 +6,7 @@ import type { Backup, ProfilePatch, QuestionTopic, StudentProfile, Subject } fro
 import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
 import { common } from '../i18n/common';
-import { locale, messages } from '../i18n/locale';
+import { locale, localized, messages } from '../i18n/locale';
 import type { SettingsAction, SettingsSection } from '../state/settings';
 import { useTheme } from '../state/theme';
 import { useShowElapsed } from '../state/timer';
@@ -46,18 +46,20 @@ interface Props extends PreferenceProps {
 }
 
 /** `terms` are the other words a search may use for a section; `hue` is the colour of its icon. */
-const SECTIONS = (
-  [
-    ['subjects', BookOpen, 'study', 1],
-    ['reviews', CalendarClock, 'study', 3],
-    ['target', Target, 'study', 6],
-    ['timer', Timer, 'study', 4],
-    ['profile', UserRound, 'you', 7],
-    ['appearance', SunMoon, 'you', 5],
-    ['language', Languages, 'you', 2],
-    ['data', Database, 'data', 1],
-  ] as const
-).map(([id, Icon, group, hue]) => ({ id, Icon, group, hue, ...msg.sections[id] }));
+const SECTIONS = localized(() =>
+  (
+    [
+      ['subjects', BookOpen, 'study', 1],
+      ['reviews', CalendarClock, 'study', 3],
+      ['target', Target, 'study', 6],
+      ['timer', Timer, 'study', 4],
+      ['profile', UserRound, 'you', 7],
+      ['appearance', SunMoon, 'you', 5],
+      ['language', Languages, 'you', 2],
+      ['data', Database, 'data', 1],
+    ] as const
+  ).map(([id, Icon, group, hue]) => ({ id, Icon, group, hue, ...msg.sections[id] })),
+);
 
 const GROUPS = ['study', 'you', 'data'] as const;
 
@@ -91,7 +93,7 @@ export function SettingsDialog({ titleId, initial, onClose, ...props }: Props) {
   const values = useValues(props);
   const backup = useBackupSummary();
   const words = normalize(query).split(' ').filter(Boolean);
-  const matches = SECTIONS.filter((s) => {
+  const matches = SECTIONS().filter((s) => {
     const text = normalize(`${s.title} ${s.description} ${s.terms}`);
     return words.every((word) => text.includes(word));
   });

@@ -8,17 +8,17 @@ In order. Items come from gaps noted in pull requests, `INVARIANTS.md` and a rev
 
 ## Next
 
-- [x] **"Revisar hoje" after midnight** (F14): the filter keeps the day it was chosen on.
+- [x] **"Review today" after midnight** (F14): the filter keeps the day it was chosen on.
 - [x] **A failed database upgrade** (F15) should say so, not open an empty app.
-- [x] **First run:** until a number of subjects is typed, "Seu ciclo" uses the number registered.
-- [x] **Step labels:** "Etapa" numbers only the `Ciclo Pré` sequence; the Execução cards say "Execução".
-- [x] **Phones:** "Seu ciclo" stays below the steps, with a "Ver seu ciclo" button above them.
+- [x] **First run:** until a number of subjects is typed, "Your cycle" uses the number registered.
+- [x] **Step labels:** "Step" numbers only the study cycle sequence; the progress cards say "Progress".
+- [x] **Phones:** "Your cycle" stays below the steps, with a "See your cycle" button above them.
 - [ ] **Other browsers:** check Safari, Firefox and real phones.
 
 ## Later, needs a decision
 
 - [ ] **Review reminders.** Notifications while the app is closed need a push server.
-- [ ] **Sync between devices.** Needs a server and accounts; today `Exportar backup` is the only way to move data.
+- [ ] **Sync between devices.** Needs a server and accounts; today `Export backup` is the only way to move data.
 
 ## Not planned
 

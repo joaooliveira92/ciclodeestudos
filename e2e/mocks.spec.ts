@@ -26,7 +26,7 @@ test('mock exams are registered, compared, counted by subject, deleted and broug
   await register(page, 'First', '50', '30', ['Networks', '20', '15']);
   await register(page, 'Second', '50', '40');
   const list = page.locator('[data-mocks] > li');
-  await expect(list).toHaveText([/Second.*80.0%.*\+20 pts over the previous one/, /First.*60.0%/]);
+  await expect(list).toHaveText([/Second.*80.0%.*\+20 pts from the previous one/, /First.*60.0%/]);
   await expect(page.getByRole('region', { name: 'Progression' }).locator('svg.recharts-surface')).toContainText('80%');
 
   await open(page, '#statistics');
@@ -39,5 +39,5 @@ test('mock exams are registered, compared, counted by subject, deleted and broug
   await expect(list).toHaveCount(2);
   await page.reload();
   await list.nth(1).getByText('By subject').click();
-  await expect(list.nth(1)).toContainText('15 de 20');
+  await expect(list.nth(1)).toContainText('15 of 20');
 });

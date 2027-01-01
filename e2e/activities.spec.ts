@@ -238,7 +238,7 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   await expect(bar.getByRole('alert')).toContainText('Block finished');
   // The break is on the clock, and the block can no longer be resumed.
   await expect(bar.getByRole('timer', { name: 'Break time left' })).toHaveText(/^00:0[34]:\d\d$/);
-  await expect(bar).toContainText('Estudado 00:02:00');
+  await expect(bar).toContainText('Studied 00:02:00');
   await expect(bar.getByRole('button', { name: 'Resume' })).toBeHidden();
   expect(await page.evaluate(() => (window as { beeps?: number }).beeps)).toBeGreaterThan(0);
   await bar.getByRole('button', { name: 'Silence' }).click();
@@ -375,7 +375,7 @@ test('the subject of the timer is found by typing part of its name', async ({ pa
   await box.pressSequentially('adm');
   await box.press('Tab');
   await expect(box).toHaveValue('Administrative Law');
-  await box.fill('lingua');
+  await box.fill('p\u00f3rt');
   await box.press('Enter');
   await expect(box).toHaveValue('Portuguese Language');
   await box.fill('zzz');

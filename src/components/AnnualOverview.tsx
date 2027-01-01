@@ -19,10 +19,12 @@ import pt from '../locales/pt-BR/components/AnnualOverview';
 
 const msg = messages(en, pt);
 
-const MONTH = localized((locale) => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }));
-const MONTHS = Array.from({ length: 12 }, (_, i) => {
-  const name = MONTH().format(new Date(Date.UTC(2000, i, 1))).replace('.', '');
-  return name.charAt(0).toUpperCase() + name.slice(1);
+const months = localized((locale) => {
+  const format = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
+  return Array.from({ length: 12 }, (_, i) => {
+    const name = format.format(new Date(Date.UTC(2000, i, 1))).replace('.', '');
+    return name.charAt(0).toUpperCase() + name.slice(1);
+  });
 });
 /** Every other one is named, to fit beside cells this small. */
 const weekdayLabels = () => weekdayShortNames().map((name, i) => (i % 2 ? '' : name));
@@ -74,7 +76,7 @@ function Heatmap({ days, year, today, selected, onSelect }: { days: HeatDay[]; y
       <div class="inline-grid grid-cols-[auto_auto] gap-x-2 gap-y-1 p-1 text-[10px] text-fg-3">
         <span />
         <div class="grid grid-flow-col gap-[3px]" style={{ gridAutoColumns: '13px' }} aria-hidden="true">
-          {MONTHS.map((month, i) => {
+          {months().map((month, i) => {
             const first = days.findIndex((d) => d.date === `${year}-${String(i + 1).padStart(2, '0')}-01`);
             return (
               <span key={month} class="whitespace-nowrap" style={{ gridColumnStart: Math.floor((first + lead) / 7) + 1, gridRowStart: 1 }}>

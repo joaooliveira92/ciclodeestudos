@@ -93,8 +93,8 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   await expect(roundButton(page, 'R1 of Routing')).toHaveAccessibleName(/03\/13\/2020/);
-  await expect(roundButton(page, 'R3 de Routing')).toHaveAccessibleName(/31\/03\/2020/);
-  await expect(page.getByRole('group', { name: 'R4 de Routing' })).toHaveCount(0);
+  await expect(roundButton(page, 'R3 of Routing')).toHaveAccessibleName(/03\/31\/2020/);
+  await expect(page.getByRole('group', { name: 'R4 of Routing' })).toHaveCount(0);
 
   await open(page, '#questions');
   await edit();
@@ -105,5 +105,5 @@ test('the review intervals are edited in the settings', async ({ page }) => {
   await dialog.getByRole('textbox', { name: 'Days until R4' }).fill('30');
   await dialog.getByRole('button', { name: 'Save' }).click();
   await dialog.getByRole('button', { name: 'Close' }).first().click();
-  await expect(roundButton(page, 'R4 de Routing')).toHaveAccessibleName(/30\/04\/2020/);
+  await expect(roundButton(page, 'R4 of Routing')).toHaveAccessibleName(/04\/30\/2020/);
 });

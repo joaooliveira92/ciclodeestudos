@@ -24,7 +24,7 @@ npm run dev
 | `npm run build` | Type check and production build in `dist/` |
 | `npm run preview` | Serves the build |
 | `npm run lint` | Oxlint, type-aware |
-| `npm test` | Domain, repository and architecture tests |
+| `npm test` | Domain, repository, architecture and language tests |
 | `npm run test:e2e` | Builds the app and runs it in a real browser |
 
 ## Tests
@@ -60,7 +60,9 @@ The proofs transcribe the source, so a change to a proved function needs the sam
 - **Types.** No new `any`, `@ts-ignore`, `@ts-expect-error` or `@ts-nocheck`.
 - **Writes.** A write answers with only what it changed, so a new one has to name every slice it can change.
 - **Tables.** A new table has to be added to `TABLES` in `src/db/repository.ts`, or backups will miss it.
-- **Texts.** Give both languages in `messages(pt, en)`.
+- **Language.** Identifiers, comments, tests, commits and docs are in English. A component writes no text of its own:
+  put it in `src/locales/en-US/` and `src/locales/pt-BR/`, one file each at the same path, join them with
+  `messages(en, pt)`, and look it up where it is shown, never when the module loads. `tests/locales.test.ts` checks this.
 - **External hosts.** A new one has to be listed in `vite.config.ts`, which builds the Content-Security-Policy.
 
 The architecture tests keep exact counts of the existing exceptions. Lower them when you remove one; don't raise them.

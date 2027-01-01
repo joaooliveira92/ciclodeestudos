@@ -55,7 +55,7 @@ test('a custom period is picked on the calendar', async ({ page }) => {
   await open(page, '#statistics');
   await choose(page.getByRole('combobox', { name: 'Period' }), 'Choose dates');
   await pickDate(page, 'From', '01/02/2020');
-  await expect(page.getByText(/days with questions/)).toContainText('01/02/2020 to ');
+  await expect(page.getByText(/questions on \d+ of/)).toContainText('01/02/2020 to ');
 });
 
 test('the scorecard pops when a result first reaches the target, and not for a saved one', async ({ page }) => {

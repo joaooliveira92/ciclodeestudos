@@ -118,7 +118,7 @@ test('what is typed about a session survives closing and a reload, until it is s
   await dialog.getByRole('button', { name: 'Close' }).click();
   await bar(page).getByRole('button', { name: 'Discard session' }).click();
   await page.getByRole('button', { name: 'Discard', exact: true }).click();
-  // With no session under way the bar leaves Hoje until it is asked for.
+  // With no session under way the bar leaves the today page until it is asked for.
   await page.getByRole('button', { name: 'Study something else' }).click();
   await start(page, 'Networks');
   await study(page, 5);
