@@ -13,6 +13,8 @@ import { TimerBar } from './components/TimerBar';
 import { Catalog } from './state/catalog';
 import { SubjectColors } from './components/SubjectMark';
 import { TopBar } from './components/TopBar';
+import { Welcome } from './components/Welcome';
+import { hasHistory } from './domain/backup';
 import { buildCycle, isActive } from './domain/calc';
 import { mockResults } from './domain/mock';
 import { sessionResults, withSessions } from './domain/practice';
@@ -209,6 +211,7 @@ export function App() {
             }
           >
             <h1 class="sr-only">{PAGE_TITLES[view]}</h1>
+            {!hasHistory(state) && <Welcome hasHours={cycle.weekly > 0} hasSubjects={cycle.items.length > 0} />}
             {cycle.items.length > 0 && (
               <button
                 type="button"
