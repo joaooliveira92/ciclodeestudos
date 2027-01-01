@@ -3,7 +3,7 @@ import { shortBlocks, type CycleItem } from '../domain/calc';
 import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
 import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
-import { PanelHeader } from './PanelHeader';
+import { CycleStrip } from './CycleStrip';
 import { SchedulingFields } from './SchedulingFields';
 import { SlidingNumber } from './SlidingNumber';
 import { messages } from '../i18n/locale';
@@ -32,15 +32,16 @@ export function CycleSummaryCard({ config, weekly, minutes, base, items, onTarge
   const length = Math.round(minutes);
   return (
     <section class="panel" aria-labelledby="cycle-title">
-      <PanelHeader id="cycle-title" title={msg.title} />
-      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b border-line px-5 py-4">
-        <p>
-          <span class="text-xs text-fg-2">{msg.total}</span>{' '}
-          <span class="num ml-1 text-2xl font-medium">
+      <header class="px-5 pt-5">
+        <h2 id="cycle-title" class="text-xs font-medium text-fg-2">
+          {msg.title}
+        </h2>
+        <p class="mt-1">
+          <span class="num text-5xl font-semibold tracking-tight">
             <SlidingNumber value={formatHoursMinutes(length) ?? `${length} ${unit.minute}`} />
           </span>
         </p>
-        <p class="text-xs text-fg-3">
+        <p class="mt-1 text-xs text-fg-3">
           {proportional ? (
             msg.divisor(formatDecimal(config.cycle_divisor))
           ) : (
@@ -50,7 +51,8 @@ export function CycleSummaryCard({ config, weekly, minutes, base, items, onTarge
             </>
           )}
         </p>
-      </div>
+      </header>
+      <CycleStrip items={items} />
       <div class={`px-5 py-4 ${proportional ? 'border-b border-line' : ''}`}>
         <SchedulingFields
           mode={config.scheduling_mode}

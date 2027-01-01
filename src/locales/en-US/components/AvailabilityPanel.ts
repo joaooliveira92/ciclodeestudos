@@ -1,6 +1,11 @@
 export default {
   title: 'Weekly availability',
   net: 'net',
+  pace: (month: string, day: string) => `≈ ${month} a month · ${day} on each study day`,
+  shapes: 'Start from',
+  shape: { weekdays: '2 h on weekdays', daily: '3 h every day', weekend: 'Weekend heavy' },
+  studyOn: (day: string) => `Study on ${day}`,
+  slider: (day: string) => `Drag to set ${day}`,
   calendar: 'Calendar',
   today: (day: string) => `${day}, today`,
   netHours: (day: string) => `Net hours on ${day}`,

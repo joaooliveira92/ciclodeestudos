@@ -29,7 +29,7 @@ const PARTS: Partial<Record<View, { warm: () => void }>> = {
 export function preloadView(view: View) {
   if (view === 'questions') QuestionControl.warm();
   else if (view === 'today') Today.warm();
-  else if (view !== 'cycle') {
+  else if (view !== 'cycle' && view !== 'length') {
     ExecutionViews.warm();
     PARTS[view]?.warm();
   }

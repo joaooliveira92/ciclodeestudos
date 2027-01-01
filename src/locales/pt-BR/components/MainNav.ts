@@ -8,6 +8,8 @@ const pt: typeof en = {
   resume: 'Retomada e avanço',
   today: 'Hoje',
   cycle: 'Ciclo Pré',
+  availability: 'Disponibilidade semanal',
+  length: 'Duração do Ciclo',
   questions: 'Questões',
   questionControl: 'Controle de Questões',
   topics: 'Assuntos',

@@ -3,6 +3,11 @@ import type en from '../../en-US/components/AvailabilityPanel';
 const pt: typeof en = {
   title: 'Disponibilidade semanal',
   net: 'líquidas',
+  pace: (month: string, day: string) => `≈ ${month} por mês · ${day} por dia de estudo`,
+  shapes: 'Começar com',
+  shape: { weekdays: '2 h nos dias úteis', daily: '3 h todo dia', weekend: 'Foco no fim de semana' },
+  studyOn: (day: string) => `Estudar em ${day}`,
+  slider: (day: string) => `Arraste para definir ${day}`,
   calendar: 'Calendário',
   today: (day: string) => `${day}, hoje`,
   netHours: (day: string) => `Horas líq. de ${day}`,

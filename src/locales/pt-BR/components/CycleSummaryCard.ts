@@ -5,6 +5,7 @@ const pt: typeof en = {
   total: 'Um ciclo',
   perWeek: (times: string) => `cerca de ${times} vezes por semana`,
   divisor: (value: string) => `horas semanais ÷ ${value}`,
+  stripEmpty: 'Suas disciplinas aparecem aqui',
   blockSum: 'soma dos blocos',
   count: 'Qtde de disciplinas do Ciclo',
   followingPlan: 'Segue as matérias ativas do plano',

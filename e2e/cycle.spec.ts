@@ -88,6 +88,7 @@ test('long blocks are not flagged, and short ones are warned once with a fix', a
   const result = page.getByRole('region', { name: 'Your cycle' });
   await expect(result.getByText(/Blocks under/)).toBeHidden();
 
+  await page.getByRole('navigation', { name: 'Study Cycle pages' }).getByRole('link', { name: 'Cycle length' }).click();
   const count = page.getByRole('region', { name: 'Cycle length' }).getByLabel('Number of subjects in the cycle');
   await count.fill('10');
   await count.press('Tab');

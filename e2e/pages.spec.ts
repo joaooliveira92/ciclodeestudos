@@ -82,7 +82,7 @@ test('the cycle has times before a number of subjects is typed, and a way down t
   await addSubject(page, 'Networks');
   // The pointer is left over a menu that opens on hover.
   await page.reload();
-  await open(page, '#cycle');
+  await open(page, '#length');
   const cycle = page.getByRole('region', { name: 'Your cycle' });
   await expect(cycle.getByRole('listitem')).toContainText(/\d+ min/);
   await expect(page.getByText('Following the registered subjects')).toBeVisible();
