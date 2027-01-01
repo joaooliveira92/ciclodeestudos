@@ -49,6 +49,7 @@ export function TopBar({ view, status, ...preferences }: Props) {
       <div class="shell flex h-14 items-center justify-between gap-4">
         <div class="flex min-w-0 items-center gap-4">
           <abbr class="truncate font-semibold no-underline" title={msg.brand}>OCE</abbr>
+          {/* On a phone the links are at the foot, in the timer bar. */}
           <MainNav current={view} className="hidden md:block" />
         </div>
         <div class="flex shrink-0 items-center gap-1">
@@ -93,7 +94,6 @@ export function TopBar({ view, status, ...preferences }: Props) {
           )}
         </div>
       </div>
-      <MainNav current={view} className="flex justify-center border-t border-line py-1.5 md:hidden" />
       <div class="scroll-progress" aria-hidden="true" />
     </header>
   );

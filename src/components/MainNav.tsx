@@ -57,19 +57,19 @@ const linkTo = (view: View) => ({
 });
 
 const ITEM =
-  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap hover:text-fg max-sm:h-12 max-sm:pointer-coarse:h-12 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-sm:px-2 max-sm:text-[11px]';
+  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap hover:text-fg max-sm:h-12 max-sm:pointer-coarse:h-12 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-md:w-full max-md:px-0.5 max-md:text-[10px]';
 
-/** The top bar's links: one per section, none of which opens a menu. */
+/** The links of the top bar, or on a phone of the bottom one: one per section, none of which opens a menu. */
 export function MainNav({ current, className = '' }: { current: View; className?: string }) {
   const thumb = useThumb<HTMLUListElement>();
   return (
     <nav aria-label={msg.mainNav} class={className}>
-      <ul ref={thumb.ref} class="thumbed flex list-none items-center gap-1">
+      <ul ref={thumb.ref} class="thumbed flex list-none items-center gap-1 max-md:justify-between max-md:gap-0">
         {SECTIONS().map((section) => {
           const [first] = section.tabs[0];
           const inside = holds(section, current);
           return (
-            <li key={first}>
+            <li key={first} class="max-md:min-w-0 max-md:flex-auto">
               <a
                 {...linkTo(first)}
                 class={`${ITEM} ${inside ? 'text-fg' : 'text-fg-2'}`}

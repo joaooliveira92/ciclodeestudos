@@ -46,9 +46,11 @@ export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
   const { view, subjectId, activityId } = useView();
   useAutoBackup(state, actions.exportData);
-  // On the today page the timer bar waits to be asked for, and leaving the page puts it away.
-  const [choosing, setChoosing] = useState(false);
-  if (choosing && view !== 'today') setChoosing(false);
+  // The page the timer bar was asked for on; leaving it puts the bar away.
+  const [choosingOn, setChoosingOn] = useState<View | null>(null);
+  if (choosingOn !== null && choosingOn !== view) setChoosingOn(null);
+  const choosing = choosingOn === view;
+  const setChoosing = (open: boolean) => setChoosingOn(open ? view : null);
 
   // Fetched alongside the database, so a deep link doesn't wait for one and then the other.
   useEffect(() => preloadView(view), [view]);
@@ -254,11 +256,12 @@ export function App() {
         )}
       </ErrorBoundary>
       <TimerBar
+        view={view}
         cursor={state.cursor}
         items={cycle.items}
         suggested={nextStudy(cycle.items, state.cursor)?.item.subject.id}
-        idleHidden={view === 'today' && !choosing}
-        onStart={() => setChoosing(false)}
+        choosing={choosing}
+        onChoosing={setChoosing}
       />
     </Catalog.Provider>
     </SubjectColors.Provider>
