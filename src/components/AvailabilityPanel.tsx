@@ -36,6 +36,7 @@ const msg = messages(
     step: 'Etapa 1',
     title: 'Disponibilidade semanal',
     net: 'líquidas',
+    first: 'Comece pelas horas que você tem para estudar em cada dia. Depois cadastre as disciplinas: o tempo é dividido entre elas.',
     calendar: 'Calendário',
     today: (day: string) => `${day}, hoje`,
     netHours: (day: string) => `Horas líq. de ${day}`,
@@ -56,6 +57,7 @@ const msg = messages(
     step: 'Step 1',
     title: 'Weekly availability',
     net: 'net',
+    first: 'Start with the hours you can study on each day. Then add your subjects: the time is shared among them.',
     calendar: 'Calendar',
     today: (day: string) => `${day}, today`,
     netHours: (day: string) => `Net hours on ${day}`,
@@ -225,6 +227,7 @@ export function AvailabilityPanel({ days, onChange }: { days: Day[]; onChange: (
             </DropdownMenu>
           </div>
         </PanelHeader>
+        {weeklyHours(days) === 0 && <p class="px-5 pt-4 text-fg-2">{msg.first}</p>}
         <ul class="grid grid-cols-7 gap-1 px-3 py-4 sm:gap-2 sm:px-5">
           {days.map((day) => (
             <li key={day.day_index} data-day={day.day_index} class="flex min-w-0 flex-col items-center gap-2" style={{ '--col': day.day_index }}>

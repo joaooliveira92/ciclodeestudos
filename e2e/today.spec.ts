@@ -1,4 +1,4 @@
-import { addSubject, expect, open, pickDate, test } from './helpers';
+import { addSubject, expect, fillWeek, open, pickDate, test } from './helpers';
 
 test('"Hoje" guides a new student to the cycle, then opens the app on the next block', async ({ page }) => {
   await open(page);
@@ -67,7 +67,10 @@ test('"Hoje" says how the week stands against the plan once something was studie
   await page.clock.install({ time: new Date('2030-03-13T15:00:00Z') });
   await open(page);
   await addSubject(page, 'Redes');
+  await fillWeek(page, 2);
   await open(page, '#hoje');
+  // 14 hours a week over the divisor of 3, all for one subject: a block of 280 minutes.
+  await expect(page.getByRole('region', { name: 'Estude agora' })).toContainText('faça em 4 sessões');
   const effort = page.getByRole('region', { name: 'Seu ritmo' });
   await expect(effort).not.toContainText('plano');
 
