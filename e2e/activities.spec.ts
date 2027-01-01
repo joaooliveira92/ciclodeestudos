@@ -124,7 +124,8 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   await dialog.getByRole('textbox', { name: 'Anotações (opcional)' }).fill('Fluiu bem');
   await dialog.getByRole('button', { name: 'Salvar atividade' }).click();
   await expect(dialog).toBeHidden();
-  await expect(bar.getByRole('button', { name: 'Iniciar' })).toBeVisible();
+  // Saved on "Hoje", where the idle bar stays out of the way.
+  await expect(bar).toBeHidden();
 
   await page.goto('/#atividades');
   // Started at 12:00 UTC, which is 09:00 in São Paulo.
@@ -250,7 +251,7 @@ test('a countdown pauses and rings at zero, and saving it records where to resum
   await expect(bar.getByRole('button', { name: 'Iniciar' })).toBeHidden();
   await page.clock.runFor('05:00');
   await expect(study.getByRole('button', { name: /^Começar/ })).toBeVisible();
-  await expect(bar.getByRole('button', { name: 'Iniciar' })).toBeVisible();
+  await expect(bar).toBeHidden();
   await page.goto('/#execucao');
   const resume = page.getByRole('region', { name: 'Onde continuar' });
   await expect(resume.getByRole('textbox', { name: 'Tempo decorrido (min)' })).toHaveValue('2');

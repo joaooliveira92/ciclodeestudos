@@ -195,7 +195,7 @@ interface Props {
 }
 
 /** The study timer, at the foot of every page. */
-export function TimerBar({ cursor, items, suggested }: Props & { suggested?: number }) {
+export function TimerBar({ cursor, items, suggested, idleHidden, onStart }: Props & { suggested?: number; idleHidden: boolean; onStart: () => void }) {
   const { subjects, questions } = useContext(Catalog);
   const session = useSession();
   const showElapsed = useShowElapsed();
@@ -253,7 +253,14 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
   };
 
   return (
-    <footer ref={bar} class="timer-bar border-t border-line-strong bg-panel" aria-label={msg.timer}>
+    <footer
+      ref={bar}
+      id="timer-bar"
+      class="timer-bar border-t border-line-strong bg-panel"
+      aria-label={msg.timer}
+      // A page with its own way to start keeps the bar for a session under way.
+      hidden={session === null && idleHidden}
+    >
       <div class="shell flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 py-2">
         {session === null && rest !== null ? (
           <>
@@ -302,6 +309,7 @@ export function TimerBar({ cursor, items, suggested }: Props & { suggested?: num
                   askToNotify();
                 }
                 startSession(subjectId!, topicId, minutes);
+                onStart();
               }}
             >
               <Play size={14} aria-hidden="true" />
