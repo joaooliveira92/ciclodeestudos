@@ -80,6 +80,11 @@ saved or discarded.
 
 Saving a session of the block the cycle asks for updates `Onde continuar`. A session of any
 other subject is only logged, unless you tick the box to continue the cycle from it.
+An activity typed by hand follows the same rule, with the same box on its form.
+
+Every move of `Onde continuar` made by saving a session, logging an activity or `Concluir bloco e avançar`
+offers `Desfazer` for a few seconds. It brings back the position from before and keeps the activity. Only the
+latest move can be undone.
 
 A session begun on an earlier day and paused for more than 3 hours takes no more time: save it, to the day it began, or
 discard it. Leaving out time the app was closed since an earlier day ends the session there too.
@@ -151,8 +156,8 @@ of registration, and repeats past eight subjects.
 
 ## Backup
 
-Once there is history, `Hoje` asks for a backup if none was exported on the device in the last 7 days; `Agora não`
-hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
+Once there is history, `Hoje` asks for a backup, below the day's reviews, if none was exported on the device in the
+last 7 days; `Agora não` hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
 to keep the data.
 
 Chromium browsers on computers can also back up on their own: `Backup automático` (in `Dados e backup`, or `Fazer

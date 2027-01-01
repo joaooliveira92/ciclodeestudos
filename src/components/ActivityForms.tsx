@@ -1,9 +1,11 @@
 import { Clock, Play, Trash2 } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
 import { useThumb } from '../state/useThumb';
-import { MAX_ACTIVITY_MINUTES, MAX_NOTES_LENGTH, type Activity, type ActivityInput, type QuestionType } from '../db/types';
-import { isActive } from '../domain/calc';
+import { MAX_ACTIVITY_MINUTES, MAX_NOTES_LENGTH, type Activity, type ActivityInput, type CursorPatch, type QuestionType, type StudyCursor } from '../db/types';
+import { isActive, type CycleItem } from '../domain/calc';
 import { commitCounter, commitPages, commitQuestions } from '../domain/parse';
+import { cursorAfterSession } from '../domain/progress';
+import { nextStudy } from '../domain/today';
 import { Catalog } from '../state/catalog';
 import { startSession, useSession } from '../state/timer';
 import { toast } from '../state/toast';
@@ -27,6 +29,8 @@ const msg = messages(
     focus: 'Tempo de foco (min)',
     focusNote: 'Desconte pausas e distrações: registre só o tempo de estudo de qualidade.',
     registered: 'Atividade registrada',
+    updateResume: 'Atualizar “Onde continuar”',
+    resumeFromHere: 'Continuar o ciclo a partir desta disciplina',
     activities: 'Atividades',
     mode: 'Modo',
     manual: 'Manual',
@@ -50,6 +54,8 @@ const msg = messages(
     focus: 'Focus time (min)',
     focusNote: 'Leave out breaks and distractions: log only quality study time.',
     registered: 'Activity logged',
+    updateResume: 'Update “Where to continue”',
+    resumeFromHere: 'Continue the cycle from this subject',
     activities: 'Activities',
     mode: 'Mode',
     manual: 'Manual',
@@ -158,12 +164,25 @@ const Problem = ({ error }: { error: string }) =>
     </p>
   ) : null;
 
-export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promise<boolean> }) {
+interface NewProps {
+  cursor: StudyCursor;
+  items: CycleItem[];
+  onAdd: (input: ActivityInput) => Promise<boolean>;
+  onAdvance: (patch: CursorPatch) => void;
+}
+
+export function ActivityNew({ cursor, items, onAdd, onAdvance }: NewProps) {
   const form = useDraft({ date: null, time: '', minutes: '', choice: [null, null], notes: '', total: '', correct: '', type: '', pages: '' });
   const [mode, setMode] = useState<'manual' | 'timer'>('manual');
   const modes = useThumb<HTMLDivElement>();
   const [busy, setBusy] = useState(false);
   const [timerError, setTimerError] = useState('');
+  // As when a timed session is saved: null until the box is touched, and then only the block the cycle
+  // asks for moves it.
+  const [resumeChoice, setResumeChoice] = useState<boolean | null>(null);
+  const subjectId = form.draft.choice[0];
+  const isBlock = nextStudy(items, cursor)?.item.subject.id === subjectId;
+  const resume = resumeChoice ?? isBlock;
   const session = useSession();
   const { subjects } = useContext(Catalog);
 
@@ -182,6 +201,10 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
     setBusy(false);
     if (!ok) return;
     toast({ title: msg.registered });
+    if (resume) {
+      const ids = items.map((i) => i.subject.id);
+      onAdvance(cursorAfterSession(cursor, ids, input.subjectId, Math.max(1, Math.round(input.seconds / 60)), input.date));
+    }
     location.hash = 'atividades';
   };
 
@@ -209,10 +232,21 @@ export function ActivityNew({ onAdd }: { onAdd: (input: ActivityInput) => Promis
         </div>
       </PanelHeader>
       <form class="space-y-3 p-5" onSubmit={submit} noValidate>
-        <SubjectTopicFields subjectId={form.draft.choice[0]} topicId={form.draft.choice[1]} onChange={(s, t) => form.set({ choice: [s, t] })} />
+        <SubjectTopicFields
+          subjectId={form.draft.choice[0]}
+          topicId={form.draft.choice[1]}
+          onChange={(s, t) => {
+            if (s !== subjectId) setResumeChoice(null);
+            form.set({ choice: [s, t] });
+          }}
+        />
         {mode === 'manual' ? (
           <>
             <Fields {...form} />
+            <label class="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={resume} onChange={(e) => setResumeChoice(e.currentTarget.checked)} />
+              {isBlock ? msg.updateResume : msg.resumeFromHere}
+            </label>
             <Problem error={form.error} />
           </>
         ) : (

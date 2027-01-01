@@ -23,7 +23,7 @@ interface Props {
 export function ExecutionViews({ view, subjectId, activityId, state, cycle, extra, actions }: Props) {
   if (view === 'atividades') return <ActivityCalendar activities={state.activities} />;
   if (view === 'historico') return <ActivityHistory activities={state.activities} />;
-  if (view === 'nova-atividade') return <ActivityNew onAdd={actions.addActivity} />;
+  if (view === 'nova-atividade') return <ActivityNew cursor={state.cursor} items={cycle.items} onAdd={actions.addActivity} onAdvance={actions.advanceCursor} />;
   if (view === 'atividade') {
     return (
       <ActivityEdit

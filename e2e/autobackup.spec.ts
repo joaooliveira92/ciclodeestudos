@@ -65,6 +65,8 @@ test('the picked file follows the data, across visits, until a reset', async ({ 
   await open(page, '#hoje');
   const stopped = page.getByRole('region', { name: 'O backup automático parou' });
   await expect(stopped).toBeVisible();
+  // Unlike the reminder, it stays above the study box.
+  await expect(page.getByRole('main').getByRole('heading', { level: 2 })).toContainText(['O backup automático parou', 'Estude agora']);
   expect(await written(page)).not.toContain('Camadas');
   await stopped.getByRole('button', { name: 'Reativar' }).click();
   await expect(stopped).toHaveCount(0);
