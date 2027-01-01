@@ -12,6 +12,7 @@ import { daysBetween, ROUND_LABELS } from '../domain/questions';
 import { dueReviews, nextStudy } from '../domain/today';
 import { messages } from '../i18n/locale';
 import { unlockAlarm } from '../state/alarm';
+import { chooseAutoBackup, resumeAutoBackup, useAutoBackupStatus } from '../state/autoBackup';
 import { snoozeBackup, useBackupLog } from '../state/backupLog';
 import { startSession, useSession } from '../state/timer';
 import { useToday } from '../state/useToday';
@@ -55,6 +56,11 @@ const msg = messages(
     oldBackup: (date: string) => `Seu último backup é de ${date}. O que veio depois só existe neste navegador.`,
     backupButton: 'Exportar backup',
     later: 'Agora não',
+    automatic: 'Fazer automaticamente',
+    stuckTitle: 'O backup automático parou',
+    autoPaused: (file: string) => `O navegador precisa da sua permissão para voltar a gravar em “${file}”.`,
+    autoFailed: (file: string) => `Não foi possível gravar em “${file}”. Tente de novo ou troque o arquivo em Dados e backup.`,
+    resume: 'Reativar',
   },
   {
     now: 'Now',
@@ -89,6 +95,11 @@ const msg = messages(
     oldBackup: (date: string) => `Your last backup is from ${date}. What came after exists only in this browser.`,
     backupButton: 'Export backup',
     later: 'Not now',
+    automatic: 'Make it automatic',
+    stuckTitle: 'Automatic backup stopped',
+    autoPaused: (file: string) => `The browser needs your permission to write to “${file}” again.`,
+    autoFailed: (file: string) => `Could not write to “${file}”. Try again or change the file in Data and backup.`,
+    resume: 'Resume',
   },
 );
 
@@ -136,6 +147,10 @@ interface Props {
 export function Today({ title, state, questions, items, onSetRound, onExport }: Props) {
   const today = useToday();
   const backup = useBackupLog();
+  const auto = useAutoBackupStatus();
+  const stuck = auto.mode === 'paused' || auto.mode === 'failed';
+  // Nothing to ask while the file is looked up or kept up to date.
+  const remind = (auto.mode === 'unsupported' || auto.mode === 'off') && backupDue(backup.last, backup.snoozed, today);
   const session = useSession();
   const gaps = state.config.review_gaps;
   const next = nextStudy(items, state.cursor);
@@ -178,7 +193,20 @@ export function Today({ title, state, questions, items, onSetRound, onExport }: 
       }
     >
       <h1 class="sr-only">{title}</h1>
-      {hasHistory(state) && backupDue(backup.last, backup.snoozed, today) && (
+      {hasHistory(state) && stuck && (
+        <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-auto-backup">
+          <div class="min-w-60 flex-1">
+            <h2 id="today-auto-backup" class="font-semibold">
+              {msg.stuckTitle}
+            </h2>
+            <p class="mt-1 text-fg-2">{auto.mode === 'paused' ? msg.autoPaused(auto.name) : msg.autoFailed(auto.name)}</p>
+          </div>
+          <button type="button" class="btn-primary" onClick={() => void resumeAutoBackup()}>
+            {msg.resume}
+          </button>
+        </section>
+      )}
+      {hasHistory(state) && remind && (
         <section class="panel flex flex-wrap items-center gap-x-6 gap-y-3 border-warn! px-5 py-4" aria-labelledby="today-backup">
           <div class="min-w-60 flex-1">
             <h2 id="today-backup" class="font-semibold">
@@ -186,7 +214,12 @@ export function Today({ title, state, questions, items, onSetRound, onExport }: 
             </h2>
             <p class="mt-1 text-fg-2">{backup.last === null ? msg.neverBackedUp : msg.oldBackup(formatDate(backup.last))}</p>
           </div>
-          <div class="flex gap-2">
+          <div class="flex flex-wrap gap-2">
+            {auto.mode === 'off' && (
+              <button type="button" class="btn" onClick={() => void chooseAutoBackup()}>
+                {msg.automatic}
+              </button>
+            )}
             <button type="button" class="btn" onClick={() => snoozeBackup(today)}>
               {msg.later}
             </button>

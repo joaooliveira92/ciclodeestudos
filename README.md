@@ -163,6 +163,11 @@ Once there is history, `Hoje` asks for a backup if none was exported on the devi
 hides the reminder for 3. `Dados e backup` shows the date of the last one, and warns when the browser hasn't promised
 to keep the data.
 
+Chromium browsers on computers can also back up on their own: `Backup automático` (in `Dados e backup`, or `Fazer
+automaticamente` on the reminder) asks for a file once and rewrites it after each change. An empty history is never
+written, and restoring a file or `Restaurar padrões` turns it off, so the file isn't overwritten with older or
+emptied data. A browser may ask for permission again on a later visit; `Hoje` then offers `Reativar`.
+
 `Configurações` > `Dados e backup` > `Exportar backup` saves every stored row to a JSON file, and `Restaurar backup` replaces the data
 with a file's, offering `Desfazer`. The file is loaded into the app's own schema in one transaction
 (`importData` in `src/db/repository.ts`), so a bad file changes nothing. A new table has to be added to `TABLES`

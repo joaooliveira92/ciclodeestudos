@@ -18,6 +18,7 @@ import type {
 } from '../db/types';
 import { normalize } from '../domain/catalog';
 import { todayInSaoPaulo } from '../domain/date';
+import { stopAutoBackup } from './autoBackup';
 import { createSync } from './sync';
 import { discardSession, keepSessionAcross } from './timer';
 import { dismissActions, toast } from './toast';
@@ -37,6 +38,7 @@ const msg = messages(
     previousBack: 'Dados anteriores de volta',
     restored: 'Backup restaurado',
     reset: 'Padrões restaurados',
+    autoStopped: 'O backup automático foi desligado, para o arquivo não ser sobrescrito.',
   },
   {
     topicDeleted: (name: string) => `Topic “${name}” deleted`,
@@ -50,6 +52,7 @@ const msg = messages(
     previousBack: 'Previous data is back',
     restored: 'Backup restored',
     reset: 'Defaults restored',
+    autoStopped: 'Automatic backup was turned off, so that its file isn’t overwritten.',
   },
 );
 
@@ -146,9 +149,11 @@ export function useStudyCycle() {
             { subjects: patch.subjects!, topics: patch.questions! },
           );
           then?.();
+          // The file may hold newer data than what just replaced the app's.
+          const notes = [restoreSession && msg.timerAdjusted, stopAutoBackup() && msg.autoStopped].filter(Boolean);
           toast({
             title,
-            description: restoreSession ? msg.timerAdjusted : undefined,
+            description: notes.join(' ') || undefined,
             action: {
               label: msg.undo,
               run: () => void replaceData(previous, msg.previousBack, restoreSession ?? undefined),
@@ -219,7 +224,7 @@ export function useStudyCycle() {
           discardSession();
           // Nothing deleted before the reset may be brought back into the fresh state.
           dismissActions();
-          toast({ title: msg.reset });
+          toast({ title: msg.reset, description: stopAutoBackup() ? msg.autoStopped : undefined });
         }, 'resetDefaults'),
       addActivity: (input: ActivityInput) => stored('addActivity', input),
       addMockExam: (input: MockExamInput) => stored('addMockExam', input),
