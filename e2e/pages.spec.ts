@@ -53,7 +53,8 @@ test('a second tab cannot edit until the first is closed', async ({ page, contex
   await expect(page.getByRole('alert')).toContainText('O app está aberto em outra aba');
   await expect(page.getByRole('button', { name: 'Gerenciar disciplinas' })).toBeHidden();
   // The SQLite library logs the refused lock as an error. Nothing else may have failed.
-  expect(failures.filter((f) => !f.includes('NoModificationAllowedError'))).toEqual([]);
+  // Each engine words it its own way; Firefox logs only the library's prefix.
+  expect(failures.filter((f) => !/NoModificationAllowedError|InvalidStateError|opfs-sahpool/.test(f))).toEqual([]);
   failures.length = 0;
 
   await first.close();
