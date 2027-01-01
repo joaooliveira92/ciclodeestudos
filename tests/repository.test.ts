@@ -458,3 +458,122 @@ describe('the first study of a topic', () => {
     expect(firstStudy()).toEqual({ date: null, total: 10, correct: 8 });
   });
 });
+
+describe('the reviews a session records', () => {
+  const state = () => repo.getState(db);
+  const topicId = () => state().questions[0].id;
+  const pass = (i: number) => state().questions[0].rounds[i];
+  const empty = { date: null, total: null, correct: null };
+  const last = () => state().activities.at(-1)!;
+
+  beforeEach(() => {
+    addNamed('A');
+    repo.addQuestionTopic(db, { topic: 'T', priority: null, subjectId: state().subjects[0].id, studyDate: '2026-03-01' });
+  });
+
+  const session = (date: string, questions: { total: number; correct: number } | null = { total: 10, correct: 8 }) => ({
+    date,
+    subjectId: state().subjects[0].id,
+    topicId: topicId() as number | null,
+    seconds: 600,
+    startTime: '08:00',
+    notes: '',
+    questions,
+  });
+  const add = (...args: Parameters<typeof session>) => repo.addActivity(db, { ...session(...args), mode: 'timer' });
+
+  it('records the review due, with its questions, once', () => {
+    add('2026-03-05');
+    expect(pass(1)).toEqual({ date: '2026-03-05', total: 10, correct: 8 });
+    expect(last().review_round).toBe(1);
+    add('2026-03-05');
+    expect(pass(2)).toEqual(empty);
+    expect(last().review_round).toBeNull();
+  });
+
+  it('records a review without questions as done', () => {
+    add('2026-03-02', null);
+    expect(pass(1)).toEqual({ date: '2026-03-02', total: 0, correct: 0 });
+  });
+
+  it('records nothing before a review is due', () => {
+    add('2026-03-01', null);
+    expect(pass(1)).toEqual(empty);
+    expect(last().review_round).toBeNull();
+  });
+
+  it('puts the questions of a first study on its pass', () => {
+    add('2026-03-01');
+    expect(pass(0)).toEqual({ date: '2026-03-01', total: 10, correct: 8 });
+  });
+
+  it('records nothing that would leave the passes out of order', () => {
+    repo.setQuestionRound(db, topicId(), 2, { date: '2026-03-03', total: 5, correct: 5 });
+    add('2026-03-05');
+    expect(pass(1)).toEqual(empty);
+  });
+
+  it('takes the review back with the session, its date set by hand included, until undone', () => {
+    repo.setQuestionRound(db, topicId(), 1, { date: '2026-03-04', total: null, correct: null });
+    add('2026-03-05');
+    const deleted = repo.deleteActivity(db, last().id)!;
+    expect(pass(1)).toEqual({ date: '2026-03-04', total: null, correct: null });
+    repo.restore(db, deleted);
+    expect(pass(1)).toEqual({ date: '2026-03-05', total: 10, correct: 8 });
+    expect(last().review_round).toBe(1);
+  });
+
+  it('leaves the first-study date when its session is deleted, and takes the questions', () => {
+    repo.updateQuestionTopic(db, topicId(), { studyDate: null });
+    add('2026-03-01');
+    const deleted = repo.deleteActivity(db, last().id)!;
+    expect(pass(0)).toEqual({ date: '2026-03-01', total: null, correct: null });
+    repo.restore(db, deleted);
+    expect(pass(0)).toEqual({ date: '2026-03-01', total: 10, correct: 8 });
+  });
+
+  it('keeps a result changed by hand', () => {
+    add('2026-03-05');
+    repo.setQuestionRound(db, topicId(), 1, { date: '2026-03-05', total: 12, correct: 9 });
+    repo.updateActivity(db, last().id, session('2026-03-05', { total: 20, correct: 20 }));
+    repo.deleteActivity(db, last().id);
+    expect(pass(1)).toEqual({ date: '2026-03-05', total: 12, correct: 9 });
+  });
+
+  it('does not give a review back to a deleted session once another recorded it', () => {
+    add('2026-03-05');
+    const deleted = repo.deleteActivity(db, last().id)!;
+    add('2026-03-06', { total: 4, correct: 4 });
+    repo.restore(db, deleted);
+    expect(pass(1)).toEqual({ date: '2026-03-06', total: 4, correct: 4 });
+    expect(state().activities.map((a) => a.review_round)).toEqual([null, 1]);
+  });
+
+  it('follows an edit of the session, and moves with its topic', () => {
+    add('2026-03-05');
+    repo.updateActivity(db, last().id, session('2026-03-04', { total: 20, correct: 15 }));
+    expect(pass(1)).toEqual({ date: '2026-03-04', total: 20, correct: 15 });
+    repo.updateActivity(db, last().id, { ...session('2026-03-04'), topicId: null });
+    expect(pass(1)).toEqual(empty);
+    expect(last().review_round).toBeNull();
+  });
+
+  it('survives its topic being deleted and restored', () => {
+    add('2026-03-05');
+    const deleted = repo.deleteQuestionTopic(db, topicId())!;
+    repo.restore(db, deleted);
+    expect(pass(1)).toEqual({ date: '2026-03-05', total: 10, correct: 8 });
+    expect(last()).toMatchObject({ topic_id: topicId(), review_round: 1 });
+  });
+
+  it('leaves sessions saved before this as they were, from an older backup too', () => {
+    add('2026-03-05');
+    const old = JSON.parse(JSON.stringify(repo.exportData(db)));
+    delete old.tables.activities[0].review_round;
+    delete old.tables.activities[0].review_set_date;
+    old.tables.question_rounds = old.tables.question_rounds.filter((r: { round: number }) => r.round === 0);
+    repo.importData(db, old);
+    expect(pass(1)).toEqual(empty);
+    expect(last().review_round).toBeNull();
+  });
+});

@@ -128,6 +128,10 @@ export interface Activity {
   question_type: QuestionType | null;
   /** Null when not recorded. */
   pages_read: number | null;
+  /** The pass of its topic this session recorded: 0 for the first study. Null when it recorded none. */
+  review_round: number | null;
+  /** The due date set by hand that the review replaced, to put back if the session is deleted. */
+  review_set_date: string | null;
 }
 
 export const QUESTION_TYPES = ['multiple_choice', 'right_wrong'] as const;
