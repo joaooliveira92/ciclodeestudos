@@ -1,4 +1,3 @@
-import { SubjectMark } from './SubjectMark';
 import { ChartColumn } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import type { ComponentChildren } from 'preact';
@@ -11,11 +10,12 @@ import { formatDate, formatDayMonth } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import type { PracticeResult } from '../domain/practice';
-import { datedPasses, periodSummary, series, upcomingReviews, type Bucket } from '../domain/stats';
+import { bySubject, datedPasses, periodSummary, series, upcomingReviews, type Bucket } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
+import { SubjectFilter } from './SubjectFilter';
 import { SelectMenu } from './SelectMenu';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
@@ -252,6 +252,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   // The subject in focus brings its own target to what is about it alone.
   const inFocus = ownTarget.get(focus!) ?? target;
   const byPoints = scoresByPoints(subjects);
+  const subjectTotals = bySubject(subjects, questions, today, gaps, extra);
 
   const answered = focus === null ? extra : extra.filter((r) => r.subjectId === focus);
   const { dated, undated } = datedPasses(topics, gaps, answered);
@@ -263,19 +264,12 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   return (
     <AccuracyTarget.Provider value={inFocus}>
       {named.length > 0 && (
-        <div class="flex flex-wrap gap-1.5" role="group" aria-label={msg.focusLabel}>
-          {[{ id: null, name: common.all }, ...named].map((s) => (
-            <button
-              key={s.id ?? 'all'}
-              type="button"
-              class={`btn ${focus === s.id ? 'border-series! bg-surface text-fg!' : ''}`}
-              aria-pressed={focus === s.id}
-              onClick={() => focusOn(s.id)}
-            >
-              {s.id !== null && <SubjectMark id={s.id} />}
-              {s.name}
-            </button>
-          ))}
+        <div class="sm:max-w-sm">
+          <SubjectFilter
+            value={focus}
+            choices={[{ id: null, name: common.all, topics: questions.length, late: 0 }, ...subjectTotals.filter((r) => r.id !== null)]}
+            onChange={focusOn}
+          />
         </div>
       )}
       <Verdict rows={rows} byPoints={byPoints} target={target} focus={focus} onFocus={focusOn} />

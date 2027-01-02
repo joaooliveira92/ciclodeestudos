@@ -35,6 +35,7 @@ import { CommitInput } from './CommitInput';
 import { CycleRing } from './CycleRing';
 import { HoverPanel } from './HoverPanel';
 import { PlanOffer, whyHeld } from './PlanOffer';
+import { PACE_DAYS } from '../domain/offer';
 import { describeSplit } from './StudySplit';
 import { SubjectColors } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
@@ -593,7 +594,7 @@ export function SubjectManager(props: Props) {
                   class="inline-flex size-6 cursor-help items-center justify-center rounded-md text-fg-3 outline-none hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/50"
                   trigger={<Info size={14} aria-hidden="true" />}
                 >
-                  <Explanation title={msg.plan}>{msg.planHelp(CORE_CAP, CORE_DAYS, ROSTER, FULL_CAP)}</Explanation>
+                  <Explanation title={msg.plan}>{msg.planHelp(CORE_CAP, CORE_DAYS, ROSTER, FULL_CAP, PACE_DAYS + 1)}</Explanation>
                 </HoverPanel>
               </div>
               <p class="text-xs text-fg-2">

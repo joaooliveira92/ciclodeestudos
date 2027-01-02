@@ -22,7 +22,7 @@ test('a tax student starts with six subjects in the cycle and two queued, and ac
   await expect(plan).toContainText('Pre-notice (pré-edital) · day 1 · 6 of 8 active');
   await manager.getByRole('button', { name: 'Activate Auditoria' }).click();
   const early = page.getByRole('alertdialog');
-  await expect(early).toContainText('offered from day 61');
+  await expect(early).toContainText('offered from day 29');
   await early.getByRole('button', { name: 'Activate' }).click();
   await expect(plan).toContainText('7 of 8 active');
   await page.reload();

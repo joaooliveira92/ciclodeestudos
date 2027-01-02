@@ -89,7 +89,10 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   await expect(page.locator('[data-steps] li')).toHaveCount(2);
   await expect(card('Emphasis at stake')).toContainText('95% correct');
 
-  await page.getByRole('group', { name: 'Subject in focus' }).getByRole('button', { name: 'German' }).click();
+  const subject = page.getByRole('combobox', { name: 'Filter by subject' });
+  await subject.fill('germ');
+  await page.getByRole('option', { name: /^German/ }).click();
+  await expect(subject).toHaveValue('German');
   await expect(page).toHaveURL(/#statistics\/\d+$/);
   await expect(page.locator('[data-projection]')).toContainText('90.0%');
   await expect(page.locator('[data-tiles]')).toContainText('40');
