@@ -12,6 +12,10 @@ test('the subject manager draws the cycle as a ring, in the order of study', asy
   await expect(dialog.getByRole('list', { name: 'Order of study' }).getByRole('listitem')).toContainText(['Notarial Practice', 'Databases']);
   await page.screenshot({ path: test.info().outputPath('ring.png') });
 
+  const rows = dialog.getByRole('list', { name: 'Order of study' }).getByRole('listitem');
+  await rows.filter({ hasText: 'Databases' }).dragTo(rows.filter({ hasText: 'Notarial Practice' }));
+  await expect(rows).toContainText(['Databases', 'Notarial Practice']);
+
   await dialog.getByRole('button', { name: 'List', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Name of Notarial Practice' })).toBeVisible();
 });

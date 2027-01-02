@@ -73,6 +73,8 @@ export interface ManagerActions {
   onAdd: (name: string, moduleId: number | null) => void;
   onUpdate: (id: number, patch: SubjectPatch) => void;
   onDelete: (id: number) => void;
+  /** Takes the subject to the place another one holds in the cycle. */
+  onMove: (id: number, over: number) => void;
   onAddModule: (name: string) => void;
   onRenameModule: (id: number, name: string) => void;
   onModuleColor: (id: number, color: number | null) => void;
@@ -583,7 +585,7 @@ export function SubjectManager(props: Props) {
       </header>
 
       <div class="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6" data-scroll>
-        {view === 'cycle' && <CycleRing items={props.items} />}
+        {view === 'cycle' && <CycleRing items={props.items} onMove={props.onMove} />}
         <div ref={list} class="mx-auto max-w-3xl space-y-4" hidden={view !== 'list'}>
           <section class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line px-3 py-2" aria-label={msg.plan}>
             <div class="min-w-0">

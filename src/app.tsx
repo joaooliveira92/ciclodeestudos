@@ -132,6 +132,7 @@ export function App() {
   }
 
   const cycle = computed!;
+  const moveSubject = (id: number, over: number) => actions.moveSubject(id, state.subjects.findIndex((s) => s.id === over));
   // The configuration as the cycle reads it: a plan leaves the typed number of subjects aside.
   const config = { ...state.config, target_subject_count: planTarget(state.config, state.profile.plan_start) };
 
@@ -212,7 +213,7 @@ export function App() {
                   practice={practice}
                   onDayHours={actions.updateDay}
                   onEmphasis={(id, emphasis) => actions.updateSubject(id, { emphasis })}
-                  onMove={(id, over) => actions.moveSubject(id, state.subjects.findIndex((s) => s.id === over))}
+                  onMove={moveSubject}
                   manage={
                     <SubjectManagerButton
                       // The ones that left it are listed only for their history.
@@ -234,6 +235,7 @@ export function App() {
                       onAdd={actions.addSubject}
                       onUpdate={actions.updateSubject}
                       onDelete={actions.deleteSubject}
+                      onMove={moveSubject}
                       onAddModule={actions.addModule}
                       onRenameModule={actions.renameModule}
                       onModuleColor={actions.setModuleColor}
