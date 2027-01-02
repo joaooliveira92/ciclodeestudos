@@ -278,7 +278,8 @@ describe('subjects', () => {
       }
       expect(seen).toEqual([...ids, ...ids]);
     }
-  });
+    // Eight databases, each seeded with the whole default catalog.
+  }, 30_000);
 
   it('two subjects never share a name', () => {
     const db = fresh();

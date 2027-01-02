@@ -51,6 +51,10 @@ adds none.
 topics of each are kept. A new app starts with Brazilian public-exam areas, written in Portuguese in either language.
 An app that already held data starts with an empty catalog; `Reset default catalog` fills it.
 
+Besides the general areas, there is one area for each post of three exam notices: CVM (2024), BNDES (2024) and Banco
+Central (2024). Their subjects carry the board's name, as in `Direito Civil (BNDES)`, so each keeps the topics of its
+own notice. The same button adds them to a catalog written before they existed.
+
 - A subject can belong to several areas. It has one name and one list of topics, and a weight of its own in each area.
   The weight goes with the subject when it is added to the cycle, and `Calculate emphasis` uses it from then on.
 - Areas, a subject's place in an area, and topics are reordered by dragging or with the arrows. A topic can have

@@ -2,7 +2,10 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import type { CatalogOp } from '../src/db/types';
+import { normalize } from '../src/domain/catalog';
 import { areaSubjects, inSyllabusOrder, subjectImpact, topicTree } from '../src/domain/curriculum';
+import editais from '../src/locales/pt-BR/editais';
+import seed from '../src/locales/pt-BR/seed';
 
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
@@ -49,6 +52,25 @@ describe('default catalog', () => {
     expect(links.every((l) => l.default_weight > 0)).toBe(true);
     // None of it is in the cycle or the ledger until the student takes it up.
     expect([state().subjects, state().questions]).toEqual([[], []]);
+  });
+
+  it('seeds the careers of the exam notices, each subject name holding one syllabus', () => {
+    const names = new Map<string, unknown>();
+    for (const { subject } of editais.flatMap((a) => a.subjects)) {
+      expect(names.get(subject.name) ?? subject, subject.name).toBe(subject);
+      names.set(subject.name, subject);
+      // Nor may it be a name the rest of the seed already uses.
+      expect(seed.flatMap((a) => a.subjects).every((s) => s.subject === subject || s.subject.name !== subject.name), subject.name).toBe(true);
+      expect(new Set(subject.topics.map(normalize)).size, subject.name).toBe(subject.topics.length);
+      expect(subject.topics.every((t) => t !== ''), subject.name).toBe(true);
+    }
+    expect(new Set(seed.map((a) => a.slug)).size).toBe(seed.length);
+    const { catalog } = state();
+    expect(catalog.areas).toHaveLength(seed.length);
+    for (const { slug, subjects } of seed) {
+      const { id } = catalog.areas.find((a) => a.slug === slug)!;
+      expect(areaSubjects(catalog, id), slug).toHaveLength(subjects.length);
+    }
   });
 
   it('is not written again over what the student changed', () => {

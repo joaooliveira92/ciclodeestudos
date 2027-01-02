@@ -3,6 +3,7 @@
  * translation: it stays in Portuguese in either language, as the exam notices are.
  */
 import catalog from './catalog';
+import editais from './editais';
 
 export interface SeedSubject {
   name: string;
@@ -242,6 +243,7 @@ const areas: SeedArea[] = [
   others('agencias-reguladoras', 'Agências Reguladoras', ['regulation', 'administrativeLaw', 'economics', 'publicPolicy', 'specificLegislation']),
   others('diplomacia', 'Diplomacia (CACD)', ['history', 'internationalPolitics', 'economics', 'portugueseLanguage', 'essayWriting', 'englishLanguage', 'spanishLanguage', 'frenchLanguage']),
   others('educacao', 'Educação (Professores e Pedagogos)', ['didactics', 'educationFrameworkLaw', 'nationalCurriculum', 'pedagogy', 'educationLegislation']),
+  ...editais,
 ];
 
 export default areas;
