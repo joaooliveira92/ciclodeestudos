@@ -10,8 +10,9 @@ async function register(page: Page, title: string, total: string, correct: strin
   if (subject) {
     await dialog.getByRole('button', { name: 'Add subject' }).click();
     await choose(dialog.getByRole('combobox', { name: 'Subject' }), subject[0]);
-    await dialog.getByRole('textbox', { name: 'Done in row 1' }).fill(subject[1]);
-    await dialog.getByRole('textbox', { name: 'Correct in row 1' }).fill(subject[2]);
+    await dialog.getByRole('textbox', { name: `Done in ${subject[0]}` }).fill(subject[1]);
+    await dialog.getByRole('textbox', { name: `Correct in ${subject[0]}` }).fill(subject[2]);
+    await expect(dialog.locator('[data-balance]')).toHaveText(`${Number(total) - Number(subject[1])} questions missing`);
   }
   await dialog.getByRole('button', { name: 'Save' }).click();
   await expect(dialog).toBeHidden();
