@@ -1,5 +1,5 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { useContext, useState } from 'preact/hooks';
+import { useContext, useId, useState } from 'preact/hooks';
 import {
   PRIORITIES,
   type Priority,
@@ -9,6 +9,7 @@ import {
   type Subject,
 } from '../db/types';
 import { todayInSaoPaulo } from '../domain/date';
+import { normalize } from '../domain/catalog';
 import { checkRound, priorityLabels, targetFor } from '../domain/questions';
 import { AccuracyTarget } from '../state/target';
 import { DatePicker } from './DatePicker';
@@ -16,6 +17,7 @@ import { Field } from './Field';
 import { Modal } from './Modal';
 import { SelectMenu } from './SelectMenu';
 import { parseTarget, targetRange } from './TargetInput';
+import { Autocomplete, AutocompleteContent, AutocompleteEmpty, AutocompleteInput, AutocompleteItem, AutocompleteList } from './ui/autocomplete';
 import { common } from '../i18n/common';
 import { localized, messages } from '../i18n/locale';
 import en from '../locales/en-US/components/QuestionDialogs';
@@ -38,6 +40,76 @@ const Footer = ({ error, submit }: { error: string; submit: string }) => (
     </div>
   </>
 );
+
+/** The subject, found by typing part of its name (`@shadcn-space/autocomplete-01`). */
+function SubjectField({ value, subjects, onChange }: { value: string; subjects: Subject[]; onChange: (value: string) => void }) {
+  const id = useId();
+  // Null until something is typed: the field then shows the choice, and the list every subject.
+  const [query, setQuery] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
+  const chosen = subjects.find((s) => String(s.id) === value)?.name ?? '';
+  const matches = subjects.filter((s) => normalize(s.name).includes(normalize(query ?? '')));
+  const choose = (next: string) => {
+    onChange(next);
+    setQuery(null);
+    setOpen(false);
+  };
+
+  return (
+    // Not in a <label>, which would pass the clicks on the list to the field.
+    <div class="col-span-2 min-w-0">
+      <label for={id} class="mb-1 block text-xs text-fg-2">
+        {common.subject}
+      </label>
+      <div class="relative">
+        <Autocomplete
+          value={value || null}
+          onValueChange={(next: string | null) => choose(next ?? '')}
+          inputValue={query ?? chosen}
+          onInputValueChange={(text: string) => {
+            setQuery(text);
+            if (!text) onChange('');
+          }}
+          open={open}
+          onOpenChange={setOpen}
+        >
+          <AutocompleteInput
+            id={id}
+            placeholder={common.chooseSubject}
+            autocomplete="off"
+            className="field h-9 w-full pointer-coarse:min-h-11"
+            onFocus={(e: FocusEvent) => (e.currentTarget as HTMLInputElement).select()}
+            onClick={() => setOpen(true)}
+            onBlur={() => {
+              // A name typed in full counts; anything else gives way to the choice already made.
+              const typed = subjects.find((s) => normalize(s.name) === normalize(query ?? ''));
+              if (typed) onChange(String(typed.id));
+              setQuery(null);
+              setOpen(false);
+            }}
+            onKeyDown={(e: KeyboardEvent) => {
+              // Closes the list only, not the dialog around it.
+              if (e.key === 'Escape' && open) e.stopPropagation();
+              // With nothing highlighted, Enter takes the first match.
+              const highlighted = (e.currentTarget as HTMLInputElement).getAttribute('aria-activedescendant');
+              if (e.key === 'Enter' && open && !highlighted && query?.trim() && matches[0]) choose(String(matches[0].id));
+            }}
+          />
+          <AutocompleteContent inline className="bg-panel">
+            <AutocompleteList className="max-h-56">
+              {matches.length === 0 && <AutocompleteEmpty>{msg.noSubject}</AutocompleteEmpty>}
+              {matches.map((s) => (
+                <AutocompleteItem key={s.id} value={String(s.id)} label={s.name}>
+                  {s.name}
+                </AutocompleteItem>
+              ))}
+            </AutocompleteList>
+          </AutocompleteContent>
+        </Autocomplete>
+      </div>
+    </div>
+  );
+}
 
 interface TopicFormProps {
   topic: QuestionTopic | null;
@@ -94,12 +166,7 @@ function TopicForm({ topic, subjects, subjectId, gaps, onSave }: TopicFormProps)
       }}
     >
       <div class="grid grid-cols-2 gap-3">
-        <Field label={common.subject} class="col-span-2">
-          <SelectMenu
-            {...choose('subject')}
-            options={[{ value: '', label: common.chooseSubject }, ...subjects.map((s) => ({ value: String(s.id), label: s.name }))]}
-          />
-        </Field>
+        <SubjectField {...choose('subject')} subjects={subjects} />
         <Field label={common.topic} class="col-span-2">
           <input class="field w-full" autocomplete="off" {...bind('topic')} />
         </Field>

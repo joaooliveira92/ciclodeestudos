@@ -437,6 +437,8 @@ export interface AutocompleteContentProps extends React.HTMLAttributes<HTMLDivEl
   side?: AutocompletePositionerProps['side']
   anchor?: AutocompletePositionerProps['anchor']
   showBackdrop?: boolean
+  /** Under the field, in place: a modal dialog takes a press on a portaled list as one outside it. */
+  inline?: boolean
 }
 
 const AutocompleteContent = ({
@@ -448,11 +450,34 @@ const AutocompleteContent = ({
   alignOffset = 0,
   side = 'bottom',
   anchor,
+  inline = false,
   ...props
 }: AutocompleteContentProps) => {
   const { open, popupRef } = useAc()
 
   if (!open) return null
+
+  const popup = (
+    <div
+      data-slot='autocomplete-popup'
+      className={cn(
+        'text-popover-foreground ring-foreground/10 bg-background flex max-h-96 w-full flex-col overflow-hidden rounded-lg py-0.5 shadow-md ring-1',
+        'animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-300 ease-out',
+        className
+      )}
+      {...props}
+    >
+      {children}
+    </div>
+  )
+
+  if (inline) {
+    return (
+      <div ref={popupRef} onMouseDown={e => e.preventDefault()} className='absolute inset-x-0 top-full z-10 mt-1'>
+        {popup}
+      </div>
+    )
+  }
 
   return (
     <AutocompletePortal>
@@ -466,17 +491,7 @@ const AutocompleteContent = ({
           side={side}
           anchor={anchor}
         >
-          <div
-            data-slot='autocomplete-popup'
-            className={cn(
-              'text-popover-foreground ring-foreground/10 bg-background flex max-h-96 w-full flex-col overflow-hidden rounded-lg py-0.5 shadow-md ring-1',
-              'animate-in fade-in-0 zoom-in-95 slide-in-from-top-2 duration-300 ease-out',
-              className
-            )}
-            {...props}
-          >
-            {children}
-          </div>
+          {popup}
         </AutocompletePositioner>
       </div>
     </AutocompletePortal>

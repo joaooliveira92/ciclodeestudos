@@ -7,6 +7,7 @@ const pt: typeof en = {
   priorityTarget: (n: number) => `Meta pela prioridade: ${n} questões.`,
   add: 'Novo assunto',
   edit: 'Editar assunto',
+  noSubject: 'Nenhuma disciplina encontrada',
 };
 
 export default pt;
