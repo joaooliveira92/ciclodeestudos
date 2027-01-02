@@ -1,5 +1,8 @@
 export default {
   activities: 'Activities',
+  focusTime: 'Focus time',
+  efficiency: 'Efficiency',
+  pauses: 'Pauses',
   title: 'Calendar',
   previous: 'Previous month',
   next: 'Next month',

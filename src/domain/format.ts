@@ -20,6 +20,9 @@ export function formatDelta(delta: number): string {
   return `${delta > 0 ? '+' : '-'}${decimal().format(Math.abs(delta))} ${unit.minute}`;
 }
 
+/** A recorded or planned duration: "36m", "1h 24m", "2h 00m". `HH:MM:SS` is for a running timer. */
+export const formatMinutes = (minutes: number) => formatHoursMinutes(minutes) ?? unit.compactMinutes(minutes);
+
 /** "1h 15m" for an hour or more, otherwise null. */
 export function formatHoursMinutes(minutes: number): string | null {
   if (minutes < 60) return null;

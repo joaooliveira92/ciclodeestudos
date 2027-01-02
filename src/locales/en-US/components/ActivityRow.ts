@@ -1,8 +1,8 @@
 export default {
   pauses: 'Pauses',
   efficiency: 'Efficiency',
-  done: 'Questions done',
-  correct: 'Correct',
+  questions: 'Questions',
+  accuracy: 'accuracy',
   focus: 'focus',
   pages: 'Pages read',
 };

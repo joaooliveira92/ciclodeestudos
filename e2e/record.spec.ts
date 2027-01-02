@@ -236,7 +236,7 @@ test('a session dates the first study of a topic and records the review due', as
   await expect(roundButton(page, 'R1 of Routing')).toHaveAccessibleName(/8 of 10 correct/);
 
   await page.goto('/#history');
-  await page.getByRole('main').getByRole('link').filter({ hasText: 'Questions done: 10' }).click();
+  await page.getByRole('main').getByRole('link').filter({ hasText: /Questions \d+\/10 / }).click();
   await page.getByRole('button', { name: 'Delete' }).click();
   await page.goto('/#questions');
   await expect(roundButton(page, 'R1 of Routing')).toHaveAccessibleName(/03\/12\/2030 · today/);

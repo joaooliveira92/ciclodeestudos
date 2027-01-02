@@ -27,7 +27,7 @@ test('the year shows what was recorded, and follows edits and deletes', async ({
   await expect(today).toHaveAttribute('data-level', '4');
   await today.click();
   const details = page.getByRole('region', { name: 'Details of 07/15/2026' });
-  await expect(details).toContainText('Pages read: 25');
+  await expect(details).toContainText('Pages read 25');
   await today.press('ArrowDown');
   await expect(year.getByRole('button', { name: '07/16/2026: no study' })).toBeFocused();
 

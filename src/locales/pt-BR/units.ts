@@ -5,7 +5,7 @@ const pt: typeof en = {
   minute: 'min',
   points: 'pts',
   versus: 'vs',
-  duration: (hours: number, minutes: number) => `${hours}h ${minutes}m`,
+  duration: (hours: number, minutes: number) => `${hours}h ${String(minutes).padStart(2, '0')}m`,
   compact: (hours: number, minutes: string) => `${hours}h${minutes}`,
   compactMinutes: (minutes: number) => `${minutes}m`,
 };

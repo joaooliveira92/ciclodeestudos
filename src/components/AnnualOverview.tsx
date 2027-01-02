@@ -143,7 +143,7 @@ function DayDetails({ date, subjects, log, activities }: { date: string; subject
         </ul>
       )}
       {sessions.length > 0 && (
-        <ul class="divide-y divide-line border-t border-line" aria-label={msg.sessions}>
+        <ul class="border-t border-line" aria-label={msg.sessions}>
           {sessions.map((a) => (
             <ActivityRow key={a.id} activity={a} />
           ))}

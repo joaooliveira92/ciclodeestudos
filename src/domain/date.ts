@@ -12,6 +12,18 @@ export function formatDayMonth(iso: string): string {
   return dayMonth().format(dateOfUtc(iso));
 }
 
+/** `Wednesday`, capitalised. */
+export function formatWeekday(iso: string): string {
+  const name = weekday().format(dateOfUtc(iso));
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/** A date to head a screen with: `Dec 30, 2026`, `30 dez 2026`. */
+export const formatDateHeading = (iso: string) => heading().format(dateOfUtc(iso)).replace(/ de |\./g, ' ').replace(/ +/g, ' ');
+
+const weekday = localized((locale) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'long' }));
+const heading = localized((locale) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }));
+
 const dateOfUtc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 const numericDate = (options: Intl.DateTimeFormatOptions) =>

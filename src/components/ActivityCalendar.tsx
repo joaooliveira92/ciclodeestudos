@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-preact';
 import { useState } from 'preact/hooks';
 import type { Activity } from '../db/types';
-import { byDay, countLabel, dayTotals, formatMinutes } from '../domain/activity';
+import { byDay, countLabel, formatMinutes, formatSeconds, pauseSummary, type ActivityDay } from '../domain/activity';
 import { addMonths, monthGrid, weekdayShortNames } from '../domain/calendar';
-import { formatDate } from '../domain/date';
+import { formatDate, formatDateHeading, formatWeekday } from '../domain/date';
+import { formatAccuracy } from '../domain/questions';
 import { lazy, loadFailed } from '../lazy';
 import { useToday } from '../state/useToday';
 import { ActivityRow } from './ActivityRow';
@@ -23,6 +24,27 @@ const monthName = localized((locale) => new Intl.DateTimeFormat(locale, { month:
 
 /** Short enough for a day cell on a phone. */
 const short = (minutes: number) => (minutes < 60 ? unit.compactMinutes(minutes) : unit.compact(Math.floor(minutes / 60), String(minutes % 60).padStart(2, '0')));
+
+/** A day's totals, each under its name. */
+function DayMetrics({ activities, minutes }: ActivityDay) {
+  const pauses = pauseSummary(activities);
+  const metrics = [
+    [msg.focusTime, formatMinutes(minutes)],
+    [msg.efficiency, formatAccuracy(pauses.efficiency)],
+    [msg.pauses, pauses.count === null ? '—' : pauses.count === 0 ? '0' : `${pauses.count} · ${formatSeconds(pauses.seconds!)}`],
+    [msg.activities, String(activities.length)],
+  ];
+  return (
+    <dl class="mt-4 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line sm:grid-cols-4">
+      {metrics.map(([label, value]) => (
+        <div key={label} class="bg-panel px-2.5 py-2">
+          <dt class="text-[11px] text-fg-3">{label}</dt>
+          <dd class="num mt-0.5 font-medium whitespace-nowrap">{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
 
 export function ActivityCalendar({ activities }: { activities: Activity[] }) {
   const today = useToday();
@@ -109,7 +131,7 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
           {recent.length === 0 ? (
             <p class="px-5 py-8 text-center text-fg-3">{msg.noneAtAll}</p>
           ) : (
-            <ul class="divide-y divide-line" aria-label={msg.recentList}>
+            <ul aria-label={msg.recentList}>
               {recent.map((a) => (
                 <ActivityRow key={a.id} activity={a} date />
               ))}
@@ -121,10 +143,12 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
         <Modal
           open
           onClose={() => setOpen(null)}
-          title={formatDate(open)}
-          description={opened!.length ? dayTotals(days.get(open)!) : msg.noneThisDay}
+          title={formatDateHeading(open)}
+          eyebrow={formatWeekday(open)}
+          description={opened!.length ? undefined : msg.noneThisDay}
         >
-          <ul class="-mx-5 mt-4 divide-y divide-line border-t border-line">
+          {opened!.length > 0 && <DayMetrics {...days.get(open)!} />}
+          <ul class="-mx-5 mt-4 border-t border-line">
             {opened!.map((a) => (
               <ActivityRow key={a.id} activity={a} />
             ))}

@@ -9,7 +9,7 @@ import { formatDate } from '../domain/date';
 import { currentStreak, restDays, studiedDays } from '../domain/annual';
 import { weeklyHours, type CycleItem } from '../domain/calc';
 import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
-import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
+import { formatDecimal, formatMinutes } from '../domain/format';
 import { daysToExam, phaseDays, reviewSchedule, volumeSpike } from '../domain/phase';
 import { daysBetween, formatAccuracy, roundLabels } from '../domain/questions';
 import { pace } from '../domain/analytics';
@@ -44,10 +44,9 @@ const msg = messages(en, pt);
 /** A long backlog is worked a few at a time; the rest stays in the ledger. */
 const SHOWN = 8;
 
-const duration = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} ${unit.minute}`;
 
 function Meter({ label, done, planned }: { label: string; done: number; planned: number }) {
-  const text = planned > 0 ? msg.of(duration(done), duration(planned)) : duration(done);
+  const text = planned > 0 ? msg.of(formatMinutes(done), formatMinutes(planned)) : formatMinutes(done);
   return (
     <div>
       <p class="flex justify-between gap-3 text-xs">
@@ -77,18 +76,18 @@ function Verdict({ review, spike }: { review: WeekReview; spike: number | null }
     <div class="space-y-1">
       {/* A sudden jump is not something to praise, whatever the plan says. */}
       <p class={`font-semibold ${spike !== null ? 'text-warn' : behind > 0 ? '' : 'text-ok'}`}>
-        {left === 0 ? msg.met : behind > 0 ? msg.behind(duration(behind)) : msg.onPlan}
+        {left === 0 ? msg.met : behind > 0 ? msg.behind(formatMinutes(behind)) : msg.onPlan}
       </p>
       {spike !== null && <p class="text-xs text-warn">{msg.spike(spike)}</p>}
       {left > 0 && (
         <p class="text-xs text-fg-2">
           {daysLeft === 0
-            ? msg.missed(duration(left))
+            ? msg.missed(formatMinutes(left))
             : over > 0
-              ? msg.letGo(duration(over), daysLeft)
+              ? msg.letGo(formatMinutes(over), daysLeft)
               : daily === null
                 ? msg.keepTo(daysLeft)
-                : msg.catchUp(duration(daily), daysLeft)}
+                : msg.catchUp(formatMinutes(daily), daysLeft)}
         </p>
       )}
       {keepsMissing && (

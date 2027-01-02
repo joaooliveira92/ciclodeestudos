@@ -1,6 +1,6 @@
 import { DEFAULT_BLOCK_MINUTES, type Config, type SchedulingMode } from '../db/types';
 import { shortBlocks, type CycleItem } from '../domain/calc';
-import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
+import { formatDecimal, formatMinutes, unit } from '../domain/format';
 import { commitSubjectCount } from '../domain/parse';
 import { CommitInput } from './CommitInput';
 import { CycleStrip } from './CycleStrip';
@@ -40,7 +40,7 @@ export function CycleSummaryCard({ config, weekly, minutes, base, items, onTarge
         </h2>
         <p class="mt-1">
           <span class="num text-5xl font-semibold tracking-tight">
-            <SlidingNumber value={formatHoursMinutes(length) ?? `${length} ${unit.minute}`} />
+            <SlidingNumber value={formatMinutes(length)} />
           </span>
         </p>
         <p class="mt-1 text-xs text-fg-3">

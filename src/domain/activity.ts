@@ -1,5 +1,5 @@
 import type { Activity } from '../db/types';
-import { formatHoursMinutes, unit } from './format';
+import { formatMinutes } from './format';
 import { formatAccuracy } from './questions';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/domain/activity';
@@ -7,7 +7,10 @@ import pt from '../locales/pt-BR/domain/activity';
 
 const msg = messages(en, pt);
 
-export const formatMinutes = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} ${unit.minute}`;
+export { formatMinutes };
+
+/** Seconds under a minute, whole minutes from there on. */
+export const formatSeconds = (seconds: number) => (seconds < 60 ? `${seconds}s` : formatMinutes(Math.round(seconds / 60)));
 
 /** `01:02:03`, for a running timer. */
 export const formatClock = (seconds: number) =>
@@ -43,9 +46,9 @@ export const countLabel = (count: number) => msg.count(count);
 export const efficiency = (focusSeconds: number, pauseSeconds: number | null) =>
   pauseSeconds === null || focusSeconds + pauseSeconds <= 0 ? null : focusSeconds / (focusSeconds + pauseSeconds);
 
-/** `2 (00:05:00)`, `0`, or a dash when unknown. */
+/** `2 (5m)`, `0`, or a dash when unknown. */
 export const formatPauses = (count: number | null, seconds: number | null) =>
-  count === null || seconds === null ? '—' : count === 0 ? '0' : `${count} (${formatClock(seconds)})`;
+  count === null || seconds === null ? '—' : count === 0 ? '0' : `${count} (${formatSeconds(seconds)})`;
 
 /** Pauses and efficiency over the activities that know them; all null when none does. */
 export function pauseSummary(activities: Activity[]) {
