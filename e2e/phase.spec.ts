@@ -28,10 +28,15 @@ test('the post-notice phase is proposed near the exam, and changes nothing until
   await expect(settings).toBeHidden();
   await expect(pre).toContainText('40 days to the exam. Review the post-notice changes before applying them.');
 
+  // On a phone the dialog stays within the screen.
+  const desktop = page.viewportSize()!;
+  await page.setViewportSize({ width: 375, height: 812 });
   await pre.getByRole('button', { name: 'Notice published: switch to post-notice…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Switch to post-notice' });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
   await dialog.getByRole('button', { name: 'Cancel' }).click();
   await expect(dialog).toBeHidden();
+  await page.setViewportSize(desktop);
 
   await pre.getByRole('button', { name: 'Notice published: switch to post-notice…' }).click();
   await dialog.getByRole('button', { name: 'Apply post-notice' }).click();
