@@ -546,7 +546,10 @@ export function addSubject(db: Database, name = '', moduleId: number | null = nu
 const activate = (db: Database, id: number, today: string) =>
   db.exec({ sql: 'UPDATE subjects SET activated_on = ? WHERE id = ? AND activated_on IS NULL', bind: [today, id] });
 
-/** Starting keeps in the cycle what the plan holds, in order, and queues the rest; stopping forgets the queue and the dates. */
+/**
+ * Starting keeps in the cycle what the plan holds, in order, and queues the rest. Stopping brings every subject
+ * back and dates its return, so that a later start counts the time it was in the cycle and none it waited.
+ */
 function writePlan(db: Database, start: string | null, today: string) {
   db.exec({ sql: 'UPDATE student_profile SET plan_start = ? WHERE id = 1', bind: [start] });
   // How long each subject has been studied outlives the plan.
@@ -555,20 +558,26 @@ function writePlan(db: Database, start: string | null, today: string) {
           WHERE activated_on IS NOT NULL`,
     bind: [today],
   });
-  db.exec('UPDATE subjects SET activated_on = NULL');
-  if (start === null) return;
+  if (start === null) {
+    db.exec({ sql: 'UPDATE subjects SET activated_on = ?', bind: [today] });
+    return;
+  }
+  // Without a date, no plan has counted this subject's days: its first session says when it started.
   db.exec({
     sql: `UPDATE subjects SET active_days = max(active_days, coalesce(
-            CAST(julianday(?) - julianday((SELECT min(date) FROM activities WHERE subject_id = subjects.id)) AS INTEGER), 0))`,
+            CAST(julianday(?) - julianday((SELECT min(date) FROM activities WHERE subject_id = subjects.id)) AS INTEGER), 0))
+          WHERE activated_on IS NULL`,
     bind: [start],
   });
+  db.exec('UPDATE subjects SET activated_on = NULL');
   for (const subject of orderedSubjects(db).filter(isActive).slice(0, activeCap(start, start))) activate(db, subject.id, start);
 }
 
 export function setPlan(db: Database, on: boolean, today: string) {
   if (!isDay(today)) throw new Error(msg.badPlanDate);
   db.transaction(() => {
-    if (on && SLICES.profile(db).plan_start !== null) return;
+    // Starting again must not move Day 1, nor stopping again the date the subjects came back.
+    if (on === (SLICES.profile(db).plan_start !== null)) return;
     writePlan(db, on ? today : null, today);
   });
 }

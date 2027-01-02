@@ -46,9 +46,9 @@ export interface Subject {
   accuracy_target: number | null;
   /** The `--cat-n` slot chosen for it; null takes the automatic one. */
   color: number | null;
-  /** The day it joined the cycle under the progressive plan; null while queued, and without a plan. */
+  /** The day it joined the cycle under the progressive plan, null while queued. Without a plan, the day stopping one brought it back; null if none did. */
   activated_on: string | null;
-  /** Days in the cycle before the last time it was sent to the queue. */
+  /** Days in the cycle before `activated_on`. */
   active_days: number;
   /** The emphasis held before the sprint changed it; null outside one. */
   foundation_emphasis: number | null;
