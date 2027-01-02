@@ -1,7 +1,7 @@
 import type en from '../../en-US/keys/keymap';
 
 const pt: typeof en = {
-  groups: { general: 'Geral', movement: 'Movimento', goTo: 'Ir para', row: 'Linha selecionada', cycle: 'Ciclo Pré', questions: 'Controle de Questões', activities: 'Atividades', timer: 'Cronômetro', settings: 'Configurações', menu: 'Dentro de um menu' },
+  groups: { general: 'Geral', movement: 'Movimento', goTo: 'Ir para', row: 'Linha selecionada', cycle: 'Ciclo', questions: 'Controle de Questões', activities: 'Atividades', timer: 'Cronômetro', settings: 'Configurações', menu: 'Dentro de um menu' },
   commands: {
     help: 'Mostrar ou esconder os atalhos',
     hints: 'Rótulos para clicar em qualquer controle',
@@ -19,7 +19,7 @@ const pt: typeof en = {
     back: 'Voltar no histórico',
     forward: 'Avançar no histórico',
     'go-today': 'Hoje',
-    'go-cycle': 'Ciclo Pré',
+    'go-cycle': 'Ciclo',
     'go-length': 'Duração do Ciclo',
     'go-questions': 'Controle de Questões',
     'go-activities': 'Calendário de atividades',

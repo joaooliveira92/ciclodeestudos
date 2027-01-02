@@ -3,7 +3,7 @@ import type en from '../en-US/app';
 const pt: typeof en = {
   titles: {
     today: 'Hoje',
-    cycle: 'Ciclo Pré',
+    cycle: 'Ciclo',
     length: 'Duração do Ciclo',
     questions: 'Controle de Questões',
     progress: 'Retomada e avanço',
