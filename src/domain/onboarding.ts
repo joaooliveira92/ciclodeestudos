@@ -35,6 +35,20 @@ export function rampSchedule(target: number, start: string, examDate: string | n
 /** Whether the ramp-up is worth offering. */
 export const rampAdvised = (level: StudentProfile['experience_level'], hours: number) => level === 'beginner' && hours > RAMP_CAP;
 
+/** The week of the ramp-up that `date` falls in, from 0. */
+const rampWeek = (start: string, date: string, weeks: number) => Math.min(weeks - 1, Math.max(0, Math.floor(daysBetween(start, date) / 7)));
+
+/**
+ * The availability as the ramp-up had it on `date`: a day still holding the hours it last wrote held that week's
+ * then. Without this, each rise would ask more of the weeks already gone.
+ */
+export function rampedDays({ ramp_start: start, ramp_applied: applied, ramp_hours: hours }: StudentProfile, days: Day[], date: string) {
+  if (!hours || start === null || applied === null || date < start) return days;
+  const schedule = hours.split(',').map(Number);
+  const then = schedule[rampWeek(start, date, schedule.length)];
+  return then >= 0 && then < applied ? days.map((d) => (d.net_hours === applied ? { ...d, net_hours: then } : d)) : days;
+}
+
 /**
  * The hours the ramp-up asks for today, if the availability still has to follow it: only days that hold what
  * it last wrote are its own, so a day changed by hand stays as the student left it. Null with nothing to do.
@@ -43,7 +57,7 @@ export function rampStep(profile: StudentProfile, days: Day[], today: string) {
   const { ramp_start: start, ramp_applied: from } = profile;
   const schedule = profile.ramp_hours.split(',').map(Number);
   if (!profile.ramp_hours || start === null || from === null || !schedule.every((h) => h >= 0 && h <= 24)) return null;
-  const week = Math.min(schedule.length - 1, Math.max(0, Math.floor(daysBetween(start, today) / 7)));
+  const week = rampWeek(start, today, schedule.length);
   const to = schedule[week];
   // A clock set back must not take hours away.
   if (to <= from || !days.some((d) => d.net_hours === from)) return null;

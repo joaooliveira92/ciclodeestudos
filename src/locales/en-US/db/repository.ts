@@ -5,7 +5,6 @@ export default {
   badScheduling: 'Invalid block length.',
   badTarget: 'Invalid accuracy target.',
   badPlanDate: 'Invalid date for the study plan.',
-  overCap: (cap: number) => `The plan holds up to ${cap} active subjects for now.`,
   badOnboarding: 'Check your profile and schedule.',
   cursorMoved: 'The place in the cycle has changed: this can no longer be undone.',
   studiedBelow: (minutes: number) => `This subject’s activities already add up to ${minutes} min. Delete an activity to lower the total.`,

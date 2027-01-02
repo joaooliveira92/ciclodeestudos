@@ -7,7 +7,7 @@ export default {
   area: 'Field or career',
   areaPlaceholder: 'Choose or type your field',
   subjects: 'Subjects we will add',
-  queued: (names: string) => `Saved for later: ${names}. They join the cycle when you activate them.`,
+  queued: (names: string) => `Saved for later: ${names}. They join the cycle when you activate them, or right away if the exam is less than 100 days off.`,
   subjectsHint: 'You can rename or remove them later, in Study Cycle.',
   noSubjects: 'You add your subjects later, in Study Cycle.',
   goal: 'Study goal',

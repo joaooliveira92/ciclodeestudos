@@ -5,7 +5,6 @@ const pt: typeof en = {
   phaseNeedsExam: 'Defina a data da prova, de hoje em diante, antes de passar ao pós-edital.',
   badGaps: 'Intervalos de revisão inválidos.',
   badPlanDate: 'Data inválida para o plano de estudos.',
-  overCap: (cap: number) => `Por enquanto, o plano comporta até ${cap} matérias ativas.`,
   badScheduling: 'Duração de bloco inválida.',
   badTarget: 'Meta de acerto inválida.',
   badOnboarding: 'Confira os dados do perfil e da rotina.',

@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import { buildCycle } from '../src/domain/calc';
 import { areaSubjects } from '../src/domain/curriculum';
-import { activeCap } from '../src/domain/plan';
 
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
@@ -27,7 +26,7 @@ const inCycle = () => {
   return buildCycle(days, config, subjects, profile.plan_start).items.map((i) => i.subject.name);
 };
 const queued = () => subjects().filter((s) => s.activated_on === null).map((s) => s.id);
-const activateAll = (today: string, override = false) => queued().forEach((id) => repo.activateSubject(db, id, today, override));
+const activateAll = (today: string) => queued().forEach((id) => repo.activateSubject(db, id, today));
 
 describe('progressive plan', () => {
   it('keeps the subjects already there in the cycle and queues the ones added after', () => {
@@ -44,7 +43,7 @@ describe('progressive plan', () => {
     expect(subjects().every((s) => s.activated_on === DAY_61)).toBe(true);
   });
 
-  it('queues what is past the cap when it starts', () => {
+  it('queues all but the first 8 when it starts', () => {
     add(23);
     repo.setPlan(db, true, DAY_1);
     expect(inCycle()).toEqual(['S0', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7']);
@@ -83,15 +82,10 @@ describe('progressive plan', () => {
     expect(subjects()[0]).toMatchObject({ activated_on: '2026-12-11', active_days: 69 });
   });
 
-  it('holds 8 subjects for 60 days and 22 after, unless confirmed', () => {
-    expect([activeCap(DAY_1, DAY_60), activeCap(DAY_1, DAY_61)]).toEqual([8, 22]);
+  it('lets any number be activated by hand', () => {
     repo.setPlan(db, true, DAY_1);
     add(23);
-    expect(() => activateAll(DAY_60)).toThrow('8');
-    expect(inCycle()).toHaveLength(8);
-    expect(() => activateAll(DAY_61)).toThrow('22');
-    expect(inCycle()).toHaveLength(22);
-    activateAll(DAY_61, true);
+    activateAll(DAY_1);
     expect(inCycle()).toHaveLength(23);
   });
 
@@ -129,6 +123,17 @@ describe('progressive plan', () => {
     repo.resetDefaults(db);
     repo.importData(db, backup);
     expect(repo.getState(db)).toEqual(before);
+  });
+
+  it('queues nothing during a sprint to the exam', () => {
+    const input = { fullName: 'Ana', targetArea: 'Tax', goal: 'Revenue', level: 'advanced' as const, examDate: '2026-02-15', dailyHours: 4, rampUp: false };
+    const names = Array.from({ length: 10 }, (_, i) => `S${i}`);
+    repo.completeOnboarding(db, { ...input, subjects: names.slice(0, 9), queued: names.slice(9) }, DAY_1);
+    expect(repo.getState(db).profile).toMatchObject({ study_phase: 'post', plan_start: DAY_1 });
+    expect(inCycle()).toEqual(names);
+    repo.setPlan(db, false, DAY_1);
+    repo.setPlan(db, true, DAY_1);
+    expect(inCycle()).toEqual(names);
   });
 
   it('starts with the set-up of a tax student: six in the cycle, two queued', () => {

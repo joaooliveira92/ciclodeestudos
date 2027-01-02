@@ -489,7 +489,7 @@ export interface Requests {
   deleteSubject: { args: [id: number]; result: StatePatch };
   setPlan: { args: [on: boolean, today: string]; result: StatePatch };
   /** `override` goes past the plan's cap, once the student confirmed it. */
-  activateSubject: { args: [id: number, today: string, override?: boolean]; result: StatePatch };
+  activateSubject: { args: [id: number, today: string]; result: StatePatch };
   queueSubject: { args: [id: number, today: string]; result: StatePatch };
   /** `changes` are the emphases the student accepted with the switch. */
   setStudyPhase: { args: [phase: StudyPhase, changes: EmphasisChange[], today: string]; result: StatePatch };

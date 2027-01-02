@@ -95,7 +95,7 @@ later (set it in `Settings`). Without one, the pre-notice phase appears only whe
 | Theory | 70% down to 30% | At most 30%, none in the last 14 days |
 | Reviews | Fall due on the [review intervals](#question-tracker) | None falls due |
 | A subject's share | Emphasis | Emphasis, what is left to cover and recent accuracy |
-| Progressive plan | Offers subjects in batches from day 61 | Every queued subject joins the cycle |
+| Progressive plan | Offers one queued subject at a time | Every queued subject joins the cycle |
 
 The phase never changes by itself. With the exam less than 100 days away, the app asks you to review the switch;
 `Notice published: switch to post-notice…` does it at any time, and needs an exam date of today or later. With 100 days
@@ -136,19 +136,19 @@ weeks before, once there are four weeks of history.
 
 The plan brings subjects into the cycle a few at a time. A queued subject gets no time in the cycle; its topics,
 reviews and sessions work as usual. Start or stop it at the top of `Manage subjects`: starting keeps your first
-8 subjects, in order of study, in the cycle. Any others, and new ones, wait in the queue until you press `Activate`. A row's menu has `Study later`, which moves one back to
+8 subjects, in order of study, in the cycle, and asks first if others would wait. Any others, and new ones, wait in the queue until you press `Activate`. A row's menu has `Study later`, which moves one back to
 the queue; a moon marks the subjects waiting there. A subject activated again resumes the days it had in the cycle.
 
-The first 60 days of the plan are for the core: up to 8 subjects. From day 29 the plan offers one queued subject at a
-time until there are 8. From day 61 it offers the queue in batches, bringing the cycle to 9 subjects, then 12 on day 91, 15 on day 121 and 18 on day 151. Beyond 18,
-add them by hand. The plan holds 22; `Activate` asks before going past a limit (8 in the core days), and, from 5
-active subjects on, before adding one the plan would not add yet. While it is on, the cycle is shared by the active
+The plan starts with up to 8 subjects. From day 29 it offers one more at a time, from the front of the queue, at least
+10 days after the last addition. `Activate` works at any time; from 8 active subjects on, it asks first if you are not
+keeping up or the plan is too new to tell. While the plan is on, the cycle is shared by the active
 subjects, and the typed number of subjects is left aside. Stopping and restarting the plan keeps how long each subject
 has been studied; Day 1 starts over.
 
 The plan makes its offer on `Today` and in `Manage subjects`, where it also says what is missing. An offer needs, over
-the last 28 days, 80% of the planned time studied on active subjects and every one of them studied. The post-notice
-[phase](#study-phase) offers none; `Activate` still works by hand.
+the last 28 days, 80% of the planned time studied on active subjects and every one of them studied. Weeks of the
+beginner's ramp-up count the hours they had then. The post-notice [phase](#study-phase) offers none and queues nothing
+when the plan starts; `Activate` still works by hand.
 
 Each subject of the cycle has an aim for theory and questions, shown on `Today`, under the "i" of the subject to
 study, and, in `Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% over
