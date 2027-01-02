@@ -183,6 +183,18 @@
   }
 }
 
+/*
+ * On a phone a panel runs to the screen's edges, so its own padding is the only gutter. Unlayered,
+ * to win over a panel's `mx-auto`; `1rem` is the padding of `.shell` at this width.
+ */
+@media (width < 40rem) {
+  .shell .panel {
+    margin-inline: -1rem;
+    border-radius: 0;
+    border-inline-width: 0;
+  }
+}
+
 .range {
   @apply h-9 w-full cursor-pointer appearance-none bg-transparent;
 }
