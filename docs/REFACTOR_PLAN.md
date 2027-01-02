@@ -29,10 +29,10 @@ Applies the `vercel-react-best-practices` skill in small batches. Each batch run
 |---|---|---|---|---|
 | 1 | App shell, loading and global events | `bundle-*, async-*, client-*, advanced-*` | 126 kB | done, see below |
 | 2 | Domain logic and database | `js-*, async-parallel, async-defer-await` | 166 kB | done, see below |
-| 3 | Cycle planning screen | `rerender-*, rendering-*` | 147 kB | pending |
+| 3 | Cycle planning screen | `rerender-*, rendering-*` | 147 kB | no change, see below |
 | 4 | Questions, activities and settings | `rerender-*, rendering-*, bundle-conditional` | 137 kB | done, see below |
 | 5 | Statistics and progress | `rerender-*, rendering-*, js-*, bundle-* (chart chunk)` | 136 kB | done, see below |
-| 6 | Shared UI pieces | `rendering-hoist-jsx, rerender-no-inline-components, rerender-memo-*` | 54 kB | pending |
+| 6 | Shared UI pieces | `rendering-hoist-jsx, rerender-no-inline-components, rerender-memo-*` | 54 kB | no change, see below |
 
 ### 1. App shell, loading and global events
 
@@ -118,20 +118,23 @@ Result:
 
 ### 3. Cycle planning screen
 
+Result:
+
+- No change. Switching a study day on or off on the planning page, headless Chromium, median of 15 from click to the next frame: 25 ms with 12 subjects, 49 ms with 30, no long task. Most of the style work is the rolling digits, which is the animation itself.
+- Left as is: memoized cycle and manager rows (they would need stable callbacks all the way from `app.tsx`). Not timed: editing in the subject manager, and `AvailabilityMonth` rebuilding the month grid for each of its 42 dates, which is outside these rules.
+- `CycleTree`, `StudentProfileCard` and `SubjectEditorList`, once in this list, no longer exist.
+
 - `src/components/ActivityCalendar.tsx`
 - `src/components/AvailabilityCalendar.tsx`
 - `src/components/AvailabilityMonth.tsx`
 - `src/components/AvailabilityPanel.tsx`
 - `src/components/CycleSummaryCard.tsx`
-- `src/components/CycleTree.tsx`
 - `src/components/GeneratedCyclePanel.tsx`
 - `src/components/HourControls.tsx`
 - `src/components/ResumeCursorBar.tsx`
 - `src/components/RoundCell.tsx`
 - `src/components/RoundScorecard.tsx`
-- `src/components/StudentProfileCard.tsx`
 - `src/components/SubjectCycleRow.tsx`
-- `src/components/SubjectEditorList.tsx`
 - `src/components/SubjectManager.tsx`
 
 ### 4. Questions, activities and settings
@@ -188,6 +191,10 @@ Result:
 - `src/components/ui/chart.tsx`
 
 ### 6. Shared UI pieces
+
+Result:
+
+- No change. No component is defined inside another, and nothing here is memoized that a default value or a new object would defeat. The only static blocks (`PageSkeleton`) render once and read the language, so hoisting them gains nothing.
 
 - `src/components/BlockedNotice.tsx`
 - `src/components/ConfirmDialog.tsx`
