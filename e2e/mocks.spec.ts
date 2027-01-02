@@ -29,7 +29,7 @@ test('mock exams are registered, compared, counted by subject, deleted and broug
   await expect(list).toHaveText([/Second.*80.0%.*\+20 pts from the previous one/, /First.*60.0%/]);
   await expect(page.getByRole('region', { name: 'Progression' }).locator('svg.recharts-surface')).toContainText('80%');
 
-  await open(page, '#statistics');
+  await open(page, '#progress');
   await expect(page.locator('[data-areas]').getByRole('row', { name: /Notarial Practice/ })).toContainText('75.0%');
 
   await open(page, '#mocks');

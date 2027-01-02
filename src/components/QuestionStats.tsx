@@ -20,7 +20,6 @@ import { SelectMenu } from './SelectMenu';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
-import { SubjectRanking } from './SubjectRanking';
 import { useToday } from '../state/useToday';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
@@ -304,8 +303,6 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
           </dl>
         </section>
       )}
-
-      <SubjectRanking reviews={reviews} rows={subjectTotals} focus={focus} targetOf={(id) => ownTarget.get(id!) ?? target} />
     </AccuracyTarget.Provider>
   );
 }

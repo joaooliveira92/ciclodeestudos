@@ -37,14 +37,13 @@ const Count = ({ value, class: className = '' }: { value: number; class?: string
 /** The subjects ranked by share of correct answers, each opening onto its topics, the weakest first. */
 type Props = {
   rows: ReturnType<typeof bySubject>;
-  focus: number | null;
   /** Without reviews scheduled, nothing is ever late. */
   reviews: boolean;
   /** A subject's target, which also serves those of its topics that have none. */
   targetOf: (id: number | null) => number;
 };
 
-export function SubjectRanking({ rows, focus, reviews, targetOf }: Props) {
+export function SubjectRanking({ rows, reviews, targetOf }: Props) {
   // The fourth column counts the late reviews.
   const columns = msg.columns.filter((_, i) => reviews || i !== 3);
   const [worstFirst, setWorstFirst] = useState(true);
@@ -84,7 +83,7 @@ export function SubjectRanking({ rows, focus, reviews, targetOf }: Props) {
             const expanded = open.has(row.id);
             return (
               <tbody key={row.id ?? 'none'} class="border-t border-line">
-                <tr class={focus !== null && row.id === focus ? 'bg-surface' : ''}>
+                <tr>
                   <th scope="row" class="px-2 py-2 text-left font-medium sm:px-3">
                     <button type="button" class="flex items-center gap-1.5 text-left hover:underline" aria-expanded={expanded} onClick={() => toggle(row.id)}>
                       <ChevronRight size={14} class={`shrink-0 text-fg-3 ${expanded ? 'rotate-90' : ''}`} aria-hidden="true" />
