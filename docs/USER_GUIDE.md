@@ -47,7 +47,7 @@ adds none.
 
 ## Areas, subjects and topics
 
-`Catalog`, opened by the menu button (☰) of `Manage subjects` (also `g k`), is where exam areas, their subjects and the
+`Catalog`, opened by the `Catalog` button of `Manage subjects` (also `g k`), is where exam areas, their subjects and the
 topics of each are kept. A new app starts with Brazilian public-exam areas, written in Portuguese in either language.
 An app that already held data starts with an empty catalog; `Reset default catalog` fills it.
 

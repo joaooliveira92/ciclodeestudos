@@ -553,7 +553,7 @@ export function SubjectManager(props: Props) {
   return (
     <>
       <header class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-4 sm:px-6">
-        <div>
+        <div class="min-w-0 flex-1">
           <h2 id={titleId} class="text-base font-semibold tracking-tight">
             {msg.title}
           </h2>
@@ -563,18 +563,17 @@ export function SubjectManager(props: Props) {
             {points > 0 && <SlidingNumber value={msg.pointsTotal(formatDecimal(points))} />}
           </p>
         </div>
-        <ButtonGroup className="order-last w-full sm:order-none sm:ml-auto sm:w-fit" aria-label={msg.view}>
+        <ButtonGroup className="order-last w-full sm:order-none sm:w-fit" aria-label={msg.view}>
           {(['list', 'cycle'] as const).map((value) => (
             <Button key={value} className="flex-1" variant={view === value ? 'default' : 'outline'} aria-pressed={view === value} onClick={() => setView(value)}>
               {msg.views[value]}
             </Button>
           ))}
         </ButtonGroup>
-        <Tip text={msg.catalog}>
-          <a class={`${ICON} ml-auto sm:ml-0`} href="#catalog" aria-label={msg.catalog}>
-            <Menu size={16} aria-hidden="true" />
-          </a>
-        </Tip>
+        <a class="btn" href="#catalog">
+          <Menu size={16} aria-hidden="true" />
+          {msg.catalog}
+        </a>
         <Tip text={common.close}>
           <button type="button" class={ICON} onClick={onClose} aria-label={common.close}>
             <X size={16} aria-hidden="true" />
