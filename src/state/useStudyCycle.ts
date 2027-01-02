@@ -4,6 +4,7 @@ import type {
   ActivityInput,
   MockExamInput,
   AppState,
+  CatalogOp,
   CursorPatch,
   Deleted,
   StudyPhase,
@@ -37,6 +38,7 @@ type Mutation = Exclude<keyof Requests, 'init' | 'setLocale' | 'getState' | 'exp
 export type SaveStatus = 'saved' | 'syncing' | 'error';
 
 function removed(deleted: Deleted) {
+  if (deleted.kind === 'left') return msg.leftCycle(deleted.subject.name);
   if (deleted.kind === 'topic') return msg.topicDeleted(deleted.topic.topic);
   if (deleted.kind === 'activity') return msg.activityDeleted;
   if (deleted.kind === 'cursor') return msg.cursorMoved;
@@ -123,7 +125,7 @@ export function useStudyCycle() {
           const restoreSession = keepSessionAcross(
             {
               subjects: previous.tables.subjects as { id: number; name: string }[],
-              topics: previous.tables.question_topics as { id: number; topic: string }[],
+              topics: previous.tables.topics.map((t) => ({ id: t.id as number, topic: t.title as string })),
             },
             { subjects: patch.subjects!, topics: patch.questions! },
           );
@@ -242,6 +244,16 @@ export function useStudyCycle() {
       setQuestionRound: (id: number, index: number, round: Round) =>
         mutate(null, 'setQuestionRound', id, index, round),
       deleteQuestionTopic: (id: number) => mutateThen(offerUndo, 'deleteQuestionTopic', id),
+      /** The catalog as it is afterwards, or null if the change was refused. */
+      editCatalog: async (op: CatalogOp) => {
+        let next: AppState['catalog'] | null = null;
+        await mutateThen((patch) => {
+          // An undo offered before could bring back rows this change merged or deleted.
+          dismissActions();
+          next = patch.catalog!;
+        }, 'editCatalog', op);
+        return next as AppState['catalog'] | null;
+      },
     };
   }, [mutate, mutateThen]);
 

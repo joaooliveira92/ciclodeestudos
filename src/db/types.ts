@@ -52,7 +52,83 @@ export interface Subject {
   active_days: number;
   /** The emphasis held before the sprint changed it; null outside one. */
   foundation_emphasis: number | null;
+  short_name: string;
+  /** 0 for a subject of the default catalog. */
+  is_custom: number;
+  /** 1 while in the cycle; 0 once taken out, listed for its history. One never in it is only in the catalog. */
+  in_cycle: number;
 }
+
+export interface ExamArea {
+  id: number;
+  name: string;
+  slug: string;
+  description: string;
+  is_custom: number;
+  sort_order: number;
+}
+
+/** A subject as one area examines it. */
+export interface AreaSubject {
+  area_id: number;
+  subject_id: number;
+  default_weight: number;
+  sort_order: number;
+  /** 1 to wait in the progressive plan's queue when the area is taken up. */
+  queued: number;
+}
+
+export interface CatalogSubject {
+  id: number;
+  name: string;
+  short_name: string;
+  is_custom: number;
+  /** Null while it is only in the catalog. */
+  in_cycle: number | null;
+}
+
+export interface CatalogTopic {
+  id: number;
+  subject_id: number;
+  /** One level of subtopics. */
+  parent_topic_id: number | null;
+  title: string;
+  sort_order: number;
+  is_custom: number;
+}
+
+/** Every area, subject and topic, whether or not it is in the cycle. Lists are in the order shown. */
+export interface Curriculum {
+  areas: ExamArea[];
+  subjects: CatalogSubject[];
+  links: AreaSubject[];
+  topics: CatalogTopic[];
+}
+
+export type CatalogOp =
+  | { type: 'addArea'; name: string }
+  | { type: 'updateArea'; id: number; name?: string; description?: string }
+  | { type: 'moveArea'; id: number; to: number }
+  | { type: 'duplicateArea'; id: number }
+  /** `moveTo` links its subjects to another area; `cascade` deletes the ones no other area has. */
+  | { type: 'deleteArea'; id: number; moveTo?: number; cascade?: boolean }
+  | { type: 'createSubject'; name: string; areaIds: number[] }
+  | { type: 'updateSubject'; id: number; name?: string; shortName?: string }
+  | { type: 'link'; areaId: number; subjectId: number }
+  | { type: 'unlink'; areaId: number; subjectId: number }
+  | { type: 'setWeight'; areaId: number; subjectId: number; weight: number }
+  | { type: 'moveLink'; areaId: number; subjectId: number; to: number }
+  /** `moveTo` takes its topics and records; without it they are deleted with it. */
+  | { type: 'deleteSubject'; id: number; moveTo?: number }
+  | { type: 'addTopic'; subjectId: number; title: string; parentId: number | null }
+  | { type: 'renameTopic'; id: number; title: string }
+  | { type: 'moveTopic'; id: number; to: number }
+  | { type: 'transferTopic'; id: number; subjectId: number }
+  /** `moveTo` is a topic of the same subject that takes its records; without it they are deleted. */
+  | { type: 'deleteTopic'; id: number; moveTo?: number }
+  /** Brings subjects into the cycle, weighted as the area examines them. */
+  | { type: 'useInCycle'; subjectIds: number[]; areaId: number | null }
+  | { type: 'restoreCatalog' };
 
 /** A block of subjects, such as "General knowledge (Module I)". */
 export interface StudyModule {
@@ -103,6 +179,8 @@ export interface OnboardingInput {
   dailyHours: number;
   /** Whether the beginner's ramp-up was accepted. */
   rampUp: boolean;
+  /** The catalog area chosen, whose weights the subjects take. */
+  areaId?: number;
   /** Names to start the cycle with, those of the area. */
   subjects: string[];
   /** Names that wait in the queue; having any starts the progressive plan. */
@@ -255,6 +333,10 @@ export interface QuestionTopic {
   subject_id: number | null;
   /** Its own accuracy target, in whole percent; null follows its subject's. */
   accuracy_target: number | null;
+  parent_topic_id: number | null;
+  /** Among its siblings. */
+  sort_order: number;
+  is_custom: number;
   /** Always `ROUND_COUNT` entries, the first study first. */
   rounds: Round[];
   /** What sessions added to this topic. Never stored: `withSessions` fills it in for the screens. */
@@ -296,6 +378,7 @@ export interface AppState {
   activities: Activity[];
   /** Ordered by date. */
   mockExams: MockExam[];
+  catalog: Curriculum;
 }
 
 /**
@@ -327,13 +410,17 @@ export type Deleted =
       /** The mock exam results that named it. */
       mockResultIds: number[];
     }
+  /** A subject of the catalog taken out of the cycle; nothing of it was erased. */
+  | { kind: 'left'; subject: Subject; stopped: boolean; next: boolean }
   | { kind: 'activity'; activity: Activity }
   | { kind: 'cursor'; before: StudyCursor; after: StudyCursor }
   | { kind: 'mock'; exam: MockExam }
   | { kind: 'module'; module: StudyModule; subjectIds: number[] }
   | {
       kind: 'topic';
-      topic: Pick<QuestionTopic, 'id' | 'topic' | 'priority' | 'subject_id' | 'accuracy_target'>;
+      topic: Pick<QuestionTopic, 'id' | 'topic' | 'priority' | 'subject_id' | 'accuracy_target' | 'parent_topic_id' | 'sort_order' | 'is_custom'>;
+      /** Its subtopics, which became topics. */
+      childIds: number[];
       rounds: (Round & { round: number })[];
       /** The activities that named it as their content. */
       activityIds: number[];
@@ -424,6 +511,7 @@ export interface Requests {
   updateMockExam: { args: [id: number, input: MockExamInput]; result: StatePatch };
   deleteMockExam: { args: [id: number]; result: StatePatch };
   restore: { args: [deleted: Deleted]; result: StatePatch };
+  editCatalog: { args: [op: CatalogOp]; result: StatePatch };
   exportData: { args: []; result: Backup };
   /** Takes what a file held, so it is checked before anything is replaced. */
   importData: { args: [data: unknown]; result: StatePatch };

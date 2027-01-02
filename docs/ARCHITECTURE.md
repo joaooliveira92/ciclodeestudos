@@ -24,6 +24,11 @@ How the code is put together. See also [`INVARIANTS.md`](INVARIANTS.md) for what
 A write answers with only what it changed (`WRITES` in `src/db/repository.ts`), and `src/db/patch.ts` merges
 that into the screen. A new write has to name every slice it can change, foreign key actions included.
 
+The catalog (`src/db/catalog.ts`) shares the `subjects` and `topics` tables with the study records, so a subject is one
+row however many areas link it. `subjects.in_cycle` is 1 in the cycle, 0 out of it but still listed for its history,
+and NULL in the catalog only. Every change goes through one request, `editCatalog`. The default catalog is written
+when the database is created or on request, never on an ordinary load.
+
 ## Imports between layers
 
 `tests/architecture.test.ts` reads the syntax tree of `src/` and fails on an import that goes the wrong way:
@@ -87,6 +92,7 @@ tells the database worker, so its refusals match. So no module may read a text w
 
 `src/locales/pt-BR/legacy.ts` is not a translation: it holds the Portuguese values the app once stored or linked to, so
 that saved data, backups and bookmarks keep working.
+Neither is `src/locales/pt-BR/seed.ts`: the default catalog is domain data, in Portuguese in either language.
 
 ## Keyboard commands
 

@@ -1,6 +1,7 @@
 import type en from '../../en-US/components/SubjectManager';
 
 const pt: typeof en = {
+  catalog: 'Editar áreas, disciplinas e tópicos',
   plan: 'Plano progressivo',
   planOff: (cap: number) => `As matérias entram no ciclo aos poucos, a partir de uma fila. As ${cap} primeiras continuam nele; as demais esperam na fila.`,
   startPlan: 'Iniciar plano',

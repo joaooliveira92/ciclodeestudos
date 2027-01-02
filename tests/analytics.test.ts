@@ -7,10 +7,10 @@ const TODAY = '2026-03-10';
 const empty: Round = { date: null, total: null, correct: null };
 const done = (total: number, correct: number, date: string | null = null): Round => ({ date, total, correct });
 const topic = (subject_id: number, rounds: Round[], priority: QuestionTopic['priority'] = null): QuestionTopic => ({
-  id: subject_id, topic: 't', priority, subject_id, accuracy_target: null, rounds: Array.from({ length: 11 }, (_, i) => rounds[i] ?? empty),
+  id: subject_id, topic: 't', priority, subject_id, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1, rounds: Array.from({ length: 11 }, (_, i) => rounds[i] ?? empty),
 });
 const subject = (id: number, points: number | null, patch: Partial<Subject> = {}): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, ...patch,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1, ...patch,
 });
 const rows = (subjects: Subject[], topics: QuestionTopic[]) => a.subjectRows(subjects, topics, TODAY, GAPS);
 

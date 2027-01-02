@@ -1,6 +1,8 @@
 import { Check, Plus, Search } from 'lucide-preact';
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useContext, useEffect, useId, useRef, useState } from 'preact/hooks';
 import { catalog, normalize, searchCatalog } from '../domain/catalog';
+import { matches } from '../domain/curriculum';
+import { Catalog } from '../state/catalog';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/SubjectSearch';
 import pt from '../locales/pt-BR/components/SubjectSearch';
@@ -35,9 +37,15 @@ export function SubjectSearch({ taken, onPick, label, placeholder, quiet }: Prop
   }, [open]);
 
   const used = new Set(taken.map(normalize));
-  const groups = searchCatalog(query);
+  const suggested = catalog().flatMap((g) => g.names);
+  // The student's own catalog, whose subjects bring their topics along.
+  const offered = new Set(suggested.map(normalize));
+  const own = useContext(Catalog)
+    .catalog.subjects.filter((s) => s.in_cycle !== 1 && !offered.has(normalize(s.name)) && matches(s.name, query))
+    .map((s) => s.name);
+  const groups = [...searchCatalog(query), ...(own.length ? [{ area: msg.yours, names: own }] : [])];
   const typed = query.trim();
-  const known = [...taken, ...catalog().flatMap((g) => g.names)].some((n) => normalize(n) === normalize(typed));
+  const known = [...taken, ...suggested, ...own].some((n) => normalize(n) === normalize(typed));
   const custom = typed !== '' && !known ? typed : null;
 
   // Keyboard order: every pickable suggestion, then the typed name itself.

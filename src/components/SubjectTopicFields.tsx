@@ -89,7 +89,7 @@ export function SubjectTopicFields({ subjectId, topicId, onChange, editable = fa
         msg.topicOptional,
         <SelectMenu
           value={String(topic?.id ?? '')}
-          options={[{ value: '', label: captions ? '—' : common.topic }, ...topics.map((t) => ({ value: String(t.id), label: t.topic }))]}
+          options={[{ value: '', label: captions ? '—' : common.topic }, ...topics.map((t) => ({ value: String(t.id), label: t.parent_topic_id === null ? t.topic : `↳ ${t.topic}` }))]}
           actions={[
             { value: NEW, label: msg.newTopic },
             ...(editable && topic ? [{ value: EDIT, label: msg.editTopic }] : []),

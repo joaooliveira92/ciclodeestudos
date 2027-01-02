@@ -14,6 +14,7 @@ export const QuestionStats = lazy(() => import('./components/QuestionStats').the
 export const MockExams = lazy(() => import('./components/MockExams').then((m) => m.MockExams), loading);
 export const AnnualOverview = lazy(() => import('./components/AnnualOverview').then((m) => m.AnnualOverview), loading);
 export const Tracking = lazy(() => import('./components/Tracking').then((m) => m.Tracking), loading);
+export const CurriculumView = lazy(() => import('./components/CurriculumView').then((m) => m.CurriculumView), loading);
 /** Only a brand-new app needs the first set-up. */
 export const OnboardingWizard = lazy(() => import('./components/OnboardingWizard').then((m) => m.OnboardingWizard));
 /** The calendar library is only needed once a date is being picked. Declared here to be warmed with the rest. */
@@ -29,6 +30,7 @@ const PARTS: Partial<Record<View, { warm: () => void }>> = {
 export function preloadView(view: View) {
   if (view === 'questions') QuestionControl.warm();
   else if (view === 'today') Today.warm();
+  else if (view === 'catalog') CurriculumView.warm();
   else if (view !== 'cycle' && view !== 'length') {
     ExecutionViews.warm();
     PARTS[view]?.warm();

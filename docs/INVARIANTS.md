@@ -14,7 +14,7 @@ that there are no others. "Proved" says how:
 |---|---|---|
 | H1 | After the last answer, the screen shows what is stored | Argument; all orderings of ≤ 4 writes (`tests/patch.test.ts`) |
 | H2 | A write's answer covers everything it changed | Argument; sampled |
-| H3 | `subjects.sort_order` is exactly 0…n−1 | Argument; sampled |
+| H3 | `sort_order` of the listed subjects is exactly 0…n−1 | Argument; sampled |
 | H4 | No reference points at a deleted row | SQLite foreign keys; sampled |
 | H5 | The ledger is ordered by id, and ids are not reused | `AUTOINCREMENT` |
 | H6 | A stored result is absent, or `0 ≤ correct ≤ total` | Z3 |
@@ -40,9 +40,10 @@ A write changes the tables it names, plus those its foreign keys act on. From th
 
 | Deleting from | also changes | answered with |
 |---|---|---|
-| `subjects` | `subject_progress`, `study_log` and `activities` (cascade), `study_cursor`, `question_topics` and `mock_exam_results` (set null) | `subjects`, `progress`, `cursor`, `questions`, `studyLog`, `activities`, `mockExams` |
+| `subjects` | `subject_progress`, `study_log` and `activities` (cascade), `study_cursor`, `topics` and `mock_exam_results` (set null), `area_subjects` (cascade) | `subjects`, `progress`, `cursor`, `questions`, `studyLog`, `activities`, `mockExams`, `catalog` |
+| `exam_areas` | `area_subjects` (cascade) | `catalog` |
 | `modules` | `subjects.module_id` (set null) | `modules`, `subjects` |
-| `question_topics` | `question_rounds` (cascade), `activities.topic_id` (set null) | the removed id, `activities` |
+| `topics` | `question_rounds` (cascade), `activities.topic_id` (set null), subtopics (`parent_topic_id`) | the removed id, `activities`, `catalog` |
 | `mock_exams` | `mock_exam_results` (cascade) | `mockExams` |
 | `activities` | nothing; deleting or editing one also moves its time in `subject_progress` and `study_log`, and what it recorded in `question_rounds` | `progress`, `studyLog`, `activities`, the topic (an edit: `questions`) |
 
@@ -50,7 +51,8 @@ Saving an activity with a topic may also date that topic's first study or record
 topic. `activities.review_round` names that pass (one activity per pass). While the pass has a result, the activity's
 questions are left out of the session results, so they count once.
 
-No other write deletes, and there are no triggers. `resetDefaults` answers with everything. `restore` puts a
+No other write deletes, and there are no triggers. `editCatalog` answers with every slice its operations can change:
+subjects and what hangs from them, and `catalog`. `resetDefaults` answers with everything. `restore` puts a
 delete back under the same ids, and answers with the slices that delete could change. `importData` replaces
 every table and answers with everything.
 
@@ -74,8 +76,9 @@ reload. Both leave the screen equal to S(n). ∎
 
 ### H3: `sort_order` stays contiguous
 
-It holds for an empty table. Adding takes `max + 1`, which is n. Moving and deleting rewrite every
-position as 0…n−1 inside a transaction. No other write sets the column. ∎
+Listed subjects are those with `in_cycle` not NULL; the others have no position that is read. It holds with none
+listed. Listing one takes the next position. Moving, deleting and leaving the list rewrite every listed position as
+0…n−1 inside a transaction. ∎
 
 ### H13: advancing is a cycle
 

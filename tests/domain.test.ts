@@ -22,7 +22,7 @@ const subject = (id: number, name: string, emphasis = 1): Subject => ({
   emphasis,
   sort_order: id,
   module_id: null,
-  accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null,
+  accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1,
   points: null,
   weight: null,
 });

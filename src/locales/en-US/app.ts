@@ -13,6 +13,7 @@ export default {
     annual: 'Year view',
     statistics: 'Statistics',
     mocks: 'Mock exams',
+    catalog: 'Areas, subjects and topics',
   },
   dbFailed: 'Could not start the database',
   seeCycle: 'See your cycle ↓',

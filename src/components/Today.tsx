@@ -206,6 +206,7 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
       <h1 class="sr-only">{title}</h1>
       {wizard !== 'unused' && (
         <OnboardingWizard
+          catalog={state.catalog}
           open={wizard === 'open'}
           onClose={() => setWizard('closed')}
           onComplete={async (input) => {

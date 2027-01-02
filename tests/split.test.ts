@@ -7,7 +7,7 @@ const START = '2026-01-01';
 const DAY_100 = '2026-04-10';
 
 const subject = (id: number, activated_on: string | null): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0, foundation_emphasis: null,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1,
 });
 const lessons = (id: number, current: number, total: number): SubjectProgress => ({ ...emptyProgress(id), current_lesson: current, total_lessons: total });
 const session = (subject_id: number, minutes: number, questions_total: number | null, date = DAY_100) =>

@@ -17,8 +17,8 @@ How to use Study Cycle. Screen names are the English ones; `Settings` > `Languag
 
 ## Getting around
 
-The top bar has five sections: `Today`, `Study Cycle`, `Questions` (subjects and `Statistics`), `Activities` (calendar,
-history, `Tracking` and `Year view`) and `Progress` (where to resume). The gear opens
+The top bar has six sections: `Today`, `Study Cycle`, `Questions` (subjects and `Statistics`), `Activities` (calendar,
+history, `Tracking` and `Year view`), `Progress` (where to resume) and `Catalog`. The gear opens
 `Settings`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
 and backups with `Restore defaults`. A topic added there is a row of `Question Tracker`, not yet studied. For a discipline of the catalog, common
 exam-notice topics are suggested there, to add one by one or all at once.
@@ -41,8 +41,28 @@ its weeks arrive the app raises the days that still hold the ramp-up's hours; a 
 Once set up, `Build the cycle` goes straight to `Study Cycle`.
 The set-up ends with the [scheduling style](#scheduling-style).
 
-Each area of the list (Tax, Courts, Judiciary, Police, IT and so on) brings its usual subjects, shown
-before you go on and added to the cycle when you finish, to rename or remove there. `Other` adds none.
+The list of areas is the one in the [catalog](#areas-subjects-and-topics). The chosen area's subjects, with their
+topics, are shown before you go on and added to the cycle when you finish; some wait in the progressive plan. `Other`
+adds none.
+
+## Areas, subjects and topics
+
+`Catalog` (or `g k`, and the links in the set-up and in `Manage subjects`) is where exam areas, their subjects and the
+topics of each are kept. A new app starts with Brazilian public-exam areas, written in Portuguese in either language.
+An app that already held data starts with an empty catalog; `Reset default catalog` fills it.
+
+- A subject can belong to several areas. It has one name and one list of topics, and a weight of its own in each area.
+  The weight goes with the subject when it is added to the cycle, and `Calculate emphasis` uses it from then on.
+- Areas, a subject's place in an area, and topics are reordered by dragging or with the arrows. A topic can have
+  subtopics (one level) and can be moved to another subject. Time already logged stays on the old subject.
+- Two entries side by side can't have the same name, ignoring case, accents and outer spaces.
+- The search box filters all three columns. Reordering is paused while it does.
+- Unlinking a subject keeps the subject, its topics and its records. Deleting an area, subject or topic says what is
+  recorded on it and asks how to handle it: keep, reassign or delete.
+- `Reset default catalog` asks first. It gives the default areas their names, subjects and weights back and adds the
+  missing default topics; what you created and your records stay.
+
+`Remove` in `Manage subjects` takes a subject of an area out of the cycle only: it and its topics stay in the catalog.
 
 ### Scheduling style
 
@@ -263,8 +283,9 @@ Restoring a backup keeps a running timer only if its subject is the same in the 
 
 ## Errors and deletions
 
-A refused write is reported in a toast with its reason. Deleting a subject, module or topic offers `Undo`
-for a few seconds, and asks first if there is history to lose.
+A refused write is reported in a toast with its reason. Deleting a subject, module or topic outside the catalog offers
+`Undo` for a few seconds, and asks first if there is history to lose. Deletions in the catalog ask first and can't be
+undone.
 
 ## Offline use
 
@@ -277,14 +298,13 @@ the app shows why and offers to try again instead of opening, so nothing is type
 
 The app speaks English (`en-US`) and Portuguese (`pt-BR`). It starts in Portuguese for a browser set to `pt-BR` and in
 English for any other. `Settings` > `Language` switches between them at once, without reloading: texts, dates, numbers,
-durations, the subject catalog and its suggested topics. The choice is kept per device, like the theme, outside backups
-and `Restore defaults`. What was typed is stored as typed, including the subjects taken from the catalog or a career
-area. The names in this guide are the English ones.
+durations, the subject suggestions and their topics (not the exam areas, subjects and topics already stored). The choice is kept per device, like the theme, outside backups
+and `Restore defaults`. What was typed is stored as typed, including the subjects taken from the suggestions. The names in this guide are the English ones.
 
 ## Keyboard
 
 The app can be driven the way Vim is. `?` opens and closes the list of commands, `j` and `k` select rows, `g` goes
-to a page (`gq` for `Question Tracker`), `,` reaches the settings and `f` labels every control on screen so it can
+to a page (`gq` for `Question Tracker`, `gk` for `Catalog`), `,` reaches the settings and `f` labels every control on screen so it can
 be typed. Resting the pointer on a control, or selecting a row, shows its keys.
 On a touch screen no keys are shown, on controls or in menus; with a keyboard attached the commands still work.
 

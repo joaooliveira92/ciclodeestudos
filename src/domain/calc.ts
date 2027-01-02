@@ -19,7 +19,7 @@ const ANCHORED_MIN = 10;
 export const anchoredMinutes = (block: number, emphasis: number) =>
   Math.max(Math.min(ANCHORED_MIN, block), Math.round(block * emphasis));
 
-export const isActive = (s: Subject) => s.name.trim() !== '';
+export const isActive = (s: Subject) => s.name.trim() !== '' && s.in_cycle === 1;
 
 /**
  * Only a short block is a problem: one longer than the range is studied in sessions (`nextSession`).

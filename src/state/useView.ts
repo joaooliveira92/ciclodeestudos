@@ -6,7 +6,7 @@ export const ACTIVITY_VIEWS = ['activities', 'history', 'timeline', 'annual'] as
 /** Reached from the activity pages, without tabs of their own. */
 export const ACTIVITY_FORMS = ['new-activity', 'activity'] as const;
 
-const PAGES = ['today', ...PROGRESS_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS, 'statistics', 'mocks', 'length'] as const;
+const PAGES = ['today', ...PROGRESS_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS, 'statistics', 'mocks', 'length', 'catalog'] as const;
 
 export type View = 'cycle' | 'questions' | (typeof PAGES)[number];
 

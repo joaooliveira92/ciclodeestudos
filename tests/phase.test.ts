@@ -19,7 +19,7 @@ import {
 const TODAY = '2026-03-01';
 
 const subject = (id: number, patch: Partial<Subject> = {}): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, ...patch,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1, ...patch,
 });
 const week = (hours: number): Day[] => Array.from({ length: 7 }, (_, i) => ({ day_index: i, day_label: '', net_hours: hours }));
 
@@ -68,7 +68,7 @@ describe('the study phase', () => {
 
   it('puts a review of high priority first in the sprint', () => {
     const topic = (id: number, studied: string, priority: 'high' | null) => ({
-      id, topic: `T${id}`, priority, subject_id: null, accuracy_target: null,
+      id, topic: `T${id}`, priority, subject_id: null, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1,
       rounds: Array.from({ length: ROUND_COUNT }, (_, i) => ({ date: i === 0 ? studied : null, total: null, correct: null })),
     });
     const topics = [topic(1, addDays(TODAY, -20), null), topic(2, addDays(TODAY, -2), 'high')];
@@ -129,7 +129,7 @@ describe('switching phases', () => {
     expect(state().subjects[0]).toMatchObject({ emphasis: 1.5, foundation_emphasis: 1 });
     expect(state().profile.study_phase).toBe('post');
     repo.setStudyPhase(db, 'pre', foundationEmphases(state().subjects), TODAY);
-    expect(state().subjects[0]).toMatchObject({ emphasis: 1, foundation_emphasis: null });
+    expect(state().subjects[0]).toMatchObject({ emphasis: 1, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1 });
   });
 
   it('is decided by the exam date on the first set-up', () => {

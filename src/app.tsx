@@ -17,6 +17,7 @@ import { TopBar } from './components/TopBar';
 import { Welcome } from './components/Welcome';
 import { hasHistory } from './domain/backup';
 import { buildCycle, isActive } from './domain/calc';
+import { inSyllabusOrder } from './domain/curriculum';
 import { mockResults } from './domain/mock';
 import { nextOffer } from './domain/offer';
 import { planTarget } from './domain/plan';
@@ -32,7 +33,7 @@ import { AccuracyTarget } from './state/target';
 import { useRampUp } from './state/useRampUp';
 import { useStudyCycle } from './state/useStudyCycle';
 import { useView, type View } from './state/useView';
-import { ExecutionViews, preloadView, QuestionControl, Today } from './views';
+import { CurriculumView, ExecutionViews, preloadView, QuestionControl, Today } from './views';
 import { useToday } from './state/useToday';
 import { setPageTitle } from './state/title';
 import { locale, messages } from './i18n/locale';
@@ -95,7 +96,8 @@ export function App() {
   useRampUp(state, today, actions.advanceRampUp);
   const sessions = useMemo(() => (state ? sessionResults(state.activities, state.questions) : []), [state?.activities, state?.questions]);
   // The ledger as the screens count it: each topic with what sessions added to it.
-  const questions = useMemo(() => (state ? withSessions(state.questions, sessions) : []), [state?.questions, sessions]);
+  const questions = useMemo(() => (state ? inSyllabusOrder(withSessions(state.questions, sessions)) : []), [state?.questions, sessions]);
+  const ledger = useMemo(() => inSyllabusOrder(state?.questions ?? []), [state?.questions]);
   // Every result from outside the ledger's passes.
   const extra = useMemo(() => [...sessions, ...mockResults(state?.mockExams ?? [])], [sessions, state?.mockExams]);
   const practice = useMemo(
@@ -129,7 +131,7 @@ export function App() {
   return (
     <AccuracyTarget.Provider value={state.config.accuracy_target}>
     <SubjectColors.Provider value={colors}>
-    <Catalog.Provider value={{ subjects: state.subjects, questions: state.questions, actions }}>
+    <Catalog.Provider value={{ subjects: state.subjects, questions: ledger, catalog: state.catalog, actions }}>
       <TopBar
         view={view}
         status={status}
@@ -159,7 +161,9 @@ export function App() {
           <main class="shell space-y-6 py-6 sm:py-10">
             <h1 class="sr-only">{pageTitles()[view]}</h1>
             <SectionTabs current={view} />
-            {view === 'questions' ? (
+            {view === 'catalog' ? (
+              <CurriculumView state={state} onEdit={actions.editCatalog} />
+            ) : view === 'questions' ? (
               <QuestionControl
                 questions={questions}
                 subjects={state.subjects}
@@ -200,7 +204,8 @@ export function App() {
                   onMove={(id, over) => actions.moveSubject(id, state.subjects.findIndex((s) => s.id === over))}
                   manage={
                     <SubjectManagerButton
-                      subjects={state.subjects}
+                      // The ones that left it are listed only for their history.
+                      subjects={state.subjects.filter((s) => s.in_cycle === 1)}
                       modules={state.modules}
                       target={config.target_subject_count}
                       planStart={state.profile.plan_start}
@@ -213,7 +218,8 @@ export function App() {
                       progress={state.progress}
                       onLessons={actions.setLessons}
                       items={cycle.items}
-                      withProgress={new Set(state.progress.map((p) => p.subject_id))}
+                      // Removing one of the catalog only takes it out of the cycle, so it asks nothing.
+                      withProgress={new Set(state.progress.map((p) => p.subject_id).filter((id) => !state.catalog.links.some((l) => l.subject_id === id)))}
                       onAdd={actions.addSubject}
                       onUpdate={actions.updateSubject}
                       onDelete={actions.deleteSubject}

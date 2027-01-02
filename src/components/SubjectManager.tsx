@@ -720,6 +720,11 @@ export function SubjectManager(props: Props) {
               </section>
             );
           })}
+          <p class="text-center text-xs">
+            <a class="text-fg-2 underline underline-offset-4 hover:text-fg" href="#catalog">
+              {msg.catalog}
+            </a>
+          </p>
           <button
             type="button"
             class="btn h-10! w-full border-dashed border-line-strong"
