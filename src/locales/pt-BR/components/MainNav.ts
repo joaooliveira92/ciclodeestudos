@@ -17,7 +17,6 @@ const pt: typeof en = {
   mocks: 'Simulados',
   activities: 'Atividades',
   progress: 'Progresso',
-  catalog: 'Catálogo',
   mainNav: 'Navegação principal',
   pagesOf: (section: string) => `Páginas de ${section}`,
 };

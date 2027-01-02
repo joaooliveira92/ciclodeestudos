@@ -15,3 +15,13 @@ test('the subject manager draws the cycle as a ring, in the order of study', asy
   await dialog.getByRole('button', { name: 'List', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Name of Notarial Practice' })).toBeVisible();
 });
+
+test('the subject manager’s menu button is the way to the catalog', async ({ page }) => {
+  await open(page);
+  await expect(page.getByRole('navigation', { name: 'Study Cycle pages' }).getByRole('link')).toHaveText(['Weekly availability', 'Cycle length']);
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  await page.getByRole('dialog').getByRole('link', { name: 'Edit areas, subjects and topics' }).click();
+  await expect(page).toHaveURL(/#catalog$/);
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Areas', exact: true })).toBeVisible();
+});

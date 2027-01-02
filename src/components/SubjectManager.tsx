@@ -1,6 +1,8 @@
-import { Calculator, Ellipsis, Info, MoonStar, Palette, Play, Plus, Target, Trash2, X } from 'lucide-preact';
+import { Calculator, Ellipsis, Info, Menu, MoonStar, Palette, Play, Plus, Target, Trash2, X } from 'lucide-preact';
 import type { ComponentChildren, VNode } from 'preact';
 import { useContext, useEffect, useRef, useState } from 'preact/hooks';
+import { Button } from '@/components/ui/button';
+import { ButtonGroup } from '@/components/ui/button-group';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ContextMenu, ContextMenuTrigger } from '@/components/ui/context-menu';
 import {
@@ -561,21 +563,20 @@ export function SubjectManager(props: Props) {
             {points > 0 && <SlidingNumber value={msg.pointsTotal(formatDecimal(points))} />}
           </p>
         </div>
-        <div class="order-last flex w-full gap-1 sm:order-none sm:ml-auto sm:w-auto" role="group" aria-label={msg.view}>
+        <ButtonGroup className="order-last w-full sm:order-none sm:ml-auto sm:w-fit" aria-label={msg.view}>
           {(['list', 'cycle'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              class={`btn ${view === value ? 'border-transparent! bg-surface text-fg!' : ''}`}
-              aria-pressed={view === value}
-              onClick={() => setView(value)}
-            >
+            <Button key={value} className="flex-1" variant={view === value ? 'default' : 'outline'} aria-pressed={view === value} onClick={() => setView(value)}>
               {msg.views[value]}
-            </button>
+            </Button>
           ))}
-        </div>
+        </ButtonGroup>
+        <Tip text={msg.catalog}>
+          <a class={`${ICON} ml-auto sm:ml-0`} href="#catalog" aria-label={msg.catalog}>
+            <Menu size={16} aria-hidden="true" />
+          </a>
+        </Tip>
         <Tip text={common.close}>
-          <button type="button" class={`${ICON} ml-auto sm:ml-0`} onClick={onClose} aria-label={common.close}>
+          <button type="button" class={ICON} onClick={onClose} aria-label={common.close}>
             <X size={16} aria-hidden="true" />
           </button>
         </Tip>
@@ -725,11 +726,6 @@ export function SubjectManager(props: Props) {
               </section>
             );
           })}
-          <p class="text-center text-xs">
-            <a class="text-fg-2 underline underline-offset-4 hover:text-fg" href="#catalog">
-              {msg.catalog}
-            </a>
-          </p>
           <button
             type="button"
             class="btn h-10! w-full border-dashed border-line-strong"

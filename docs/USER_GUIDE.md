@@ -17,7 +17,7 @@ How to use Study Cycle. Screen names are the English ones; `Settings` > `Languag
 
 ## Getting around
 
-The top bar has five sections: `Today`, `Study Cycle` (availability, cycle length and `Catalog`), `Questions` (subjects
+The top bar has five sections: `Today`, `Study Cycle` (availability and cycle length), `Questions` (subjects
 and `Statistics`), `Activities` (calendar, history, `Tracking` and `Year view`) and `Progress` (where to resume). The gear opens
 `Settings`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
 and backups with `Restore defaults`. A topic added there is a row of `Question Tracker`, not yet studied. For a discipline of the catalog, common
@@ -47,7 +47,7 @@ adds none.
 
 ## Areas, subjects and topics
 
-`Catalog`, a tab of `Study Cycle` (also `g k`, and the links in the set-up and in `Manage subjects`) is where exam areas, their subjects and the
+`Catalog`, opened by the menu button (☰) of `Manage subjects` (also `g k`), is where exam areas, their subjects and the
 topics of each are kept. A new app starts with Brazilian public-exam areas, written in Portuguese in either language.
 An app that already held data starts with an empty catalog; `Reset default catalog` fills it.
 

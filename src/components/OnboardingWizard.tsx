@@ -164,9 +164,6 @@ export function OnboardingWizard({ catalog, open, onClose, onComplete }: Props) 
               />
               <Wrong id="onboarding-area" error={tried && profile.area} />
               {area.trim() && subjects.length === 0 && <FieldDescription>{msg.noSubjects}</FieldDescription>}
-              <a class="text-xs text-fg-2 underline underline-offset-4 hover:text-fg" href="#catalog" onClick={onClose}>
-                {msg.catalog}
-              </a>
             </Field>
             {subjects.length > 0 && (
               <section class="rounded-lg border border-line bg-surface p-4" aria-labelledby="onboarding-subjects">
