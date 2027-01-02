@@ -75,7 +75,7 @@ export function ActivityCalendar({ activities }: { activities: Activity[] }) {
                 <button
                   key={date}
                   type="button"
-                  class={`flex min-h-16 min-w-0 flex-col items-start gap-0.5 p-1 text-left hover:bg-surface sm:min-h-20 sm:p-2 ${day ? 'bg-surface' : outside ? 'bg-canvas' : 'bg-panel'} ${outside ? 'text-fg-3' : ''}`}
+                  class={`flex min-h-16 min-w-0 flex-col items-start gap-0.5 p-1 text-left hover:bg-surface hover:inset-ring-1 hover:inset-ring-fg-2 sm:min-h-20 sm:p-2 ${day ? 'bg-surface' : outside ? 'bg-canvas' : 'bg-panel'} ${outside ? 'text-fg-3' : ''}`}
                   data-date={date}
                   aria-label={`${formatDate(date)}: ${day ? `${countLabel(day.activities.length)}, ${formatMinutes(day.minutes)}` : msg.none}`}
                   aria-current={date === today ? 'date' : undefined}
