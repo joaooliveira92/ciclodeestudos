@@ -1,7 +1,7 @@
 import type { AppState } from '../db/types';
 import type { buildCycle } from '../domain/calc';
 import type { PracticeResult } from '../domain/practice';
-import { datedPasses } from '../domain/stats';
+import { datedPasses, type bySubject } from '../domain/stats';
 import type { StudyCycleActions } from '../state/useStudyCycle';
 import type { View } from '../state/useView';
 import { AnnualOverview, MockExams, QuestionStats, Tracking } from '../views';
@@ -9,6 +9,7 @@ import { ActivityCalendar } from './ActivityCalendar';
 import { ActivityEdit, ActivityNew } from './ActivityForms';
 import { ActivityHistory } from './ActivityHistory';
 import { ResumeCursorBar } from './ResumeCursorBar';
+import { SubjectRanking } from './SubjectRanking';
 
 interface Props {
   subjectId: number | null;
@@ -20,10 +21,12 @@ interface Props {
   gaps: number[];
   cycle: ReturnType<typeof buildCycle>;
   extra: PracticeResult[];
+  /** Each subject's results, as `bySubject` gives them. */
+  practice: ReturnType<typeof bySubject>;
   actions: StudyCycleActions;
 }
 
-export function ExecutionViews({ view, subjectId, topicId, activityId, state, gaps, cycle, extra, actions }: Props) {
+export function ExecutionViews({ view, subjectId, topicId, activityId, state, gaps, cycle, extra, practice, actions }: Props) {
   if (view === 'activities') return <ActivityCalendar activities={state.activities} />;
   if (view === 'history') return <ActivityHistory key={`${subjectId}/${topicId}`} activities={state.activities} subjectId={subjectId} topicId={topicId} />;
   if (view === 'new-activity') return <ActivityNew cursor={state.cursor} items={cycle.items} onAdd={actions.addActivity} onAdvance={actions.advanceCursor} />;
@@ -75,5 +78,16 @@ export function ExecutionViews({ view, subjectId, topicId, activityId, state, ga
       />
     );
   }
-  return <ResumeCursorBar cursor={state.cursor} items={cycle.items} onAdvance={actions.advanceCursorBlock} />;
+  return (
+    <>
+      <ResumeCursorBar cursor={state.cursor} items={cycle.items} onAdvance={actions.advanceCursorBlock} />
+      {practice.length > 0 && (
+        <SubjectRanking
+          rows={practice}
+          reviews={gaps.length > 0}
+          targetOf={(id) => state.subjects.find((s) => s.id === id)?.accuracy_target ?? state.config.accuracy_target}
+        />
+      )}
+    </>
+  );
 }

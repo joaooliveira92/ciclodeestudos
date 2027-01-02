@@ -198,10 +198,11 @@ test('the questions of a session are recorded and count in the statistics', asyn
   await expect(page.getByRole('list', { name: 'Recent activities' })).toContainText('Questions done: 20 · Correct: 15 (75.0%)');
 
   await page.goto('/#statistics');
+  await expect(page.locator('[data-tiles]')).toContainText('75.0%');
+  await page.goto('/#progress');
   const areas = page.locator('[data-areas]');
   await areas.getByRole('button', { name: 'Subject A' }).click();
   await expect(areas.locator('[data-topic]')).toHaveText([/No topic.*20.*15.*75.0%/]);
-  await expect(page.locator('[data-tiles]')).toContainText('75.0%');
 });
 
 test('a countdown pauses and rings at zero, and saving it records where to resume', async ({ page }) => {

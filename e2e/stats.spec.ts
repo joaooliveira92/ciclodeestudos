@@ -118,7 +118,7 @@ test('the subjects are ranked by accuracy and open onto their topics', async ({ 
   await study(page, 'Notarial Practice', 'Camadas', 10, 9);
   await study(page, 'Notarial Practice', 'Routing', 40, 10);
 
-  await open(page, '#statistics');
+  await open(page, '#progress');
   const areas = page.locator('[data-areas]');
   const names = areas.locator('tbody th button');
   await expect(names).toHaveText(['Notarial Practice', 'German', 'Banks']);

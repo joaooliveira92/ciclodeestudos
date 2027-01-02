@@ -190,6 +190,7 @@ export function App() {
                 state={{ ...state, questions }}
                 gaps={gaps}
                 extra={extra}
+                practice={practice}
                 cycle={cycle}
                 actions={actions}
               />

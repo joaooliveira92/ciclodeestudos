@@ -18,7 +18,7 @@ How to use Study Cycle. Screen names are the English ones; `Settings` > `Languag
 ## Getting around
 
 The top bar has five sections: `Today`, `Study Cycle` (availability and cycle length), `Questions` (subjects
-and `Statistics`), `Activities` (calendar, history, `Tracking` and `Year view`) and `Progress` (where to resume). The gear opens
+and `Statistics`), `Activities` (calendar, history, `Tracking` and `Year view`) and `Progress` (where to resume and results by subject). The gear opens
 `Settings`, with a search: subjects and topics, review intervals, accuracy target, student profile, theme,
 and backups with `Restore defaults`. A topic added there is a row of `Question Tracker`, not yet studied. For a discipline of the catalog, common
 exam-notice topics are suggested there, to add one by one or all at once.
@@ -219,7 +219,7 @@ Every move of `Where to continue` made by saving a session, logging an activity 
 offers `Undo` for a few seconds. It brings back the position from before and keeps the activity. Only the
 latest move can be undone.
 
-`Progress` shows `Where to continue` but has nothing to type in it. If the position is wrong and `Undo` is gone,
+`Progress` shows `Where to continue`, which has nothing to type in. If the position is wrong and `Undo` is gone,
 `Finish block and advance` skips to the following subject with no time elapsed (repeat it to go round the cycle), and
 an activity logged with the box ticked continues the cycle from its subject. Editing or deleting an activity doesn't move the position.
 
@@ -235,7 +235,7 @@ It also projects a score from each subject's points and accuracy, ranks what is 
 target set in `Settings` > `Accuracy target` (85% by default), and simulates the review backlog. A subject or a
 topic can have its own target, typed under `Subjects and topics` (a topic's also in its edit dialog); the topic's wins
 over its subject's, which wins over the general one. Figures about a whole subject use the subject's. Choosing a
-subject narrows the page to it (`#statistics/3`). `By subject` ranks the subjects by share of correct
+subject narrows the page to it (`#statistics/3`). On `Progress`, `By subject` ranks the subjects by share of correct
 answers, worst or best first, and each opens onto its topics, the weakest first.
 
 The first session saved with a topic, timed or typed, is that topic's first study, which schedules its first review,

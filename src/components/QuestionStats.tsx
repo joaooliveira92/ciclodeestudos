@@ -11,7 +11,7 @@ import { formatDate, formatDayMonth } from '../domain/date';
 import { formatDecimal } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import type { PracticeResult } from '../domain/practice';
-import { bySubject, datedPasses, periodSummary, series, upcomingReviews, type Bucket } from '../domain/stats';
+import { datedPasses, periodSummary, series, upcomingReviews, type Bucket } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
@@ -20,7 +20,6 @@ import { SelectMenu } from './SelectMenu';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
 import { Verdict } from './stats/Verdict';
-import { SubjectRanking } from './SubjectRanking';
 import { useToday } from '../state/useToday';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
@@ -310,8 +309,6 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
           </dl>
         </section>
       )}
-
-      <SubjectRanking reviews={reviews} rows={bySubject(subjects, questions, today, gaps, extra)} focus={focus} targetOf={(id) => ownTarget.get(id!) ?? target} />
     </AccuracyTarget.Provider>
   );
 }
