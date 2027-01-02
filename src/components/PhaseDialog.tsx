@@ -55,7 +55,7 @@ export function PhaseDialog({ to, state, onSetPhase, onClose }: PhaseProps & { t
   const left = daysToExam(profile.exam_date, today);
 
   return (
-    <Modal open onClose={onClose} title={msg.switchTitle[to]} description={msg.switchText[to]} class="w-lg! p-5">
+    <Modal open onClose={onClose} title={msg.switchTitle[to]} description={msg.switchText[to]} class="w-[min(32rem,calc(100%-2rem))]! p-5">
       {to === 'post' && left !== null && left >= POST_DAYS && <p class="mt-3 text-xs font-medium text-warn">{msg.farExam(left, POST_DAYS)}</p>}
       {config.scheduling_mode === 'fixed' && <p class="mt-3 text-xs text-fg-2">{msg.fixedBlocks}</p>}
       {joining.length > 0 && <p class="mt-3 text-xs text-fg-2">{msg.joining(joining.join(', '))}</p>}
