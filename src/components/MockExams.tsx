@@ -1,4 +1,4 @@
-import { ClipboardList, Pencil, Plus, Trash2, X } from 'lucide-preact';
+import { ClipboardList, Pencil, Plus, Trash2 } from 'lucide-preact';
 import { useContext, useState } from 'preact/hooks';
 import { Line, LineChart, CartesianGrid, ReferenceLine, XAxis, YAxis } from 'recharts';
 import { MAX_NOTES_LENGTH, MAX_TITLE_LENGTH, type MockExam, type MockExamInput } from '../db/types';
@@ -148,6 +148,38 @@ interface Row {
 /** A removed subject's row keeps its figures, and stays without one. */
 const REMOVED = 'removed';
 
+/** The column names and every row share these, so they line up. Narrow screens give the subject its own line. */
+const COLUMNS =
+  'grid grid-cols-[1fr_1fr_2.25rem] items-center gap-2 pointer-coarse:grid-cols-[1fr_1fr_2.75rem] sm:grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_2.25rem] sm:pointer-coarse:grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_2.75rem]';
+
+/** A typed count: blank is zero, and anything else that isn't a whole number is NaN. */
+const count = (raw: string) => {
+  const value = commitOptionalInteger(raw, 0);
+  return value ?? (value === null ? 0 : NaN);
+};
+
+/** How the subject rows add up against the exam's totals. A partial breakdown may be saved. */
+function Balance({ total, correct, rows }: { total: string; correct: string; rows: Row[] }) {
+  const all = total.trim() ? count(total) : NaN;
+  const right = correct.trim() ? count(correct) : NaN;
+  const done = rows.reduce((sum, r) => sum + count(r.total), 0);
+  const hits = rows.reduce((sum, r) => sum + count(r.correct), 0);
+  if (Number.isNaN(all + done)) return null;
+  const [text, off] =
+    done < all
+      ? [msg.short(all - done), true]
+      : done > all
+        ? [msg.over(done - all), true]
+        : hits !== right && !Number.isNaN(hits + right)
+          ? [msg.correctOff(hits, right), true]
+          : [msg.distributed(done, all), false];
+  return (
+    <span class={`num text-xs ${off ? 'text-warn' : 'text-fg-3'}`} aria-live="polite" data-balance>
+      {text}
+    </span>
+  );
+}
+
 function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (input: MockExamInput) => Promise<boolean>; onClose: () => void }) {
   const { subjects } = useContext(Catalog);
   const today = useToday();
@@ -167,30 +199,23 @@ function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (i
   const set = (patch: Partial<typeof draft>) => setDraft((d) => ({ ...d, ...patch }));
   const setRow = (key: number, patch: Partial<Row>) => setRows((list) => list.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const named = subjects.filter(isActive);
-  const count = (raw: string) => {
-    const value = commitOptionalInteger(raw, 0);
-    return value ?? (value === null ? null : NaN);
-  };
-
   const submit = async (e: Event) => {
     e.preventDefault();
     const date = draft.date ?? today;
-    const total = count(draft.total);
-    const correct = count(draft.correct);
     const score = draft.score.trim() === '' ? null : (parseDecimal(draft.score) ?? NaN);
     if (date > today) return setError(msg.future);
-    if (total === null || correct === null) return setError(msg.missing);
+    if (!draft.total.trim() || !draft.correct.trim()) return setError(msg.missing);
     if (rows.some((r) => !r.subject || !r.total.trim() || !r.correct.trim())) {
       return setError(msg.incomplete);
     }
     const input: MockExamInput = {
       date,
       title: draft.title.trim(),
-      total,
-      correct,
+      total: count(draft.total),
+      correct: count(draft.correct),
       score,
       notes: draft.notes.trim(),
-      results: rows.map((r) => ({ subjectId: r.subject === REMOVED ? null : Number(r.subject), total: count(r.total)!, correct: count(r.correct)! })),
+      results: rows.map((r) => ({ subjectId: r.subject === REMOVED ? null : Number(r.subject), total: count(r.total), correct: count(r.correct) })),
     };
     const why = mockProblem(input);
     if (why) return setError(why);
@@ -203,73 +228,98 @@ function ExamForm({ exam, onSave, onClose }: { exam: MockExam | null; onSave: (i
     onClose();
   };
 
-  const number = (label: string, value: string, onInput: (value: string) => void, name = label) => (
-    <Field label={label}>
-      <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" aria-label={name} value={value} onInput={(e) => onInput(e.currentTarget.value)} />
-    </Field>
+  const number = (name: string, value: string, onInput: (value: string) => void) => (
+    <input class="field num w-full text-right" inputMode="numeric" autocomplete="off" aria-label={name} value={value} onInput={(e) => onInput(e.currentTarget.value)} />
   );
 
+  // The popup holds still and only the middle scrolls; the negative margins undo its padding.
   return (
-    <form class="mt-4 space-y-3" onSubmit={submit} noValidate>
-      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Field label={msg.title} class="col-span-2 sm:col-span-2">
-          <input class="field w-full" autocomplete="off" maxLength={MAX_TITLE_LENGTH} value={draft.title} onInput={(e) => set({ title: e.currentTarget.value })} />
-        </Field>
-        <Field label={common.date} class="col-span-2 sm:col-span-1">
-          <DatePicker label={common.date} icon={false} value={draft.date ?? today} clearable={false} onChange={(date) => set({ date })} />
-        </Field>
-        {number(msg.done, draft.total, (total) => set({ total }))}
-        {number(msg.correct, draft.correct, (correct) => set({ correct }))}
-        <Field label={msg.scoreField} class="col-span-2 sm:col-span-1">
-          <input class="field num w-full text-right" inputMode="decimal" autocomplete="off" value={draft.score} onInput={(e) => set({ score: e.currentTarget.value })} />
-        </Field>
-      </div>
+    <form class="-mx-5 mt-4 -mb-5 flex min-h-0 flex-col" onSubmit={submit} noValidate>
+      <div class="min-h-0 space-y-3 overflow-y-auto border-t border-line px-5 py-4 [scrollbar-color:var(--line-strong)_transparent] [scrollbar-width:thin]">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Field label={msg.title} class="col-span-2 sm:col-span-2">
+            <input class="field w-full" autocomplete="off" maxLength={MAX_TITLE_LENGTH} value={draft.title} onInput={(e) => set({ title: e.currentTarget.value })} />
+          </Field>
+          <Field label={common.date} class="col-span-2 sm:col-span-1">
+            <DatePicker label={common.date} value={draft.date ?? today} clearable={false} onChange={(date) => set({ date })} />
+          </Field>
+          <Field label={msg.done}>{number(msg.done, draft.total, (total) => set({ total }))}</Field>
+          <Field label={msg.correct}>{number(msg.correct, draft.correct, (correct) => set({ correct }))}</Field>
+          <Field label={msg.scoreField} class="col-span-2 sm:col-span-1">
+            <input class="field num w-full text-right" inputMode="decimal" autocomplete="off" placeholder={msg.scoreExample} value={draft.score} onInput={(e) => set({ score: e.currentTarget.value })} />
+          </Field>
+        </div>
 
-      <fieldset class="space-y-2">
-        <legend class="mb-1 text-xs text-fg-2">{msg.bySubjectOptional}</legend>
-        {rows.map((row, i) => (
-          <div key={row.key} class="grid grid-cols-[1fr_1fr_2rem] items-end gap-2 sm:grid-cols-[minmax(0,1fr)_4.5rem_4.5rem_2rem]" data-result>
-            <Field label={common.subject} class="col-span-full sm:col-span-1">
-              <SelectMenu
-                value={row.subject}
-                options={[
-                  { value: '', label: msg.choose },
-                  ...(row.subject === REMOVED ? [{ value: REMOVED, label: msg.removedSubject }] : []),
-                  ...named.map((s) => ({ value: String(s.id), label: s.name })),
-                ]}
-                onChange={(subject) => setRow(row.key, { subject })}
-              />
-            </Field>
-            {number(msg.doneShort, row.total, (total) => setRow(row.key, { total }), msg.doneRow(i + 1))}
-            {number(msg.correct, row.correct, (correct) => setRow(row.key, { correct }), msg.correctRow(i + 1))}
-            <button type="button" class="btn h-9! w-8 px-0!" aria-label={msg.removeRow(i + 1)} onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>
-              <X size={14} aria-hidden="true" />
-            </button>
+        <div role="group" aria-labelledby="mock-breakdown" class="space-y-2">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-3">
+            <span id="mock-breakdown" class="text-xs text-fg-2">
+              {msg.bySubjectOptional}
+            </span>
+            {rows.length > 0 && <Balance total={draft.total} correct={draft.correct} rows={rows} />}
           </div>
-        ))}
-        <button type="button" class="btn gap-1.5" disabled={named.length === 0} onClick={() => setRows([...rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, subject: '', total: '', correct: '' }])}>
-          <Plus size={14} aria-hidden="true" />
-          {msg.addSubject}
-        </button>
-        <p class="text-xs text-fg-2">{msg.note}</p>
-      </fieldset>
+          {rows.length > 0 && (
+            // Only for the eye: each control below carries its own name.
+            <div class={`${COLUMNS} text-xs text-fg-3`} aria-hidden="true">
+              <span class="max-sm:hidden">{common.subject}</span>
+              <span class="text-right">{msg.doneShort}</span>
+              <span class="text-right">{msg.correctShort}</span>
+            </div>
+          )}
+          {rows.map((row, i) => {
+            const subject = named.find((s) => String(s.id) === row.subject)?.name;
+            return (
+              <div key={row.key} class={COLUMNS} data-result>
+                <div class="col-span-full min-w-0 sm:col-span-1">
+                  <SelectMenu
+                    aria-label={common.subject}
+                    value={row.subject}
+                    options={[
+                      { value: '', label: msg.choose },
+                      ...(row.subject === REMOVED ? [{ value: REMOVED, label: msg.removedSubject }] : []),
+                      ...named.map((s) => ({ value: String(s.id), label: s.name })),
+                    ]}
+                    onChange={(subject) => setRow(row.key, { subject })}
+                  />
+                </div>
+                {number(subject ? msg.doneIn(subject) : msg.doneRow(i + 1), row.total, (total) => setRow(row.key, { total }))}
+                {number(subject ? msg.correctIn(subject) : msg.correctRow(i + 1), row.correct, (correct) => setRow(row.key, { correct }))}
+                <button
+                  type="button"
+                  class="btn h-9! w-full border-transparent! px-0! text-fg-3! focus-visible:text-danger! enabled:hover:text-danger!"
+                  aria-label={msg.removeRow(i + 1)}
+                  onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
+                >
+                  <Trash2 size={14} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+          <button type="button" class="btn gap-1.5" disabled={named.length === 0} onClick={() => setRows([...rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, subject: '', total: '', correct: '' }])}>
+            <Plus size={14} aria-hidden="true" />
+            {msg.addSubject}
+          </button>
+          <p class="text-xs text-fg-2">{msg.note}</p>
+        </div>
 
-      <label class="block">
-        <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
-        <textarea class="field h-20 w-full py-2" maxLength={MAX_NOTES_LENGTH} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
-      </label>
-      {error && (
-        <p class="text-xs text-danger" role="alert">
-          {error}
-        </p>
-      )}
-      <div class="flex justify-end gap-2">
-        <button type="button" class="btn" onClick={onClose}>
-          {common.cancel}
-        </button>
-        <button type="submit" class="btn-primary" disabled={busy}>
-          {common.save}
-        </button>
+        <label class="block">
+          <span class="mb-1 block text-xs text-fg-2">{common.notesOptional}</span>
+          <textarea class="field h-20 w-full py-2" maxLength={MAX_NOTES_LENGTH} value={draft.notes} onInput={(e) => set({ notes: e.currentTarget.value })} />
+        </label>
+      </div>
+      <div class="border-t border-line px-5 py-3">
+        {error && (
+          <p class="mb-2 text-xs text-danger" role="alert">
+            {error}
+          </p>
+        )}
+        <div class="flex justify-end gap-2">
+          <button type="button" class="btn" onClick={onClose}>
+            {common.cancel}
+          </button>
+          <button type="submit" class="btn-primary" disabled={busy}>
+            {exam ? msg.saveChanges : common.save}
+          </button>
+        </div>
       </div>
     </form>
   );
@@ -314,7 +364,12 @@ export function MockExams({ exams, target, onAdd, onUpdate, onDelete }: Props) {
         </>
       )}
       {editing !== null && (
-        <Modal open onClose={() => setEditing(null)} title={exam ? msg.editExam : msg.register}>
+        <Modal
+          open
+          onClose={() => setEditing(null)}
+          title={exam ? msg.editExam : msg.register}
+          class="flex max-h-[85dvh]! w-[min(37.5rem,calc(100%-2rem))]! flex-col overflow-hidden! p-5"
+        >
           <ExamForm exam={exam} onSave={(input) => (exam ? onUpdate(exam.id, input) : onAdd(input))} onClose={() => setEditing(null)} />
         </Modal>
       )}
