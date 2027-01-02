@@ -18,6 +18,8 @@ export default {
   splitLeft: (minutes: number, sessions: number) => `${minutes} min left in this block: take it in ${sessions} sessions, with a break between them.`,
   upTo: (minutes: number) => `up to ${minutes}`,
   questions: 'Questions a day',
+  lastDays: 'Last 7 days',
+  lastDaysSum: (n: string, share: string, net: boolean) => `${n} questions · ${share} ${net ? 'net' : 'correct'}`,
   pace: (needed: string, current: string) => `${needed} until the exam; you do ${current}`,
   noTime: 'Enter your availability in Study Cycle to know how long each block lasts.',
   start: (minutes: number | null) => (minutes === null ? 'Start studying' : `Start ${minutes} min`),

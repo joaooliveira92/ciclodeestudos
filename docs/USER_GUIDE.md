@@ -237,7 +237,10 @@ topic can have its own target, typed under `Subjects and topics` (a topic's also
 over its subject's, which wins over the general one. Figures about a whole subject use the subject's. At the top of the page, choose the period and any number of subjects (none means all; `#statistics/3,5`).
 The period (today, yesterday, last 7 or 15 days, this or last month, last 6 months, last year, all time or two dates
 of your own) sets the questions and time studied shown first; the charts below it show where you stand today and
-follow only the subjects. On `Progress`, `By subject` ranks the subjects by share of correct
+follow only the subjects. Under the period's totals are the score month by month and the questions of each subject.
+The menu of that panel picks the scoring: `Normal` is correct over answered; `Net` is for boards such as Cebraspe,
+where each wrong answer cancels a right one (80 right and 20 wrong of 100 is 60%). It applies to that panel and to the
+last 7 days shown on `Today`, not to the projections below it. On `Progress`, `By subject` ranks the subjects by share of correct
 answers, worst or best first, and each opens onto its topics, the weakest first.
 
 The first session saved with a topic, timed or typed, is that topic's first study, which schedules its first review,

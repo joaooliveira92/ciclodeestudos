@@ -12,6 +12,9 @@ export function formatDayMonth(iso: string): string {
   return dayMonth().format(dateOfUtc(iso));
 }
 
+/** The month and year of a date: `Dec 2026`. */
+export const formatMonth = (iso: string) => month().format(dateOfUtc(iso)).replace(/ de |\./g, ' ').replace(/ +/g, ' ');
+
 /** `Wednesday`, capitalised. */
 export function formatWeekday(iso: string): string {
   const name = weekday().format(dateOfUtc(iso));
@@ -23,6 +26,8 @@ export const formatDateHeading = (iso: string) => heading().format(dateOfUtc(iso
 
 const weekday = localized((locale) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', weekday: 'long' }));
 const heading = localized((locale) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' }));
+
+const month = localized((locale) => new Intl.DateTimeFormat(locale, { timeZone: 'UTC', month: 'short', year: 'numeric' }));
 
 const dateOfUtc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 

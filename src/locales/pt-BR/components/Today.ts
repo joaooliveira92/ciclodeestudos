@@ -20,6 +20,8 @@ const pt: typeof en = {
   splitLeft: (minutes: number, sessions: number) => `Faltam ${minutes} min deste bloco: faça em ${sessions} sessões, com pausa entre elas.`,
   upTo: (minutes: number) => `até ${minutes}`,
   questions: 'Questões por dia',
+  lastDays: 'Últimos 7 dias',
+  lastDaysSum: (n: string, share: string, net: boolean) => `${n} questões · ${share} ${net ? 'líquido' : 'de acerto'}`,
   pace: (needed: string, current: string) => `${needed} até a prova; você faz ${current}`,
   noTime: 'Informe sua disponibilidade no Ciclo para saber quanto dura cada bloco.',
   start: (minutes: number | null) => (minutes === null ? 'Começar a estudar' : `Começar ${minutes} min`),

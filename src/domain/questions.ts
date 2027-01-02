@@ -157,6 +157,11 @@ export function topicStatus(topic: QuestionTopic, today: string, gaps: number[])
 /** Share of correct answers, or null before any question is answered. */
 export const accuracy = (correct: number, total: number) => (total > 0 ? correct / total : null);
 
+/** `net` is the scoring of boards such as Cebraspe: each wrong answer cancels a right one, so it can go below zero. */
+export const SCORE_MODES = ['normal', 'net'] as const;
+export type ScoreMode = (typeof SCORE_MODES)[number];
+export const score = (correct: number, total: number, mode: ScoreMode) => accuracy(mode === 'net' ? 2 * correct - total : correct, total);
+
 /** Fewer answers than this say too little to score, about one pass of the review schedule. */
 export const MIN_PASS_SAMPLE = 10;
 

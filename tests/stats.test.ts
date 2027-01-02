@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_REVIEW_GAPS as GAPS, ROUND_COUNT, type QuestionTopic, type Round } from '../src/db/types';
-import { byAccuracy, bySubject, datedPasses, mondayOf, periodRange, periodSummary, series, upcomingReviews } from '../src/domain/stats';
+import { score } from '../src/domain/questions';
+import { byAccuracy, bySubject, datedPasses, mondayOf, periodBySubject, periodRange, periodSummary, series, upcomingReviews } from '../src/domain/stats';
 
 const empty: Round = { date: null, total: null, correct: null };
 const topic = (id: number, subject_id: number | null, ...rounds: Round[]): QuestionTopic => ({
@@ -35,6 +36,18 @@ describe('statistics', () => {
       { date: '2024-12-30', total: 5, correct: 5 },
       { date: '2025-01-06', total: 0, correct: 0 },
     ]);
+  });
+
+  it('groups by month, scores net and totals each subject within the period', () => {
+    const { dated } = datedPasses(topics, GAPS);
+    expect(series(dated, '2024-12-31', '2025-02-01', 'month')).toEqual([
+      { date: '2024-12-01', total: 0, correct: 0 },
+      { date: '2025-01-01', total: 15, correct: 13 },
+      { date: '2025-02-01', total: 0, correct: 0 },
+    ]);
+    expect([score(80, 100, 'normal'), score(80, 100, 'net'), score(1, 4, 'net'), score(0, 0, 'net')]).toEqual([0.8, 0.6, -0.5, null]);
+    const extra = [{ date: '2025-01-03', total: 20, correct: 10, subjectId: null, topicId: null }];
+    expect(periodBySubject([], topics, GAPS, extra, '2025-01-02', '2025-01-03')).toMatchObject([{ id: null, total: 25, correct: 15 }]);
   });
 
   it('counts pending reviews by day and totals by subject', () => {

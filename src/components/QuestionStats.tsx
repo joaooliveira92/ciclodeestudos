@@ -6,11 +6,12 @@ import { AccuracyTarget, useTone } from '../state/target';
 import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from '../db/types';
 import { scoresByPoints, subjectRows } from '../domain/analytics';
 import { isActive, weeklyHours } from '../domain/calc';
-import { formatDate, formatDayMonth } from '../domain/date';
+import { formatDate, formatDayMonth, formatMonth } from '../domain/date';
 import { formatDecimal, formatMinutes } from '../domain/format';
-import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
+import { addDays, formatAccuracy, reviewStatuses, score, SCORE_MODES, type ScoreMode } from '../domain/questions';
+import { useScoreMode } from '../state/scoreMode';
 import type { PracticeResult } from '../domain/practice';
-import { bySubject, datedPasses, periodRange, PERIODS, periodSummary, series, upcomingReviews, type Bucket, type Period } from '../domain/stats';
+import { bySubject, datedPasses, periodBySubject, periodRange, PERIODS, periodSummary, series, upcomingReviews, type Bucket, type Period } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
@@ -75,15 +76,17 @@ const focusOn = (ids: number[]) => {
 };
 
 /** What was done in the chosen period. */
-function PeriodPanel({ dated, undated, log, target, from, to }: {
+function PeriodPanel({ dated, undated, subjects, log, target, from, to }: {
   dated: Bucket[];
   undated: number;
+  subjects: ReturnType<typeof periodBySubject>;
   log: StudyLogEntry[];
   target: number;
   from: string;
   to: string;
 }) {
   const tone = useTone();
+  const [mode, setMode] = useScoreMode();
   const [chosenUnit, setUnit] = useState<Unit>('day');
   const [cumulative, setCumulative] = useState(false);
   const minutes = log.reduce((sum, e) => (e.date >= from && e.date <= to ? sum + e.minutes : sum), 0);
@@ -93,10 +96,22 @@ function PeriodPanel({ dated, undated, log, target, from, to }: {
   const buckets = summary.days > 0 ? series(dated, from, to, unit) : [];
   const studied = buckets.filter((b) => b.total > 0).reverse();
   const when = (date: string) => (unit === 'week' ? msg.weekOf(formatDate(date)) : formatDate(date));
+  const months = summary.total > 0 ? series(dated, from, to, 'month') : [];
+  const scoreLabel = mode === 'net' ? msg.netScore : msg.percent;
+  const scored = (correct: number, total: number) => formatAccuracy(score(correct, total, mode));
+  const most = subjects[0]?.total ?? 0;
 
   return (
     <section class="panel" aria-labelledby="stats-title">
-      <PanelHeader id="stats-title" eyebrow={msg.stats} title={msg.inPeriod} />
+      <PanelHeader id="stats-title" eyebrow={msg.stats} title={msg.inPeriod}>
+        <SelectMenu
+          class="field min-w-32"
+          aria-label={msg.scoring}
+          value={mode}
+          options={SCORE_MODES.map((value) => ({ value, label: msg.modes[value] }))}
+          onChange={(value) => setMode(value as ScoreMode)}
+        />
+      </PanelHeader>
 
       <div class="space-y-5 p-5">
         <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-tiles>
@@ -107,8 +122,8 @@ function PeriodPanel({ dated, undated, log, target, from, to }: {
           <Tile label={msg.correct}>
             <SlidingNumber value={formatDecimal(summary.correct)} />
           </Tile>
-          <Tile label={msg.accuracy}>
-            <AccuracyTicker ratio={summary.accuracy} />
+          <Tile label={mode === 'net' ? msg.netScore : msg.accuracy}>
+            <AccuracyTicker ratio={score(summary.correct, summary.total, mode)} />
           </Tile>
           <Tile label={msg.perDay}>
             <SlidingNumber value={whole(summary.perDay)} />
@@ -122,6 +137,7 @@ function PeriodPanel({ dated, undated, log, target, from, to }: {
             ? msg.summary(formatDate(from), formatDate(to), summary.daysStudied, summary.days)
             : msg.inverted}
           {undated > 0 && ` ${msg.undated(formatDecimal(undated))}`}
+          {mode === 'net' && ` ${msg.netRule}`}
         </p>
 
         {summary.total === 0 ? (
@@ -160,20 +176,54 @@ function PeriodPanel({ dated, undated, log, target, from, to }: {
                 key: b.date,
                 value: b.total,
                 tick: formatDayMonth(b.date),
-                detail: `${msg.detail(when(b.date), b.total, b.correct)}${b.total ? ` (${formatAccuracy(accuracy(b.correct, b.total))})` : ''}`,
+                detail: `${msg.detail(when(b.date), b.total, b.correct)}${b.total ? ` (${scored(b.correct, b.total)})` : ''}`,
               }))}
             />
             <div class="max-h-72 overflow-auto rounded-lg border border-line">
               <table class="w-full text-[13px]" aria-label={msg.asTable}>
-                <Head columns={[unit === 'day' ? msg.day : msg.week, msg.questions, msg.correct, msg.percent]} />
+                <Head columns={[unit === 'day' ? msg.day : msg.week, msg.questions, msg.correct, scoreLabel]} />
                 <tbody class="divide-y divide-line">
                   {studied.map((b) => (
                     <tr key={b.date}>
                       <td class="num px-2 sm:px-3 py-1.5">{formatDate(b.date)}</td>
                       <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.total)}</td>
                       <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(b.correct)}</td>
-                      <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(accuracy(b.correct, b.total), target)}`}>
-                        {formatAccuracy(accuracy(b.correct, b.total))}
+                      <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(score(b.correct, b.total, mode), target)}`}>
+                        {scored(b.correct, b.total)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <h3 class="font-semibold">{msg.byMonth}</h3>
+            <BarChart
+              percent
+              label={msg.byMonth}
+              bars={months.map((m) => ({
+                key: m.date,
+                value: score(m.correct, m.total, mode) ?? 0,
+                tick: formatMonth(m.date),
+                detail: m.total ? `${msg.detail(formatMonth(m.date), m.total, m.correct)} (${scored(m.correct, m.total)})` : msg.noneIn(formatMonth(m.date)),
+              }))}
+            />
+
+            <h3 class="font-semibold">{msg.bySubject}</h3>
+            <div class="overflow-x-auto rounded-lg border border-line">
+              <table class="w-full text-[13px]" aria-label={msg.bySubject}>
+                <Head columns={[msg.subject, msg.questions, msg.correct, scoreLabel]} />
+                <tbody class="divide-y divide-line">
+                  {subjects.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row" class="w-full px-2 py-1.5 text-left font-medium break-words sm:px-3">
+                        {row.name}
+                        <div class="mt-1 h-1.5 rounded-full bg-(--series)" style={{ width: `${(row.total / most) * 100}%` }} aria-hidden="true" />
+                      </th>
+                      <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(row.total)}</td>
+                      <td class="num px-2 sm:px-3 py-1.5 text-right">{formatDecimal(row.correct)}</td>
+                      <td class={`num px-2 sm:px-3 py-1.5 text-right ${tone(score(row.correct, row.total, mode), row.target ?? target)}`}>
+                        {scored(row.correct, row.total)}
                       </td>
                     </tr>
                   ))}
@@ -258,7 +308,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
           <SubjectPicker value={focus} choices={subjectTotals.flatMap((r) => (r.id === null ? [] : [{ id: r.id, name: r.name }]))} onChange={focusOn} />
         )}
       </div>
-      <PeriodPanel dated={dated} undated={undated} log={log} target={inFocus} from={from} to={to} />
+      <PeriodPanel dated={dated} undated={undated} subjects={periodBySubject(subjects, topics, gaps, answered, from, to)} log={log} target={inFocus} from={from} to={to} />
       <p class="text-xs text-fg-2">{msg.standing}</p>
       <Verdict rows={rows} byPoints={byPoints} target={target} focus={focus} onFocus={focusOn} />
       <Diagnosis rows={rows} topics={topics} byPoints={byPoints} target={target} focusTarget={inFocus} focus={focus} onFocus={focusOn} today={today} gaps={gaps} />

@@ -7,7 +7,7 @@ import { accuracy, addDays, daysBetween, dueDates, openDates, topicStatus, topic
 import { common } from '../i18n/common';
 
 export interface Bucket {
-  /** The day, or the Monday that opens the week. */
+  /** The day, the Monday that opens the week, or the first of the month. */
   date: string;
   total: number;
   correct: number;
@@ -34,11 +34,18 @@ export function datedPasses(topics: QuestionTopic[], gaps: number[], extra: Prac
 
 export const mondayOf = (iso: string) => addDays(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
 
-/** One bucket per day or week from `from` to `to`, both included, empty ones too. */
-export function series(passes: Bucket[], from: string, to: string, unit: 'day' | 'week'): Bucket[] {
-  const keyOf = unit === 'day' ? (d: string) => d : mondayOf;
+const UNITS = {
+  day: { keyOf: (d: string) => d, step: 1 },
+  week: { keyOf: mondayOf, step: 7 },
+  // Past the end of any month, and `keyOf` brings it back to the first.
+  month: { keyOf: (d: string) => `${d.slice(0, 7)}-01`, step: 32 },
+};
+
+/** One bucket per day, week or month from `from` to `to`, both included, empty ones too. */
+export function series(passes: Bucket[], from: string, to: string, unit: keyof typeof UNITS): Bucket[] {
+  const { keyOf, step } = UNITS[unit];
   const buckets = new Map<string, Bucket>();
-  for (let date = keyOf(from); date <= to; date = addDays(date, unit === 'day' ? 1 : 7)) {
+  for (let date = keyOf(from); date <= to; date = keyOf(addDays(date, step))) {
     buckets.set(date, { date, total: 0, correct: 0 });
   }
   passes.forEach((pass) => {
@@ -168,6 +175,28 @@ export function bySubject(subjects: Subject[], topics: QuestionTopic[], today: s
       accuracy: accuracy(correct, total),
     };
   });
+}
+
+/** Questions of each subject from `from` to `to`, the most practised first. Subjects with none are left out. */
+export function periodBySubject(subjects: Subject[], topics: QuestionTopic[], gaps: number[], extra: PracticeResult[], from: string, to: string) {
+  const named = new Map(subjects.filter(isActive).map((s) => [s.id, s]));
+  const groups = new Map<number | null, { topics: QuestionTopic[]; extra: PracticeResult[] }>();
+  const groupOf = (subjectId: number | null) => {
+    const id = subjectId !== null && named.has(subjectId) ? subjectId : null;
+    let group = groups.get(id);
+    if (!group) groups.set(id, (group = { topics: [], extra: [] }));
+    return group;
+  };
+  for (const topic of topics) groupOf(topic.subject_id).topics.push(topic);
+  for (const result of extra) groupOf(result.subjectId).extra.push(result);
+  return [...groups]
+    .map(([id, group]) => {
+      const subject = id === null ? undefined : named.get(id);
+      const { total, correct } = periodSummary(datedPasses(group.topics, gaps, group.extra).dated, from, to);
+      return { id, name: subject?.name ?? common.noSubject, target: subject?.accuracy_target ?? null, total, correct };
+    })
+    .filter((row) => row.total > 0)
+    .sort((a, b) => b.total - a.total);
 }
 
 /** By share of correct answers, either way round. What has none comes last both ways; ties keep their order. */
