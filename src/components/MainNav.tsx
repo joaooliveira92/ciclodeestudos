@@ -1,5 +1,6 @@
 import { CalendarDays, CircleQuestionMark, RefreshCw, Sun, TrendingUp, type LucideIcon } from 'lucide-preact';
 import { ACTIVITY_FORMS, ACTIVITY_VIEWS, PROGRESS_VIEWS, type View } from '../state/useView';
+import { useCurrentInView } from '../state/useCurrentInView';
 import { useThumb } from '../state/useThumb';
 import { preloadView } from '../views';
 import { localized, messages } from '../i18n/locale';
@@ -57,7 +58,7 @@ const linkTo = (view: View) => ({
 });
 
 const ITEM =
-  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap hover:text-fg max-sm:h-12 max-sm:pointer-coarse:h-12 max-sm:flex-col max-sm:justify-center max-sm:gap-0.5 max-md:w-full max-md:px-0.5 max-md:text-[10px]';
+  'inline-flex h-8 pointer-coarse:h-11 items-center gap-1.5 rounded-md border border-transparent px-3 text-[13px] whitespace-nowrap hover:text-fg max-md:h-12 max-md:pointer-coarse:h-12 max-md:w-full max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:px-0.5 max-md:text-[10px]';
 
 /** The links of the top bar, or on a phone of the bottom one: one per section, none of which opens a menu. */
 export function MainNav({ current, className = '' }: { current: View; className?: string }) {
@@ -91,9 +92,10 @@ export function MainNav({ current, className = '' }: { current: View; className?
 /** The pages of the open section, above its content. */
 export function SectionTabs({ current }: { current: View }) {
   const section = SECTIONS().find((s) => holds(s, current));
+  const row = useCurrentInView(current);
   if (!section || section.tabs.length < 2) return null;
   return (
-    <nav aria-label={msg.pagesOf(section.label)} class="-mt-3 overflow-x-auto shadow-[inset_0_-1px_var(--color-line)] sm:-mt-6">
+    <nav ref={row} aria-label={msg.pagesOf(section.label)} class="-mt-3 overflow-x-auto shadow-[inset_0_-1px_var(--color-line)] sm:-mt-6">
       <ul class="flex list-none gap-5">
         {section.tabs.map(([view, label]) => (
           <li key={view}>

@@ -113,3 +113,15 @@ test('on a phone the links are at the foot, beside a button that asks what to st
   await expect(dialog).toBeHidden();
   await expect(bar.getByRole('button', { name: 'Pause' })).toBeVisible();
 });
+
+test('on a narrow phone the tab of the open page is in view', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await open(page, '#annual');
+  await expect(page.getByRole('link', { name: 'Year view' })).toBeInViewport({ ratio: 1 });
+});
+
+test('the foot links stack icon over label up to the width where they move to the top', async ({ page }) => {
+  await page.setViewportSize({ width: 700, height: 360 });
+  await open(page);
+  await expect(page.locator('#timer-bar').getByRole('link', { name: 'Today' })).toHaveCSS('flex-direction', 'column');
+});
