@@ -9,6 +9,7 @@ export default {
   planOffer: 'Progressive plan',
   now: 'Now',
   study: 'Study now',
+  how: 'How to study this block',
   continuing: 'Finish the block you left halfway.',
   nextInCycle: 'The next block of your cycle.',
   lastTopic: 'Last topic',

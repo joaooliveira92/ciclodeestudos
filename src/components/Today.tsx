@@ -28,6 +28,7 @@ import { useToday } from '../state/useToday';
 import { loadFailed } from '../lazy';
 import { OnboardingWizard } from '../views';
 import { EmptyState } from './EmptyState';
+import { Hint } from './Hint';
 import { PanelHeader } from './PanelHeader';
 import { PhaseCard } from './PhaseCard';
 import { PlanOffer } from './PlanOffer';
@@ -266,7 +267,18 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 <SubjectMark id={next.item.subject.id} class="mr-2.5" />
                 {next.item.subject.name}
               </p>
-              <p class="mt-1 text-fg-2">{next.continuing ? msg.continuing : msg.nextInCycle}</p>
+              <p class="mt-1 flex items-center gap-1 text-fg-2">
+                {next.continuing ? msg.continuing : msg.nextInCycle}
+                <Hint
+                  label={msg.how}
+                  text={
+                    <>
+                      {splits.has(next.item.subject.id) && <StudySplit split={splits.get(next.item.subject.id)!} />}
+                      <p>{msg.mix[phase]}</p>
+                    </>
+                  }
+                />
+              </p>
               {split && split.sessions > 1 && (
                 <p class="mt-1 text-fg-2">
                   {next.continuing
@@ -280,8 +292,6 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 </p>
               )}
               {next.minutes === null && <p class="mt-1 text-fg-2">{msg.noTime}</p>}
-              {splits.has(next.item.subject.id) && <StudySplit split={splits.get(next.item.subject.id)!} class="mt-1 text-fg-2" />}
-              <p class="mt-1 text-fg-2">{msg.mix[phase]}</p>
               {signal?.maintenance && <p class="mt-1 text-fg-2">{msg.maintenance}</p>}
             </div>
             {/* Something to look at while in the block: nothing here is due, or has to be ticked off. */}

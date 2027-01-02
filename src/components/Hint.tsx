@@ -1,3 +1,4 @@
+import type { ComponentChildren } from 'preact';
 import { Info } from 'lucide-preact';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
@@ -5,7 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
  * An "i" beside a label that explains it. A popover rather than a tooltip, so that a tap opens it too;
  * it also opens on hover.
  */
-export function Hint({ label, text }: { label: string; text: string }) {
+export function Hint({ label, text }: { label: string; text: ComponentChildren }) {
   return (
     <Popover>
       <PopoverTrigger

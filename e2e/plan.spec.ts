@@ -99,7 +99,9 @@ test('after the core days the next batch is offered on today', async ({ page }) 
   await expect(page).toHaveURL(/#activities$/);
 
   await open(page, '#today');
-  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Aim: 50% theory, 50% questions.');
+  await page.getByRole('button', { name: 'How to study this block' }).click();
+  await expect(page.getByRole('dialog')).toContainText('Aim: 50% theory, 50% questions.');
+  await page.keyboard.press('Escape');
   const offer = page.getByRole('region', { name: 'Progressive plan' });
   await expect(offer).toContainText('Banks, Databases can join the cycle together');
   await offer.getByRole('button', { name: 'Add 2 subjects to the cycle' }).click();
