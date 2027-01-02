@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Copy, ListTree, Play, Plus, RotateCcw, Search, Trash2, Unlink } from 'lucide-preact';
+import { Checkbox } from '@/components/ui/checkbox';
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import type { AppState, CatalogOp, CatalogSubject, CatalogTopic, Curriculum, ExamArea } from '../db/types';
@@ -111,10 +112,9 @@ function NewSubject({ areas, initial, onCreate, onClose }: { areas: ExamArea[]; 
             <legend class="mb-1 text-xs text-fg-2">{msg.inAreas}</legend>
             {areas.map((area) => (
               <label key={area.id} class="flex items-center gap-2 text-[13px]">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={chosen.includes(area.id)}
-                  onChange={(e) => setChosen(e.currentTarget.checked ? [...chosen, area.id] : chosen.filter((id) => id !== area.id))}
+                  onCheckedChange={(checked) => setChosen(checked === true ? [...chosen, area.id] : chosen.filter((id) => id !== area.id))}
                 />
                 {area.name}
               </label>
