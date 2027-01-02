@@ -57,6 +57,24 @@ export function dueDates(rounds: Round[], gaps: number[]): (string | null)[] {
   return dates;
 }
 
+/**
+ * The due dates that can be acted on or planned for. A review counts from the one before it, so past
+ * an overdue one the later ones have no date yet, only one set by hand that is still to come.
+ */
+export function openDates(rounds: Round[], today: string, gaps: number[]): (string | null)[] {
+  let overdue = false;
+  return dueDates(rounds, gaps).map((date, i) => {
+    // A result, even after a skipped review, is something real to count from again.
+    if (i === 0 || rounds[i].total !== null) {
+      overdue = false;
+      return date;
+    }
+    if (overdue) return rounds[i].date !== null && rounds[i].date! > today ? rounds[i].date : null;
+    overdue = date !== null && date < today;
+    return date;
+  });
+}
+
 /** Passes due before the one they follow. */
 const outOfOrder = (due: (string | null)[]) =>
   due.flatMap((date, i) => (i > 0 && date !== null && due[i - 1] !== null && date < due[i - 1]! ? [i] : []));
@@ -125,7 +143,7 @@ export const daysBetween = (from: string, to: string) => Math.round((Date.parse(
 
 /** Statuses of the reviews (the first study is not one). */
 export function reviewStatuses(topic: QuestionTopic, today: string, gaps: number[]): RoundStatus[] {
-  const due = dueDates(topic.rounds, gaps);
+  const due = openDates(topic.rounds, today, gaps);
   return topic.rounds.slice(1).map((round, i) => roundStatus(round, due[i + 1], today));
 }
 

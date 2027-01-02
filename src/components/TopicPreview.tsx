@@ -3,8 +3,9 @@ import type { VNode } from 'preact';
 import type { QuestionTopic } from '../db/types';
 import { formatDate } from '../domain/date';
 import { formatDecimal } from '../domain/format';
-import { accuracy, dueDates, formatAccuracy, passCount, priorityLabels, roundLabels, targetFor, topicTotals } from '../domain/questions';
+import { accuracy, formatAccuracy, openDates, passCount, priorityLabels, roundLabels, targetFor, topicTotals } from '../domain/questions';
 import { useTone } from '../state/target';
+import { useToday } from '../state/useToday';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/TopicPreview';
@@ -16,7 +17,7 @@ const msg = messages(en, pt);
 export function TopicPreview({ topic, subject, gaps, children }: { topic: QuestionTopic; subject?: string; gaps: number[]; children: VNode }) {
   const tone = useTone();
   const totals = topicTotals(topic);
-  const due = dueDates(topic.rounds, gaps);
+  const due = openDates(topic.rounds, useToday(), gaps);
   return (
     <PreviewCard.Root>
       <PreviewCard.Trigger delay={400} render={children as any} />

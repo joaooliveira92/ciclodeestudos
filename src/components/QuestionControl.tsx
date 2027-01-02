@@ -23,7 +23,7 @@ import { isActive } from '../domain/calc';
 import { normalize } from '../domain/catalog';
 import { formatDecimal } from '../domain/format';
 import {
-  dueDates,
+  openDates,
   formatAccuracy,
   passCount,
   priorityLabels,
@@ -104,12 +104,12 @@ const buildColumns = (nameOf: (subjectId: number | null) => string | undefined, 
     sortUndefined: 'last',
     filterFn: (row, _, filter) => row.original.subject_id === Number(filter),
   }),
-  column.accessor((t) => dueDates(t.rounds, gaps)[0] ?? undefined, { id: 'round0', header: msg.study, sortFn: byText, sortUndefined: 'last' }),
+  column.accessor((t) => openDates(t.rounds, today, gaps)[0] ?? undefined, { id: 'round0', header: msg.study, sortFn: byText, sortUndefined: 'last' }),
   column.accessor((t) => topicTotals(t).total, { id: 'total', header: msg.questions, ...numeric }),
   column.accessor((t) => topicTotals(t).accuracy ?? undefined, { id: 'accuracy', header: msg.accuracy, ...numeric }),
   // Reviews sort by due date, the oldest first.
   ...reviewIndexes(passes).map((i) =>
-    column.accessor((t) => dueDates(t.rounds, gaps)[i] ?? undefined, {
+    column.accessor((t) => openDates(t.rounds, today, gaps)[i] ?? undefined, {
       id: `round${i}`,
       header: roundLabels()[i],
       sortFn: byText,

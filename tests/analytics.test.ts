@@ -84,13 +84,13 @@ describe('diagnosis', () => {
 });
 
 describe('pressure', () => {
-  // Two late reviews each: R1 on 02/03 and R2 on 09/03.
+  // R1 of each was due on 02/03. R2 waits for it, so it isn't late too.
   const late = [topic(1, [done(1, 1, '2026-03-01')], 'low'), topic(2, [done(1, 1, '2026-03-01')], 'high')];
 
   it('works the backlog off, most urgent first', () => {
-    const forecast = a.reviewForecast(late, TODAY, GAPS, 3, 2);
-    expect(forecast.late).toBe(4);
-    expect(forecast.series.map((d) => [d.high, d.low])).toEqual([[0, 2], [0, 0], [0, 0], [0, 0]]);
+    const forecast = a.reviewForecast(late, TODAY, GAPS, 3, 1);
+    expect(forecast.late).toBe(2);
+    expect(forecast.series.map((d) => [d.high, d.low])).toEqual([[0, 1], [0, 0], [0, 0], [0, 0]]);
     expect(forecast.clearsIn).toBe(1);
     expect(a.reviewForecast(late, TODAY, GAPS, 3, 0).clearsIn).toBeNull();
   });

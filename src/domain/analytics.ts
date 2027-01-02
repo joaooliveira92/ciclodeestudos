@@ -2,7 +2,7 @@
 import type { Priority, QuestionTopic, StudyLogEntry, Subject } from '../db/types';
 import { isActive } from './calc';
 import type { PracticeResult } from './practice';
-import { accuracy, addDays, daysBetween, dueDates, roundStatus, targetFor, topicTotals } from './questions';
+import { accuracy, addDays, daysBetween, dueDates, openDates, reviewStatuses, roundStatus, targetFor, topicTotals } from './questions';
 import { datedPasses, mondayOf, periodSummary, series } from './stats';
 
 /** Fewer answers than this say too little about a subject to score it. */
@@ -57,8 +57,7 @@ export function subjectRows(
       const sums = topicTotals(topic);
       total += sums.total;
       correct += sums.correct;
-      const due = dueDates(topic.rounds, gaps);
-      late += topic.rounds.filter((round, i) => i > 0 && roundStatus(round, due[i], today) === 'late').length;
+      late += reviewStatuses(topic, today, gaps).filter((s) => s === 'late').length;
     }
     return {
       id: s.id,
@@ -213,7 +212,7 @@ export function reviewForecast(
   const arrivals = Array.from({ length: days + 1 }, () => [0, 0, 0]);
   const late = [0, 0, 0];
   for (const topic of topics) {
-    const due = dueDates(topic.rounds, gaps);
+    const due = openDates(topic.rounds, today, gaps);
     const urgency = URGENCY[topic.priority ?? 'none'];
     for (let i = 1; i <= gaps.length; i++) {
       const date = due[i];

@@ -2,7 +2,7 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import { DEFAULT_REVIEW_GAPS as GAPS, type QuestionTopicInput, type Round } from '../src/db/types';
-import { accuracyTone, checkRound, dueDates, formatAccuracy, passCount, roundStatus, summarize, targetFor, topicStatus } from '../src/domain/questions';
+import { accuracyTone, checkRound, dueDates, formatAccuracy, openDates, passCount, roundStatus, summarize, targetFor, topicStatus } from '../src/domain/questions';
 
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
@@ -129,6 +129,23 @@ describe('review schedule', () => {
     expect(roundStatus(empty, '2025-03-09', '2025-03-08')).toBe('upcoming');
     expect(roundStatus({ date: null, total: 5, correct: 5 }, '2025-03-07', '2025-03-08')).toBe('done');
     expect(topicStatus({ id: 1, topic: 'ITIL v4', priority: 'high' as const, subject_id: null, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1, rounds: rounds('2025-03-07') }, '2025-03-08', GAPS)).toBe('today');
+  });
+
+  it('holds later reviews back while an earlier one is overdue', () => {
+    const studied = rounds('2025-03-07');
+    // On time, the whole schedule can be planned on; R1 is due on 08/03.
+    expect(openDates(studied, '2025-03-08', GAPS)).toEqual(dueDates(studied, GAPS));
+    // 40 days on, R1 is overdue: R2 and R3 are not overdue with it.
+    expect(openDates(studied, '2025-04-17', GAPS).slice(0, 5)).toEqual(['2025-03-07', '2025-03-08', null, null, null]);
+    const topic = { id: 1, topic: 'ITIL v4', priority: null, subject_id: null, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1, rounds: studied };
+    expect(summarize([topic], '2025-04-17', GAPS)).toMatchObject({ late: 1, today: 0 });
+    // A date set by hand that is still to come stays.
+    studied[3] = { ...empty, date: '2025-05-01' };
+    expect(openDates(studied, '2025-04-17', GAPS)[3]).toBe('2025-05-01');
+    // A result after the skipped review is counted from again.
+    studied[2] = { date: '2025-03-20', total: 10, correct: 8 };
+    studied[3] = empty;
+    expect(openDates(studied, '2025-04-17', GAPS)[3]).toBe('2025-04-19');
   });
 
   it('sums every pass, with the spreadsheet colours', () => {

@@ -102,7 +102,7 @@ These did not hold at first. Each is now enforced, with a test in `tests/invaria
 | F1 | A day has at most 24 hours | Fields and stepper stop at 24; larger saved values are lowered on open |
 | F2 | An error stays on screen after a write is lost | Cleared only by a new write made with nothing pending |
 | F3 | A finished pass is not dated in the future | `checkRound` refuses it; a review saved without a date takes its scheduled date, or today if that is ahead |
-| F4 | Reviews fall due in order | `checkRound` refuses a change that would break the order, naming both passes |
+| F4 | Reviews fall due in order | `checkRound` refuses a change that would break the order, naming both passes. `openDates` gives no date past an overdue review, so one skipped review counts once |
 | F5 | The warning matches the minutes shown | It judges the rounded value |
 | F6 | Footer: allocated − cycle = difference | The difference is taken between the rounded values |
 | F7 | A field shows the value it holds | Values are kept to two decimals; longer saved ones are rounded on open |

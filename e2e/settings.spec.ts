@@ -71,6 +71,8 @@ test('the defaults are restored from the settings', async ({ page }) => {
 });
 
 test('the review intervals are edited in the settings', async ({ page }) => {
+  // The day of the study: with no review overdue, every later one has its date.
+  await page.clock.install({ time: new Date('2020-03-10T12:00:00Z') });
   await open(page);
   await addSubject(page, 'Notarial Practice');
   await open(page, '#questions');
