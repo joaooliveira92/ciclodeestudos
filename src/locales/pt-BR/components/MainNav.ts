@@ -18,7 +18,6 @@ const pt: typeof en = {
   activities: 'Atividades',
   progress: 'Progresso',
   catalog: 'Catálogo',
-  catalogName: 'Áreas, Disciplinas e Tópicos',
   mainNav: 'Navegação principal',
   pagesOf: (section: string) => `Páginas de ${section}`,
 };
