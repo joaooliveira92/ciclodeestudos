@@ -371,10 +371,10 @@ test('the subject of the timer is found by typing part of its name', async ({ pa
   await open(page);
   for (const name of ['Portuguese Language', 'Administrative Law']) await addSubject(page, name);
   const box = page.getByRole('contentinfo', { name: 'Timer' }).getByRole('combobox', { name: 'Subject' });
-  // Tab accepts the suggestion, Enter the highlighted one (accents aside), and Esc keeps what was chosen.
+  // Enter takes the first match (accents aside), and Esc keeps what was chosen.
   await box.click();
   await box.pressSequentially('adm');
-  await box.press('Tab');
+  await box.press('Enter');
   await expect(box).toHaveValue('Administrative Law');
   await box.fill('p\u00f3rt');
   await box.press('Enter');
