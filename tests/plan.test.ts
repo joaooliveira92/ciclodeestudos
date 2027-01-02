@@ -41,7 +41,7 @@ describe('progressive plan', () => {
     expect(repo.getState(db).profile.plan_start).toBe(DAY_1);
     repo.setPlan(db, false, DAY_61);
     expect(inCycle()).toHaveLength(9);
-    expect(subjects().every((s) => s.activated_on === null)).toBe(true);
+    expect(subjects().every((s) => s.activated_on === DAY_61)).toBe(true);
   });
 
   it('queues what is past the cap when it starts', () => {
@@ -65,6 +65,22 @@ describe('progressive plan', () => {
     expect(subjects()[0].active_days).toBe(59);
     repo.setPlan(db, true, DAY_61);
     expect(subjects()[0].active_days).toBe(59);
+  });
+
+  it('does not count the time queued as studied when the plan is stopped and started again', () => {
+    add(1);
+    repo.setPlan(db, true, DAY_1);
+    const { id } = subjects()[0];
+    repo.addActivity(db, { date: DAY_1, subjectId: id, topicId: null, seconds: 3600, startTime: '08:00', mode: 'manual', notes: '' });
+    repo.queueSubject(db, id, DAY_60);
+    repo.setPlan(db, false, '2026-12-01');
+    // Back in the cycle, it ages again from here.
+    expect(subjects()[0]).toMatchObject({ activated_on: '2026-12-01', active_days: 59 });
+    // Stopping a stopped plan changes nothing.
+    repo.setPlan(db, false, '2026-12-05');
+    expect(subjects()[0].activated_on).toBe('2026-12-01');
+    repo.setPlan(db, true, '2026-12-11');
+    expect(subjects()[0]).toMatchObject({ activated_on: '2026-12-11', active_days: 69 });
   });
 
   it('holds 8 subjects for 60 days and 22 after, unless confirmed', () => {
