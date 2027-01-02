@@ -48,7 +48,7 @@ test('a subject shared by two areas keeps one set of topics, and every change su
   await expect(weight).toHaveValue('4');
   await expect(topics.getByRole('button', { name: 'Shared topic' })).toHaveCount(0);
   await areas.getByRole('button', { name: 'All subjects' }).click();
-  await subjects.getByRole('button', { name: /^Direito Constitucional/ }).click();
+  await subjects.getByRole('button', { name: /^Direito Constitucional \d/ }).click();
   await expect(topics.getByRole('button', { name: 'Shared topic' })).toBeVisible();
 
   const search = page.getByRole('searchbox', { name: 'Search areas, subjects and topics' });

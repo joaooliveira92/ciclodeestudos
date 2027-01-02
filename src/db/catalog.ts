@@ -149,14 +149,12 @@ function moved<T>(list: T[], from: number, to: number) {
   return next;
 }
 
-function createSubject(db: Database, name: string, isCustom = 1, shortName = '') {
+function createSubject(db: Database, name: string) {
   const typed = checkName(name, allSubjects(db).map((s) => s.name));
   run(
     db,
-    'INSERT INTO subjects (name, short_name, is_custom, in_cycle) VALUES (?, ?, ?, NULL)',
+    'INSERT INTO subjects (name, is_custom, in_cycle) VALUES (?, 1, NULL)',
     typed,
-    shortName,
-    isCustom,
   );
   return lastId(db);
 }
@@ -323,7 +321,9 @@ export function restoreCatalog(db: Database) {
       const key = normalize(subject.name);
       let id = subjectIds.get(key);
       if (id === undefined) {
-        id = createSubject(db, subject.name, 0, subject.shortName);
+        // The map above already says the name is free; checking each against the rest would be slow.
+        insert(db, 'subjects', { name: subject.name, short_name: subject.shortName, is_custom: 0, in_cycle: null });
+        id = lastId(db);
         subjectIds.set(key, id);
       }
       link(db, areaId, id, weight, queued ? 1 : 0);

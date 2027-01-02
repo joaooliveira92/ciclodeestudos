@@ -134,11 +134,14 @@ describe('patches', () => {
       const next = random(seed);
       const db = fresh();
       // Two areas of the default catalog are plenty, and reading all of it after each write is slow.
-      db.exec(`
-        DELETE FROM exam_areas WHERE id > 2;
-        DELETE FROM topics WHERE subject_id NOT IN (SELECT subject_id FROM area_subjects);
-        DELETE FROM subjects WHERE id NOT IN (SELECT subject_id FROM area_subjects);
-      `);
+      // The student's own rows have no area and stay.
+      const trim = () =>
+        db.exec(`
+          DELETE FROM exam_areas WHERE is_custom = 0 AND id NOT IN (SELECT id FROM exam_areas ORDER BY id LIMIT 2);
+          DELETE FROM topics WHERE is_custom = 0 AND subject_id NOT IN (SELECT subject_id FROM area_subjects);
+          DELETE FROM subjects WHERE is_custom = 0 AND in_cycle IS NULL AND id NOT IN (SELECT subject_id FROM area_subjects);
+        `);
+      trim();
       let shown = repo.getState(db);
       const removed: Deleted[] = [];
       let backup = repo.exportData(db);
@@ -159,12 +162,20 @@ describe('patches', () => {
         }
         expect(shown, `seed ${seed}, step ${step}, ${method}`).toEqual(repo.getState(db));
         expect(shown.subjects.map((s) => s.sort_order)).toEqual(shown.subjects.map((_, i) => i));
+        // A reset or a restore writes the whole catalog back.
+        if (shown.catalog.areas.length > 10) {
+          trim();
+          shown = repo.getState(db);
+          // What was deleted before may name rows the trim just removed.
+          removed.length = 0;
+        }
       }
       expect(db.exec({ sql: 'PRAGMA foreign_key_check', returnValue: 'resultRows' })).toEqual([]);
       db.close();
     }
     expect(tried.size).toBe(METHODS.length);
-  }, 60_000);
+    // Each of the 60 databases is seeded with the whole default catalog, and some writes seed it again.
+  }, 240_000);
 });
 
 /**
