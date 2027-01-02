@@ -83,8 +83,9 @@ The base block is 30, 40 or 50 min, or a number you type. Changing the style kee
 
 ### Study phase
 
-The cycle is in one of two phases, shown on `Today` and on `Study Cycle`. A new cycle starts in `Pre-notice
-(pré-edital)`, unless the first set-up gets an exam date less than 100 days away.
+The cycle is in one of two phases. A new cycle starts in `Pre-notice (pré-edital)`, unless the first set-up gets an
+exam date less than 100 days away. `Today` and `Study Cycle` show the phase once there is an exam date of today or
+later (set it in `Settings`). Without one, the pre-notice phase appears only when a day has more than 8 hours.
 
 | | `Pre-notice (pré-edital)` | `Post-notice (pós-edital)` |
 |---|---|---|

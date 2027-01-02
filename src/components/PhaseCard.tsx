@@ -47,6 +47,9 @@ export function PhaseCard(props: PhaseProps) {
   // Added since the switch, or queued before the sprint took them in.
   const waiting = phase === 'post' ? state.subjects.filter((s) => isActive(s) && isQueued(s, state.profile.plan_start)).map((s) => s.name) : [];
 
+  // Without an exam ahead the foundation has nothing to tell or to offer.
+  if (phase === 'pre' && left === null && !capped) return null;
+
   const warning = (text: string) => (
     <p class="flex items-start gap-1.5 text-xs font-medium text-warn">
       <CircleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
