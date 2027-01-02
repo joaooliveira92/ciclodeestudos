@@ -8,9 +8,6 @@ In order. Items come from gaps noted in pull requests, `INVARIANTS.md` and a rev
 
 ## Next
 
-- [ ] **Maintenance from a partial syllabus** (post-notice): a subject with no lesson total counts as finished once every
-  topic in `Question Tracker` is covered, even when only the studied topics were ever added. It then gets a short slot
-  and 0% theory. Decide what else has to show that the subject is finished (`src/domain/sprint.ts`).
 - [ ] **Check the post-notice screens** on a phone and in Portuguese; only English at desktop width was looked at.
 - [ ] **Performance refactor:** batches 3 and 6 of `REFACTOR_PLAN.md` are pending.
 - [x] **"Review today" after midnight** (F14): the filter keeps the day it was chosen on.

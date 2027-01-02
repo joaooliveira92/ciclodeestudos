@@ -18,7 +18,7 @@ export default {
   planAbout: 'About the progressive plan',
   planHelp: (core: number, days: number, roster: number, full: number) =>
     `Subjects saved for later wait in a queue and get no time in the cycle. The first ${days} days are for up to ${core} core subjects. After that the plan offers them in batches while you keep up, up to ${roster}, and holds ${full}. You can always activate one by hand.`,
-  lessonsHelp: 'Lessons read move the aim from theory towards questions faster than time alone.',
+  lessonsHelp: 'Lessons read move the aim from theory towards questions faster than time alone. After the notice, a subject whose lessons are all read and topics all covered is kept in maintenance.',
   earlyQuestion: 'Add it early?',
   pointsHelp: 'How many points the subject is worth in the exam. Points times weight sets the emphasis, when you calculate it.',
   weightHelp: 'How much each point of the subject counts. Without points, the weight alone sets the emphasis, when you calculate it.',

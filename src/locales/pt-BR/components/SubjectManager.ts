@@ -20,7 +20,7 @@ const pt: typeof en = {
   planAbout: 'Sobre o plano progressivo',
   planHelp: (core, days, roster, full) =>
     `Matérias guardadas para depois esperam numa fila e não recebem tempo no ciclo. Os primeiros ${days} dias são de até ${core} matérias básicas. Depois, o plano as oferece em lotes enquanto você mantém o ritmo, até ${roster}, e comporta ${full}. Você sempre pode ativar uma manualmente.`,
-  lessonsHelp: 'As aulas lidas levam a meta da teoria para as questões mais rápido que o tempo sozinho.',
+  lessonsHelp: 'As aulas lidas levam a meta da teoria para as questões mais rápido que o tempo sozinho. Depois do edital, a matéria com todas as aulas lidas e todos os tópicos cobertos fica em manutenção.',
   earlyQuestion: 'Incluir antes da hora?',
   pointsHelp: 'Quantos pontos a disciplina vale na prova. Pontos vezes peso definem a ênfase, quando você a calcula.',
   weightHelp: 'Quanto vale cada ponto da disciplina. Sem pontos, o peso sozinho define a ênfase, quando você a calcula.',

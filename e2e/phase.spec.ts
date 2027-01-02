@@ -38,8 +38,19 @@ test('the post-notice phase is proposed near the exam, and changes nothing until
   await expect(dialog).toBeHidden();
   const post = page.getByRole('region', { name: 'Post-notice (pós-edital)' });
   await expect(post).toContainText('a full mock exam is due this week');
-  // The subject whose one topic is studied is kept in maintenance, in its place in the cycle.
-  await expect(page.locator('[data-row="subject"]').filter({ hasText: 'Notarial Practice' })).toContainText('Maintenance');
+  // One studied topic may be all that was registered, so it takes the lessons to call the subject finished.
+  const row = page.locator('[data-row="subject"]').filter({ hasText: 'Notarial Practice' });
+  await expect(row).toContainText('1 topic');
+  await expect(row).not.toContainText('Maintenance');
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  const manager = page.getByRole('dialog');
+  for (const field of ['Lessons read of Notarial Practice', 'Total lessons of Notarial Practice']) {
+    await manager.getByRole('textbox', { name: field }).fill('10');
+    await manager.getByRole('textbox', { name: field }).press('Enter');
+  }
+  await manager.getByRole('button', { name: 'Close' }).click();
+  await expect(manager).toBeHidden();
+  await expect(row).toContainText('Maintenance');
 
   await open(page, '#today');
   await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Nothing left to cover here');

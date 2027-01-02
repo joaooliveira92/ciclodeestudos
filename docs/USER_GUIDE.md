@@ -86,9 +86,11 @@ The cycle keeps its order and its resume point. Only the size of each block chan
 read from your topics, lessons, sessions and mock exams up to yesterday, so a block keeps its size through the day.
 
 - **Left to cover:** a topic is covered once it has a first study or any result. The subject's emphasis is multiplied
-  by 0.5 plus the share still to cover, by topics or by lessons read, whichever says more is left. With neither, by 1.
+  by 0.5 plus the share still to cover, by topics or by lessons read, whichever says more is left. Without a lesson
+  total the topics may be only part of the syllabus, so that share is never taken below a half. With neither, by 1.
 - **Accuracy:** from 10 answers in the last 30 days, by 1.3 below the target and by 0.9 at or above it.
-- **Maintenance:** a subject with nothing left to cover takes a short slot, in its place in the cycle, for questions
+- **Maintenance:** a subject is finished once its lesson total is set and all read (`Lessons read`, on its row in
+  `Manage subjects`) and every registered topic is covered. It takes a short slot, in its place in the cycle, for questions
   and error review: half its normal block, up to the ideal minimum, and 1.3 times that while weak.
 - **Weak topics:** `Study now` lists up to three topics of the subject below target, from 10 answers in the last 30
   days. Nothing is due and there is nothing to tick off.
