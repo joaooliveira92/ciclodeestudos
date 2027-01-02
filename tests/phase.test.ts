@@ -105,7 +105,11 @@ const signals = (subjects: Subject[], questions: QuestionTopic[], lessons: [id: 
 
 describe('the sprint’s signals', () => {
   it('give more to what is left to cover, and less to what is done', () => {
-    const list = signals([1, 2, 3, 4].map((id) => subject(id)), [topic(1, 1), topic(2, 1, { date: YESTERDAY }), topic(3, 2, { date: YESTERDAY }), topic(4, 3)]);
+    const list = signals(
+      [1, 2, 3, 4].map((id) => subject(id)),
+      [topic(1, 1), topic(2, 1, { date: YESTERDAY }), topic(3, 2, { date: YESTERDAY }), topic(4, 3)],
+      [[2, 10, 10]],
+    );
     expect([...list.values()].map((s) => [s.factor, s.uncovered, s.maintenance])).toEqual([
       [1, 1, false],
       [0.5, 0, true],
@@ -113,6 +117,16 @@ describe('the sprint’s signals', () => {
       // Nothing says how far it got.
       [1, 0, false],
     ]);
+  });
+
+  it('do not call a subject finished on the topics alone, which may be part of the syllabus', () => {
+    const covered = [topic(1, 1, { date: YESTERDAY })];
+    const [signal] = signals([subject(1)], covered).values();
+    expect(signal).toMatchObject({ factor: 1, maintenance: false });
+    const [finished] = signals([subject(1)], covered, [[1, 4, 4]]).values();
+    expect(finished).toMatchObject({ factor: 0.5, maintenance: true });
+    const [unread] = signals([subject(1)], [topic(1, 1)], [[1, 4, 4]]).values();
+    expect(unread.maintenance).toBe(false);
   });
 
   it('take the lessons left when they say more is left than the topics', () => {
@@ -136,7 +150,8 @@ describe('the sprint’s signals', () => {
 
   it('give a finished subject a short slot in its place, and share the rest by weight', () => {
     const subjects = [subject(1), subject(2), subject(3)];
-    const list = signals(subjects, [topic(1, 1), topic(2, 2, { date: YESTERDAY }), topic(3, 3, { date: YESTERDAY, total: 10, correct: 5 }), topic(4, 3)]);
+    const questions = [topic(1, 1), topic(2, 2, { date: YESTERDAY }), topic(3, 3, { date: YESTERDAY, total: 10, correct: 5 }), topic(4, 3)];
+    const list = signals(subjects, questions, [[2, 10, 10]]);
     const fixed = { scheduling_mode: 'fixed', base_block_minutes: 40, ideal_min_minutes: 50 } as Config;
     expect(buildCycle(week(1), fixed, subjects, null, 'post', list).items.map((i) => i.allocated)).toEqual([40, 20, 40]);
     const cycle = buildCycle(week(1), config, subjects, null, 'post', list);
@@ -149,7 +164,8 @@ describe('the sprint’s signals', () => {
 
   it('give a weak finished subject a little longer, and no slot more than half its share', () => {
     const subjects = [subject(1), subject(2)];
-    const list = signals(subjects, [topic(1, 1, { date: YESTERDAY, total: 10, correct: 5 }), topic(2, 2, { date: YESTERDAY })]);
+    const questions = [topic(1, 1, { date: YESTERDAY, total: 10, correct: 5 }), topic(2, 2, { date: YESTERDAY })];
+    const list = signals(subjects, questions, [[1, 10, 10], [2, 10, 10]]);
     const minutes = (hours: number) => buildCycle(week(hours), config, subjects, null, 'post', list).items.map((i) => i.allocated);
     expect(minutes(1)).toEqual([39, 30]);
     // 84 minutes in all, so a fair share is 42 and half of it is under the shortest block.

@@ -162,6 +162,8 @@ type RowProps = Pick<Props, 'modules' | 'withProgress' | 'onUpdate' | 'onDelete'
   onRename: (id: number, name: string) => void;
   /** Whether it waits in the plan's queue; null without a plan. */
   queued: boolean | null;
+  /** Whether the reading is counted on the row. */
+  lessons: boolean;
   onActivate: (subject: Subject) => void;
   onQueue: (id: number) => void;
   progress: SubjectProgress | undefined;
@@ -451,8 +453,8 @@ function Row(props: RowProps) {
       <span class="col-start-3 row-start-1 flex justify-end sm:col-start-4 sm:row-start-auto">
         <RowMenu {...props} />
       </span>
-      {/* The plan reads how far the reading got, to know when the next subject is due. */}
-      {props.queued === false && <Lessons name={name} progress={props.progress} onLessons={(patch) => props.onLessons(subject.id, patch)} />}
+      {/* The plan reads how far the reading got, to know when the next subject is due; a sprint, what is finished. */}
+      {props.lessons && <Lessons name={name} progress={props.progress} onLessons={(patch) => props.onLessons(subject.id, patch)} />}
     </WithMenu>
   );
 }
@@ -697,6 +699,7 @@ export function SubjectManager(props: Props) {
                         {...props}
                         onRename={rename}
                         queued={planStart === null || !isActive(s) ? null : isQueued(s, planStart)}
+                        lessons={isActive(s) && (planStart === null ? phase === 'post' : !isQueued(s, planStart))}
                         onActivate={activateSubject}
                         progress={props.progress.find((p) => p.subject_id === s.id)}
                         split={props.splits.get(s.id)}

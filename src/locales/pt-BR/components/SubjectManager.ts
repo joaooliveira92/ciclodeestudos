@@ -20,7 +20,7 @@ const pt: typeof en = {
   planAbout: 'Sobre o plano progressivo',
   planHelp: (core: number, days: number, full: number) =>
     `As matérias guardadas para depois esperam numa fila e não recebem tempo no ciclo. O plano comporta ${core} matérias ativas nos primeiros ${days} dias e ${full} depois. Ele oferece a próxima quando você está em dia, e você sempre pode ativar uma à mão.`,
-  lessonsHelp: 'No pré-edital, cada leitura concluída permite que o plano ofereça mais uma matéria. A contagem também move a meta de teoria para questões.',
+  lessonsHelp: 'No pré-edital, cada leitura concluída permite que o plano ofereça mais uma matéria. A contagem também move a meta de teoria para questões. Depois do edital, a matéria com todas as aulas lidas e todos os tópicos cobertos fica em manutenção.',
   pointsHelp: 'Quantos pontos a disciplina vale na prova. Pontos vezes peso definem a ênfase, quando você a calcula.',
   weightHelp: 'Quanto vale cada ponto da disciplina. Sem pontos, o peso sozinho define a ênfase, quando você a calcula.',
   showQueued: (n: number) => `Mostrar matérias guardadas para depois (${n})`,

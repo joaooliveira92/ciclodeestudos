@@ -97,9 +97,11 @@ export function sprintSignals(state: Read, today: string): Map<number, SprintSig
 
       const uncovered = topics.filter((t) => !covered.has(t.id)).length;
       const { total_lessons: total, current_lesson: done } = lessons.get(subject.id) ?? { total_lessons: null, current_lesson: 0 };
-      // The share still to cover, by the topics or by the lessons, whichever says more is left.
-      const shares = [topics.length ? uncovered / topics.length : null, total ? 1 - Math.min(1, done / total) : null].filter((s) => s !== null);
-      const share = shares.length ? Math.max(...shares) : null;
+      // The share still to cover. Only a lesson total says how long the syllabus is: the topics registered may be
+      // just the ones studied so far, so without one they can raise the share but not take it below the middle,
+      // which weighs nothing either way. With one, whichever says more is left counts.
+      const byTopics = topics.length ? uncovered / topics.length : null;
+      const share = total ? Math.max(byTopics ?? 0, 1 - Math.min(1, done / total)) : byTopics === null ? null : Math.max(byTopics, 0.5);
       const measured = sum.total >= MIN_PASS_SAMPLE;
       const weakSubject = measured && (sum.correct * 100) / sum.total < target;
 

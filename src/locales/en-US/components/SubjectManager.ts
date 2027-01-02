@@ -18,7 +18,7 @@ export default {
   planAbout: 'About the progressive plan',
   planHelp: (core: number, days: number, full: number) =>
     `Subjects saved for later wait in a queue and get no time in the cycle. The plan holds ${core} active subjects in its first ${days} days and ${full} after. It offers the next one when you are keeping up, and you can always activate one by hand.`,
-  lessonsHelp: 'In the pre-notice phase, each finished reading lets the plan offer one more subject. The count also moves the aim from theory towards questions.',
+  lessonsHelp: 'In the pre-notice phase, each finished reading lets the plan offer one more subject. The count also moves the aim from theory towards questions. After the notice, a subject whose lessons are all read and topics all covered is kept in maintenance.',
   pointsHelp: 'How many points the subject is worth in the exam. Points times weight sets the emphasis, when you calculate it.',
   weightHelp: 'How much each point of the subject counts. Without points, the weight alone sets the emphasis, when you calculate it.',
   showQueued: (n: number) => `Show subjects saved for later (${n})`,
