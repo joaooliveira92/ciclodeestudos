@@ -13,6 +13,8 @@ import { SubjectRanking } from './SubjectRanking';
 
 interface Props {
   subjectId: number | null;
+  /** The subjects the statistics are narrowed to; none means all. */
+  subjectIds: number[];
   topicId: number | null;
   activityId: number | null;
   view: Exclude<View, 'today' | 'cycle' | 'length' | 'questions'>;
@@ -26,7 +28,7 @@ interface Props {
   actions: StudyCycleActions;
 }
 
-export function ExecutionViews({ view, subjectId, topicId, activityId, state, gaps, cycle, extra, practice, actions }: Props) {
+export function ExecutionViews({ view, subjectId, subjectIds, topicId, activityId, state, gaps, cycle, extra, practice, actions }: Props) {
   if (view === 'activities') return <ActivityCalendar activities={state.activities} />;
   if (view === 'history') return <ActivityHistory key={`${subjectId}/${topicId}`} activities={state.activities} subjectId={subjectId} topicId={topicId} />;
   if (view === 'new-activity') return <ActivityNew cursor={state.cursor} items={cycle.items} onAdd={actions.addActivity} onAdvance={actions.advanceCursor} />;
@@ -74,7 +76,7 @@ export function ExecutionViews({ view, subjectId, topicId, activityId, state, ga
         profile={state.profile}
         studyLog={state.studyLog}
         extra={extra}
-        subjectId={subjectId}
+        subjectIds={subjectIds}
       />
     );
   }

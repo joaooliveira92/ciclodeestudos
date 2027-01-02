@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_REVIEW_GAPS as GAPS, ROUND_COUNT, type QuestionTopic, type Round } from '../src/db/types';
-import { byAccuracy, bySubject, datedPasses, mondayOf, periodSummary, series, upcomingReviews } from '../src/domain/stats';
+import { byAccuracy, bySubject, datedPasses, mondayOf, periodRange, periodSummary, series, upcomingReviews } from '../src/domain/stats';
 
 const empty: Round = { date: null, total: null, correct: null };
 const topic = (id: number, subject_id: number | null, ...rounds: Round[]): QuestionTopic => ({
@@ -57,5 +57,32 @@ describe('byAccuracy', () => {
   it('ranks either way, leaving those without questions last and ties in their order', () => {
     expect(ids(true)).toEqual([2, 4, 1, 5, 0, 3]);
     expect(ids(false)).toEqual([1, 5, 4, 2, 0, 3]);
+  });
+});
+
+describe('periodRange', () => {
+  const range = (period: Parameters<typeof periodRange>[0], today = '2027-03-31', dates: string[] = []) =>
+    periodRange(period, today, { from: '2027-01-05', to: '2027-01-09' }, dates);
+
+  it('counts today among the last days', () => {
+    expect(range('today')).toEqual(['2027-03-31', '2027-03-31']);
+    expect(range('yesterday')).toEqual(['2027-03-30', '2027-03-30']);
+    expect(range('last7')).toEqual(['2027-03-25', '2027-03-31']);
+    expect(range('last15')).toEqual(['2027-03-17', '2027-03-31']);
+  });
+
+  it('follows the calendar for months, and counts months back for the longer ones', () => {
+    expect(range('month')).toEqual(['2027-03-01', '2027-03-31']);
+    expect(range('lastMonth')).toEqual(['2027-02-01', '2027-02-28']);
+    expect(range('lastMonth', '2027-01-02')).toEqual(['2026-12-01', '2026-12-31']);
+    // Six months before March 31 is the end of September.
+    expect(range('last6Months')).toEqual(['2026-10-01', '2027-03-31']);
+    expect(range('lastYear')).toEqual(['2026-04-01', '2027-03-31']);
+  });
+
+  it('spans the dates there are, or takes the ones chosen', () => {
+    expect(range('all', '2027-03-31', ['2027-04-02', '2025-06-01'])).toEqual(['2025-06-01', '2027-04-02']);
+    expect(range('all')).toEqual(['2027-03-31', '2027-03-31']);
+    expect(range('custom')).toEqual(['2027-01-05', '2027-01-09']);
   });
 });

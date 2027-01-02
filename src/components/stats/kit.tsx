@@ -110,3 +110,9 @@ export const Legend = ({ items }: { items: [color: string, label: string][] }) =
     ))}
   </ul>
 );
+
+/** With no subject chosen, every one is in focus. */
+export const inFocus = (focus: number[], id: number) => focus.length === 0 || focus.includes(id);
+
+/** A click on a subject's bar narrows to it alone; on the only one chosen, it goes back to all. */
+export const toggled = (focus: number[], id: number) => (focus.length === 1 && focus[0] === id ? [] : [id]);

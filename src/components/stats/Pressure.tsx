@@ -203,7 +203,7 @@ interface Props extends TopicsProps {
   extra: PracticeResult[];
   examDate: string | null;
   log: StudyLogEntry[];
-  /** Planned hours a week; null when looking at one subject, which has no share of them. */
+  /** Planned hours a week; null when looking at chosen subjects, which have no share of them. */
   planned: number | null;
 }
 

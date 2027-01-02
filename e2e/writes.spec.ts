@@ -53,7 +53,7 @@ test('a custom period is picked on the calendar', async ({ page }) => {
   await dialog.getByRole('button', { name: 'Add' }).click();
 
   await open(page, '#statistics');
-  await choose(page.getByRole('combobox', { name: 'Period' }), 'Choose dates');
+  await choose(page.getByRole('combobox', { name: 'Period' }), 'Custom period');
   await pickDate(page, 'From', '01/02/2020');
   await expect(page.getByText(/questions on \d+ of/)).toContainText('01/02/2020 to ');
 });
