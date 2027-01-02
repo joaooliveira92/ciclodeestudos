@@ -44,8 +44,8 @@ test('pages, subjects and topics without the mouse', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: 'New topic' })).toBeVisible();
   await page.keyboard.press('}');
-  // The subject's chip is pressed once the page has followed the address.
-  await expect(page.getByRole('button', { name: /^Banks/, pressed: true })).toBeVisible();
+  // The subject field names it once the page has followed the address.
+  await expect(page.getByRole('combobox', { name: 'Filter by subject' })).toHaveValue('Banks');
   await page.keyboard.press('o');
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Topic' }).fill('Routing');

@@ -25,8 +25,6 @@ const pt: typeof en = {
   fromCycle: 'As disciplinas vêm do Ciclo.',
   addFirst: 'Cadastre a primeira',
   toRegister: 'para registrar assuntos.',
-  cycleSubjects: 'Disciplinas do ciclo',
-  lateTitle: (n: number) => `${n} com revisão atrasada`,
   noSubjectsTitle: 'Nenhuma disciplina ainda',
   noSubjectsText: 'As disciplinas vêm do Ciclo. Cadastre a primeira para registrar assuntos.',
   noTopicsTitle: 'Nenhum assunto ainda',
