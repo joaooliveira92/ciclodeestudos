@@ -31,7 +31,7 @@ const tabsOf = (views: readonly (typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[
 
 const SECTIONS = localized((): readonly Section[] => [
   { label: msg.today, icon: Sun, tabs: [['today', msg.today]] },
-  { label: msg.cycle, icon: RefreshCw, tabs: [['cycle', msg.availability], ['length', msg.length], ['catalog', msg.catalog]] },
+  { label: msg.cycle, icon: RefreshCw, tabs: [['cycle', msg.availability], ['length', msg.length]], also: ['catalog'] },
   { label: msg.questions, icon: CircleQuestionMark, name: msg.questionControl, tabs: [['questions', msg.topics], ['statistics', msg.stats], ['mocks', msg.mocks]] },
   { label: msg.activities, icon: CalendarDays, tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
   { label: msg.progress, icon: TrendingUp, tabs: tabsOf(PROGRESS_VIEWS) },

@@ -5,7 +5,6 @@ export default {
   name: 'Name',
   namePlaceholder: 'What should we call you?',
   area: 'Field or career',
-  catalog: 'See or edit the areas, subjects and topics',
   areaPlaceholder: 'Choose or type your field',
   subjects: 'Subjects we will add',
   queued: (names: string) => `Saved for later: ${names}. They join the cycle when you activate them.`,

@@ -7,7 +7,6 @@ const pt: typeof en = {
   name: 'Nome',
   namePlaceholder: 'Como podemos chamar você?',
   area: 'Área ou carreira',
-  catalog: 'Ver ou editar áreas, disciplinas e tópicos',
   areaPlaceholder: 'Escolha ou digite sua área',
   subjects: 'Disciplinas que vamos adicionar',
   queued: (names: string) => `Guardadas para depois: ${names}. Elas entram no ciclo quando você as ativar.`,
