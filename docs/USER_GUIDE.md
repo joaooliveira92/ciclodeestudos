@@ -230,7 +230,7 @@ discard it. Leaving out time the app was closed since an earlier day ends the se
 
 `Question Tracker` tracks each topic of a `Study Cycle` subject through a first study and its reviews, by default
 four, due 1, 7, 30 and 40 days after the pass before. `Settings` > `Review intervals` changes the days and
-how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. `Statistics` counts each pass's questions on that pass's date.
+how many reviews there are (1 to 10); results recorded for a review later dropped are kept and still shown. While a review is overdue, the ones after it wait for it: they have no date and are not counted as late or due. `Statistics` counts each pass's questions on that pass's date.
 It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
 target set in `Settings` > `Accuracy target` (85% by default), and simulates the review backlog. A subject or a
 topic can have its own target, typed under `Subjects and topics` (a topic's also in its edit dialog); the topic's wins

@@ -1,7 +1,7 @@
 import type { QuestionTopic, Subject } from '../db/types';
 import { isActive } from './calc';
 import type { PracticeResult } from './practice';
-import { accuracy, addDays, daysBetween, dueDates, topicStatus, topicTotals } from './questions';
+import { accuracy, addDays, daysBetween, dueDates, openDates, topicStatus, topicTotals } from './questions';
 import { common } from '../i18n/common';
 
 export interface Bucket {
@@ -77,7 +77,7 @@ export function upcomingReviews(topics: QuestionTopic[], today: string, days: nu
   const list = Array.from({ length: days }, (_, i) => ({ date: addDays(today, i), count: 0 }));
   const byDate = new Map(list.map((entry) => [entry.date, entry]));
   topics.forEach((topic) => {
-    const dates = dueDates(topic.rounds, gaps);
+    const dates = openDates(topic.rounds, today, gaps);
     topic.rounds.forEach((round, i) => {
       const entry = i > 0 && round.total === null && dates[i] !== null ? byDate.get(dates[i]!) : undefined;
       if (entry) entry.count++;

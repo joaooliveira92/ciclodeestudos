@@ -4,7 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { QuestionTopic, Round } from '../db/types';
 import { formatDate, formatDayMonth, todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
-import { accuracy, checkRound, daysBetween, dueDates, formatAccuracy, passCount, roundLabels, roundStatus } from '../domain/questions';
+import { accuracy, checkRound, daysBetween, formatAccuracy, openDates, passCount, roundLabels, roundStatus } from '../domain/questions';
 import { Plus } from 'lucide-preact';
 import { TooltipContent } from '@/components/ui/tooltip';
 import { useTone } from '../state/target';
@@ -51,7 +51,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   // A column another topic needs for results from a longer schedule: nothing to do here.
   if (index >= passCount([topic], gaps)) return <span class="text-fg-3">—</span>;
 
-  const due = dueDates(topic.rounds, gaps)[index];
+  const due = openDates(topic.rounds, today, gaps)[index];
   // The first study isn't a review: it is never late.
   const status = index === 0 && round.total === null ? 'unscheduled' : roundStatus(round, due, today);
   const label =
