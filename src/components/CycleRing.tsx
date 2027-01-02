@@ -5,6 +5,7 @@ import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/CycleRing';
 import pt from '../locales/pt-BR/components/CycleRing';
+import { useDragOrder } from '../state/useDragOrder';
 import { SubjectColors } from './SubjectMark';
 
 const msg = messages(en, pt);
@@ -18,8 +19,9 @@ function at(angle: number, radius: number) {
 }
 
 /** The study cycle as a ring: read clockwise from the top, each subject's slice is its share of the time. */
-export function CycleRing({ items }: { items: CycleItem[] }) {
+export function CycleRing({ items, onMove }: { items: CycleItem[]; onMove: (id: number, over: number) => void }) {
   const colors = useContext(SubjectColors);
+  const drag = useDragOrder(items.map((i) => i.subject.id), onMove);
   if (items.length === 0) return <p class="py-10 text-center text-fg-3">{msg.empty}</p>;
 
   const minutes = items.reduce((sum, i) => sum + (i.allocated ?? 0), 0);
@@ -78,7 +80,11 @@ export function CycleRing({ items }: { items: CycleItem[] }) {
 
       <ol class="w-full min-w-0 divide-y divide-line" aria-label={msg.order}>
         {slices.map(({ subject, allocated, share, color }, i) => (
-          <li key={subject.id} class="flex items-center gap-2 py-2">
+          <li
+            key={subject.id}
+            {...drag.item(subject.id)}
+            class="flex items-center gap-2 py-2 [&[draggable=true]]:cursor-grab data-[dragged]:opacity-40 data-[drop=after]:shadow-[0_2px_var(--color-focus)] data-[drop=before]:shadow-[0_-2px_var(--color-focus)]"
+          >
             <span class="num w-5 shrink-0 text-right text-xs text-fg-3">{i + 1}</span>
             <span class="size-3 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />
             <span class="min-w-0 flex-1 break-words">{subject.name.trim() || common.noName}</span>
