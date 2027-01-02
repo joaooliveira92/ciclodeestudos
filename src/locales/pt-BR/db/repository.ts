@@ -25,7 +25,7 @@ const pt: typeof en = {
   mockDate: 'Informe a data do simulado.',
   goneMock: 'Este simulado não existe mais.',
   goneSubject: 'A disciplina desta atividade não existe mais.',
-  notABackup: 'O arquivo não é um backup do Ciclo Pré.',
+  notABackup: 'O arquivo não é um backup do Ciclo de Estudos.',
   badBackup: 'O backup tem dados inválidos. Nada foi alterado.',
   newerBackup: 'O backup foi feito por uma versão mais nova do app. Recarregue a página e tente de novo.',
   emptyName: 'Informe um nome.',

@@ -36,6 +36,8 @@ export function useView() {
       setRoute(next);
     };
     window.addEventListener('hashchange', onChange);
+    // The address can have changed between the first render and this effect, and nothing else would say so.
+    onChange();
     return () => window.removeEventListener('hashchange', onChange);
   }, []);
   return route;
