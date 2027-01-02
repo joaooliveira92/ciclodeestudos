@@ -14,6 +14,8 @@ import { EmptyState } from './EmptyState';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
 import { ChartCard, focusable, Legend, Tip, tipOf } from './stats/kit';
+import { Button } from './ui/button';
+import { ButtonGroup } from './ui/button-group';
 import { ChartContainer, ChartTooltip } from './ui/chart';
 import { common } from '../i18n/common';
 import { localized, messages } from '../i18n/locale';
@@ -133,33 +135,40 @@ function PeriodNav({ period, total }: { period: Period; total: number }) {
 /** The chosen button's frame and fill come from the highlight that slides between them. */
 const pressed = (on: boolean) => `btn ${on ? 'border-transparent! text-fg!' : ''}`;
 
+/** Keeps the four dated presets on one line down to 320px. */
+const NARROW = 'max-[22rem]:px-1.5 max-[22rem]:text-xs';
+
 /** The presets under a chart, and the form for other dates. */
 function PeriodButtons({ period, presets }: { period: Period; presets: [Preset, string][] }) {
-  const thumb = useThumb<HTMLDivElement>();
   const [open, setOpen] = useState(period.custom !== null);
   const [draft, setDraft] = useState<Dates>(period.custom ?? { from: null, to: null });
+  const button = ([value, label]: [Preset, string]) => (
+    <Button
+      key={value}
+      size="sm"
+      className={NARROW}
+      variant={period.preset === value ? 'default' : 'outline'}
+      aria-pressed={period.preset === value}
+      onClick={() => {
+        period.choose(value);
+        setOpen(false);
+      }}
+    >
+      {label}
+    </Button>
+  );
   return (
     <div class="space-y-3">
-      <div ref={thumb.ref} class="thumbed flex flex-wrap justify-center gap-1" role="group" aria-label={msg.interval}>
-        {presets.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            class={pressed(period.preset === value)}
-            aria-pressed={period.preset === value}
-            data-thumb={period.preset === value || undefined}
-            onClick={() => {
-              period.choose(value);
-              setOpen(false);
-            }}
-          >
-            {label}
-          </button>
-        ))}
-        <button type="button" class={pressed(period.custom !== null)} aria-expanded={open} onClick={() => setOpen(!open)}>
-          {msg.custom}
-        </button>
-      </div>
+      {/* Two groups, so that a narrow screen wraps between them instead of cutting buttons off. */}
+      <ButtonGroup aria-label={msg.interval} className="w-full flex-wrap justify-center">
+        <ButtonGroup>{presets.filter(([value]) => value !== 'all').map(button)}</ButtonGroup>
+        <ButtonGroup>
+          {presets.filter(([value]) => value === 'all').map(button)}
+          <Button size="sm" className={NARROW} variant={period.custom !== null ? 'default' : 'outline'} aria-expanded={open} onClick={() => setOpen(!open)}>
+            {msg.custom}
+          </Button>
+        </ButtonGroup>
+      </ButtonGroup>
       {open && (
         <form
           class="flex flex-wrap items-end justify-center gap-2"
