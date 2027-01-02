@@ -23,7 +23,7 @@ import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
 import type { Offer } from '../domain/offer';
 import type { Split } from '../domain/split';
-import { activeCap, CORE_CAP, CORE_DAYS, FULL_CAP, isQueued, planDay } from '../domain/plan';
+import { activeCap, CORE_CAP, CORE_DAYS, CORE_MIN, FULL_CAP, isQueued, planDay, ROSTER } from '../domain/plan';
 import { commitLessons, commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { COLOR_SLOTS } from '../domain/subjectColor';
@@ -32,7 +32,7 @@ import { useToday } from '../state/useToday';
 import { CommitInput } from './CommitInput';
 import { CycleRing } from './CycleRing';
 import { HoverPanel } from './HoverPanel';
-import { PlanOffer } from './PlanOffer';
+import { PlanOffer, whyHeld } from './PlanOffer';
 import { describeSplit } from './StudySplit';
 import { SubjectColors } from './SubjectMark';
 import { SubjectSearch } from './SubjectSearch';
@@ -453,7 +453,7 @@ function Row(props: RowProps) {
       <span class="col-start-3 row-start-1 flex justify-end sm:col-start-4 sm:row-start-auto">
         <RowMenu {...props} />
       </span>
-      {/* The plan reads how far the reading got, to know when the next subject is due; a sprint, what is finished. */}
+      {/* The reading speeds up the theory share under a plan; in a sprint it says what is finished. */}
       {props.lessons && <Lessons name={name} progress={props.progress} onLessons={(patch) => props.onLessons(subject.id, patch)} />}
     </WithMenu>
   );
@@ -530,10 +530,12 @@ export function SubjectManager(props: Props) {
 
   const activateSubject = async (subject: Subject) => {
     const over = cap !== null && active >= cap;
-    const yes =
-      !over ||
-      (await confirm({ title: msg.overCapQuestion, description: msg.overCapWarning(cap), confirmLabel: msg.activate, tone: 'default' }));
-    if (yes) props.onActivate(subject.id, over);
+    // Past the core's minimum, an addition the plan would not make yet is confirmed too.
+    const early = !over && active >= CORE_MIN ? props.offer?.holdback : null;
+    const question = over
+      ? { title: msg.overCapQuestion, description: msg.overCapWarning(cap) }
+      : early && { title: msg.earlyQuestion, description: whyHeld(early) };
+    if (!question || (await confirm({ ...question, confirmLabel: msg.activate, tone: 'default' }))) props.onActivate(subject.id, over);
   };
 
   const stopPlan = async () => {
@@ -591,7 +593,7 @@ export function SubjectManager(props: Props) {
                   class="inline-flex size-6 cursor-help items-center justify-center rounded-md text-fg-3 outline-none hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/50"
                   trigger={<Info size={14} aria-hidden="true" />}
                 >
-                  <Explanation title={msg.plan}>{msg.planHelp(CORE_CAP, CORE_DAYS, FULL_CAP)}</Explanation>
+                  <Explanation title={msg.plan}>{msg.planHelp(CORE_CAP, CORE_DAYS, ROSTER, FULL_CAP)}</Explanation>
                 </HoverPanel>
               </div>
               <p class="text-xs text-fg-2">
@@ -617,7 +619,7 @@ export function SubjectManager(props: Props) {
             )}
             {props.offer && (
               <div class="w-full border-t border-line pt-2">
-                <PlanOffer offer={props.offer} onActivate={(id) => props.onActivate(id, false)} />
+                <PlanOffer offer={props.offer} onActivate={(ids) => ids.forEach((id) => props.onActivate(id, false))} />
               </div>
             )}
           </section>

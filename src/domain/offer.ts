@@ -1,68 +1,76 @@
 /**
- * Which queued subject the progressive plan offers next, and what holds it back. An offer is advice: the
+ * Which queued subjects the progressive plan offers next, and what holds them back. An offer is advice: the
  * student can activate any queued subject by hand. Nothing about offers is stored.
  */
 import type { AppState } from '../db/types';
 import { isActive } from './calc';
 import { addDays, totalHours } from './calendar';
 import { phaseDays } from './phase';
-import { activeCap, isQueued } from './plan';
+import { CORE_DAYS, isQueued, nextBatchDay, planDay, scheduledRoster } from './plan';
 
 /** How far back consistency is judged. */
 export const PACE_DAYS = 28;
 /** The share of the planned time that counts as keeping up, in percent. */
 export const PACE_PERCENT = 80;
 export type OfferBlock =
-  | { kind: 'limit'; cap: number }
+  /** The first days are for the core subjects; batches start on `day`. */
+  | { kind: 'core'; day: number }
   | { kind: 'exam' }
-  /** Every finished reading has already brought a subject in. `tracked`: whether any has a lesson total. */
-  | { kind: 'reading'; tracked: boolean }
+  /** This batch is in the cycle. `day`: when the next one is due, null once the last one was. */
+  | { kind: 'schedule'; day: number | null }
   | { kind: 'pace'; percent: number }
   | { kind: 'unstudied'; names: string[] };
 
 export interface Offer {
-  /** The first in the queue, which keeps the order of the subjects. */
-  subject: { id: number; name: string };
-  /** Null when it is ready to be activated. */
+  /** The batch due, from the front of the queue, which keeps the order of the subjects; at least one. */
+  subjects: { id: number; name: string }[];
+  /** Null when they are ready to be activated. */
   blocked: OfferBlock | null;
+  /** Why activating by hand would be early, whatever the schedule says; null when it would not. */
+  holdback: OfferBlock | null;
 }
 
-type Read = Pick<AppState, 'subjects' | 'profile' | 'days' | 'progress' | 'studyLog'>;
+type Read = Pick<AppState, 'subjects' | 'profile' | 'days' | 'studyLog'>;
 
 /** Null without a plan or with nothing queued. */
-export function nextOffer({ subjects, profile, days, progress, studyLog }: Read, today: string): Offer | null {
+export function nextOffer({ subjects, profile, days, studyLog }: Read, today: string): Offer | null {
   const { plan_start: start, study_phase: phase } = profile;
   if (start === null) return null;
   const named = subjects.filter(isActive);
-  const subject = named.filter((s) => isQueued(s, start)).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id)[0];
-  if (!subject) return null;
+  const queue = named.filter((s) => isQueued(s, start)).sort((a, b) => a.sort_order - b.sort_order || a.id - b.id);
+  if (queue.length === 0) return null;
   const active = named.filter((s) => !isQueued(s, start));
-  const offer = (blocked: OfferBlock | null): Offer => ({ subject: { id: subject.id, name: subject.name }, blocked });
+  const day = planDay(start, today);
 
-  const cap = activeCap(start, today);
-  if (active.length >= cap) return offer({ kind: 'limit', cap });
+  // Time and progress: what any addition waits for.
+  const held = (): OfferBlock | null => {
+    // A sprint takes up nothing new.
+    if (phase === 'post') return { kind: 'exam' };
+    if (day <= CORE_DAYS) return { kind: 'core', day: CORE_DAYS + 1 };
 
-  const ids = new Set(active.map((s) => s.id));
-  // A sprint takes up nothing new.
-  if (phase === 'post') return offer({ kind: 'exam' });
-  // Each finished reading earns one subject beyond those the plan started with.
-  const lessons = progress.filter((p) => ids.has(p.subject_id) && (p.total_lessons ?? 0) > 0);
-  const finished = lessons.filter((p) => p.current_lesson >= p.total_lessons!).length;
-  const added = active.filter((s) => s.activated_on! > start).length;
-  if (finished <= added) return offer({ kind: 'reading', tracked: lessons.length > 0 });
+    const earliest = addDays(today, 1 - PACE_DAYS);
+    const from = earliest > start ? earliest : start;
+    // Time on a queued subject is not keeping up with the plan.
+    const ids = new Set(active.map((s) => s.id));
+    const recent = studyLog.filter((e) => ids.has(e.subject_id) && e.date >= from && e.date <= today);
+    // Today can still be studied, so its hours are not asked for yet.
+    const dates: string[] = [];
+    for (let date = from; date < today; date = addDays(date, 1)) dates.push(date);
+    const planned = totalHours(phaseDays(days, phase), dates) * 60;
+    const done = recent.reduce((sum, e) => sum + e.minutes, 0);
+    if (planned > 0 && done * 100 < planned * PACE_PERCENT) return { kind: 'pace', percent: Math.floor((done * 100) / planned) };
 
-  const earliest = addDays(today, 1 - PACE_DAYS);
-  const from = earliest > start ? earliest : start;
-  // Time on a queued subject is not keeping up with the plan.
-  const recent = studyLog.filter((e) => ids.has(e.subject_id) && e.date >= from && e.date <= today);
-  // Today can still be studied, so its hours are not asked for yet.
-  const dates: string[] = [];
-  for (let date = from; date < today; date = addDays(date, 1)) dates.push(date);
-  const planned = totalHours(phaseDays(days, phase), dates) * 60;
-  const done = recent.reduce((sum, e) => sum + e.minutes, 0);
-  if (planned > 0 && done * 100 < planned * PACE_PERCENT) return offer({ kind: 'pace', percent: Math.floor((done * 100) / planned) });
+    const studied = new Set(recent.map((e) => e.subject_id));
+    const unstudied = active.filter((s) => !studied.has(s.id)).map((s) => s.name);
+    return unstudied.length > 0 ? { kind: 'unstudied', names: unstudied } : null;
+  };
 
-  const studied = new Set(recent.map((e) => e.subject_id));
-  const unstudied = active.filter((s) => !studied.has(s.id)).map((s) => s.name);
-  return offer(unstudied.length > 0 ? { kind: 'unstudied', names: unstudied } : null);
+  const holdback = held();
+  const due = scheduledRoster(day) - active.length;
+  const waiting = holdback?.kind !== 'core' && holdback?.kind !== 'exam' && due <= 0;
+  return {
+    subjects: queue.slice(0, Math.max(1, due)).map(({ id, name }) => ({ id, name })),
+    blocked: waiting ? { kind: 'schedule', day: nextBatchDay(day) } : holdback,
+    holdback,
+  };
 }

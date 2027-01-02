@@ -21,6 +21,9 @@ test('a tax student starts with six subjects in the cycle and three queued, and 
   const plan = manager.getByRole('region', { name: 'Progressive plan' });
   await expect(plan).toContainText('Pre-notice (pré-edital) · day 1 · 6 of 8 active');
   await manager.getByRole('button', { name: 'Activate Statistics' }).click();
+  const early = page.getByRole('alertdialog');
+  await expect(early).toContainText('offered from day 61');
+  await early.getByRole('button', { name: 'Activate' }).click();
   await expect(plan).toContainText('7 of 8 active');
   await page.reload();
   await page.getByRole('button', { name: 'Manage subjects' }).click();
@@ -73,40 +76,32 @@ test('the plan asks before going over its limit, and stopping it brings every su
   await expect(manager.getByRole('img', { name: 'Saved for later' })).toHaveCount(0);
 });
 
-test('finishing a reading brings the offer of the next subject to today', async ({ page }) => {
+test('after the core days the next batch is offered on today', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
-  await fillWeek(page, 1);
+  await fillWeek(page, 0.25);
   await addSubject(page, 'Notarial Practice');
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const manager = page.getByRole('dialog');
   await manager.getByRole('button', { name: 'Start plan' }).click();
   await manager.getByRole('button', { name: 'Close' }).click();
   await addSubject(page, 'Banks');
-  await page.getByRole('button', { name: 'Manage subjects' }).click();
-  await expect(manager.getByText('set how many each one has below')).toBeVisible();
-  for (const label of ['Total lessons of Notarial Practice', 'Lessons read of Notarial Practice']) {
-    const field = manager.getByRole('textbox', { name: label });
-    await field.fill('1');
-    await field.press('Enter');
-    await expect(field).toHaveValue('1');
-  }
-  await manager.getByRole('button', { name: 'Close' }).click();
+  await addSubject(page, 'Databases');
 
+  // Day 61.
+  await page.clock.setSystemTime(new Date('2030-05-10T15:00:00Z'));
+  await page.reload();
   await open(page, '#new-activity');
   const form = page.getByRole('region', { name: 'Log activity' });
   await choose(form.getByRole('combobox', { name: 'Subject' }), 'Notarial Practice');
   await form.locator('input[type=time]').fill('08:00');
-  await form.getByRole('textbox', { name: 'Focus time (min)' }).fill('60');
+  await form.getByRole('textbox', { name: 'Focus time (min)' }).fill('600');
   await form.getByRole('button', { name: 'Log', exact: true }).click();
   await expect(page).toHaveURL(/#activities$/);
 
   await open(page, '#today');
-  // All lessons read, and the one session had no questions: it was theory.
-  await expect(page.getByRole('region', { name: 'Study now' })).toContainText(
-    'Aim: 30% theory, 70% questions. Last 30 days: 100% / 0%.Do questions next.',
-  );
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Aim: 50% theory, 50% questions.');
   const offer = page.getByRole('region', { name: 'Progressive plan' });
-  await expect(offer).toContainText('Banks can join the cycle');
-  await offer.getByRole('button', { name: 'Add Banks to the cycle' }).click();
+  await expect(offer).toContainText('Banks, Databases can join the cycle together');
+  await offer.getByRole('button', { name: 'Add 2 subjects to the cycle' }).click();
   await expect(offer).toBeHidden();
 });
