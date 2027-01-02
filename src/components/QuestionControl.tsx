@@ -39,6 +39,7 @@ import { bySubject } from '../domain/stats';
 import { useMediaQuery } from '../state/useMediaQuery';
 import { useToday } from '../state/useToday';
 import { PanelHeader } from './PanelHeader';
+import TopicFilter from './shadcn-space/autocomplete/autocomplete-01';
 import { confirm } from '../state/confirm';
 import { RoundCell } from './RoundCell';
 import { QuestionDialogs, type QuestionActions, type QuestionDialog } from './QuestionDialogs';
@@ -306,6 +307,12 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   const filtered = table.getFilteredRowModel().rows;
   const totals = useMemo(() => summarize(filtered.map((r) => r.original), today, gaps), [filtered, today, gaps]);
   const areas = useMemo(() => bySubject(named, questions, today, gaps), [named, questions, today, gaps]);
+  // The names the topic filter offers: the chosen subject's, or everyone's under their subjects.
+  const suggestions = useMemo(() => {
+    const namesOf = (id: number | null) => [...new Set(questions.filter((t) => t.subject_id === id).map((t) => t.topic))];
+    if (selected !== null) return [{ names: namesOf(selected) }];
+    return [...named, { id: null, name: common.noSubject }].map((s) => ({ label: s.name, names: namesOf(s.id) }));
+  }, [questions, named, selected, locale]);
   const { pageIndex, pageSize } = table.state.pagination;
   const pages = Math.max(1, table.getPageCount());
   const sort = table.state.sorting[0];
@@ -471,15 +478,15 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
           </dl>
 
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">
-            <input
-              type="search"
-              data-cmd="filter"
-              class="field min-w-48 flex-1 max-sm:w-full"
-              placeholder={msg.filterTopic}
-              aria-label={msg.filterTopic}
-              value={filterOf('topic')}
-              onInput={(e) => setFilter('topic', e.currentTarget.value)}
-            />
+            <div class="min-w-48 flex-1 max-sm:w-full">
+              <TopicFilter
+                value={filterOf('topic')}
+                groups={suggestions}
+                placeholder={msg.filterTopic}
+                aria-label={msg.filterTopic}
+                onChange={(value) => setFilter('topic', value)}
+              />
+            </div>
             <SelectMenu
               class="field max-sm:w-full"
               aria-label={msg.filterPriority}

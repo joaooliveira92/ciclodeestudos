@@ -63,9 +63,9 @@ test('pages, subjects and topics without the mouse', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
   await page.keyboard.press('/');
-  await expect(page.getByRole('searchbox', { name: 'Filter by topic' })).toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Filter by topic' })).toBeFocused();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('searchbox', { name: 'Filter by topic' })).not.toBeFocused();
+  await expect(page.getByRole('combobox', { name: 'Filter by topic' })).not.toBeFocused();
   await page.keyboard.press('j');
   await page.keyboard.press('d');
   await page.keyboard.press('d');
