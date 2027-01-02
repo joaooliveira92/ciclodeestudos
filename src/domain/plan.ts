@@ -9,6 +9,22 @@ import { daysBetween } from './questions';
 export const CORE_DAYS = 60;
 export const CORE_CAP = 8;
 export const FULL_CAP = 22;
+/** Fewer active subjects than this and the core is still being put together. */
+export const CORE_MIN = 5;
+/** After the core phase a batch is due every `BATCH_DAYS`, until the roster is reached on Day 151. */
+export const BATCH_DAYS = 30;
+export const BATCH_SIZE = 3;
+export const ROSTER = 18;
+const BATCHES = 4;
+
+/** Which batch `day` is in, 0 in the core phase. */
+const batch = (day: number) => (day <= CORE_DAYS ? 0 : Math.min(BATCHES, 1 + Math.floor((day - CORE_DAYS - 1) / BATCH_DAYS)));
+
+/** How many active subjects the schedule asks for on `day`: 9, 12, 15 and then 18. */
+export const scheduledRoster = (day: number) => (batch(day) === 0 ? 0 : ROSTER - BATCH_SIZE * (BATCHES - batch(day)));
+
+/** The day the next batch is due; null once the last one was. */
+export const nextBatchDay = (day: number) => (batch(day) === BATCHES ? null : CORE_DAYS + 1 + BATCH_DAYS * batch(day));
 
 export const isQueued = (subject: Pick<Subject, 'activated_on'>, planStart: string | null) =>
   planStart !== null && subject.activated_on === null;
