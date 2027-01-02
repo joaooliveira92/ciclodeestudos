@@ -377,6 +377,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
         description: msg.deleteWarning(topic.topic),
         confirmLabel: common.delete,
       }).then((yes) => yes && actions.onDelete(topic.id)),
+    onHistory: () => {
+      location.hash = `history/${topic.subject_id}/${topic.id}`;
+    },
     onPriority: (priority) => actions.onUpdate(topic.id, { priority }),
   });
 
@@ -389,6 +392,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
     if (!topic) return;
     if (command === 'row-edit') menuFor(topic).onEdit();
     if (command === 'row-delete') menuFor(topic).onDelete();
+    if (command === 'row-history') menuFor(topic).onHistory();
     // None, then each priority in turn, then none again.
     if (command === 'row-priority') menuFor(topic).onPriority(PRIORITIES[topic.priority ? PRIORITIES.indexOf(topic.priority) + 1 : 0] ?? null);
   });

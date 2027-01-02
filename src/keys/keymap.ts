@@ -81,6 +81,7 @@ export const COMMANDS: Command[] = [
   command('row-edit', 'e', 'row', QUESTIONS),
   command('row-delete', 'd d', 'row', QUESTIONS),
   command('row-priority', 'p', 'row', QUESTIONS),
+  command('row-history', 'v', 'row', QUESTIONS),
   command('row-record', 'r', 'row', QUESTIONS),
   command('row-menu', 'm', 'row', QUESTIONS),
   command('row-move-down', 'J', 'row', CYCLE),

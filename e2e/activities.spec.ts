@@ -382,3 +382,28 @@ test('the subject of the timer is found by typing part of its name', async ({ pa
   await box.press('Escape');
   await expect(box).toHaveValue('Portuguese Language');
 });
+
+test('a topic’s menu opens its history, filtered to it and reaching back to its first activity', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-03-10T12:00:00Z') });
+  await open(page, '#new-activity');
+  const form = page.getByRole('region', { name: 'Log activity' });
+  await choose(form.getByRole('combobox', { name: 'Subject' }), '+ New subject…');
+  await nameIn(page, 'New subject', 'Subject A');
+  await choose(form.getByRole('combobox', { name: 'Topic (optional)' }), '+ New topic…');
+  await nameIn(page, 'New topic', 'Topic 1');
+  await form.getByLabel('Start').fill('08:15');
+  await form.getByRole('textbox', { name: 'Focus time (min)' }).fill('90');
+  await form.getByRole('button', { name: 'Log', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Calendar' })).toBeVisible();
+
+  // Long after the two weeks the history otherwise shows.
+  await page.clock.setSystemTime(new Date('2026-06-10T12:00:00Z'));
+  await page.goto('/#questions');
+  await page.getByRole('button', { name: 'Actions for Topic 1' }).click();
+  await page.getByRole('menuitem', { name: 'See history' }).click();
+
+  const filters = page.getByRole('complementary', { name: 'Filters' });
+  await expect(filters.getByRole('combobox', { name: 'Subject' })).toHaveText('Subject A');
+  await expect(filters.getByRole('combobox', { name: 'Topic' })).toHaveText('Topic 1');
+  await expect(page.getByRole('region', { name: 'History' }).getByRole('status')).toHaveText('1 activity, 1h 30m.');
+});

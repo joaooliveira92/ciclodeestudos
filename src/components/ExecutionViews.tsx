@@ -12,6 +12,7 @@ import { ResumeCursorBar } from './ResumeCursorBar';
 
 interface Props {
   subjectId: number | null;
+  topicId: number | null;
   activityId: number | null;
   view: Exclude<View, 'today' | 'cycle' | 'length' | 'questions'>;
   state: AppState;
@@ -22,9 +23,9 @@ interface Props {
   actions: StudyCycleActions;
 }
 
-export function ExecutionViews({ view, subjectId, activityId, state, gaps, cycle, extra, actions }: Props) {
+export function ExecutionViews({ view, subjectId, topicId, activityId, state, gaps, cycle, extra, actions }: Props) {
   if (view === 'activities') return <ActivityCalendar activities={state.activities} />;
-  if (view === 'history') return <ActivityHistory activities={state.activities} />;
+  if (view === 'history') return <ActivityHistory key={`${subjectId}/${topicId}`} activities={state.activities} subjectId={subjectId} topicId={topicId} />;
   if (view === 'new-activity') return <ActivityNew cursor={state.cursor} items={cycle.items} onAdd={actions.addActivity} onAdvance={actions.advanceCursor} />;
   if (view === 'activity') {
     return (

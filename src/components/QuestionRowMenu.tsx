@@ -1,6 +1,6 @@
 import { ContextMenu } from '@base-ui/react/context-menu';
 import { Menu } from '@base-ui/react/menu';
-import { Check, ChevronRight, Flag, MoreHorizontal, Pencil, Trash2 } from 'lucide-preact';
+import { Check, ChevronRight, Flag, History, MoreHorizontal, Pencil, Trash2 } from 'lucide-preact';
 import type { ComponentChildren, VNode } from 'preact';
 import { PRIORITIES, type Priority, type QuestionTopic } from '../db/types';
 import { priorityLabels } from '../domain/questions';
@@ -15,6 +15,7 @@ import pt from '../locales/pt-BR/components/QuestionRowMenu';
 export interface RowMenuActions {
   onEdit: () => void;
   onDelete: () => void;
+  onHistory: () => void;
   onPriority: (priority: Priority | null) => void;
 }
 
@@ -22,7 +23,7 @@ const POPUP = 'floating min-w-48 rounded-lg border border-line-strong bg-panel p
 const ITEM = 'flex cursor-pointer items-center gap-2 rounded-md px-2.5 py-1.5 outline-none select-none data-[highlighted]:bg-surface';
 
 /** Context menus reuse the parts of `Menu`, so one list of items serves both. */
-function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic: QuestionTopic }) {
+function Items({ topic, onHistory, onEdit, onDelete, onPriority }: RowMenuActions & { topic: QuestionTopic }) {
   return (
     <Menu.Portal>
       <Menu.Positioner className="z-30" collisionPadding={8}>
@@ -31,6 +32,11 @@ function Items({ topic, onEdit, onDelete, onPriority }: RowMenuActions & { topic
             <Pencil size={14} aria-hidden="true" />
             {common.edit}
             <MenuKeys id="row-edit" />
+          </Menu.Item>
+          <Menu.Item className={ITEM} data-menu-cmd="row-history" onClick={onHistory}>
+            <History size={14} aria-hidden="true" />
+            {msg.history}
+            <MenuKeys id="row-history" />
           </Menu.Item>
           <Menu.SubmenuRoot>
             <Menu.SubmenuTrigger className={ITEM} data-menu-cmd="row-priority">

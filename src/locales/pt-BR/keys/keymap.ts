@@ -38,6 +38,7 @@ const pt: typeof en = {
     'row-delete': 'Excluir o assunto',
     'row-priority': 'Trocar a prioridade',
     'row-record': 'Lançar o próximo resultado',
+    'row-history': 'Ver o histórico do tópico',
     'row-menu': 'Abrir o menu de ações',
     'row-move-down': 'Mover a disciplina para baixo',
     'row-move-up': 'Mover a disciplina para cima',
