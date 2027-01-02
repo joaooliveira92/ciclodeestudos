@@ -7,7 +7,7 @@ const pt: typeof en = {
   annual: 'Visão anual',
   resume: 'Retomada e avanço',
   today: 'Hoje',
-  cycle: 'Ciclo Pré',
+  cycle: 'Ciclo',
   availability: 'Disponibilidade semanal',
   length: 'Duração do Ciclo',
   questions: 'Questões',

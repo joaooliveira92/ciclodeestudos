@@ -12,7 +12,7 @@ test('the language changes at once, keeping what is on screen, and stays after a
   const settings = page.getByRole('dialog', { name: 'Configurações' });
   await expect(settings.getByRole('radio', { name: 'Português (Brasil)' })).toBeChecked();
   await expect(page.locator('html')).toHaveAttribute('lang', 'pt-BR');
-  await expect(page).toHaveTitle('Ciclo Pré · OCE');
+  await expect(page).toHaveTitle('Ciclo · OCE');
   await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/locales/pt-BR.webmanifest');
   expect(await page.evaluate(() => 'sameDocument' in window)).toBe(true);
 
@@ -24,7 +24,7 @@ test('the language changes at once, keeping what is on screen, and stays after a
 
   await page.reload();
   await expect(page.getByRole('status').filter({ hasText: 'Alterações salvas' })).toBeAttached();
-  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toContainText('Ciclo Pré');
+  await expect(page.getByRole('navigation', { name: 'Navegação principal' })).toContainText('Ciclo');
 
   await page.getByRole('button', { name: 'Configurações' }).click();
   await settings.getByRole('button', { name: 'Idioma' }).click();

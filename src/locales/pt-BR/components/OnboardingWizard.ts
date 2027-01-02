@@ -11,8 +11,8 @@ const pt: typeof en = {
   areaPlaceholder: 'Escolha ou digite sua área',
   subjects: 'Disciplinas que vamos adicionar',
   queued: (names: string) => `Guardadas para depois: ${names}. Elas entram no ciclo quando você as ativar.`,
-  subjectsHint: 'Você pode renomear ou remover depois, no Ciclo Pré.',
-  noSubjects: 'Você adiciona as disciplinas depois, no Ciclo Pré.',
+  subjectsHint: 'Você pode renomear ou remover depois, no Ciclo.',
+  noSubjects: 'Você adiciona as disciplinas depois, no Ciclo.',
   goal: 'Objetivo de estudo',
   about: (label: string) => `Sobre: ${label}`,
   tips: {

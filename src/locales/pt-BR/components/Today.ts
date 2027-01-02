@@ -21,7 +21,7 @@ const pt: typeof en = {
   upTo: (minutes: number) => `até ${minutes}`,
   questions: 'Questões por dia',
   pace: (needed: string, current: string) => `${needed} até a prova; você faz ${current}`,
-  noTime: 'Informe sua disponibilidade no Ciclo Pré para saber quanto dura cada bloco.',
+  noTime: 'Informe sua disponibilidade no Ciclo para saber quanto dura cada bloco.',
   start: (minutes: number | null) => (minutes === null ? 'Começar a estudar' : `Começar ${minutes} min`),
   running: 'Sessão em andamento. Pause e salve na barra do cronômetro.',
   paused: 'Sessão pausada. Retome ou salve na barra do cronômetro.',
