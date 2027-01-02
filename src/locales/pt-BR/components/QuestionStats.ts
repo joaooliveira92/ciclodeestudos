@@ -7,7 +7,6 @@ const pt: typeof en = {
   weekOf: (date: string) => `Semana de ${date}`,
   today: 'Hoje',
   tomorrow: 'Amanhã',
-  focusLabel: 'Disciplina em foco',
   stats: 'Estatísticas',
   inPeriod: 'Questões no período',
   period: 'Período',
