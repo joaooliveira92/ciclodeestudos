@@ -15,12 +15,14 @@ interface Props {
   activityId: number | null;
   view: Exclude<View, 'today' | 'cycle' | 'length' | 'questions'>;
   state: AppState;
+  /** The review intervals the screens schedule by, as `reviewSchedule` gives them. */
+  gaps: number[];
   cycle: ReturnType<typeof buildCycle>;
   extra: PracticeResult[];
   actions: StudyCycleActions;
 }
 
-export function ExecutionViews({ view, subjectId, activityId, state, cycle, extra, actions }: Props) {
+export function ExecutionViews({ view, subjectId, activityId, state, gaps, cycle, extra, actions }: Props) {
   if (view === 'activities') return <ActivityCalendar activities={state.activities} />;
   if (view === 'history') return <ActivityHistory activities={state.activities} />;
   if (view === 'new-activity') return <ActivityNew cursor={state.cursor} items={cycle.items} onAdd={actions.addActivity} onAdvance={actions.advanceCursor} />;
@@ -53,7 +55,7 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
         subjects={state.subjects}
         studyLog={state.studyLog}
         activities={state.activities}
-        passes={datedPasses(state.questions, state.config.review_gaps, extra).dated}
+        passes={datedPasses(state.questions, gaps, extra).dated}
       />
     );
   }
@@ -62,7 +64,7 @@ export function ExecutionViews({ view, subjectId, activityId, state, cycle, extr
       <QuestionStats
         questions={state.questions}
         subjects={state.subjects}
-        gaps={state.config.review_gaps}
+        gaps={gaps}
         target={state.config.accuracy_target}
         days={state.days}
         profile={state.profile}

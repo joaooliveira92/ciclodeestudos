@@ -258,6 +258,7 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   const { dated, undated } = datedPasses(topics, gaps, answered);
   const lateReviews = topics.flatMap((q) => reviewStatuses(q, today, gaps)).filter((s) => s === 'late').length;
   const upcoming = upcomingReviews(topics, today, 8, gaps);
+  const reviews = gaps.length > 0;
   const dayName = (i: number, date: string) => (i === 0 ? msg.today : i === 1 ? msg.tomorrow : formatDayMonth(date));
 
   return (
@@ -292,23 +293,25 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
 
       <PeriodPanel dated={dated} undated={undated} target={inFocus} />
 
-      <section class="panel" aria-labelledby="upcoming-title">
-        <PanelHeader id="upcoming-title" eyebrow={msg.reviews} title={msg.nextDays}>
-          <p class={`text-[13px] ${lateReviews ? 'text-danger' : 'text-fg-2'}`}>
-            <SlidingNumber value={lateReviews} /> {lateReviews === 1 ? msg.lateOne : msg.lateMany}
-          </p>
-        </PanelHeader>
-        <dl class="grid grid-cols-4 gap-2 p-5 md:grid-cols-8" data-upcoming>
-          {upcoming.map(({ date, count }, i) => (
-            <div key={date} class="rounded-md border border-line px-3 py-2 text-center">
-              <dt class="text-[11px] text-fg-2">{dayName(i, date)}</dt>
-              <dd class={`num mt-1 text-lg ${count ? 'text-fg' : 'text-fg-3'}`}><SlidingNumber value={count} /></dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {reviews && (
+        <section class="panel" aria-labelledby="upcoming-title">
+          <PanelHeader id="upcoming-title" eyebrow={msg.reviews} title={msg.nextDays}>
+            <p class={`text-[13px] ${lateReviews ? 'text-danger' : 'text-fg-2'}`}>
+              <SlidingNumber value={lateReviews} /> {lateReviews === 1 ? msg.lateOne : msg.lateMany}
+            </p>
+          </PanelHeader>
+          <dl class="grid grid-cols-4 gap-2 p-5 md:grid-cols-8" data-upcoming>
+            {upcoming.map(({ date, count }, i) => (
+              <div key={date} class="rounded-md border border-line px-3 py-2 text-center">
+                <dt class="text-[11px] text-fg-2">{dayName(i, date)}</dt>
+                <dd class={`num mt-1 text-lg ${count ? 'text-fg' : 'text-fg-3'}`}><SlidingNumber value={count} /></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
 
-      <SubjectRanking rows={bySubject(subjects, questions, today, gaps, extra)} focus={focus} targetOf={(id) => ownTarget.get(id!) ?? target} />
+      <SubjectRanking reviews={reviews} rows={bySubject(subjects, questions, today, gaps, extra)} focus={focus} targetOf={(id) => ownTarget.get(id!) ?? target} />
     </AccuracyTarget.Provider>
   );
 }

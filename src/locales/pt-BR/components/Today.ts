@@ -6,6 +6,8 @@ const pt: typeof en = {
     pre: 'Teoria com resumos estruturados, revisão espaçada e questões em nível progressivo.',
     post: 'Questões cronometradas, provas anteriores, simulados, caderno de erros e lei seca.',
   },
+  maintenance: 'Nada mais a cobrir aqui: um bloco curto de questões e revisão de erros.',
+  weak: 'Fracos ultimamente, vale olhar neste bloco',
   planOffer: 'Plano progressivo',
   now: 'Agora',
   study: 'Estude agora',

@@ -22,7 +22,7 @@ const PRESETS = [
 
 const same = (a: readonly (number | undefined)[], b: readonly number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
 
-export function ReviewSection({ gaps, onSave }: { gaps: number[]; onSave: (gaps: number[]) => void }) {
+export function ReviewSection({ gaps, paused, onSave }: { gaps: number[]; paused: boolean; onSave: (gaps: number[]) => void }) {
   // Keyed, so removing a row doesn't hand its input to the next one.
   const nextKey = useRef(0);
   const toRows = (values: readonly number[]) => values.map((gap) => ({ key: nextKey.current++, text: String(gap) }));
@@ -51,6 +51,7 @@ export function ReviewSection({ gaps, onSave }: { gaps: number[]; onSave: (gaps:
         onSave(days as number[]);
       }}
     >
+      {paused && <p class="text-xs text-fg-2">{msg.paused}</p>}
       <Panel title={msg.timeline} hint={msg.timelineHint}>
         <ol class="isolate flex overflow-x-auto pb-1" aria-label={msg.timeline}>
           {[0, ...fromStudy].map((day, i) => (

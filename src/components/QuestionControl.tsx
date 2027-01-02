@@ -263,6 +263,8 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
   // Tailwind's `md`: the table from there up, stacked cards below.
   const wide = useMediaQuery('(min-width: 48rem)');
   const named = useMemo(() => subjects.filter(isActive), [subjects]);
+  // No intervals means the post-notice phase: nothing falls due, so there is nothing to count or filter by.
+  const reviews = gaps.length > 0;
   const passes = useMemo(() => passCount(questions, gaps), [questions, gaps]);
   const columns = useMemo(() => {
     const names = new Map(named.map((s) => [s.id, s.name]));
@@ -444,7 +446,7 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
       ) : (
         <>
           {/* Like the spreadsheet's subtotal row: it follows the filters, across all pages. */}
-          <dl class="grid grid-cols-2 gap-px border-b border-line bg-line lg:grid-cols-4" data-summary>
+          <dl class={`grid grid-cols-2 gap-px border-b border-line bg-line ${reviews ? 'lg:grid-cols-4' : 'lg:grid-cols-3 max-lg:[&>:last-child]:col-span-2'}`} data-summary>
             <Stat label={msg.studied}>
               <SlidingNumber value={totals.studied} />
               <span class="text-xs font-normal text-fg-3">{msg.of} <SlidingNumber value={totals.topics} /></span>
@@ -456,10 +458,12 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
             <Stat label={msg.accuracyStat}>
               <span class={tone(totals.accuracy, subjectTarget(selected))}><SlidingNumber value={formatAccuracy(totals.accuracy, 2)} /></span>
             </Stat>
-            <Stat label={msg.reviews}>
-              {reviewCount('late', totals.late, totals.late === 1 ? msg.lateOne : msg.lateMany, 'text-danger')}
-              {reviewCount('today', totals.today, msg.forToday, 'text-warn')}
-            </Stat>
+            {reviews && (
+              <Stat label={msg.reviews}>
+                {reviewCount('late', totals.late, totals.late === 1 ? msg.lateOne : msg.lateMany, 'text-danger')}
+                {reviewCount('today', totals.today, msg.forToday, 'text-warn')}
+              </Stat>
+            )}
           </dl>
 
           <div class="flex flex-wrap gap-2 border-b border-line px-5 py-3">
@@ -479,18 +483,20 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               options={[{ value: '', label: msg.allPriorities }, ...PRIORITIES.map((p) => ({ value: p, label: priorityLabels()[p] }))]}
               onChange={(value) => setFilter('priority', value)}
             />
-            <SelectMenu
-              class="field max-sm:w-full"
-              aria-label={msg.filterStatus}
-              value={status}
-              options={[
-                { value: '', label: msg.allStatuses },
-                { value: 'late', label: msg.statusLate },
-                { value: 'today', label: msg.statusToday },
-                { value: 'ok', label: msg.statusOk },
-              ]}
-              onChange={setStatus}
-            />
+            {reviews && (
+              <SelectMenu
+                class="field max-sm:w-full"
+                aria-label={msg.filterStatus}
+                value={status}
+                options={[
+                  { value: '', label: msg.allStatuses },
+                  { value: 'late', label: msg.statusLate },
+                  { value: 'today', label: msg.statusToday },
+                  { value: 'ok', label: msg.statusOk },
+                ]}
+                onChange={setStatus}
+              />
+            )}
             <div class="flex gap-2 max-sm:w-full">
               <SelectMenu
                 class="field min-w-0 flex-1"

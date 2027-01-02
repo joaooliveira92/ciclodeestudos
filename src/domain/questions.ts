@@ -18,6 +18,8 @@ export const roundLabels = () => [msg.study, ...Array.from({ length: MAX_REVIEWS
 
 /** Passes worth showing: those the schedule asks for, and any with results from a longer schedule. */
 export function passCount(topics: QuestionTopic[], gaps: number[]) {
+  // Without a schedule only the first study has a place of its own.
+  if (gaps.length === 0) return 1;
   let count = gaps.length + 1;
   for (const { rounds } of topics) {
     for (let i = rounds.length - 1; i >= count; i--) if (rounds[i].total !== null) count = i + 1;

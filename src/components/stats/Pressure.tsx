@@ -89,7 +89,7 @@ function Countdown({ topics, today, gaps, examDate, extra }: TopicsProps & { exa
   const p = examDate === null ? null : pace(topics, gaps, today, examDate, extra);
   const share = p && p.goal ? p.done / p.goal : 0;
   return (
-    <ChartCard class="lg:col-span-2" title={msg.untilExam} question={msg.untilExamQuestion}>
+    <ChartCard class={gaps.length > 0 ? 'lg:col-span-2' : 'lg:col-span-6'} title={msg.untilExam} question={msg.untilExamQuestion}>
       {!p ? (
         <p class="py-10 text-center text-fg-3">
           <button type="button" class="text-fg underline" onClick={() => openSettings('profile')}>
@@ -209,7 +209,7 @@ interface Props extends TopicsProps {
 
 export const Pressure = ({ topics, today, gaps, examDate, log, planned, extra }: Props) => (
   <div class="grid gap-4 lg:grid-cols-6">
-    <Debt topics={topics} today={today} gaps={gaps} />
+    {gaps.length > 0 && <Debt topics={topics} today={today} gaps={gaps} />}
     <Countdown topics={topics} today={today} gaps={gaps} examDate={examDate} extra={extra} />
     <Consistency topics={topics} today={today} gaps={gaps} extra={extra} />
     <Hours log={log} today={today} planned={planned} />

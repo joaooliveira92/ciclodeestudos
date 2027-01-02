@@ -10,6 +10,7 @@ const pt: typeof en = {
   count: 'Qtde de disciplinas do Ciclo',
   followingPlan: 'Segue as matérias ativas do plano',
   following: 'Acompanhando as disciplinas cadastradas',
+  sprintCount: 'Sem uso após o edital: as matérias do ciclo o dividem',
   average: 'Tempo médio para cada disciplina',
   register: 'Cadastre as disciplinas ou informe a quantidade',
   ideal: (min: number, max: number) => `Faixa ideal: ${min}–${max} min/ciclo`,

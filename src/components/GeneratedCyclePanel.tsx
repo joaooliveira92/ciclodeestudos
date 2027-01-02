@@ -48,8 +48,8 @@ function warning(short: ShortBlocks, min: number) {
 export function GeneratedCyclePanel({ items, totals, minutes, base, config, days, phase, practice, onDayHours, onEmphasis, onMove, manage }: Props) {
   const rows = useFlip<HTMLOListElement>();
   const proportional = config.scheduling_mode === 'proportional';
-  // The typed number of subjects only sizes `proportional` blocks.
-  const target = proportional ? config.target_subject_count : null;
+  // The typed number of subjects only sizes `proportional` blocks, and not those of a sprint.
+  const target = proportional && phase === 'pre' ? config.target_subject_count : null;
   const practiceOf = useMemo(() => new Map(practice.map((row) => [row.id, row])), [practice]);
   const short = shortBlocks(items, base, config);
   const drag = useDragOrder(items.map((i) => i.subject.id), onMove);
@@ -123,12 +123,13 @@ export function GeneratedCyclePanel({ items, totals, minutes, base, config, days
         </EmptyState>
       ) : (
         <ol ref={rows} class="cycle-list scroll-fade space-y-1 p-2 pinned:min-h-0 pinned:overflow-y-auto pinned:[scrollbar-width:thin]">
-          {items.map(({ subject, allocated }, index) => (
+          {items.map(({ subject, allocated, signal }, index) => (
             <li key={subject.id} data-flip={subject.id} class="rise-in" style={{ '--i': Math.min(index, 12) }} {...drag.item(subject.id)}>
               <SubjectCycleRow
                 subject={subject}
                 dragging={drag.dragging}
                 allocated={allocated}
+                signal={signal}
                 base={base}
                 config={config}
                 done={practiceOf.get(subject.id)!}

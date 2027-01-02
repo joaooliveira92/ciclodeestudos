@@ -1,6 +1,7 @@
 import type en from '../../../en-US/components/settings/ReviewSection';
 
 const pt: typeof en = {
+  paused: 'Estes intervalos valem só no pré-edital. Depois do edital, nenhuma revisão vence.',
   range: (max: number) => `Use números inteiros de dias, de 1 a ${max}.`,
   daysUntil: (pass: string) => `Dias até ${pass}`,
   days: 'dias',

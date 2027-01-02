@@ -88,19 +88,40 @@ The cycle is in one of two phases, shown on `Today` and on `Study Cycle`. A new 
 | Hours a day that count | Up to 8; what you typed is kept | All of them |
 | Emphasis in the cycle | From 0.75x to 1.5x; what you set is kept | As set |
 | Theory | 70% down to 30% | At most 30%, none in the last 14 days |
-| Reviews due | Longest waiting first | Highest priority first |
-| Progressive plan | Offers subjects as readings are finished | Offers none |
+| Reviews | Fall due on the [review intervals](#question-tracker) | None falls due |
+| A subject's share | Emphasis | Emphasis, what is left to cover and recent accuracy |
+| Progressive plan | Offers subjects as readings are finished | Every queued subject joins the cycle |
 
 The phase never changes by itself. With the exam less than 100 days away, the app asks you to review the switch;
 `Notice published: switch to post-notice…` does it at any time, and needs an exam date of today or later. With 100 days
 or more left it warns that the sprint is early. Before anything is written, a window shows each subject's emphasis and
-minutes before and after. Untick a subject to keep its emphasis, and mark the ones the notice added.
+minutes before and after, and names the queued subjects that will join. Untick a subject to keep its emphasis.
 
-The suggested emphasis starts from the current one and gives more to subjects worth more points, below their accuracy
-target (from 10 answers) or new in the notice, and less to those never started that are worth no more than average.
-`Back to pre-notice…` proposes the emphases held before the sprint, and is asked for once the exam date has passed.
+The suggested emphasis comes from points and weight, as `Calculate emphasis` gives it. `Back to pre-notice…` proposes
+the emphases held before the sprint, and is asked for once the exam date has passed.
 
-In the post-notice phase the card counts the days down, asks for a full mock exam each week and announces the final
+#### Post-notice without review stages
+
+The cycle keeps its order and its resume point. Only the size of each block changes, and nothing here is stored: it is
+read from your topics, lessons, sessions and mock exams up to yesterday, so a block keeps its size through the day.
+
+- **Left to cover:** a topic is covered once it has a first study or any result. The subject's emphasis is multiplied
+  by 0.5 plus the share still to cover, by topics or by lessons read, whichever says more is left. With neither, by 1.
+- **Accuracy:** from 10 answers in the last 30 days, by 1.3 below the target and by 0.9 at or above it.
+- **Maintenance:** a subject with nothing left to cover takes a short slot, in its place in the cycle, for questions
+  and error review: half its normal block, up to the ideal minimum, and 1.3 times that while weak.
+- **Weak topics:** `Study now` lists up to three topics of the subject below target, from 10 answers in the last 30
+  days. Nothing is due and there is nothing to tick off.
+
+In proportional scheduling the maintenance slots come out of the cycle first and the other subjects share the rest, so
+the typed number of subjects is left aside. Fixed blocks stay equal, except for maintenance.
+
+`R1`, `R2` and so on, late counts, the review lists and the review charts are hidden, here and in `Question Tracker`
+and `Statistics`. Sessions still record their reviews, so going back to the pre-notice phase loses nothing. Results are
+entered by saving sessions, or on the first study in `Question Tracker`.
+
+In the post-notice phase the card counts the days down, asks for a full mock exam each week, says how many topics are
+left to cover and at what weekly pace, and announces the final
 review. In the pre-notice phase, `Today` warns when the last 7 days went more than 30% above the average of the three
 weeks before, once there are four weeks of history.
 
@@ -117,8 +138,8 @@ is on, the cycle is shared by the active subjects, and the typed number of subje
 The plan offers the first subject of the queue, on `Today` and in `Manage subjects`, where it also says what is
 missing. An offer needs, over the last 28 days, 80% of the planned time studied on active subjects and every one of
 them studied. It also needs a finished reading for each subject added: `Lessons read` up to the total, typed on each
-active subject's row in `Manage subjects`. The post-notice [phase](#study-phase) offers none; `Activate` still works by
-hand.
+active subject's row in `Manage subjects`. Switching to the post-notice [phase](#study-phase) activates every queued
+subject. One added after that waits in the queue, as the study phase card says, until you press `Activate`.
 
 Each subject of the cycle has an aim for theory and questions, shown on `Today` for the subject to study and, in
 `Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% as its
@@ -134,7 +155,7 @@ queued.
 ## Today
 
 `Today` is where the app opens once a subject is registered. It names the block to study (the one left unfinished,
-otherwise the next of the cycle) with a button that starts its countdown, lists the reviews due, each ready to
+otherwise the next of the cycle) with a button that starts its countdown, lists, before the notice, the reviews due, each ready to
 record, and shows the time studied today and this week (Monday to Sunday) against the availability, the streak and
 the days to the exam. A block longer than the ideal range
 (90 minutes by default) is offered as equal sessions no longer than that, so `Study Cycle` doesn't flag it. Proportional blocks

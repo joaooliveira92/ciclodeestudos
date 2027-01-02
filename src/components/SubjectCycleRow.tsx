@@ -32,6 +32,7 @@ import { SlidingNumber } from './SlidingNumber';
 import { SubjectColors, SubjectMark } from './SubjectMark';
 import { Tip } from './Tip';
 import { messages } from '../i18n/locale';
+import type { SprintSignal } from '../domain/sprint';
 import en from '../locales/en-US/components/SubjectCycleRow';
 import pt from '../locales/pt-BR/components/SubjectCycleRow';
 
@@ -45,6 +46,8 @@ interface Props {
   subject: Subject;
   /** Whole minutes; null while the subject count is unknown. */
   allocated: number | null;
+  /** Only in the post-notice phase, which paces no reviews. */
+  signal?: SprintSignal;
   /** The cycle's unrounded average, before emphasis. */
   base: number | null;
   config: Config;
@@ -62,16 +65,16 @@ const estimate = (config: Config, base: number, emphasis: number) =>
   config.scheduling_mode === 'anchored' ? anchoredMinutes(base, emphasis) : Math.round(base * emphasis);
 
 /** "average × emphasis = time", which is how a subject's minutes come about. */
-function sum(config: Config, base: number | null, allocated: number | null, saved: number, emphasis: number) {
+function sum(config: Config, base: number | null, allocated: number | null, saved: number, emphasis: number, sprint: boolean) {
   if (base === null || allocated === null) return msg.noTime;
-  if (config.scheduling_mode === 'fixed') return `${formatDecimal(allocated)} ${unit.minute}`;
+  if (config.scheduling_mode === 'fixed' || sprint) return `${formatDecimal(allocated)} ${unit.minute}`;
   // The saved emphasis has its share already; another one is only an estimate.
   const minutes = emphasis === saved ? allocated : estimate(config, base, emphasis);
   return `${formatDecimal(base)} ${unit.minute} × ${formatEmphasis(emphasis)} = ${formatDecimal(minutes)} ${unit.minute}`;
 }
 
 /** The weight, typed or dragged without leaving the cycle. */
-function Emphasis({ subject, allocated, base, config, onEmphasis }: Pick<Props, 'subject' | 'allocated' | 'base' | 'config' | 'onEmphasis'>) {
+function Emphasis({ subject, allocated, signal, base, config, onEmphasis }: Pick<Props, 'subject' | 'allocated' | 'signal' | 'base' | 'config' | 'onEmphasis'>) {
   const [open, setOpen] = useState(false);
   const [dragged, setDragged] = useState<number | null>(null);
   const emphasis = dragged ?? subject.emphasis;
@@ -123,19 +126,19 @@ function Emphasis({ subject, allocated, base, config, onEmphasis }: Pick<Props, 
             }}
           />
         </div>
-        <p class="num text-fg-2">{sum(config, base, allocated, subject.emphasis, emphasis)}</p>
+        <p class="num text-fg-2">{sum(config, base, allocated, subject.emphasis, emphasis, !!signal)}</p>
       </PopoverContent>
     </Popover>
   );
 }
 
-type MenuProps = Pick<Props, 'subject' | 'allocated' | 'base' | 'config' | 'onEmphasis' | 'onMoveUp' | 'onMoveDown'>;
+type MenuProps = Pick<Props, 'subject' | 'allocated' | 'signal' | 'base' | 'config' | 'onEmphasis' | 'onMoveUp' | 'onMoveDown'>;
 
 /**
  * What can be done with a subject, listed once for the button and the right click: both menus are
  * Base UI's `Menu` underneath, so the same items serve them.
  */
-function MenuItems({ subject, allocated, base, config, onEmphasis, onMoveUp, onMoveDown }: MenuProps) {
+function MenuItems({ subject, allocated, signal, base, config, onEmphasis, onMoveUp, onMoveDown }: MenuProps) {
   const session = useSession();
   const go = (hash: string) => () => {
     location.hash = hash;
@@ -180,7 +183,7 @@ function MenuItems({ subject, allocated, base, config, onEmphasis, onMoveUp, onM
             <ContextMenuRadioGroup value={subject.emphasis} onValueChange={(value: number) => onEmphasis(value)}>
               {EMPHASES.map((value, i) => {
                 // What the choice would give, before it is made.
-                const minutes = base === null ? null : estimate(config, base, value);
+                const minutes = base === null || signal ? null : estimate(config, base, value);
                 return (
                   <ContextMenuRadioItem key={value} value={value} className={`${ITEM} pr-8!`} data-menu-cmd={`menu-emphasis-${i + 1}`} closeOnClick>
                     <span class="num">{formatEmphasis(value)}x</span>
@@ -253,14 +256,14 @@ function follow(e: PointerEvent) {
 }
 
 /** What the row leaves out, to read and nothing else. */
-function Preview({ subject, allocated, base, config, done }: Pick<Props, 'subject' | 'allocated' | 'base' | 'config' | 'done'>) {
+function Preview({ subject, allocated, signal, base, config, done }: Pick<Props, 'subject' | 'allocated' | 'signal' | 'base' | 'config' | 'done'>) {
   const target = useContext(AccuracyTarget);
   const time = allocated === null ? null : formatHoursMinutes(allocated);
   return (
     <HoverCardContent side="left" align="start" alignOffset={0} sideOffset={24} className={`${FLOATING} w-72 p-3 text-xs text-fg-2`}>
       <p class="text-[13px] font-medium break-words text-fg">{subject.name}</p>
       <p class="num mt-0.5">
-        {sum(config, base, allocated, subject.emphasis, subject.emphasis)}
+        {sum(config, base, allocated, subject.emphasis, subject.emphasis, !!signal)}
         {time && ` (${time})`}
       </p>
       {done.topics === 0 && done.total === 0 ? (
@@ -277,20 +280,25 @@ function Preview({ subject, allocated, base, config, done }: Pick<Props, 'subjec
           </dd>
           <dt>{msg.target}</dt>
           <dd>{target}%</dd>
-          <dt>{msg.lateTopics}</dt>
-          <dd class={done.late > 0 ? 'text-danger' : ''}>{done.late}</dd>
+          {!signal && (
+            <>
+              <dt>{msg.lateTopics}</dt>
+              <dd class={done.late > 0 ? 'text-danger' : ''}>{done.late}</dd>
+            </>
+          )}
         </dl>
       )}
     </HoverCardContent>
   );
 }
 
-function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onMoveDown, dragging }: Props) {
+function Row({ subject, allocated, signal, base, config, done, onEmphasis, onMoveUp, onMoveDown, dragging }: Props) {
   const tone = useTone();
   const slot = useContext(SubjectColors).get(subject.id);
   const [preview, setPreview] = useState(false);
   const [menu, setMenu] = useState(false);
-  const actions = { subject, allocated, base, config, onEmphasis, onMoveUp, onMoveDown };
+  const actions = { subject, allocated, signal, base, config, onEmphasis, onMoveUp, onMoveDown };
+  const tagged = !!signal && (signal.maintenance || signal.uncovered > 0 || signal.weak.length > 0);
   const extra = allocated === null ? null : formatHoursMinutes(allocated);
   const recorded = done.topics > 0 || done.total > 0;
   // A fixed block ignores emphasis, so a changed one is not shown.
@@ -330,7 +338,7 @@ function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onM
               >
                 {subject.name}
               </HoverCardTrigger>
-              <Preview subject={subject} allocated={allocated} base={base} config={config} done={done} />
+              <Preview subject={subject} allocated={allocated} signal={signal} base={base} config={config} done={done} />
             </HoverCard>
           </span>
           <span class="num shrink-0 text-right">
@@ -339,9 +347,12 @@ function Row({ subject, allocated, base, config, done, onEmphasis, onMoveUp, onM
           </span>
           <Actions {...actions} />
         </div>
-        {(emphasised || recorded) && (
+        {(emphasised || recorded || tagged) && (
           <div class="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-2">
-            {emphasised && <Emphasis subject={subject} allocated={allocated} base={base} config={config} onEmphasis={onEmphasis} />}
+            {emphasised && <Emphasis subject={subject} allocated={allocated} signal={signal} base={base} config={config} onEmphasis={onEmphasis} />}
+            {signal?.maintenance && <span class="rounded-full border border-line-strong px-1.5 text-[11px]">{msg.maintenance}</span>}
+            {!!signal?.uncovered && <span class="num">{msg.uncovered(signal.uncovered)}</span>}
+            {!!signal?.weak.length && <span class="num text-caution">{msg.weak(signal.weak.length)}</span>}
             {recorded && (
               <>
                 <span class="num">
