@@ -40,6 +40,7 @@ import { toast } from '../state/toast';
 import { useMediaQuery } from '../state/useMediaQuery';
 import { useWakeLock } from '../state/useWakeLock';
 import type { View } from '../state/useView';
+import { Checkbox } from '@/components/ui/checkbox';
 import { MainNav } from './MainNav';
 import { PagesField } from './PagesField';
 import { QuestionCounts, QuestionNote, QuestionTypeField } from './QuestionFields';
@@ -511,7 +512,7 @@ function FinishDialog({ session, cursor, items, onClose, onSaved }: Props & { se
               />
             </label>
             <label class="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={resume} onChange={(e) => update({ resume: e.currentTarget.checked })} />
+              <Checkbox checked={resume} onCheckedChange={(checked) => update({ resume: checked === true })} />
               {isBlock ? msg.updateResume : msg.resumeFromHere}
             </label>
           </div>

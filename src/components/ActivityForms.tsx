@@ -6,6 +6,7 @@ import { isActive, type CycleItem } from '../domain/calc';
 import { commitCounter, commitPages, commitQuestions } from '../domain/parse';
 import { cursorAfterSession } from '../domain/progress';
 import { nextStudy } from '../domain/today';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Catalog } from '../state/catalog';
 import { startSession, useSession } from '../state/timer';
 import { toast } from '../state/toast';
@@ -196,7 +197,7 @@ export function ActivityNew({ cursor, items, onAdd, onAdvance }: NewProps) {
           <>
             <Fields {...form} />
             <label class="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={resume} onChange={(e) => setResumeChoice(e.currentTarget.checked)} />
+              <Checkbox checked={resume} onCheckedChange={(checked) => setResumeChoice(checked === true)} />
               {isBlock ? msg.updateResume : msg.resumeFromHere}
             </label>
             <Problem error={form.error} />
