@@ -11,7 +11,9 @@ import { weeklyHours, type CycleItem } from '../domain/calc';
 import { addDays, hoursOn, shortDate, weekDates } from '../domain/calendar';
 import { formatDecimal, formatMinutes } from '../domain/format';
 import { daysToExam, phaseDays, reviewSchedule, volumeSpike } from '../domain/phase';
-import { daysBetween, formatAccuracy, roundLabels } from '../domain/questions';
+import { daysBetween, formatAccuracy, roundLabels, score } from '../domain/questions';
+import { datedPasses, periodSummary } from '../domain/stats';
+import { useScoreMode } from '../state/scoreMode';
 import { pace } from '../domain/analytics';
 import type { Offer } from '../domain/offer';
 import { needsOnboarding } from '../domain/onboarding';
@@ -127,6 +129,7 @@ interface Props {
 
 export function Today({ title, state, questions, extra, items, onSetRound, onExport, choosing, onChoosing, onCompleteOnboarding, offer, onActivate, splits, onSetPhase }: Props) {
   const today = useToday();
+  const [scoreMode] = useScoreMode();
   // Mounted from the first opening on, so that closing it keeps what was typed.
   const [wizard, setWizard] = useState<'unused' | 'open' | 'closed'>('unused');
   const openWizard = () => OnboardingWizard.need().then(() => setWizard('open'), loadFailed);
@@ -159,6 +162,8 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
   const minutes = split && Math.min(split.minutes, MAX_ACTIVITY_MINUTES);
   const questionPace = state.profile.exam_date === null ? null : pace(questions, gaps, today, state.profile.exam_date, extra);
 
+  const lastDays = periodSummary(datedPasses(questions, gaps, extra).dated, addDays(today, -6), today);
+
   return (
     <SidePanelLayout
       side={
@@ -179,6 +184,16 @@ export function Today({ title, state, questions, extra, items, onSetRound, onExp
                 <dt class="text-fg-2">{msg.streak}</dt>
                 <dd class="num">{msg.days(streak)}</dd>
               </div>
+              {lastDays.total > 0 && (
+                <div class="flex justify-between gap-3">
+                  <dt class="shrink-0 text-fg-2">{msg.lastDays}</dt>
+                  <dd class="num text-right">
+                    <a class="underline" href="#statistics">
+                      {msg.lastDaysSum(formatDecimal(lastDays.total), formatAccuracy(score(lastDays.correct, lastDays.total, scoreMode)), scoreMode === 'net')}
+                    </a>
+                  </dd>
+                </div>
+              )}
               {examIn !== null && (
                 <div class="flex justify-between gap-3">
                   <dt class="flex items-center gap-1.5 text-fg-2">

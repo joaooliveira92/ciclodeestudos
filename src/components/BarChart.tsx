@@ -20,8 +20,10 @@ const config = localized(() => ({ value: { label: msg.questions, color: 'var(--s
 
 const number = localized((locale) => new Intl.NumberFormat(locale));
 
+const share = localized((locale) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 0 }));
+
 /** A single series of columns on one baseline; the title around it says what is plotted. */
-export function BarChart({ bars, label, cumulative }: { bars: Bar[]; label: string; cumulative?: boolean }) {
+export function BarChart({ bars, label, cumulative, percent }: { bars: Bar[]; label: string; cumulative?: boolean; percent?: boolean }) {
   let sum = 0;
   const data = cumulative ? bars.map((b) => ({ ...b, sum: (sum += b.value) })) : bars;
   const tooltip = (
@@ -41,7 +43,12 @@ export function BarChart({ bars, label, cumulative }: { bars: Bar[]; label: stri
   const axes = [
     <CartesianGrid key="grid" vertical={false} />,
     <XAxis key="x" dataKey="key" tickLine={false} axisLine={false} minTickGap={24} tickFormatter={(key) => bars.find((b) => b.key === key)?.tick ?? ''} />,
-    <YAxis key="y" width={32} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(n) => number().format(n)} />,
+    percent ? (
+      // Ratios, up to the whole; a net score may go below zero.
+      <YAxis key="y" width={44} tickLine={false} axisLine={false} domain={[(min: number) => Math.min(0, min), 1]} tickFormatter={(n) => share().format(n)} />
+    ) : (
+      <YAxis key="y" width={32} tickLine={false} axisLine={false} allowDecimals={false} tickFormatter={(n) => number().format(n)} />
+    ),
   ];
   return (
     <figure aria-label={label}>

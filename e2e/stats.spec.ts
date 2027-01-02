@@ -128,6 +128,24 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   await expect(card('Emphasis at stake')).toContainText('95% correct');
 });
 
+test('the period panel scores net, by subject and by month, and today sums the last 7 days', async ({ page }) => {
+  await open(page);
+  await addSubject(page, 'German');
+  await open(page, '#questions');
+  await study(page, 'German', 'Syntax', 100, 80);
+
+  await open(page, '#statistics');
+  const panel = page.getByRole('region', { name: 'In the period' });
+  await expect(panel.getByRole('table', { name: 'Questions by subject' }).getByRole('row', { name: /German/ })).toContainText('80.0%');
+  await choose(panel.getByRole('combobox', { name: 'Scoring' }), 'Net');
+  await expect(panel.getByRole('table', { name: 'Questions by subject' }).getByRole('row', { name: /German/ })).toContainText('60.0%');
+  await expect(panel.getByRole('figure', { name: 'Score month by month' })).toBeVisible();
+
+  // The choice is kept, and today's summary follows it.
+  await open(page, '#today');
+  await expect(page.getByRole('region', { name: 'Your pace' })).toContainText('100 questions · 60.0% net');
+});
+
 test('the subjects are ranked by accuracy and open onto their topics', async ({ page }) => {
   await open(page);
   for (const name of ['Notarial Practice', 'German', 'Banks']) await addSubject(page, name);
