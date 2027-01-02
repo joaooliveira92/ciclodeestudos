@@ -5,4 +5,5 @@ export default {
   priorityTarget: (n: number) => `Target for this priority: ${n} questions.`,
   add: 'New topic',
   edit: 'Edit topic',
+  noSubject: 'No subject found',
 };
