@@ -4,13 +4,12 @@
  * Nothing about it is stored.
  */
 import type { AppState, Results } from '../db/types';
-import { MIN_PASS_SAMPLE } from './analytics';
 import { isActive } from './calc';
 import { addDays } from './calendar';
 import { mockResults } from './mock';
 import { TAPER_DAYS, daysToExam } from './phase';
 import { sessionResults } from './practice';
-import { accuracy } from './questions';
+import { accuracy, MIN_PASS_SAMPLE } from './questions';
 
 /** How far back accuracy is judged. */
 export const RECENT_DAYS = 30;

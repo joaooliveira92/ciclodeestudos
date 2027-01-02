@@ -31,6 +31,7 @@ import {
   roundLabels,
   summarize,
   targetFor,
+  thinScore,
   topicStatus,
   topicTotals,
 } from '../domain/questions';
@@ -130,7 +131,7 @@ function Performance({ topic }: { topic: QuestionTopic }) {
   return (
     <div class="space-y-1">
       <p class="flex items-baseline justify-between gap-2">
-        <span class={`num text-[15px] font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
+        <span class={`num text-[15px] font-semibold ${totals.accuracy === null || thinScore(totals.correct, totals.total) ? 'text-fg-3' : tone(totals.accuracy)}`}>
           {totals.accuracy === null ? msg.noQuestions : <SlidingNumber value={formatAccuracy(totals.accuracy)} />}
         </span>
         <span class="num text-right text-[11px] text-fg-3">
@@ -156,11 +157,12 @@ function CompactPerformance({ topic }: { topic: QuestionTopic }) {
   const totals = topicTotals(topic);
   const target = targetFor(topic.priority);
   const counts = msg.counts(formatDecimal(totals.correct), formatDecimal(totals.total), target);
+  const thin = thinScore(totals.correct, totals.total);
   return (
     <Tip text={counts}>
       <button type="button" class="block w-full cursor-default space-y-1 text-left" aria-label={msg.performance(formatAccuracy(totals.accuracy), counts)}>
-        <span class={`num block font-semibold ${totals.accuracy === null ? 'text-fg-3' : tone(totals.accuracy)}`}>
-          <SlidingNumber value={formatAccuracy(totals.accuracy)} />
+        <span class={`num block font-semibold ${totals.accuracy === null || thin ? 'text-fg-3' : tone(totals.accuracy)}`}>
+          <SlidingNumber value={thin ?? formatAccuracy(totals.accuracy)} />
         </span>
         <span class="block h-1 overflow-hidden rounded-full bg-line" aria-hidden="true">
           <span class={`block h-full rounded-full ${totals.total >= target ? 'bg-ok' : 'bg-fg-3'}`} style={{ width: `${Math.min(100, (totals.total / target) * 100)}%` }} />
@@ -456,7 +458,9 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
               <span class="text-xs font-normal text-fg-3"><SlidingNumber value={formatDecimal(totals.correct)} /> {msg.hits}</span>
             </Stat>
             <Stat label={msg.accuracyStat}>
-              <span class={tone(totals.accuracy, subjectTarget(selected))}><SlidingNumber value={formatAccuracy(totals.accuracy, 2)} /></span>
+              <span class={thinScore(totals.correct, totals.total) ? 'text-fg-3' : tone(totals.accuracy, subjectTarget(selected))}>
+                <SlidingNumber value={thinScore(totals.correct, totals.total) ?? formatAccuracy(totals.accuracy)} />
+              </span>
             </Stat>
             {reviews && (
               <Stat label={msg.reviews}>

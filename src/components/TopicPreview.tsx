@@ -3,7 +3,7 @@ import type { VNode } from 'preact';
 import type { QuestionTopic } from '../db/types';
 import { formatDate } from '../domain/date';
 import { formatDecimal } from '../domain/format';
-import { accuracy, formatAccuracy, openDates, passCount, priorityLabels, roundLabels, targetFor, topicTotals } from '../domain/questions';
+import { accuracy, formatAccuracy, openDates, passCount, priorityLabels, roundLabels, targetFor, thinScore, topicTotals } from '../domain/questions';
 import { useTone } from '../state/target';
 import { useToday } from '../state/useToday';
 import { common } from '../i18n/common';
@@ -40,7 +40,7 @@ export function TopicPreview({ topic, subject, gaps, children }: { topic: Questi
                   <li key={label} class="grid grid-cols-[3.5rem_1fr_auto] gap-2">
                     <span>{label}</span>
                     <span class="text-fg-3">{due[i] ? formatDate(due[i]!) : msg.noDate}</span>
-                    <span class={ratio === null ? 'text-fg-3' : tone(ratio)}>
+                    <span class={ratio === null || thinScore(correct!, total!) ? 'text-fg-3' : tone(ratio)}>
                       {total === null ? '—' : `${correct}/${total} · ${formatAccuracy(ratio)}`}
                     </span>
                   </li>
@@ -50,7 +50,7 @@ export function TopicPreview({ topic, subject, gaps, children }: { topic: Questi
                 <li class="grid grid-cols-[3.5rem_1fr_auto] gap-2">
                   <span>{msg.sessions}</span>
                   <span />
-                  <span class={tone(accuracy(topic.sessions.correct, topic.sessions.total))}>
+                  <span class={thinScore(topic.sessions.correct, topic.sessions.total) ? 'text-fg-3' : tone(accuracy(topic.sessions.correct, topic.sessions.total))}>
                     {topic.sessions.correct}/{topic.sessions.total} · {formatAccuracy(accuracy(topic.sessions.correct, topic.sessions.total))}
                   </span>
                 </li>

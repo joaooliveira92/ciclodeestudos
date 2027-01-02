@@ -4,7 +4,7 @@ import { useRef, useState } from 'preact/hooks';
 import type { QuestionTopic, Round } from '../db/types';
 import { formatDate, formatDayMonth, todayInSaoPaulo } from '../domain/date';
 import { commitOptionalInteger } from '../domain/parse';
-import { accuracy, checkRound, daysBetween, formatAccuracy, openDates, passCount, roundLabels, roundStatus } from '../domain/questions';
+import { accuracy, checkRound, daysBetween, formatAccuracy, openDates, passCount, roundLabels, roundStatus, thinScore } from '../domain/questions';
 import { Plus } from 'lucide-preact';
 import { TooltipContent } from '@/components/ui/tooltip';
 import { useTone } from '../state/target';
@@ -57,6 +57,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   const label =
     status === 'late' ? msg.late : status === 'today' ? msg.today : status === 'upcoming' ? msg.inDays(daysBetween(today, due!)) : '';
   const ratio = status === 'done' ? accuracy(round.correct!, round.total!) : null;
+  const thin = status === 'done' ? thinScore(round.correct!, round.total!) : null;
   const name = msg.name(roundLabels()[index], topic.topic);
   const next = topic.rounds.reduce((after, r, i) => (r.total === null ? after : i + 1), 0);
   const shown = draft ?? { total: String(round.total ?? ''), correct: String(round.correct ?? '') };
@@ -115,7 +116,7 @@ export function RoundCell({ topic, index, today, gaps, onSave }: Props) {
   const short = due && formatDayMonth(due);
   const chip =
     ratio !== null ? (
-      <span class={`font-medium ${tone(ratio)}`}><SlidingNumber value={formatAccuracy(ratio)} /></span>
+      <span class={`font-medium ${thin ? 'text-fg-3' : tone(ratio)}`}><SlidingNumber value={thin ?? formatAccuracy(ratio)} /></span>
     ) : status === 'late' || status === 'today' ? (
       <span class={`rounded px-1.5 font-sans ${STATUS_STYLE[status]}`}>{label}</span>
     ) : short ? (
