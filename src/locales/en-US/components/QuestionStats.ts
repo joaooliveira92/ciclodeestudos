@@ -5,7 +5,6 @@ export default {
   weekOf: (date: string) => `Week of ${date}`,
   today: 'Today',
   tomorrow: 'Tomorrow',
-  focusLabel: 'Subject in focus',
   stats: 'Statistics',
   inPeriod: 'Questions in the period',
   period: 'Period',
