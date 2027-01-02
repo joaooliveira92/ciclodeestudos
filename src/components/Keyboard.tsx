@@ -60,11 +60,8 @@ function run({ id }: Command, count: number, view: View) {
   else if (id === 'row-menu') currentRow()?.querySelector<HTMLElement>('[data-row-menu]')?.click();
   else if (id.startsWith('row-') || id === 'filter-clear' || id === 'week-clear') send(id, currentRow());
   else if (id === 'filter') all('[data-cmd~=filter]')[0]?.focus();
-  else if (id === 'prev-subject' || id === 'next-subject') {
-    const chips = all('[data-subjects] button');
-    const at = chips.findIndex((chip) => chip.getAttribute('aria-pressed') === 'true');
-    chips[(at + (id === 'next-subject' ? 1 : chips.length - 1)) % chips.length]?.click();
-  } else if (id === 'timer') {
+  else if (id === 'prev-subject' || id === 'next-subject') send(id, currentRow());
+  else if (id === 'timer') {
     // With nothing chosen there is nothing to start: go and choose.
     if (!click('[data-cmd~=timer]:not(:disabled)')) focusables(document.querySelector('.timer-bar')!)[0]?.focus();
   } else click(`[data-cmd~="${id}"]:not(:disabled)`);

@@ -23,8 +23,6 @@ export default {
   fromCycle: 'Subjects come from the Study Cycle.',
   addFirst: 'Add the first one',
   toRegister: 'to register topics.',
-  cycleSubjects: 'Subjects of the cycle',
-  lateTitle: (n: number) => `${n} with a late review`,
   noSubjectsTitle: 'No subjects yet',
   noSubjectsText: 'Subjects come from the Study Cycle. Add the first one to register topics.',
   noTopicsTitle: 'No topics yet',

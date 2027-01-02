@@ -1,4 +1,3 @@
-import { SubjectMark } from './SubjectMark';
 import { Table2 } from 'lucide-preact';
 import { EmptyState } from './EmptyState';
 import {
@@ -39,6 +38,7 @@ import { bySubject } from '../domain/stats';
 import { useMediaQuery } from '../state/useMediaQuery';
 import { useToday } from '../state/useToday';
 import { PanelHeader } from './PanelHeader';
+import { SubjectFilter } from './SubjectFilter';
 import TopicFilter from './shadcn-space/autocomplete/autocomplete-01';
 import { confirm } from '../state/confirm';
 import { RoundCell } from './RoundCell';
@@ -385,6 +385,11 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
       for (const filter of ['topic', 'priority', 'index']) setFilter(filter, '');
       return;
     }
+    if (command === 'prev-subject' || command === 'next-subject') {
+      const ids = [null, ...named.map((s) => s.id)];
+      showSubject(ids[(ids.indexOf(selected) + (command === 'next-subject' ? 1 : ids.length - 1)) % ids.length]);
+      return;
+    }
     const topic = questions.find((t) => t.id === id);
     if (!topic) return;
     if (command === 'row-edit') menuFor(topic).onEdit();
@@ -414,24 +419,15 @@ export function QuestionControl({ questions, subjects, subjectId, gaps, ...actio
         </p>
       )}
       {named.length > 0 && (
-        <nav class="flex gap-2 overflow-x-auto border-b border-line px-5 py-3 sm:flex-wrap" aria-label={msg.cycleSubjects} data-subjects data-tip="prev-subject next-subject">
-          {[{ id: null, name: common.all, topics: questions.length, late: 0 }, ...areas.filter((r) => r.id !== null)].map(
-            (row) => (
-              <button
-                key={row.id ?? 'all'}
-                type="button"
-                class={`btn shrink-0 ${selected === row.id ? 'border-line-strong! bg-surface text-fg!' : ''}`}
-                aria-pressed={selected === row.id}
-                onClick={() => showSubject(row.id)}
-              >
-                {row.id !== null && <SubjectMark id={row.id} />}
-                {row.name}
-                <span class="num text-[11px] text-fg-3"><SlidingNumber value={row.topics} /></span>
-                {row.late > 0 && <span class="size-1.5 rounded-full bg-danger" title={msg.lateTitle(row.late)} />}
-              </button>
-            ),
-          )}
-        </nav>
+        <div class="border-b border-line px-5 py-3" data-tip="prev-subject next-subject">
+          <div class="sm:max-w-sm">
+            <SubjectFilter
+              value={selected}
+              choices={[{ id: null, name: common.all, topics: questions.length, late: 0 }, ...areas.filter((r) => r.id !== null)]}
+              onChange={showSubject}
+            />
+          </div>
+        </div>
       )}
 
       {questions.length === 0 ? (
