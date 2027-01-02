@@ -497,10 +497,21 @@ const activate = (db: Database, id: number, today: string) =>
   db.exec({ sql: 'UPDATE subjects SET activated_on = ? WHERE id = ? AND activated_on IS NULL', bind: [today, id] });
 
 /** Starting keeps in the cycle what the plan holds, in order, and queues the rest; stopping forgets the queue and the dates. */
-function writePlan(db: Database, start: string | null) {
+function writePlan(db: Database, start: string | null, today: string) {
   db.exec({ sql: 'UPDATE student_profile SET plan_start = ? WHERE id = 1', bind: [start] });
-  db.exec('UPDATE subjects SET activated_on = NULL, active_days = 0');
+  // How long each subject has been studied outlives the plan.
+  db.exec({
+    sql: `UPDATE subjects SET active_days = active_days + max(0, CAST(julianday(?) - julianday(activated_on) AS INTEGER))
+          WHERE activated_on IS NOT NULL`,
+    bind: [today],
+  });
+  db.exec('UPDATE subjects SET activated_on = NULL');
   if (start === null) return;
+  db.exec({
+    sql: `UPDATE subjects SET active_days = max(active_days, coalesce(
+            CAST(julianday(?) - julianday((SELECT min(date) FROM activities WHERE subject_id = subjects.id)) AS INTEGER), 0))`,
+    bind: [start],
+  });
   for (const subject of orderedSubjects(db).filter(isActive).slice(0, activeCap(start, start))) activate(db, subject.id, start);
 }
 
@@ -508,7 +519,7 @@ export function setPlan(db: Database, on: boolean, today: string) {
   if (!isDay(today)) throw new Error(msg.badPlanDate);
   db.transaction(() => {
     if (on && SLICES.profile(db).plan_start !== null) return;
-    writePlan(db, on ? today : null);
+    writePlan(db, on ? today : null, today);
   });
 }
 
@@ -744,7 +755,7 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
       if (!isNameTaken(orderedSubjects(db), name)) addSubject(db, name);
     }
     if (queued.length === 0) return;
-    writePlan(db, today);
+    writePlan(db, today, today);
     for (const subject of orderedSubjects(db)) {
       if (queued.some((name) => normalize(name) === normalize(subject.name))) queueSubject(db, subject.id, today);
     }

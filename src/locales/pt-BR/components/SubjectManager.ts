@@ -6,7 +6,7 @@ const pt: typeof en = {
   startPlan: 'Iniciar plano',
   stopPlan: 'Encerrar plano',
   stopQuestion: 'Encerrar o plano?',
-  stopWarning: 'Todas as matérias voltam ao ciclo, e as datas do plano são esquecidas.',
+  stopWarning: 'Todas as matérias voltam ao ciclo, e o Dia 1 do plano é esquecido.',
   preEdital: 'Pré-edital',
   postEdital: 'Pós-edital',
   planStatus: (day: number, active: number, cap: number) => `dia ${day} · ${active} de ${cap} ativas`,
@@ -18,9 +18,10 @@ const pt: typeof en = {
   activateTip: 'Colocar no ciclo',
   splitOf: (name: string) => `Teoria e questões de ${name}`,
   planAbout: 'Sobre o plano progressivo',
-  planHelp: (core: number, days: number, full: number) =>
-    `As matérias guardadas para depois esperam numa fila e não recebem tempo no ciclo. O plano comporta ${core} matérias ativas nos primeiros ${days} dias e ${full} depois. Ele oferece a próxima quando você está em dia, e você sempre pode ativar uma à mão.`,
-  lessonsHelp: 'No pré-edital, cada leitura concluída permite que o plano ofereça mais uma matéria. A contagem também move a meta de teoria para questões.',
+  planHelp: (core, days, roster, full) =>
+    `Matérias guardadas para depois esperam numa fila e não recebem tempo no ciclo. Os primeiros ${days} dias são de até ${core} matérias básicas. Depois, o plano as oferece em lotes enquanto você mantém o ritmo, até ${roster}, e comporta ${full}. Você sempre pode ativar uma manualmente.`,
+  lessonsHelp: 'As aulas lidas levam a meta da teoria para as questões mais rápido que o tempo sozinho.',
+  earlyQuestion: 'Incluir antes da hora?',
   pointsHelp: 'Quantos pontos a disciplina vale na prova. Pontos vezes peso definem a ênfase, quando você a calcula.',
   weightHelp: 'Quanto vale cada ponto da disciplina. Sem pontos, o peso sozinho define a ênfase, quando você a calcula.',
   showQueued: (n: number) => `Mostrar matérias guardadas para depois (${n})`,
