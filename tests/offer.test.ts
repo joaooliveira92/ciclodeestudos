@@ -5,6 +5,8 @@ import { nextOffer } from '../src/domain/offer';
 // Monday 2026-01-05, with an hour planned every day. TODAY is Day 71, in the first batch.
 const START = '2026-01-05';
 const TODAY = '2026-03-16';
+const DAY_28 = '2026-02-01';
+const DAY_29 = '2026-02-02';
 const DAY_60 = '2026-03-05';
 const DAY_61 = '2026-03-06';
 const DAY_151 = '2026-06-04';
@@ -48,9 +50,23 @@ describe('the batch the plan offers', () => {
     expect(offer({ subjects: [subject(1, START)] })).toBeNull();
   });
 
-  it('holds everything back for the first 60 days', () => {
-    expect(offer({ studyLog: [] }, DAY_60)?.blocked).toEqual({ kind: 'core', day: 61 });
-    expect(offer({}, DAY_61)?.blocked).toBeNull();
+  it('offers nothing before 28 days of the plan', () => {
+    expect(offer({}, DAY_28)?.blocked).toEqual({ kind: 'core', day: 29 });
+  });
+
+  it('offers one core subject at a time from day 29, to whoever keeps up', () => {
+    const log = studied(300, 1, 2, 3, 4, 5, 6).map((e) => ({ ...e, date: DAY_28 }));
+    const result = offer({ studyLog: log }, DAY_29);
+    expect(result).toMatchObject({ blocked: null, holdback: null });
+    expect(names(result)).toEqual(['S7']);
+    expect(offer({ studyLog: [] }, DAY_60)?.blocked).toEqual({ kind: 'pace', percent: 0 });
+  });
+
+  it('stops the core at 8 until the first batch', () => {
+    const eight = [...range(1, 8, START), ...range(9, 12, null)];
+    expect(offer({ subjects: eight }, DAY_28)?.blocked).toEqual({ kind: 'schedule', day: 61 });
+    expect(offer({ subjects: eight }, DAY_60)?.blocked).toEqual({ kind: 'schedule', day: 61 });
+    expect(names(offer({ subjects: eight }, DAY_61))).toEqual(['S9']);
   });
 
   it('waits for the next batch once the roster is reached, and grows it to 18', () => {

@@ -5,7 +5,7 @@ const pt: typeof en = {
   activate: (name) => `Incluir ${name} no ciclo`,
   activateBatch: (count) => `Incluir ${count} matérias no ciclo`,
   next: (name) => `Próxima da fila: ${name}.`,
-  core: (day) => `Os primeiros dias são das matérias básicas: novas são sugeridas a partir do dia ${day}.`,
+  core: (day) => `Os primeiros dias são para firmar o ritmo: novas matérias são sugeridas a partir do dia ${day}.`,
   exam: 'No pós-edital nenhuma matéria nova entra.',
   schedule: (day) => `O próximo lote é no dia ${day}.`,
   scheduleDone: 'Os lotes programados acabaram: inclua outras manualmente.',

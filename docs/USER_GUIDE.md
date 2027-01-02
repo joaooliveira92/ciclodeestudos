@@ -139,14 +139,14 @@ reviews and sessions work as usual. Start or stop it at the top of `Manage subje
 8 subjects, in order of study, in the cycle. Any others, and new ones, wait in the queue until you press `Activate`. A row's menu has `Study later`, which moves one back to
 the queue; a moon marks the subjects waiting there. A subject activated again resumes the days it had in the cycle.
 
-The first 60 days of the plan are for the core: up to 8 subjects, and none is offered. From day 61 the plan offers
-the queue in batches, bringing the cycle to 9 subjects, then 12 on day 91, 15 on day 121 and 18 on day 151. Beyond 18,
+The first 60 days of the plan are for the core: up to 8 subjects. From day 29 the plan offers one queued subject at a
+time until there are 8. From day 61 it offers the queue in batches, bringing the cycle to 9 subjects, then 12 on day 91, 15 on day 121 and 18 on day 151. Beyond 18,
 add them by hand. The plan holds 22; `Activate` asks before going past a limit (8 in the core days), and, from 5
 active subjects on, before adding one the plan would not add yet. While it is on, the cycle is shared by the active
 subjects, and the typed number of subjects is left aside. Stopping and restarting the plan keeps how long each subject
 has been studied; Day 1 starts over.
 
-The plan offers its batch on `Today` and in `Manage subjects`, where it also says what is missing. An offer needs, over
+The plan makes its offer on `Today` and in `Manage subjects`, where it also says what is missing. An offer needs, over
 the last 28 days, 80% of the planned time studied on active subjects and every one of them studied. The post-notice
 [phase](#study-phase) offers none; `Activate` still works by hand.
 

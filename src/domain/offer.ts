@@ -6,14 +6,14 @@ import type { AppState } from '../db/types';
 import { isActive } from './calc';
 import { addDays, totalHours } from './calendar';
 import { phaseDays } from './phase';
-import { CORE_DAYS, isQueued, nextBatchDay, planDay, scheduledRoster } from './plan';
+import { CORE_CAP, CORE_DAYS, isQueued, nextBatchDay, planDay, scheduledRoster } from './plan';
 
 /** How far back consistency is judged. */
 export const PACE_DAYS = 28;
 /** The share of the planned time that counts as keeping up, in percent. */
 export const PACE_PERCENT = 80;
 export type OfferBlock =
-  /** The first days are for the core subjects; batches start on `day`. */
+  /** The plan is too new to judge the pace; offers start on `day`. */
   | { kind: 'core'; day: number }
   | { kind: 'exam' }
   /** This batch is in the cycle. `day`: when the next one is due, null once the last one was. */
@@ -46,7 +46,7 @@ export function nextOffer({ subjects, profile, days, studyLog }: Read, today: st
   const held = (): OfferBlock | null => {
     // A sprint takes up nothing new.
     if (phase === 'post') return { kind: 'exam' };
-    if (day <= CORE_DAYS) return { kind: 'core', day: CORE_DAYS + 1 };
+    if (day <= PACE_DAYS) return { kind: 'core', day: PACE_DAYS + 1 };
 
     const earliest = addDays(today, 1 - PACE_DAYS);
     const from = earliest > start ? earliest : start;
@@ -66,8 +66,9 @@ export function nextOffer({ subjects, profile, days, studyLog }: Read, today: st
   };
 
   const holdback = held();
-  const due = scheduledRoster(day) - active.length;
-  const waiting = holdback?.kind !== 'core' && holdback?.kind !== 'exam' && due <= 0;
+  // The core fills one subject at a time; after it, the schedule sets the batches.
+  const due = day <= CORE_DAYS ? Math.min(1, CORE_CAP - active.length) : scheduledRoster(day) - active.length;
+  const waiting = holdback?.kind !== 'exam' && due <= 0;
   return {
     subjects: queue.slice(0, Math.max(1, due)).map(({ id, name }) => ({ id, name })),
     blocked: waiting ? { kind: 'schedule', day: nextBatchDay(day) } : holdback,
