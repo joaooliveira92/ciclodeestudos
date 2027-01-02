@@ -60,8 +60,11 @@ describe('progressive plan', () => {
     repo.queueSubject(db, id, DAY_61);
     repo.activateSubject(db, id, DAY_61);
     expect(subjects()[0]).toMatchObject({ activated_on: DAY_61, active_days: 59 });
+    // Stopping and restarting the plan keeps the age: 59 days before the queue and none since.
     repo.setPlan(db, false, DAY_61);
-    expect(subjects()[0].active_days).toBe(0);
+    expect(subjects()[0].active_days).toBe(59);
+    repo.setPlan(db, true, DAY_61);
+    expect(subjects()[0].active_days).toBe(59);
   });
 
   it('holds 8 subjects for 60 days and 22 after, unless confirmed', () => {

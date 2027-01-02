@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Activity, AppState, Subject, SubjectProgress } from '../src/db/types';
+import type { Activity, AppState, QuestionTopic, Subject, SubjectProgress } from '../src/db/types';
 import { emptyProgress } from '../src/domain/progress';
 import { studySplits, theoryTarget } from '../src/domain/split';
+import { ROUND_COUNT } from '../src/db/types';
 
 const START = '2026-01-01';
 const DAY_100 = '2026-04-10';
@@ -13,24 +14,44 @@ const lessons = (id: number, current: number, total: number): SubjectProgress =>
 const session = (subject_id: number, minutes: number, questions_total: number | null, date = DAY_100) =>
   ({ subject_id, minutes, questions_total, date }) as Activity;
 
-const splits = (given: Partial<{ subjects: Subject[]; progress: SubjectProgress[]; activities: Activity[]; exam: string; plan: string | null; phase: 'pre' | 'post' }>, today = DAY_100) =>
+const splits = (given: Partial<{ subjects: Subject[]; progress: SubjectProgress[]; activities: Activity[]; questions: QuestionTopic[]; exam: string; plan: string | null; phase: 'pre' | 'post' }>, today = DAY_100) =>
   studySplits(
     {
       profile: { plan_start: given.plan === undefined ? START : given.plan, exam_date: given.exam ?? null, study_phase: given.phase ?? 'pre' } as AppState['profile'],
       subjects: given.subjects ?? [subject(1, START)],
       progress: given.progress ?? [],
       activities: given.activities ?? [],
+      questions: given.questions ?? [],
+      mockExams: [],
+      config: { accuracy_target: 85, review_gaps: [1, 7, 30, 40] } as AppState['config'],
     },
     today,
   );
 
 describe('theory and questions', () => {
-  it('start at 70/30 and follow the lessons read, whatever the age', () => {
+  it('start at 70/30 and move with lessons read, up to twice as fast as age', () => {
     expect([theoryTarget(0, 'pre'), theoryTarget(0.5, 'pre'), theoryTarget(1, 'pre'), theoryTarget(3, 'pre')]).toEqual([70, 50, 30, 30]);
     const old = subject(1, START);
     const late = subject(2, DAY_100);
-    const targets = splits({ subjects: [old, late], progress: [lessons(1, 9, 10)] });
+    const targets = splits({ subjects: [old, late], progress: [lessons(1, 9, 10), lessons(2, 10, 10)] });
     expect([targets.get(1)!.target, targets.get(2)!.target]).toEqual([34, 70]);
+    // None read holds nothing back: age alone moves it.
+    expect(splits({ subjects: [old], progress: [lessons(1, 0, 10)] }).get(1)!.target).toBe(37);
+  });
+
+  it('give theory back while accuracy stalls below the target, naming the weak topics', () => {
+    const answered = (date: string, correct: number, topic_id: number | null = null) =>
+      ({ subject_id: 1, minutes: 60, date, topic_id, review_round: null, questions_total: 20, questions_correct: correct }) as Activity;
+    const round = { date: null, total: null, correct: null };
+    const topics = [{ id: 5, topic: 'Taxes', priority: 'medium', subject_id: 1, accuracy_target: null, rounds: Array.from({ length: ROUND_COUNT }, () => round) }] as QuestionTopic[];
+    const of = (before: number, recent: number, phase: 'pre' | 'post' = 'pre') =>
+      splits({ subjects: [subject(1, START)], questions: topics, phase, activities: [answered('2026-03-01', before), answered(DAY_100, recent, 5)] }).get(1)!;
+    expect(of(18, 10)).toMatchObject({ target: 47, review: { weak: ['Taxes'] } });
+    expect(of(10, 10).target).toBe(47);
+    // Rising, or fine already, changes nothing.
+    expect(of(10, 16)).not.toHaveProperty('review');
+    expect(of(20, 18)).not.toHaveProperty('review');
+    expect(of(18, 10, 'post')).not.toHaveProperty('review');
   });
 
   it('follow the subject’s own age when no lessons are counted', () => {

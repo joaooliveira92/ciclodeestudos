@@ -90,7 +90,7 @@ The cycle is in one of two phases, shown on `Today` and on `Study Cycle`. A new 
 | Theory | 70% down to 30% | At most 30%, none in the last 14 days |
 | Reviews | Fall due on the [review intervals](#question-tracker) | None falls due |
 | A subject's share | Emphasis | Emphasis, what is left to cover and recent accuracy |
-| Progressive plan | Offers subjects as readings are finished | Every queued subject joins the cycle |
+| Progressive plan | Offers subjects in batches from day 61 | Every queued subject joins the cycle |
 
 The phase never changes by itself. With the exam less than 100 days away, the app asks you to review the switch;
 `Notice published: switch to post-notice…` does it at any time, and needs an exam date of today or later. With 100 days
@@ -132,21 +132,25 @@ reviews and sessions work as usual. Start or stop it at the top of `Manage subje
 8 subjects, in order of study, in the cycle. Any others, and new ones, wait in the queue until you press `Activate`. A row's menu has `Study later`, which moves one back to
 the queue; a moon marks the subjects waiting there. A subject activated again resumes the days it had in the cycle.
 
-The plan holds 8 active subjects in its first 60 days and 22 after; `Activate` asks before going past that. While it
-is on, the cycle is shared by the active subjects, and the typed number of subjects is left aside.
+The first 60 days of the plan are for the core: up to 8 subjects, and none is offered. From day 61 the plan offers
+the queue in batches, bringing the cycle to 9 subjects, then 12 on day 91, 15 on day 121 and 18 on day 151. Beyond 18,
+add them by hand. The plan holds 22; `Activate` asks before going past a limit (8 in the core days), and, from 5
+active subjects on, before adding one the plan would not add yet. While it is on, the cycle is shared by the active
+subjects, and the typed number of subjects is left aside. Stopping and restarting the plan keeps how long each subject
+has been studied; Day 1 starts over.
 
-The plan offers the first subject of the queue, on `Today` and in `Manage subjects`, where it also says what is
-missing. An offer needs, over the last 28 days, 80% of the planned time studied on active subjects and every one of
-them studied. It also needs a finished reading for each subject added: `Lessons read` up to the total, typed on each
-active subject's row in `Manage subjects`. Switching to the post-notice [phase](#study-phase) activates every queued
-subject. One added after that waits in the queue, as the study phase card says, until you press `Activate`.
+The plan offers its batch on `Today` and in `Manage subjects`, where it also says what is missing. An offer needs, over
+the last 28 days, 80% of the planned time studied on active subjects and every one of them studied. The post-notice
+[phase](#study-phase) offers none; `Activate` still works by hand.
 
 Each subject of the cycle has an aim for theory and questions, shown on `Today` for the subject to study and, in
-`Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% as its
-lessons are read. With no lessons counted it slides over the 120 days since the subject joined the plan, or since its
-first session without one. The post-notice phase holds theory lower. Beside the aim is the split of the last 30 days,
-where a session saved without question counts, or with none answered, is theory. It is advice: the block's length
-doesn't change.
+`Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% over
+the 120 days since the subject joined the plan, or since its first session without one. `Lessons read`, typed on the
+subject's row, can make it slide up to twice as fast. In the pre-notice phase, when the accuracy of the last 30 days is
+below the subject's target and no better than in the 30 days before (with at least 10 answers in each), the aim gets 10
+points of theory back and names up to three weak topics to review. The post-notice phase holds theory lower. Beside the
+aim is the split of the last 30 days, where a session saved without question counts, or with none answered, is theory.
+It is advice: the block's length doesn't change.
 
 The `Tax` area starts with the plan on: Tax Law, General Accounting, Portuguese Language, Constitutional Law,
 Administrative Law, and Logical and Mathematical Reasoning in the cycle, and Statistics, Auditing and Data Analysis

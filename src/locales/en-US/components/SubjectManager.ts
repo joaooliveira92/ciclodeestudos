@@ -5,7 +5,7 @@ export default {
   startPlan: 'Start plan',
   stopPlan: 'Stop plan',
   stopQuestion: 'Stop the plan?',
-  stopWarning: 'Every subject goes back into the cycle, and the plan’s dates are forgotten.',
+  stopWarning: 'Every subject goes back into the cycle, and the plan’s Day 1 is forgotten.',
   preEdital: 'Pre-notice (pré-edital)',
   postEdital: 'Post-notice (pós-edital)',
   planStatus: (day: number, active: number, cap: number) => `day ${day} · ${active} of ${cap} active`,
@@ -17,9 +17,10 @@ export default {
   activateTip: 'Bring it into the cycle',
   splitOf: (name: string) => `Theory and questions of ${name}`,
   planAbout: 'About the progressive plan',
-  planHelp: (core: number, days: number, full: number) =>
-    `Subjects saved for later wait in a queue and get no time in the cycle. The plan holds ${core} active subjects in its first ${days} days and ${full} after. It offers the next one when you are keeping up, and you can always activate one by hand.`,
-  lessonsHelp: 'In the pre-notice phase, each finished reading lets the plan offer one more subject. The count also moves the aim from theory towards questions.',
+  planHelp: (core: number, days: number, roster: number, full: number) =>
+    `Subjects saved for later wait in a queue and get no time in the cycle. The first ${days} days are for up to ${core} core subjects. After that the plan offers them in batches while you keep up, up to ${roster}, and holds ${full}. You can always activate one by hand.`,
+  lessonsHelp: 'Lessons read move the aim from theory towards questions faster than time alone.',
+  earlyQuestion: 'Add it early?',
   pointsHelp: 'How many points the subject is worth in the exam. Points times weight sets the emphasis, when you calculate it.',
   weightHelp: 'How much each point of the subject counts. Without points, the weight alone sets the emphasis, when you calculate it.',
   showQueued: (n: number) => `Show subjects saved for later (${n})`,

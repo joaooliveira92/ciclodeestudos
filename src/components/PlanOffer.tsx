@@ -8,14 +8,14 @@ const msg = messages(en, pt);
 /** Names shown before the rest are only counted. */
 const NAMED = 3;
 
-function why(block: OfferBlock) {
+export function whyHeld(block: OfferBlock) {
   switch (block.kind) {
-    case 'limit':
-      return msg.limit(block.cap);
+    case 'core':
+      return msg.core(block.day);
     case 'exam':
       return msg.exam;
-    case 'reading':
-      return block.tracked ? msg.reading : msg.untracked;
+    case 'schedule':
+      return block.day === null ? msg.scheduleDone : msg.schedule(block.day);
     case 'pace':
       return msg.pace(PACE_PERCENT, PACE_DAYS, block.percent);
     case 'unstudied':
@@ -23,21 +23,22 @@ function why(block: OfferBlock) {
   }
 }
 
-/** The subject the plan offers next, with the button that takes it, or what holds it back. */
-export function PlanOffer({ offer, onActivate }: { offer: Offer; onActivate: (id: number) => void }) {
-  const { subject, blocked } = offer;
+/** The batch the plan offers next, with the button that takes it, or what holds it back. */
+export function PlanOffer({ offer, onActivate }: { offer: Offer; onActivate: (ids: number[]) => void }) {
+  const { subjects, blocked } = offer;
+  const names = subjects.map((s) => s.name);
   if (blocked) {
     return (
       <p class="text-xs text-fg-2">
-        {msg.next(subject.name)} {why(blocked)}
+        {msg.next(names[0])} {whyHeld(blocked)}
       </p>
     );
   }
   return (
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="min-w-0 font-medium">{msg.ready(subject.name)}</p>
-      <button type="button" class="btn-primary" onClick={() => onActivate(subject.id)}>
-        {msg.activate(subject.name)}
+      <p class="min-w-0 font-medium">{msg.ready(names.join(', '), names.length)}</p>
+      <button type="button" class="btn-primary" onClick={() => onActivate(subjects.map((s) => s.id))}>
+        {names.length === 1 ? msg.activate(names[0]) : msg.activateBatch(names.length)}
       </button>
     </div>
   );
