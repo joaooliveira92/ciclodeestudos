@@ -61,7 +61,7 @@ import { messages } from '../i18n/locale';
 import en from '../locales/en-US/db/repository';
 import pt from '../locales/pt-BR/db/repository';
 import { STORAGE_ID } from '../i18n/storage';
-import { curriculum, editCatalog, isLinked, joinCycle, leaveCycle, restoreCatalog, writeOrder } from './catalog';
+import { curriculum, editCatalog, isLinked, joinCycle, leaveCycle, replaceNoticeAreas, restoreCatalog, writeOrder } from './catalog';
 import { insert, rows } from './sql';
 import legacy from '../locales/pt-BR/legacy';
 
@@ -410,6 +410,7 @@ export function migrate(db: Database) {
     limitStoredNumbers(db);
     completeActivities(db);
     if (fresh) restoreCatalog(db);
+    else replaceNoticeAreas(db);
   });
   renameStoredValues(db);
 }

@@ -4,8 +4,8 @@ import * as repo from '../src/db/repository';
 import type { CatalogOp } from '../src/db/types';
 import { normalize } from '../src/domain/catalog';
 import { areaSubjects, inSyllabusOrder, subjectImpact, topicTree } from '../src/domain/curriculum';
-import editais from '../src/locales/pt-BR/editais';
 import seed from '../src/locales/pt-BR/seed';
+import * as defined from '../src/locales/pt-BR/subjects';
 
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
@@ -37,7 +37,7 @@ function studied() {
 }
 
 describe('default catalog', () => {
-  it('seeds the five tracks, with shared subjects held once and four to six topics each', () => {
+  it('seeds the five tracks, with shared subjects held once and four topics or more each', () => {
     const { areas, subjects, links, topics } = state().catalog;
     expect(areas.slice(0, 5).map((a) => a.slug)).toEqual(['area-fiscal', 'tribunais', 'magistratura-e-procuradorias', 'area-legislativa', 'tecnologia-da-informacao']);
     expect(new Set(subjects.map((s) => s.name.toLowerCase())).size).toBe(subjects.length);
@@ -46,7 +46,6 @@ describe('default catalog', () => {
       for (const { subject } of examined(slug)) {
         const count = topics.filter((t) => t.subject_id === subject.id).length;
         expect(count, subject.name).toBeGreaterThanOrEqual(4);
-        expect(count, subject.name).toBeLessThanOrEqual(6);
       }
     }
     expect(links.every((l) => l.default_weight > 0)).toBe(true);
@@ -54,16 +53,15 @@ describe('default catalog', () => {
     expect([state().subjects, state().questions]).toEqual([[], []]);
   });
 
-  it('seeds the careers of the exam notices, each subject name holding one syllabus', () => {
-    const names = new Map<string, unknown>();
-    for (const { subject } of editais.flatMap((a) => a.subjects)) {
-      expect(names.get(subject.name) ?? subject, subject.name).toBe(subject);
-      names.set(subject.name, subject);
-      // Nor may it be a name the rest of the seed already uses.
-      expect(seed.flatMap((a) => a.subjects).every((s) => s.subject === subject || s.subject.name !== subject.name), subject.name).toBe(true);
+  it('seeds one subject per discipline, and every area it names', () => {
+    const subjects = Object.values(defined);
+    const names = new Set(seed.flatMap((a) => a.subjects).map((s) => s.subject));
+    for (const subject of subjects) {
+      expect(names.has(subject), subject.name).toBe(true);
       expect(new Set(subject.topics.map(normalize)).size, subject.name).toBe(subject.topics.length);
       expect(subject.topics.every((t) => t !== ''), subject.name).toBe(true);
     }
+    for (const subject of names) expect([...names].filter((s) => s.name === subject.name).every((s) => s.topics.length === subject.topics.length), subject.name).toBe(true);
     expect(new Set(seed.map((a) => a.slug)).size).toBe(seed.length);
     const { catalog } = state();
     expect(catalog.areas).toHaveLength(seed.length);
@@ -71,6 +69,26 @@ describe('default catalog', () => {
       const { id } = catalog.areas.find((a) => a.slug === slug)!;
       expect(areaSubjects(catalog, id), slug).toHaveLength(subjects.length);
     }
+  });
+
+  it('replaces the areas of single exam notices, keeping what the student took up', () => {
+    const old = (name: string, inCycle: number | null) => {
+      db.exec({ sql: 'INSERT INTO subjects (name, is_custom, in_cycle) VALUES (?, 0, ?)', bind: [name, inCycle] });
+      return Number(db.selectValue('SELECT last_insert_rowid()'));
+    };
+    db.exec("INSERT INTO exam_areas (name, slug, is_custom) VALUES ('BNDES – Analista: Direito', 'bndes-direito', 0)");
+    const areaId = Number(db.selectValue('SELECT last_insert_rowid()'));
+    for (const id of [old('Direito Civil (BNDES)', null), old('Direito Penal (BNDES)', 1)]) {
+      db.exec({ sql: 'INSERT INTO area_subjects (area_id, subject_id) VALUES (?, ?)', bind: [areaId, id] });
+    }
+    edit({ type: 'deleteArea', id: area('psicologia').id });
+    repo.migrate(db);
+    const { catalog } = state();
+    expect(area('bndes-direito')).toBeUndefined();
+    expect(area('psicologia')).toBeDefined();
+    const names = catalog.subjects.map((s) => s.name);
+    expect(names).not.toContain('Direito Civil (BNDES)');
+    expect(names).toContain('Direito Penal (BNDES)');
   });
 
   it('is not written again over what the student changed', () => {

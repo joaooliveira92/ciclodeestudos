@@ -5,7 +5,7 @@ import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/db/repository';
 import pt from '../locales/pt-BR/db/repository';
-import seed from '../locales/pt-BR/seed';
+import seed, { fields } from '../locales/pt-BR/seed';
 import { insert, lastId, rows, run } from './sql';
 import type { CatalogOp, Curriculum, CatalogSubject, CatalogTopic, ExamArea, AreaSubject } from './types';
 
@@ -302,11 +302,12 @@ function deleteSubject(db: Database, id: number, moveTo?: number) {
 /**
  * Writes the default catalog. On a fresh database that is all of it; asked for again, it adds what is missing
  * and gives the default areas their names and weights back, leaving everything else as it is.
+ * With `keepTopics`, the subjects already there get none of the topics they lack.
  */
-export function restoreCatalog(db: Database) {
+export function restoreCatalog(db: Database, list = seed, keepTopics = false) {
   const subjectIds = new Map(allSubjects(db).map((s) => [normalize(s.name), s.id]));
-  const filled = new Set<number>();
-  for (const area of seed) {
+  const filled = new Set<number>(keepTopics ? subjectIds.values() : []);
+  for (const area of list) {
     let areaId = areas(db).find((a) => a.slug === area.slug)?.id;
     const taken = areas(db).some((a) => a.id !== areaId && normalize(a.name) === normalize(area.name));
     if (areaId === undefined) {
@@ -338,6 +339,27 @@ export function restoreCatalog(db: Database) {
       }
     }
   }
+}
+
+/**
+ * Replaces the default areas that stood for one post of one exam notice (CVM, BNDES, Banco Central) with the
+ * fields that cover them. A subject of theirs the student took up, added to or linked elsewhere stays.
+ */
+export function replaceNoticeAreas(db: Database) {
+  const notice = "is_custom = 0 AND (slug GLOB 'cvm-*' OR slug GLOB 'bndes-*' OR slug GLOB 'bcb-*')";
+  if (rows(db, `SELECT 1 FROM exam_areas WHERE ${notice}`).length === 0) return;
+  run(db, `DELETE FROM exam_areas WHERE ${notice}`);
+  const unused = `SELECT id FROM subjects WHERE is_custom = 0 AND in_cycle IS NULL
+    AND (name GLOB '* (CVM*)' OR name GLOB '* (BNDES*)' OR name GLOB '* (BCB)')
+    AND id NOT IN (SELECT subject_id FROM area_subjects)
+    AND id NOT IN (SELECT subject_id FROM activities WHERE subject_id IS NOT NULL)
+    AND id NOT IN (SELECT subject_id FROM topics WHERE is_custom = 1 AND subject_id IS NOT NULL)`;
+  for (const { id } of rows<{ id: number }>(db, unused)) {
+    // Topics first: deleting the subject would only unassign them.
+    run(db, 'DELETE FROM topics WHERE subject_id = ?', id);
+    run(db, 'DELETE FROM subjects WHERE id = ?', id);
+  }
+  restoreCatalog(db, fields, true);
 }
 
 type Ops = { [K in CatalogOp['type']]: (db: Database, op: Extract<CatalogOp, { type: K }>) => void };
