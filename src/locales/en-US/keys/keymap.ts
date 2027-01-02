@@ -36,6 +36,7 @@ export default {
     'row-delete': 'Delete the topic',
     'row-priority': 'Change the priority',
     'row-record': 'Record the next result',
+    'row-history': 'See the topic’s history',
     'row-menu': 'Open the actions menu',
     'row-move-down': 'Move the subject down',
     'row-move-up': 'Move the subject up',

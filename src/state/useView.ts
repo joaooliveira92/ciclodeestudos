@@ -10,15 +10,17 @@ const PAGES = ['today', ...PROGRESS_VIEWS, ...ACTIVITY_VIEWS, ...ACTIVITY_FORMS,
 
 export type View = 'cycle' | 'questions' | (typeof PAGES)[number];
 
-/** `#questions/3` opens the questions of subject 3, `#statistics/3` its statistics, `#activity/3` activity 3. */
+/** `#questions/3` opens the questions of subject 3, `#statistics/3` its statistics, `#activity/3` activity 3,
+ * `#history/3/7` the history of topic 7 of subject 3. */
 function fromHash() {
-  const [written, argument] = location.hash.slice(1).split('/');
+  const [written, argument, topic] = location.hash.slice(1).split('/');
   const name = (legacy.views as Record<string, string>)[written] ?? written;
   const view: View = name === 'questions' ? name : (PAGES.find((v) => v === name) ?? 'cycle');
-  const narrows = view === 'questions' || view === 'statistics';
+  const narrows = view === 'questions' || view === 'statistics' || view === 'history';
   return {
     view,
     subjectId: narrows && argument ? Number(argument) : null,
+    topicId: view === 'history' && topic ? Number(topic) : null,
     activityId: view === 'activity' ? Number(argument) : null,
   };
 }

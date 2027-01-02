@@ -18,15 +18,25 @@ import pt from '../locales/pt-BR/components/ActivityHistory';
 
 const msg = messages(en, pt);
 
-export function ActivityHistory({ activities }: { activities: Activity[] }) {
+interface Props {
+  activities: Activity[];
+  /** From the address: what the filters start on. */
+  subjectId: number | null;
+  topicId: number | null;
+}
+
+export function ActivityHistory({ activities, ...asked }: Props) {
   const { subjects, questions } = useContext(Catalog);
   const today = useToday();
-  const [subject, setSubject] = useState('');
-  const [topic, setTopic] = useState('');
+  const [subject, setSubject] = useState(String(asked.subjectId ?? ''));
+  const [topic, setTopic] = useState(String(asked.topicId ?? ''));
   // Null follows the last two weeks, also past midnight.
   const [fromChosen, setFrom] = useState<string | null>(null);
   const [toChosen, setTo] = useState<string | null>(null);
-  const from = fromChosen ?? addDays(today, -13);
+  // A topic asked for by the address is shown from its first activity, however old.
+  const recent = addDays(today, -13);
+  const first = activities.reduce((date, a) => (a.topic_id === asked.topicId && a.date < date ? a.date : date), recent);
+  const from = fromChosen ?? (asked.topicId === null ? recent : first);
   const to = toChosen ?? today;
 
   const subjectId = subjects.find((s) => String(s.id) === subject)?.id;
