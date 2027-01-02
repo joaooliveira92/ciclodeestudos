@@ -5,7 +5,7 @@ import { useThumb } from '../state/useThumb';
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts';
 import type { StudyLogEntry, Subject } from '../db/types';
 import { formatDate, formatDayMonth } from '../domain/date';
-import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
+import { formatDecimal, formatMinutes, unit } from '../domain/format';
 import { chartSlots } from '../domain/subjectColor';
 import { coloured, customPeriod, periodOf, stepPeriod, studyTime, timeline, unitFor, type Grain, type Unit } from '../domain/tracking';
 import { useToday } from '../state/useToday';
@@ -33,7 +33,6 @@ function ticksTo(max: number) {
   return Array.from({ length: Math.max(1, Math.ceil(max / step)) + 1 }, (_, i) => i * step);
 }
 
-const time = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} ${unit.minute}`;
 const hours = (minutes: number) => (minutes && minutes < 60 ? `${minutes}${unit.minute}` : `${formatDecimal(minutes / 60)}${unit.hour}`);
 
 const MONTH = localized((locale) => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric', timeZone: 'UTC' }));
@@ -123,7 +122,7 @@ function PeriodNav({ period, total }: { period: Period; total: number }) {
       </button>
       <p class="min-w-0 text-center" aria-live="polite">
         <span class="num block font-semibold first-letter:uppercase">{period.label}</span>
-        <span class="num block text-xs text-fg-2">{msg.inTotal(time(total))}</span>
+        <span class="num block text-xs text-fg-2">{msg.inTotal(formatMinutes(total))}</span>
       </p>
       <button type="button" class="btn size-8 shrink-0 px-0!" aria-label={msg.next} disabled={!period.step} onClick={() => period.step?.(1)}>
         <ChevronRight size={14} aria-hidden="true" />
@@ -264,7 +263,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
   });
   const ticks = ticksTo(Math.max(0, ...data.map((d) => d.total)));
   const studied = data.filter((d) => d.total > 0).reverse();
-  const linesOf = (d: Datum) => [`Total: ${time(d.total)}`, ...series.map((s) => !!d[s.key] && `${s.name}: ${time(d[s.key] as number)}`)];
+  const linesOf = (d: Datum) => [`Total: ${formatMinutes(d.total)}`, ...series.map((s) => !!d[s.key] && `${s.name}: ${formatMinutes(d[s.key] as number)}`)];
 
   const nothing = totals.length === 0 && msg.nothing;
 
@@ -295,7 +294,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
                         {s.name}
                       </span>
                       <span class="num shrink-0 text-xs text-fg-2">
-                        {time(s.minutes)} · {Math.round((s.minutes / sum) * 100)}%
+                        {formatMinutes(s.minutes)} · {Math.round((s.minutes / sum) * 100)}%
                       </span>
                     </div>
                     <div class="mt-1 h-2" aria-hidden="true">
@@ -318,7 +317,7 @@ export function Tracking({ subjects, studyLog }: { subjects: Subject[]; studyLog
           empty={nothing}
           table={{
             head: [msg.heads[unit], 'Total', ...series.map((s) => s.name)],
-            rows: studied.map((d) => [when(d.date), time(d.total), ...series.map((s) => (d[s.key] ? time(d[s.key] as number) : '—'))]),
+            rows: studied.map((d) => [when(d.date), formatMinutes(d.total), ...series.map((s) => (d[s.key] ? formatMinutes(d[s.key] as number) : '—'))]),
           }}
           above={
             <div class="mt-4">

@@ -262,7 +262,7 @@ subjects' shares count in their accuracy like a session's results; what a breakd
 
 `Activities` records net study time for a subject and, if wanted, one of its contents (a topic of `Question
 Tracker`), with its date, start time, duration and notes. Its calendar shows each day's total and count; choosing a
-day lists its activities, and choosing an activity edits or deletes it. `History` groups them by day, over the last
+day lists its activities under that day's totals, and choosing an activity edits or deletes it. `History` groups them by day, over the last
 two weeks by default, filtered by subject, content and dates. The subject and content selectors can register new ones,
 and the edit screen can rename them.
 

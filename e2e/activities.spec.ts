@@ -45,7 +45,7 @@ test('a subject and a topic are registered from the form, and the activity is ed
   const calendar = page.getByRole('region', { name: 'Calendar' });
   await calendar.locator('[aria-current="date"]').click();
   const day = page.getByRole('dialog');
-  await expect(day).toContainText('1 activity · Focus time: 1h 30m · Pauses: — · Efficiency: —');
+  await expect(day).toContainText('Focus time1h 30mEfficiency—Pauses—Activities1');
   await day.getByRole('link', { name: /Subject A/ }).click();
 
   const edit = page.getByRole('region', { name: 'Edit activity' });
@@ -59,10 +59,10 @@ test('a subject and a topic are registered from the form, and the activity is ed
 
   const recent = page.getByRole('list', { name: 'Recent activities' });
   await expect(recent).toContainText('08:15');
-  await expect(recent).toContainText('Subject BTopic 2Pauses: — · Efficiency: —Review the chapter45 min');
+  await expect(recent).toContainText('Subject BTopic 2Pauses —Efficiency —Review the chapter45m');
 
   await page.goto('/#timeline');
-  await expect(page.getByRole('list', { name: 'Time by subject' })).toContainText('45 min · 100%');
+  await expect(page.getByRole('list', { name: 'Time by subject' })).toContainText('45m · 100%');
 
   await page.goto('/#activities');
   await recent.getByRole('link').click();
@@ -83,17 +83,17 @@ test('the history groups by day and filters, and the calendar changes month', as
   await register(page, 'Subject B', '10:00', '30');
 
   const calendar = page.getByRole('region', { name: 'Calendar' });
-  await expect(calendar.locator('[aria-current="date"]')).toHaveAccessibleName(/2 activities, 2h 0m$/);
-  await expect(calendar).toContainText('2h 0m this month.');
+  await expect(calendar.locator('[aria-current="date"]')).toHaveAccessibleName(/2 activities, 2h 00m$/);
+  await expect(calendar).toContainText('2h 00m this month.');
   await calendar.getByRole('button', { name: 'Previous month' }).click();
   await expect(calendar).toContainText('No activities this month.');
   await calendar.getByRole('button', { name: 'Next month' }).click();
-  await expect(calendar).toContainText('2h 0m this month.');
+  await expect(calendar).toContainText('2h 00m this month.');
 
   await page.getByRole('navigation', { name: 'Main navigation' }).filter({ visible: true }).getByRole('link', { name: 'Activities' }).click();
   await page.getByRole('link', { name: /^History/ }).click();
   const history = page.getByRole('region', { name: 'History' });
-  await expect(history.getByRole('status')).toHaveText('2 activities, 2h 0m.');
+  await expect(history.getByRole('status')).toHaveText('2 activities, 2h 00m.');
   await expect(history.getByRole('listitem')).toContainText(['10:00', '07:00']);
   await choose(page.getByRole('complementary', { name: 'Filters' }).getByRole('combobox', { name: 'Subject' }), 'Subject A');
   await expect(history.getByRole('status')).toHaveText('1 activity, 1h 30m.');
@@ -136,7 +136,7 @@ test('the timer leaves pauses out, survives a reload and asks how it went', asyn
   // Started at 12:00 UTC, which is 09:00 in Sao Paulo.
   const recent = page.getByRole('list', { name: 'Recent activities' });
   await expect(recent).toContainText('09:00');
-  await expect(recent).toContainText(/Pauses: 1 \(00:05:0\d\) · Efficiency: 70.\d%Went well12 min/);
+  await expect(recent).toContainText(/Pauses 1 \(5m\)Efficiency 70.\d%Went well12m/);
 });
 
 test('the tracking views step through periods and take custom dates', async ({ page }) => {
@@ -195,7 +195,7 @@ test('the questions of a session are recorded and count in the statistics', asyn
   await expect(form.getByRole('alert')).toHaveText('Correct answers can’t exceed the questions done.');
   await form.getByRole('textbox', { name: 'Correct' }).fill('15');
   await form.getByRole('button', { name: 'Log', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'Recent activities' })).toContainText('Questions done: 20 · Correct: 15 (75.0%)');
+  await expect(page.getByRole('list', { name: 'Recent activities' })).toContainText('Questions 15/20 · 75.0% accuracy');
 
   await page.goto('/#statistics');
   const areas = page.locator('[data-areas]');

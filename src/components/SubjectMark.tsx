@@ -10,7 +10,7 @@ export function SubjectMark({ id, class: className = '' }: { id: number; class?:
   if (slot === undefined) return null;
   return (
     <span
-      class={`inline-block h-3 w-1 shrink-0 rounded-full align-[-1px] ${className}`}
+      class={`inline-block h-[0.72em] w-[3px] shrink-0 rounded-full align-baseline ${className}`}
       style={{ background: `color-mix(in srgb, var(--cat-${slot}) 75%, var(--panel))` }}
       data-subject-color={slot}
       aria-hidden="true"

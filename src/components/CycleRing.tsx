@@ -1,6 +1,6 @@
 import { useContext } from 'preact/hooks';
 import type { CycleItem } from '../domain/calc';
-import { formatDecimal, formatHoursMinutes, unit } from '../domain/format';
+import { formatDecimal, formatMinutes } from '../domain/format';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/CycleRing';
@@ -10,7 +10,6 @@ import { SubjectColors } from './SubjectMark';
 const msg = messages(en, pt);
 
 const RADIUS = 38;
-const time = (minutes: number) => formatHoursMinutes(minutes) ?? `${minutes} ${unit.minute}`;
 
 /** A point of the drawing; the angle is in degrees, clockwise from the top. */
 function at(angle: number, radius: number) {
@@ -72,7 +71,7 @@ export function CycleRing({ items }: { items: CycleItem[] }) {
           })}
         </svg>
         <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <p class="num text-2xl font-semibold">{minutes > 0 ? time(minutes) : items.length}</p>
+          <p class="num text-2xl font-semibold">{minutes > 0 ? formatMinutes(minutes) : items.length}</p>
           <p class="text-xs text-fg-3">{minutes > 0 ? msg.perCycle : msg.subjects(items.length)}</p>
         </div>
       </div>
@@ -84,7 +83,7 @@ export function CycleRing({ items }: { items: CycleItem[] }) {
             <span class="size-3 shrink-0 rounded-full" style={{ background: color }} aria-hidden="true" />
             <span class="min-w-0 flex-1 break-words">{subject.name.trim() || common.noName}</span>
             <span class="num shrink-0 text-xs text-fg-2">
-              {minutes > 0 && `${time(allocated!)} · `}
+              {minutes > 0 && `${formatMinutes(allocated!)} · `}
               {formatDecimal(Math.round(share * 1000) / 10)}%
             </span>
           </li>

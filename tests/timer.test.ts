@@ -70,7 +70,7 @@ describe('efficiency', () => {
     expect(efficiency(0, 60)).toBe(0);
     expect(efficiency(0, 0)).toBeNull();
     expect(efficiency(60, null)).toBeNull();
-    expect([formatPauses(null, null), formatPauses(0, 0), formatPauses(2, 300)]).toEqual(['—', '0', '2 (00:05:00)']);
+    expect([formatPauses(null, null), formatPauses(0, 0), formatPauses(2, 300)]).toEqual(['—', '0', '2 (5m)']);
   });
 
   it('of a day leaves out what has no pause data', () => {

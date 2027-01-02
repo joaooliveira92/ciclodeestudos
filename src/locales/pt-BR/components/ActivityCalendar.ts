@@ -2,6 +2,9 @@ import type en from '../../en-US/components/ActivityCalendar';
 
 const pt: typeof en = {
   activities: 'Atividades',
+  focusTime: 'Tempo de foco',
+  efficiency: 'Eficiência',
+  pauses: 'Pausas',
   title: 'Calendário',
   previous: 'Mês anterior',
   next: 'Próximo mês',

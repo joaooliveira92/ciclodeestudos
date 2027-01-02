@@ -96,7 +96,7 @@ export function ActivityHistory({ activities, ...asked }: Props) {
               <span class="num">{formatDate(day.date)}</span>
               <span class="text-xs font-normal text-fg-2">{dayTotals(day)}</span>
             </h3>
-            <ul class="divide-y divide-line" aria-label={msg.on(formatDate(day.date))}>
+            <ul aria-label={msg.on(formatDate(day.date))}>
               {day.activities.map((a) => (
                 <ActivityRow key={a.id} activity={a} />
               ))}
