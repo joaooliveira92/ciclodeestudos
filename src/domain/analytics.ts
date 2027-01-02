@@ -2,13 +2,11 @@
 import type { Priority, QuestionTopic, StudyLogEntry, Subject } from '../db/types';
 import { isActive } from './calc';
 import type { PracticeResult } from './practice';
-import { accuracy, addDays, daysBetween, dueDates, openDates, reviewStatuses, roundStatus, targetFor, topicTotals } from './questions';
+import { accuracy, addDays, daysBetween, dueDates, MIN_PASS_SAMPLE, openDates, reviewStatuses, roundStatus, targetFor, topicTotals } from './questions';
 import { datedPasses, mondayOf, periodSummary, series } from './stats';
 
 /** Fewer answers than this say too little about a subject to score it. */
 export const MIN_SAMPLE = 30;
-/** And about one pass of the review schedule. */
-export const MIN_PASS_SAMPLE = 10;
 
 export interface SubjectRow {
   id: number;

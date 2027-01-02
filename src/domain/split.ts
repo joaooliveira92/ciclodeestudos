@@ -6,12 +6,11 @@
 import type { AppState, StudyPhase } from '../db/types';
 import { isActive } from './calc';
 import { addDays } from './calendar';
-import { MIN_PASS_SAMPLE } from './analytics';
 import { mockResults } from './mock';
 import { sessionResults, type PracticeResult } from './practice';
 import { inTaper } from './phase';
 import { isQueued } from './plan';
-import { accuracy, daysBetween } from './questions';
+import { accuracy, daysBetween, MIN_PASS_SAMPLE } from './questions';
 import { datedPasses, periodSummary } from './stats';
 import type { SprintSignal } from './sprint';
 

@@ -27,7 +27,7 @@ test('results, edits and deletions show without a reload', async ({ page }) => {
   await page.mouse.click(5, 300);
   await expect(correct).toBeHidden();
   await expect(roundButton(page, 'Study of Routing')).toContainText('75.0%');
-  await expect(page.locator('[data-summary]')).toContainText('75.00%');
+  await expect(page.locator('[data-summary]')).toContainText('75.0%');
 
   // Deleting the subject reaches the ledger through the database's foreign key.
   await open(page, '#cycle');

@@ -157,6 +157,12 @@ export function topicStatus(topic: QuestionTopic, today: string, gaps: number[])
 /** Share of correct answers, or null before any question is answered. */
 export const accuracy = (correct: number, total: number) => (total > 0 ? correct / total : null);
 
+/** Fewer answers than this say too little to score, about one pass of the review schedule. */
+export const MIN_PASS_SAMPLE = 10;
+
+/** What stands in for the share of so few answers, uncolored: the counts themselves. Null from enough of them up. */
+export const thinScore = (correct: number, total: number) => (total > 0 && total < MIN_PASS_SAMPLE ? `${correct}/${total}` : null);
+
 /** Green from the target up, amber within 15 points below it. */
 export const accuracyTone = (ratio: number | null, target = DEFAULT_ACCURACY_TARGET) => {
   if (ratio === null) return '';
@@ -165,13 +171,10 @@ export const accuracyTone = (ratio: number | null, target = DEFAULT_ACCURACY_TAR
   return percent >= target ? 'text-ok' : percent >= target - 15 ? 'text-caution' : 'text-danger';
 };
 
-const percent = (digits: number) =>
-  localized((locale) => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: digits, maximumFractionDigits: digits }));
-const oneDigit = percent(1);
-const twoDigits = percent(2);
+const percent = localized((locale) => new Intl.NumberFormat(locale, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }));
 
-export function formatAccuracy(ratio: number | null, digits: 1 | 2 = 1): string {
-  return ratio === null ? '—' : (digits === 1 ? oneDigit : twoDigits)().format(ratio);
+export function formatAccuracy(ratio: number | null): string {
+  return ratio === null ? '—' : percent().format(ratio);
 }
 
 function addUp(rounds: Round[]) {

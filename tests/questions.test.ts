@@ -2,7 +2,7 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import { DEFAULT_REVIEW_GAPS as GAPS, type QuestionTopicInput, type Round } from '../src/db/types';
-import { accuracyTone, checkRound, dueDates, formatAccuracy, openDates, passCount, roundStatus, summarize, targetFor, topicStatus } from '../src/domain/questions';
+import { accuracyTone, checkRound, dueDates, formatAccuracy, openDates, passCount, roundStatus, summarize, targetFor, thinScore, topicStatus } from '../src/domain/questions';
 
 const sqlite3 = await sqlite3InitModule();
 let db: Database;
@@ -148,13 +148,17 @@ describe('review schedule', () => {
     expect(openDates(studied, '2025-04-17', GAPS)[3]).toBe('2025-04-19');
   });
 
+  it('shows counts in place of the share of a few answers', () => {
+    expect([thinScore(2, 2), thinScore(0, 9), thinScore(10, 10), thinScore(0, 0)]).toEqual(['2/2', '0/9', null, null]);
+  });
+
   it('sums every pass, with the spreadsheet colours', () => {
     const topic = { id: 1, topic: 'ITIL v4', priority: 'high' as const, subject_id: null, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1, rounds: rounds('2025-03-07') };
     topic.rounds[0] = { date: '2025-03-07', total: 3190, correct: 2476 };
     topic.rounds[1] = { date: null, total: 569, correct: 465 };
     const totals = summarize([topic], '2025-03-08', GAPS);
     expect(totals).toMatchObject({ topics: 1, studied: 1, total: 3759, correct: 2941, late: 0 });
-    expect(formatAccuracy(totals.accuracy, 2)).toBe('78.24%');
+    expect(formatAccuracy(totals.accuracy)).toBe('78.2%');
     expect([0.857, 0.85, 0.7, 0.676].map((r) => accuracyTone(r))).toEqual(['text-ok', 'text-ok', 'text-caution', 'text-danger']);
     expect([0.6, 0.57, 0.44].map((r) => accuracyTone(r, 60))).toEqual(['text-ok', 'text-caution', 'text-danger']);
     expect([targetFor('high'), targetFor('medium'), targetFor(null)]).toEqual([100, 50, 30]);
