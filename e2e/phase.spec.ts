@@ -19,10 +19,13 @@ test('the post-notice phase is proposed near the exam, and changes nothing until
   await expect(page.getByRole('region', { name: 'Today’s reviews' })).toContainText('R1');
   await open(page, '#cycle');
   const pre = page.getByRole('region', { name: 'Pre-notice (pré-edital)' });
-  await expect(pre.getByRole('button', { name: 'Notice published: switch to post-notice…' })).toBeDisabled();
+  // Without an exam date there is nothing to show.
+  await expect(page.getByRole('region', { name: 'Weekly availability' })).toBeVisible();
+  await expect(pre).toHaveCount(0);
 
-  await pre.getByRole('button', { name: 'Set the date' }).click();
-  const settings = page.getByRole('dialog');
+  await page.getByRole('button', { name: 'Settings' }).click();
+  const settings = page.getByRole('dialog', { name: 'Settings' });
+  await settings.getByRole('button', { name: 'Profile' }).click();
   await pickDate(page, 'Exam date', '04/20/2030');
   await settings.getByRole('button', { name: 'Close' }).click();
   await expect(settings).toBeHidden();
