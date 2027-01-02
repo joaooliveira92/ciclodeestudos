@@ -14,12 +14,12 @@ const topic = (id: number, subject_id: number | null, first: Round = empty): Que
   subject_id,
   topic: `T${id}`,
   priority: null,
-  accuracy_target: null,
+  accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1,
   rounds: [first, ...Array.from({ length: 10 }, () => empty)],
 });
 const activity = (subject_id: number, topic_id: number | null, total: number | null, correct: number | null) =>
   ({ date: TODAY, subject_id, topic_id, questions_total: total, questions_correct: correct, review_round: null }) as Activity;
-const subjects = [{ id: 1, name: 'Networks', emphasis: 1, points: null, weight: null }] as Subject[];
+const subjects = [{ id: 1, name: 'Networks', emphasis: 1, points: null, weight: null, in_cycle: 1 }] as Subject[];
 
 const ledger = [topic(1, 1, { date: TODAY, total: 10, correct: 5 }), topic(2, 1)];
 // One with the topic, one without, one of a topic since deleted, one with no questions.

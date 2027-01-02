@@ -30,10 +30,10 @@ const fresh = () => {
 
 const empty: Round = { date: null, total: null, correct: null };
 const subject = (id: number, name: string, patch: Partial<Subject> = {}): Subject => ({
-  id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, ...patch,
+  id, name, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1, ...patch,
 });
 const topic = (rounds: Round[], subject_id: number | null = null, id = 1): QuestionTopic => ({
-  id, topic: `T${id}`, priority: null, subject_id, accuracy_target: null, rounds: Array.from({ length: 11 }, (_, i) => i).map((i) => rounds[i] ?? empty),
+  id, topic: `T${id}`, priority: null, subject_id, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1, rounds: Array.from({ length: 11 }, (_, i) => i).map((i) => rounds[i] ?? empty),
 });
 
 /** Every date from 1900-01-01, the oldest a field accepts, to the end of 2999. */

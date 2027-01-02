@@ -11,7 +11,7 @@ const DAY_151 = '2026-06-04';
 const days: Day[] = Array.from({ length: 7 }, (_, i) => ({ day_index: i, day_label: '', net_hours: 1 }));
 
 const subject = (id: number, activated_on: string | null): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0, foundation_emphasis: null,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on, active_days: 0, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1,
 });
 const studied = (minutes: number, ...ids: number[]) => ids.map((subject_id) => ({ date: '2026-03-01', subject_id, minutes }));
 const range = (from: number, to: number, activated_on: string | null) => Array.from({ length: to - from + 1 }, (_, i) => subject(from + i, activated_on));

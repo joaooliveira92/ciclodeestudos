@@ -8,8 +8,9 @@ import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/c
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { DEFAULT_BLOCK_MINUTES, EXPERIENCE_LEVELS, type ExperienceLevel, type OnboardingInput, type SchedulingMode } from '../db/types';
-import { careerAreas } from '../domain/areas';
+import { DEFAULT_BLOCK_MINUTES, EXPERIENCE_LEVELS, type Curriculum, type ExperienceLevel, type OnboardingInput, type SchedulingMode } from '../db/types';
+import { areaSubjects } from '../domain/curriculum';
+import { normalize } from '../domain/catalog';
 import { formatDate } from '../domain/date';
 import { formatDecimal, formatForInput } from '../domain/format';
 import { RAMP_CAP, RAMP_WEEKS, rampAdvised, rampSchedule } from '../domain/onboarding';
@@ -27,6 +28,8 @@ import { SchedulingFields } from './SchedulingFields';
 const msg = messages(en, pt);
 
 interface Props {
+  /** Its areas are the ones suggested. */
+  catalog: Curriculum;
   open: boolean;
   onClose: () => void;
   onComplete: (input: OnboardingInput) => Promise<void>;
@@ -57,7 +60,7 @@ function Explained({ about, text, children }: { about: string; text: string; chi
 }
 
 /** The set-up of a brand-new app, one step at a time. It holds what was typed while closed. */
-export function OnboardingWizard({ open, onClose, onComplete }: Props) {
+export function OnboardingWizard({ catalog, open, onClose, onComplete }: Props) {
   const today = useToday();
   const [step, setStep] = useState(0);
   // Errors wait for the first attempt to go on, and then follow what is typed.
@@ -77,10 +80,11 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
   const form = useRef<HTMLFormElement>(null);
 
   // None for a field outside the list.
-  const areas = careerAreas();
-  const chosen = areas.find((a) => a.name.toLocaleLowerCase() === area.trim().toLocaleLowerCase());
-  const subjects = chosen?.subjects ?? [];
-  const queued = chosen?.queued ?? [];
+  const { areas } = catalog;
+  const chosen = areas.find((a) => normalize(a.name) === normalize(area));
+  const offered = chosen ? areaSubjects(catalog, chosen.id) : [];
+  const subjects = offered.filter((s) => !s.link.queued).map((s) => s.subject.name);
+  const queued = offered.filter((s) => s.link.queued).map((s) => s.subject.name);
   const parsed = parseDecimal(hoursText);
   const hours = parsed !== null && parsed >= 0.25 && parsed <= HOURS_MAX ? clampHours(parsed) : null;
   const date = undecided ? null : examDate;
@@ -115,7 +119,7 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
     setTried(false);
     if (!last) return setStep(step + 1);
     setSaving(true);
-    await onComplete({ fullName, targetArea: chosen?.name ?? area.trim(), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, subjects, queued, scheduling: { mode, blockMinutes: mode === 'proportional' ? null : block } });
+    await onComplete({ fullName, targetArea: chosen?.name ?? area.trim(), goal, level, examDate: date, dailyHours: hours!, rampUp: ramping, areaId: chosen?.id, subjects, queued, scheduling: { mode, blockMinutes: mode === 'proportional' ? null : block } });
     setSaving(false);
   };
 
@@ -160,6 +164,9 @@ export function OnboardingWizard({ open, onClose, onComplete }: Props) {
               />
               <Wrong id="onboarding-area" error={tried && profile.area} />
               {area.trim() && subjects.length === 0 && <FieldDescription>{msg.noSubjects}</FieldDescription>}
+              <a class="text-xs text-fg-2 underline underline-offset-4 hover:text-fg" href="#catalog" onClick={onClose}>
+                {msg.catalog}
+              </a>
             </Field>
             {subjects.length > 0 && (
               <section class="rounded-lg border border-line bg-surface p-4" aria-labelledby="onboarding-subjects">

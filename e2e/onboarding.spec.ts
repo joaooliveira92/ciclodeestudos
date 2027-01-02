@@ -9,8 +9,8 @@ test('a brand-new student is set up step by step, with a gradual start', async (
   await wizard.getByRole('button', { name: 'Next' }).click();
   await expect(wizard.getByText('Enter your name.')).toBeVisible();
   await wizard.getByRole('textbox', { name: 'Name' }).fill('Ana');
-  await choose(wizard.getByRole('combobox', { name: 'Field or career' }), 'Tax');
-  await expect(wizard.getByRole('listitem').filter({ hasText: 'Tax Law' })).toBeVisible();
+  await choose(wizard.getByRole('combobox', { name: 'Field or career' }), /rea Fiscal$/);
+  await expect(wizard.getByRole('listitem').filter({ hasText: /Direito Tribut.rio/ })).toBeVisible();
   await wizard.getByRole('button', { name: 'Next' }).click();
 
   const routine = page.getByRole('dialog', { name: 'Goal and routine' });
@@ -66,7 +66,7 @@ test('a brand-new student is set up step by step, with a gradual start', async (
 
   // The subjects of the area are there to study.
   await page.getByRole('link', { name: 'Today', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Study now' })).toContainText('Tax Law');
+  await expect(page.getByRole('region', { name: 'Study now' })).toContainText(/Direito Tribut.rio/);
 
   // Two weeks later the ramp-up takes its first step.
   await page.clock.setSystemTime(new Date('2030-03-25T15:00:00Z'));

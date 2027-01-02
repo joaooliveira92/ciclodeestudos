@@ -1,13 +1,13 @@
 import { addSubject, choose, expect, fillWeek, open, test } from './helpers';
 
-test('a tax student starts with six subjects in the cycle and three queued, and activates one', async ({ page }) => {
+test('a tax student starts with six subjects in the cycle and two queued, and activates one', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await open(page, '#today');
   await page.getByRole('button', { name: 'Build the cycle' }).click();
   const wizard = page.getByRole('dialog', { name: 'Student profile' });
   await wizard.getByRole('textbox', { name: 'Name' }).fill('Ana');
-  await choose(wizard.getByRole('combobox', { name: 'Field or career' }), 'Tax');
-  await expect(wizard.getByText('Saved for later: Statistics, Auditing, Data Analysis.')).toBeVisible();
+  await choose(wizard.getByRole('combobox', { name: 'Field or career' }), /rea Fiscal$/);
+  await expect(wizard.getByText(/^Saved for later: Auditoria, Legisla.+ Tribut.ria\./)).toBeVisible();
   await wizard.getByRole('button', { name: 'Next' }).click();
   const routine = page.getByRole('dialog', { name: 'Goal and routine' });
   await routine.getByRole('textbox', { name: 'Study goal' }).fill('Revenue Service');
@@ -20,7 +20,7 @@ test('a tax student starts with six subjects in the cycle and three queued, and 
   const manager = page.getByRole('dialog');
   const plan = manager.getByRole('region', { name: 'Progressive plan' });
   await expect(plan).toContainText('Pre-notice (pré-edital) · day 1 · 6 of 8 active');
-  await manager.getByRole('button', { name: 'Activate Statistics' }).click();
+  await manager.getByRole('button', { name: 'Activate Auditoria' }).click();
   const early = page.getByRole('alertdialog');
   await expect(early).toContainText('offered from day 61');
   await early.getByRole('button', { name: 'Activate' }).click();

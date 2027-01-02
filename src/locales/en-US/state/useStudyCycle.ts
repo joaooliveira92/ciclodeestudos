@@ -1,4 +1,5 @@
 export default {
+  leftCycle: (name: string) => `“${name}” left the cycle. It stays in the catalog.`,
   topicDeleted: (name: string) => `Topic “${name}” deleted`,
   activityDeleted: 'Activity deleted',
   cursorMoved: '“Where to continue” updated',

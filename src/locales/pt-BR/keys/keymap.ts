@@ -30,6 +30,7 @@ const pt: typeof en = {
     'go-annual': 'Visão anual',
     'go-statistics': 'Estatísticas',
     'go-mocks': 'Simulados',
+    'go-catalog': 'Áreas, Disciplinas e Tópicos',
     profile: 'Perfil do aluno',
     'next-page': 'Próxima página',
     'prev-page': 'Página anterior',

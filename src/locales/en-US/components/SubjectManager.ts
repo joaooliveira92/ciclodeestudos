@@ -1,4 +1,5 @@
 export default {
+  catalog: 'Edit areas, subjects and topics',
   plan: 'Progressive plan',
   planOff: (cap: number) => `Subjects join the cycle a few at a time, from a queue. Your first ${cap} stay in it; any others wait in the queue.`,
   startPlan: 'Start plan',

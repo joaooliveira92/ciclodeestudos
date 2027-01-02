@@ -302,7 +302,7 @@ describe('own accuracy targets', () => {
 
   it('are added to a database made before them', () => {
     added();
-    db.exec('ALTER TABLE subjects DROP COLUMN accuracy_target; ALTER TABLE question_topics DROP COLUMN accuracy_target');
+    db.exec('ALTER TABLE subjects DROP COLUMN accuracy_target; ALTER TABLE topics DROP COLUMN accuracy_target');
     repo.migrate(db);
     expect([state().subjects[0].accuracy_target, state().questions[0].accuracy_target]).toEqual([null, null]);
   });

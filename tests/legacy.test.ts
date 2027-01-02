@@ -32,8 +32,8 @@ describe('data saved before the priorities were renamed', () => {
         priority TEXT CHECK (priority IS NULL OR priority IN (${names})),
         subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL,
         accuracy_target INTEGER CHECK (accuracy_target BETWEEN 50 AND 100));
-      INSERT INTO old SELECT id, topic, '${oldHigh}', subject_id, accuracy_target FROM question_topics;
-      DROP TABLE question_topics;
+      INSERT INTO old SELECT id, title, '${oldHigh}', subject_id, accuracy_target FROM topics;
+      DROP TABLE topics;
       ALTER TABLE old RENAME TO question_topics;
     `);
 
@@ -47,7 +47,10 @@ describe('data saved before the priorities were renamed', () => {
   it('restores a backup written then', () => {
     const source = withTopic('low');
     const backup = JSON.parse(JSON.stringify(repo.exportData(source)));
-    backup.tables.question_topics[0].priority = oldLow;
+    // As written then: the ledger under its old name, and no catalog.
+    const { topics, exam_areas: _, area_subjects: __, ...tables } = backup.tables;
+    backup.tables = { ...tables, question_topics: topics.map(({ title, ...row }: { title: string }) => ({ ...row, topic: title })) };
+    backup.tables.question_topics.find((row: { topic: string }) => row.topic === 'T').priority = oldLow;
     const target = fresh();
     repo.importData(target, backup);
     expect(repo.getState(target).questions[0].priority).toBe('low');

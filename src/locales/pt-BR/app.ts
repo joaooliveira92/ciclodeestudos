@@ -15,6 +15,7 @@ const pt: typeof en = {
     annual: 'Visão anual',
     statistics: 'Estatísticas',
     mocks: 'Simulados',
+    catalog: 'Áreas, Disciplinas e Tópicos',
   },
   dbFailed: 'Não foi possível iniciar o banco de dados',
   seeCycle: 'Ver seu ciclo ↓',

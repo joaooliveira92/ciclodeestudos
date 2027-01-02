@@ -2,7 +2,7 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { beforeEach, describe, expect, it } from 'vitest';
 import * as repo from '../src/db/repository';
 import { buildCycle } from '../src/domain/calc';
-import { careerAreas } from '../src/domain/areas';
+import { areaSubjects } from '../src/domain/curriculum';
 import { activeCap } from '../src/domain/plan';
 
 const sqlite3 = await sqlite3InitModule();
@@ -115,8 +115,11 @@ describe('progressive plan', () => {
     expect(repo.getState(db)).toEqual(before);
   });
 
-  it('starts with the set-up of a tax student: six in the cycle, three queued', () => {
-    const tax = careerAreas()[0];
+  it('starts with the set-up of a tax student: six in the cycle, two queued', () => {
+    const { catalog } = repo.getState(db);
+    const area = catalog.areas.find((a) => a.slug === 'area-fiscal')!;
+    const named = (queued: number) => areaSubjects(catalog, area.id).filter((s) => s.link.queued === queued).map((s) => s.subject.name);
+    const tax = { name: area.name, subjects: named(0), queued: named(1) };
     repo.completeOnboarding(
       db,
       { fullName: 'Ana', targetArea: tax.name, goal: 'Revenue Service', level: 'advanced', examDate: null, dailyHours: 4, rampUp: false, subjects: tax.subjects, queued: tax.queued },
@@ -124,7 +127,7 @@ describe('progressive plan', () => {
     );
     expect(repo.getState(db).profile.plan_start).toBe(DAY_1);
     expect(inCycle()).toEqual(tax.subjects);
-    expect([tax.subjects.length, queued().length]).toEqual([6, 3]);
+    expect([tax.subjects.length, queued().length]).toEqual([6, 2]);
   });
 
 });

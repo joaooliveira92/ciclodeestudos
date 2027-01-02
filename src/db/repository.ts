@@ -61,12 +61,14 @@ import { messages } from '../i18n/locale';
 import en from '../locales/en-US/db/repository';
 import pt from '../locales/pt-BR/db/repository';
 import { STORAGE_ID } from '../i18n/storage';
+import { curriculum, editCatalog, isLinked, joinCycle, leaveCycle, restoreCatalog, writeOrder } from './catalog';
+import { insert, rows } from './sql';
 import legacy from '../locales/pt-BR/legacy';
 
 const msg = messages(en, pt);
 
 const ROUNDS_TABLE = `
-  topic_id INTEGER NOT NULL REFERENCES question_topics(id) ON DELETE CASCADE,
+  topic_id INTEGER NOT NULL REFERENCES topics(id) ON DELETE CASCADE,
   round INTEGER NOT NULL CHECK (round BETWEEN 0 AND ${MAX_REVIEWS}),
   date TEXT CHECK (date IS NULL OR date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
   total INTEGER CHECK (total IS NULL OR total >= 0),
@@ -131,9 +133,27 @@ CREATE TABLE IF NOT EXISTS study_cursor (
   updated_on TEXT CHECK (updated_on IS NULL OR updated_on GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]')
 );
 
-CREATE TABLE IF NOT EXISTS question_topics (
+CREATE TABLE IF NOT EXISTS exam_areas (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
-  topic TEXT NOT NULL CHECK (trim(topic) <> ''),
+  name TEXT NOT NULL CHECK (trim(name) <> ''),
+  slug TEXT NOT NULL UNIQUE,
+  description TEXT NOT NULL DEFAULT '',
+  is_custom INTEGER NOT NULL DEFAULT 1 CHECK (is_custom IN (0, 1)),
+  sort_order INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS area_subjects (
+  area_id INTEGER NOT NULL REFERENCES exam_areas(id) ON DELETE CASCADE,
+  subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
+  default_weight REAL NOT NULL DEFAULT 1 CHECK (default_weight > 0),
+  sort_order INTEGER NOT NULL DEFAULT 0,
+  queued INTEGER NOT NULL DEFAULT 0 CHECK (queued IN (0, 1)),
+  PRIMARY KEY (area_id, subject_id)
+);
+
+CREATE TABLE IF NOT EXISTS topics (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  title TEXT NOT NULL CHECK (trim(title) <> ''),
   priority TEXT CHECK (priority IS NULL OR priority IN (${PRIORITIES.map((p) => `'${p}'`).join(', ')})),
   subject_id INTEGER REFERENCES subjects(id) ON DELETE SET NULL
 );
@@ -152,7 +172,7 @@ CREATE TABLE IF NOT EXISTS activities (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   date TEXT NOT NULL CHECK (date GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
   subject_id INTEGER NOT NULL REFERENCES subjects(id) ON DELETE CASCADE,
-  topic_id INTEGER REFERENCES question_topics(id) ON DELETE SET NULL,
+  topic_id INTEGER REFERENCES topics(id) ON DELETE SET NULL,
   minutes INTEGER NOT NULL CHECK (minutes BETWEEN 1 AND ${MAX_ACTIVITY_MINUTES})
 );
 
@@ -190,6 +210,10 @@ const SUBJECT_COLUMNS: Record<string, string> = {
   // Days in the cycle before the last time it was sent to the queue.
   active_days: "INTEGER NOT NULL DEFAULT 0 CHECK (active_days >= 0)",
   foundation_emphasis: 'REAL CHECK (foundation_emphasis >= 0.5 AND foundation_emphasis <= 2.0)',
+  short_name: "TEXT NOT NULL DEFAULT ''",
+  is_custom: 'INTEGER NOT NULL DEFAULT 1 CHECK (is_custom IN (0, 1))',
+  // Null for a subject that is only in the catalog.
+  in_cycle: 'INTEGER DEFAULT 1 CHECK (in_cycle IN (0, 1))',
 };
 
 const MODULE_COLUMNS: Record<string, string> = {
@@ -221,6 +245,9 @@ const PROFILE_ADDED_COLUMNS: Record<string, string> = {
 const TOPIC_COLUMNS: Record<string, string> = {
   subject_id: 'INTEGER REFERENCES subjects(id) ON DELETE SET NULL',
   accuracy_target: OWN_TARGET,
+  parent_topic_id: 'INTEGER REFERENCES topics(id) ON DELETE SET NULL',
+  sort_order: 'INTEGER NOT NULL DEFAULT 0',
+  is_custom: 'INTEGER NOT NULL DEFAULT 1 CHECK (is_custom IN (0, 1))',
 };
 
 const ACTIVITY_COLUMNS: Record<string, string> = {
@@ -252,7 +279,7 @@ function addMissingColumns(db: Database) {
   for (const [table, columns] of [
     ['subjects', SUBJECT_COLUMNS],
     ['modules', MODULE_COLUMNS],
-    ['question_topics', TOPIC_COLUMNS],
+    ['topics', TOPIC_COLUMNS],
     ['cycle_config', CONFIG_COLUMNS],
     ['student_profile', PROFILE_ADDED_COLUMNS],
     ['activities', ACTIVITY_COLUMNS],
@@ -269,14 +296,14 @@ const DAY_LABELS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sat
 
 /** The first ledger kept one running total per topic; it becomes the first study. */
 function moveQuestionTotals(db: Database) {
-  const present = new Set(rows<{ name: string }>(db, 'PRAGMA table_info(question_topics)').map((c) => c.name));
+  const present = new Set(rows<{ name: string }>(db, 'PRAGMA table_info(topics)').map((c) => c.name));
   if (!present.has('questions_total')) return;
   db.exec(`
     INSERT INTO question_rounds (topic_id, round, total, correct)
-      SELECT id, 0, questions_total, questions_correct FROM question_topics WHERE questions_total > 0;
-    ALTER TABLE question_topics DROP COLUMN questions_correct;
-    ALTER TABLE question_topics DROP COLUMN questions_total;
-    ALTER TABLE question_topics DROP COLUMN target;
+      SELECT id, 0, questions_total, questions_correct FROM topics WHERE questions_total > 0;
+    ALTER TABLE topics DROP COLUMN questions_correct;
+    ALTER TABLE topics DROP COLUMN questions_total;
+    ALTER TABLE topics DROP COLUMN target;
   `);
 }
 
@@ -295,7 +322,7 @@ function widenRounds(db: Database) {
 
 /** Values that were stored in Portuguese, and what each is called now. */
 const RENAMED = [
-  { table: 'question_topics', column: 'priority', names: legacy.priorities, next: PRIORITIES },
+  { table: 'topics', column: 'priority', names: legacy.priorities, next: PRIORITIES },
   { table: 'student_profile', column: 'experience_level', names: legacy.experienceLevels, next: EXPERIENCE_LEVELS },
 ] as const;
 
@@ -355,12 +382,26 @@ function limitStoredNumbers(db: Database) {
   `);
 }
 
+const hasTable = (db: Database, name: string) => rows(db, 'SELECT 1 FROM sqlite_master WHERE name = ?', [name]).length > 0;
+
+/** The topics were first only the question ledger, and named after it. References follow the rename. */
+function renameTopicsTable(db: Database) {
+  if (!hasTable(db, 'question_topics') || hasTable(db, 'topics')) return;
+  db.exec(`
+    ALTER TABLE question_topics RENAME TO topics;
+    ALTER TABLE topics RENAME COLUMN topic TO title;
+  `);
+}
+
 export function migrate(db: Database) {
   // Per connection, and ignored inside a transaction, so it runs first.
   db.exec('PRAGMA foreign_keys = ON');
   // Overwrites deleted rows, so restoring the defaults leaves no personal data in the file.
   db.exec('PRAGMA secure_delete = ON');
   db.transaction(() => {
+    // Only a database that never held anything gets the default catalog: later edits are the student's.
+    const fresh = !hasTable(db, 'subjects');
+    renameTopicsTable(db);
     db.exec(SCHEMA);
     addMissingColumns(db);
     widenRounds(db);
@@ -368,20 +409,18 @@ export function migrate(db: Database) {
     seedDefaults(db);
     limitStoredNumbers(db);
     completeActivities(db);
+    if (fresh) restoreCatalog(db);
   });
   renameStoredValues(db);
 }
 
-function rows<T>(db: Database, sql: string): T[] {
-  return db.exec({ sql, rowMode: 'object', returnValue: 'resultRows' }) as unknown as T[];
-}
-
+/** The subjects of the cycle, and the ones that left it with history. */
 const orderedSubjects = (db: Database) =>
   rows<Subject>(
     db,
     `SELECT id, name, emphasis, sort_order, module_id, points, weight, accuracy_target, color, activated_on, active_days,
-            foundation_emphasis
-     FROM subjects ORDER BY sort_order ASC, id ASC`,
+            foundation_emphasis, short_name, is_custom, in_cycle
+     FROM subjects WHERE in_cycle IS NOT NULL ORDER BY sort_order ASC, id ASC`,
   );
 
 const selectActivities = (db: Database, where = '') =>
@@ -425,6 +464,7 @@ const SLICES: { [K in keyof AppState]: (db: Database) => AppState[K] } = {
   questions: (db) => questionTopics(db),
   studyLog: (db) => rows<StudyLogEntry>(db, 'SELECT date, subject_id, minutes FROM study_log ORDER BY date, subject_id'),
   activities: (db) => selectActivities(db),
+  catalog: curriculum,
   mockExams: (db) => {
     const results = rows<MockResult & { exam_id: number }>(db, 'SELECT * FROM mock_exam_results ORDER BY id');
     return rows<Omit<MockExam, 'results'>>(
@@ -480,16 +520,25 @@ export function setAccuracyTarget(db: Database, percent: number) {
   db.exec({ sql: 'UPDATE cycle_config SET accuracy_target = ? WHERE id = 1', bind: [percent] });
 }
 
-function refuseTakenName(subjects: Subject[], name: string, id?: number) {
+function refuseTakenName(subjects: { id: number; name: string }[], name: string, id?: number) {
   if (isNameTaken(subjects, name, id)) throw new Error(common.nameTaken(name));
 }
 
+const namedSubjects = (db: Database) => rows<{ id: number; name: string; in_cycle: number | null }>(db, 'SELECT id, name, in_cycle FROM subjects');
+
+/** A name the catalog already has brings that subject, with its topics, into the cycle. */
 export function addSubject(db: Database, name = '', moduleId: number | null = null) {
-  refuseTakenName(orderedSubjects(db), name);
-  db.exec({
-    sql: `INSERT INTO subjects (name, module_id, sort_order)
-          SELECT ?, ?, COALESCE(MAX(sort_order) + 1, 0) FROM subjects`,
-    bind: [name, moduleId],
+  // A savepoint, as the set-up adds its subjects inside a transaction of its own.
+  db.savepoint(() => {
+    const subjects = namedSubjects(db);
+    const known = name.trim() && subjects.find((s) => s.in_cycle !== 1 && normalize(s.name) === normalize(name));
+    if (known) return joinCycle(db, known.id, moduleId);
+    refuseTakenName(subjects, name);
+    db.exec({
+      sql: `INSERT INTO subjects (name, module_id, sort_order)
+            SELECT ?, ?, COALESCE(MAX(sort_order) + 1, 0) FROM subjects WHERE in_cycle IS NOT NULL`,
+      bind: [name, moduleId],
+    });
   });
 }
 
@@ -559,7 +608,7 @@ const EDITABLE_SUBJECT_FIELDS: Record<keyof SubjectPatch, string> = {
 
 export function updateSubject(db: Database, id: number, patch: SubjectPatch) {
   if (patch.name !== undefined) {
-    const subjects = orderedSubjects(db);
+    const subjects = namedSubjects(db);
     const current = subjects.find((s) => s.id === id);
     // A name that was already doubled may still be saved again.
     if (current && normalize(current.name) !== normalize(patch.name)) refuseTakenName(subjects, patch.name, id);
@@ -600,12 +649,6 @@ export function deleteModule(db: Database, id: number): Deleted | undefined {
   });
 }
 
-function writeOrder(db: Database, ids: number[]) {
-  ids.forEach((id, position) => {
-    db.exec({ sql: 'UPDATE subjects SET sort_order = ? WHERE id = ?', bind: [position, id] });
-  });
-}
-
 /** Puts the subject at position `to` (0-based), shifting the ones in between. */
 export function moveSubject(db: Database, id: number, to: number) {
   db.transaction(() => {
@@ -622,6 +665,11 @@ export function deleteSubject(db: Database, id: number): Deleted | undefined {
     const subject = orderedSubjects(db).find((s) => s.id === id);
     if (!subject) return;
     const cursor = SLICES.cursor(db);
+    // One of the catalog only leaves the cycle: deleting it for good is done in the catalog.
+    if (isLinked(db, id)) {
+      leaveCycle(db, id);
+      return { kind: 'left' as const, subject, stopped: cursor.stopped_subject_id === id, next: cursor.next_subject_id === id };
+    }
     const deleted: Deleted = {
       kind: 'subject',
       subject,
@@ -668,14 +716,16 @@ export function resetDefaults(db: Database) {
       DELETE FROM student_profile;
       DELETE FROM daily_availability;
       DELETE FROM cycle_config;
+      DELETE FROM topics;
+      DELETE FROM exam_areas;
       DELETE FROM subjects;
       DELETE FROM modules;
-      DELETE FROM question_topics;
       DELETE FROM study_log;
       DELETE FROM activities;
       DELETE FROM mock_exams;
     `);
     seedDefaults(db);
+    restoreCatalog(db);
   });
 }
 
@@ -752,7 +802,14 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
     if (input.scheduling) setScheduling(db, input.scheduling.mode, input.scheduling.blockMinutes);
     const queued = input.queued ?? [];
     for (const name of [...input.subjects, ...queued]) {
-      if (!isNameTaken(orderedSubjects(db), name)) addSubject(db, name);
+      if (!isNameTaken(orderedSubjects(db).filter((s) => s.in_cycle === 1), name)) addSubject(db, name);
+    }
+    if (input.areaId !== undefined) {
+      db.exec({
+        sql: `UPDATE subjects SET weight = (SELECT default_weight FROM area_subjects WHERE area_id = ?1 AND subject_id = subjects.id)
+              WHERE weight IS NULL AND in_cycle = 1 AND id IN (SELECT subject_id FROM area_subjects WHERE area_id = ?1)`,
+        bind: [input.areaId],
+      });
     }
     if (queued.length === 0) return;
     writePlan(db, today, today);
@@ -864,14 +921,18 @@ function cursorMove(db: Database, move: () => void): StatePatch {
   return { cursor: after, deleted: same ? undefined : { kind: 'cursor', before, after } };
 }
 
+const TOPIC_FIELDS = 'id, title AS topic, priority, subject_id, accuracy_target, parent_topic_id, sort_order, is_custom';
+
 /** The whole ledger, or only the topic with `id`. */
 function questionTopics(db: Database, id?: number): QuestionTopic[] {
   const where = (column: string) => (id === undefined ? '' : `WHERE ${column} = ${Number(id)}`);
   const stored = rows<Round & { topic_id: number; round: number }>(db, `SELECT * FROM question_rounds ${where('topic_id')}`);
   const byKey = new Map(stored.map(({ topic_id, round, ...rest }) => [`${topic_id}:${round}`, rest]));
+  // The ledger holds the topics of the listed subjects, and those of none.
+  const listed = '(subject_id IS NULL OR subject_id IN (SELECT id FROM subjects WHERE in_cycle IS NOT NULL))';
   return rows<Omit<QuestionTopic, 'rounds'>>(
     db,
-    `SELECT id, topic, priority, subject_id, accuracy_target FROM question_topics ${where('id')} ORDER BY id`,
+    `SELECT ${TOPIC_FIELDS} FROM topics WHERE ${listed}${id === undefined ? '' : ` AND id = ${Number(id)}`} ORDER BY id`,
   ).map((topic) => ({
     ...topic,
     rounds: Array.from(
@@ -914,7 +975,8 @@ export function addQuestionTopic(db: Database, input: QuestionTopicInput): numbe
   checkTarget(input.accuracyTarget);
   return db.transaction(() => {
     db.exec({
-      sql: 'INSERT INTO question_topics (topic, priority, subject_id, accuracy_target) VALUES (?, ?, ?, ?)',
+      sql: `INSERT INTO topics (title, priority, subject_id, accuracy_target, sort_order)
+            SELECT ?1, ?2, ?3, ?4, COALESCE(MAX(sort_order) + 1, 0) FROM topics WHERE subject_id IS ?3`,
       bind: [input.topic, input.priority, input.subjectId, input.accuracyTarget ?? null],
     });
     const { id } = rows<{ id: number }>(db, 'SELECT last_insert_rowid() AS id')[0];
@@ -923,13 +985,17 @@ export function addQuestionTopic(db: Database, input: QuestionTopicInput): numbe
   });
 }
 
-const QUESTION_COLUMNS = { topic: 'topic', priority: 'priority', subjectId: 'subject_id', accuracyTarget: 'accuracy_target' };
+const QUESTION_COLUMNS = { topic: 'title', priority: 'priority', subjectId: 'subject_id', accuracyTarget: 'accuracy_target' };
 
 export function updateQuestionTopic(db: Database, id: number, patch: Partial<QuestionTopicInput>) {
   const { studyDate, ...fields } = patch;
   checkTarget(fields.accuracyTarget);
   db.transaction(() => {
-    updateFields(db, 'question_topics', 'id', id, QUESTION_COLUMNS, fields);
+    // A topic taken to another subject leaves its parent and subtopics behind.
+    if (fields.subjectId !== undefined && questionTopics(db, id)[0]?.subject_id !== fields.subjectId) {
+      db.exec({ sql: 'UPDATE topics SET parent_topic_id = NULL WHERE id = ?1 OR parent_topic_id = ?1', bind: [id] });
+    }
+    updateFields(db, 'topics', 'id', id, QUESTION_COLUMNS, fields);
     if (studyDate !== undefined) writeStudyDate(db, id, studyDate);
   });
 }
@@ -951,18 +1017,16 @@ export function setQuestionRound(db: Database, id: number, index: number, round:
 
 export function deleteQuestionTopic(db: Database, id: number): Deleted | undefined {
   return db.transaction(() => {
-    const topic = rows<Omit<QuestionTopic, 'rounds'>>(
-      db,
-      `SELECT id, topic, priority, subject_id, accuracy_target FROM question_topics WHERE id = ${Number(id)}`,
-    )[0];
+    const topic = rows<Omit<QuestionTopic, 'rounds'>>(db, `SELECT ${TOPIC_FIELDS} FROM topics WHERE id = ${Number(id)}`)[0];
     if (!topic) return;
     const rounds = rows<Round & { round: number }>(
       db,
       `SELECT round, date, total, correct FROM question_rounds WHERE topic_id = ${Number(id)}`,
     );
     const activityIds = SLICES.activities(db).filter((a) => a.topic_id === id).map((a) => a.id);
-    db.exec({ sql: 'DELETE FROM question_topics WHERE id = ?', bind: [id] });
-    return { kind: 'topic' as const, topic, rounds, activityIds };
+    const childIds = rows<{ id: number }>(db, `SELECT id FROM topics WHERE parent_topic_id = ${Number(id)}`).map((t) => t.id);
+    db.exec({ sql: 'DELETE FROM topics WHERE id = ?', bind: [id] });
+    return { kind: 'topic' as const, topic, rounds, activityIds, childIds };
   });
 }
 
@@ -979,7 +1043,7 @@ function countActivity(db: Database, { subject_id, date, minutes }: Counted) {
 /** The topic, if it still is a content of that subject. */
 const contentOf = (db: Database, topicId: number | null, subjectId: number) =>
   topicId !== null &&
-  rows(db, `SELECT 1 FROM question_topics WHERE id = ${Number(topicId)} AND subject_id = ${Number(subjectId)}`).length > 0
+  rows(db, `SELECT 1 FROM topics WHERE id = ${Number(topicId)} AND subject_id = ${Number(subjectId)}`).length > 0
     ? topicId
     : null;
 
@@ -1183,13 +1247,14 @@ export function deleteMockExam(db: Database, id: number): Deleted | undefined {
   });
 }
 
-/** Inserts `row` under the column names it carries, which all come from this file's own SELECTs. */
-function insert(db: Database, table: string, row: object) {
-  const columns = Object.keys(row);
-  db.exec({
-    sql: `INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map(() => '?').join(', ')})`,
-    bind: Object.values(row) as (string | number | null)[],
-  });
+/** Points the cursor back at a subject, where nothing was chosen since. */
+function restoreCursor(db: Database, subjectId: number, stopped: boolean, next: boolean) {
+  for (const [column, pointed] of [
+    ['stopped_subject_id', stopped],
+    ['next_subject_id', next],
+  ] as const) {
+    if (pointed) db.exec({ sql: `UPDATE study_cursor SET ${column} = ? WHERE ${column} IS NULL`, bind: [subjectId] });
+  }
 }
 
 /**
@@ -1215,6 +1280,17 @@ export function restore(db: Database, deleted: Deleted) {
       for (const id of deleted.subjectIds) {
         db.exec({ sql: 'UPDATE subjects SET module_id = ? WHERE id = ? AND module_id IS NULL', bind: [deleted.module.id, id] });
       }
+    } else if (deleted.kind === 'left') {
+      const { subject } = deleted;
+      const others = orderedSubjects(db).map((s) => s.id).filter((id) => id !== subject.id);
+      const module = SLICES.modules(db).some((m) => m.id === subject.module_id);
+      db.exec({
+        sql: 'UPDATE subjects SET in_cycle = ?, module_id = ?, activated_on = ? WHERE id = ?',
+        bind: [subject.in_cycle, module ? subject.module_id : null, subject.activated_on, subject.id],
+      });
+      others.splice(subject.sort_order, 0, subject.id);
+      writeOrder(db, others);
+      restoreCursor(db, subject.id, deleted.stopped, deleted.next);
     } else if (deleted.kind === 'mock') {
       const { results, ...exam } = deleted.exam;
       insert(db, 'mock_exams', exam);
@@ -1242,9 +1318,16 @@ export function restore(db: Database, deleted: Deleted) {
         if (put.total !== null) writeRound(db, pass.topicId, pass.index, put);
       }
     } else if (deleted.kind === 'topic') {
-      const { subject_id } = deleted.topic;
+      const { topic, subject_id, parent_topic_id, ...rest } = deleted.topic;
       const kept = orderedSubjects(db).some((s) => s.id === subject_id);
-      insert(db, 'question_topics', { ...deleted.topic, subject_id: kept ? subject_id : null });
+      const parent = parent_topic_id !== null && contentOf(db, parent_topic_id, subject_id!) !== null;
+      insert(db, 'topics', { ...rest, title: topic, subject_id: kept ? subject_id : null, parent_topic_id: parent ? parent_topic_id : null });
+      for (const id of deleted.childIds) {
+        db.exec({
+          sql: 'UPDATE topics SET parent_topic_id = ? WHERE id = ? AND parent_topic_id IS NULL AND subject_id IS ?',
+          bind: [deleted.topic.id, id, kept ? subject_id : null],
+        });
+      }
       for (const round of deleted.rounds) insert(db, 'question_rounds', { topic_id: deleted.topic.id, ...round });
       for (const id of deleted.activityIds) {
         db.exec({ sql: 'UPDATE activities SET topic_id = ? WHERE id = ? AND topic_id IS NULL', bind: [deleted.topic.id, id] });
@@ -1264,17 +1347,12 @@ export function restore(db: Database, deleted: Deleted) {
       for (const activity of deleted.activities) {
         insert(db, 'activities', { ...activity, topic_id: topics.has(activity.topic_id!) ? activity.topic_id : null });
       }
-      for (const [column, pointed] of [
-        ['stopped_subject_id', deleted.stopped],
-        ['next_subject_id', deleted.next],
-      ] as const) {
-        if (pointed) db.exec({ sql: `UPDATE study_cursor SET ${column} = ? WHERE ${column} IS NULL`, bind: [subject.id] });
-      }
+      restoreCursor(db, subject.id, deleted.stopped, deleted.next);
       for (const id of deleted.mockResultIds) {
         db.exec({ sql: 'UPDATE mock_exam_results SET subject_id = ? WHERE id = ? AND subject_id IS NULL', bind: [subject.id, id] });
       }
       for (const id of topicIds) {
-        db.exec({ sql: 'UPDATE question_topics SET subject_id = ? WHERE id = ? AND subject_id IS NULL', bind: [subject.id, id] });
+        db.exec({ sql: 'UPDATE topics SET subject_id = ? WHERE id = ? AND subject_id IS NULL', bind: [subject.id, id] });
       }
     }
   });
@@ -1284,12 +1362,14 @@ export function restore(db: Database, deleted: Deleted) {
 const TABLES = [
   'modules',
   'subjects',
+  'exam_areas',
+  'area_subjects',
   'daily_availability',
   'cycle_config',
   'student_profile',
   'subject_progress',
   'study_cursor',
-  'question_topics',
+  'topics',
   'question_rounds',
   'study_log',
   'activities',
@@ -1298,7 +1378,20 @@ const TABLES = [
 ];
 
 /** Tables a backup made before they existed doesn't have. */
-const ADDED_TABLES = new Set(['activities', 'mock_exams', 'mock_exam_results']);
+const ADDED_TABLES = new Set(['exam_areas', 'area_subjects', 'activities', 'mock_exams', 'mock_exam_results']);
+
+/** The topics' table and its name column, as backups made before the catalog had them. */
+function renamedTables(tables: Record<string, unknown>) {
+  const { question_topics: old, ...rest } = tables;
+  if (old === undefined || 'topics' in rest) return tables;
+  if (!Array.isArray(old)) return { ...rest, topics: old };
+  const topics = old.map((row) => {
+    if (!isObject(row)) return row;
+    const { topic, ...other } = row;
+    return { ...other, title: topic };
+  });
+  return { ...rest, topics };
+}
 
 export function exportData(db: Database): Backup {
   const tables = Object.fromEntries(TABLES.map((t) => [t, rows<Backup['tables'][string][number]>(db, `SELECT * FROM ${t}`)]));
@@ -1325,7 +1418,7 @@ function fits(value: unknown, column: string, type: string) {
 /** Replaces everything with the content of a backup, or changes nothing. */
 export function importData(db: Database, data: unknown) {
   if (!isObject(data) || data.app !== STORAGE_ID || !isObject(data.tables)) throw new Error(msg.notABackup);
-  const tables = data.tables;
+  const tables = renamedTables(data.tables);
   if (data.version !== 1 || Object.keys(tables).some((t) => !TABLES.includes(t))) throw new Error(msg.newerBackup);
   const checked = TABLES.map((table) => {
     const list = tables[table] ?? (ADDED_TABLES.has(table) ? [] : undefined);
@@ -1346,6 +1439,8 @@ export function importData(db: Database, data: unknown) {
   });
   try {
     db.transaction(() => {
+      // A topic may come before the one it is under.
+      db.exec('PRAGMA defer_foreign_keys = ON');
       for (const table of [...TABLES].reverse()) db.exec(`DELETE FROM ${table}`);
       for (const [table, list] of checked) for (const row of list) insert(db, table, renamedRow(table, row));
       seedDefaults(db);
@@ -1372,13 +1467,13 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   setReviewGaps: (db, gaps) => (setReviewGaps(db, gaps), read(db, 'config')),
   setScheduling: (db, ...args) => (setScheduling(db, ...args), read(db, 'config')),
   setAccuracyTarget: (db, percent) => (setAccuracyTarget(db, percent), read(db, 'config')),
-  addSubject: (db, ...args) => (addSubject(db, ...args), read(db, 'subjects')),
-  updateSubject: (db, ...args) => (updateSubject(db, ...args), read(db, 'subjects')),
+  addSubject: (db, ...args) => (addSubject(db, ...args), read(db, 'subjects', 'questions', 'catalog')),
+  updateSubject: (db, ...args) => (updateSubject(db, ...args), read(db, 'subjects', 'catalog')),
   setEmphases: (db, changes) => (setEmphases(db, changes), read(db, 'subjects')),
   moveSubject: (db, ...args) => (moveSubject(db, ...args), read(db, 'subjects')),
   deleteSubject: (db, id) => {
     const deleted = deleteSubject(db, id);
-    return { ...read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams'), deleted };
+    return { ...read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams', 'catalog'), deleted };
   },
   addModule: (db, name) => (addModule(db, name), read(db, 'modules')),
   renameModule: (db, ...args) => (renameModule(db, ...args), read(db, 'modules')),
@@ -1393,17 +1488,22 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   setStudyPhase: (db, ...args) => (setStudyPhase(db, ...args), read(db, 'profile', 'subjects')),
   resetDefaults: (db) => (resetDefaults(db), getState(db)),
   updateProfile: (db, patch) => (updateProfile(db, patch), read(db, 'profile')),
-  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects', 'config')),
+  completeOnboarding: (db, input, today) => (completeOnboarding(db, input, today), read(db, 'profile', 'days', 'subjects', 'config', 'questions', 'catalog')),
   advanceRampUp: (db, today) => (advanceRampUp(db, today), read(db, 'profile', 'days')),
   updateSubjectProgress: (db, ...args) => (updateSubjectProgress(db, ...args), read(db, 'progress', 'studyLog')),
   updateCursor: (db, patch) => cursorMove(db, () => updateCursor(db, patch)),
   advanceCursorBlock: (db, today) => cursorMove(db, () => advanceCursorBlock(db, today)),
-  addQuestionTopic: (db, input) => topicPatch(db, addQuestionTopic(db, input)),
-  updateQuestionTopic: (db, id, patch) => (updateQuestionTopic(db, id, patch), topicPatch(db, id)),
+  addQuestionTopic: (db, input) => ({ ...topicPatch(db, addQuestionTopic(db, input)), ...read(db, 'catalog') }),
+  // A change of subject also unties subtopics, which a single topic's patch would leave behind.
+  updateQuestionTopic: (db, id, patch) => (
+    updateQuestionTopic(db, id, patch),
+    patch.subjectId !== undefined ? read(db, 'questions', 'catalog') : { ...topicPatch(db, id), ...read(db, 'catalog') }
+  ),
   setQuestionRound: (db, id, index, round) => (setQuestionRound(db, id, index, round), topicPatch(db, id)),
   deleteQuestionTopic: (db, id) => {
     const deleted = deleteQuestionTopic(db, id);
-    return { removedTopicId: id, ...read(db, 'activities'), deleted };
+    // Its subtopics become topics.
+    return { ...read(db, 'questions', 'activities', 'catalog'), deleted };
   },
   addActivity: (db, input) => (addActivity(db, input), activityPatch(db, input.topicId)),
   // The edit may move a pass from one topic to another, so the whole ledger goes back.
@@ -1421,10 +1521,14 @@ export const WRITES: { [M in Writes]: (db: Database, ...args: Requests[M]['args'
   importData: (db, data) => (importData(db, data), getState(db)),
   restore: (db, deleted) => {
     restore(db, deleted);
-    if (deleted.kind === 'topic') return { ...topicPatch(db, deleted.topic.id), ...read(db, 'activities') };
+    if (deleted.kind === 'topic') return read(db, 'questions', 'activities', 'catalog');
     if (deleted.kind === 'activity') return activityPatch(db, deleted.activity.topic_id);
     if (deleted.kind === 'mock') return read(db, 'mockExams');
     if (deleted.kind === 'cursor') return read(db, 'cursor');
-    return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams');
+    return read(db, 'subjects', 'modules', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams', 'catalog');
   },
+  editCatalog: (db, op) => (
+    editCatalog(db, op),
+    read(db, 'subjects', 'progress', 'cursor', 'questions', 'studyLog', 'activities', 'mockExams', 'catalog')
+  ),
 };

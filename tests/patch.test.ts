@@ -3,7 +3,7 @@ import sqlite3InitModule, { type Database } from '@sqlite.org/sqlite-wasm';
 import { describe, expect, it } from 'vitest';
 import { applyPatch } from '../src/db/patch';
 import * as repo from '../src/db/repository';
-import type { AppState, Backup, Deleted, StatePatch } from '../src/db/types';
+import type { CatalogOp, AppState, Backup, Deleted, StatePatch } from '../src/db/types';
 import { createSync } from '../src/state/sync';
 import { random } from './random';
 
@@ -62,6 +62,37 @@ function argumentsFor(method: Method, s: AppState, next: (n: number) => number, 
     activateSubject: () => [subject(), '2026-02-01', next(2) === 1],
     queueSubject: () => [subject(), '2026-02-15'],
     resetDefaults: () => [],
+    editCatalog: () => {
+      const { areas, subjects, topics } = s.catalog;
+      const area = () => pick(areas.map((a) => a.id), 999);
+      // Mostly subjects that have something recorded.
+      const any = () => (next(2) ? subject() : pick(subjects.map((x) => x.id), 999));
+      const own = topics.filter((t) => s.subjects.some((x) => x.id === t.subject_id));
+      const anyTopic = () => pick((next(2) && own.length ? own : topics).map((t) => t.id), 999);
+      const ops: CatalogOp[] = [
+        { type: 'addArea', name: `a${next(9)}` },
+        { type: 'updateArea', id: area(), name: `a${next(9)}` },
+        { type: 'moveArea', id: area(), to: next(5) },
+        { type: 'duplicateArea', id: area() },
+        { type: 'deleteArea', id: area(), ...[{}, { cascade: true }, { moveTo: area() }][next(3)] },
+        { type: 'createSubject', name: `c${next(20)}`, areaIds: [area()] },
+        { type: 'updateSubject', id: any(), name: `u${next(20)}` },
+        { type: 'link', areaId: area(), subjectId: any() },
+        { type: 'unlink', areaId: area(), subjectId: any() },
+        { type: 'setWeight', areaId: area(), subjectId: any(), weight: 1 + next(4) },
+        { type: 'moveLink', areaId: area(), subjectId: any(), to: next(5) },
+        { type: 'deleteSubject', id: any(), moveTo: next(2) ? any() : undefined },
+        { type: 'addTopic', subjectId: any(), title: `x${next(20)}`, parentId: orNone(anyTopic()) },
+        { type: 'renameTopic', id: anyTopic(), title: `x${next(20)}` },
+        { type: 'moveTopic', id: anyTopic(), to: next(4) },
+        { type: 'transferTopic', id: anyTopic(), subjectId: any() },
+        { type: 'deleteTopic', id: anyTopic(), moveTo: next(2) ? anyTopic() : undefined },
+        { type: 'useInCycle', subjectIds: [any()], areaId: orNone(area()) },
+        { type: 'restoreCatalog' },
+      ];
+      // Rarely the last, which is slow.
+      return [ops[next(ops.length - (next(30) ? 1 : 0))]];
+    },
     updateProfile: () => [{ fullName: `p${next(9)}` }],
     completeOnboarding: () => [
       { fullName: `p${next(9)}`, targetArea: 'Tax', goal: 'Exam', level: 'beginner', examDate: orNone('2026-06-01'), dailyHours: next(9), rampUp: next(2) === 1, subjects: [`s${next(9)}`, `s${next(9)}`], scheduling: next(2) ? { mode: 'fixed', blockMinutes: 1 + next(90) } : undefined },
@@ -102,13 +133,19 @@ describe('patches', () => {
     for (let seed = 1; seed <= 60; seed++) {
       const next = random(seed);
       const db = fresh();
+      // Two areas of the default catalog are plenty, and reading all of it after each write is slow.
+      db.exec(`
+        DELETE FROM exam_areas WHERE id > 2;
+        DELETE FROM topics WHERE subject_id NOT IN (SELECT subject_id FROM area_subjects);
+        DELETE FROM subjects WHERE id NOT IN (SELECT subject_id FROM area_subjects);
+      `);
       let shown = repo.getState(db);
       const removed: Deleted[] = [];
       let backup = repo.exportData(db);
       for (let step = 0; step < 150; step++) {
         const method = METHODS[next(METHODS.length)];
         // A reset wipes everything; rarely, or the other writes never see much data.
-        if (method === 'resetDefaults' && next(5)) continue;
+        if (method === 'resetDefaults' && next(20)) continue;
         try {
           const patch = write(db, method, argumentsFor(method, shown, next, removed, backup));
           if (!next(10)) backup = repo.exportData(db);
@@ -174,7 +211,7 @@ describe('write reconciliation', () => {
       } else {
         const n = ++sent;
         const days = (s: AppState) => s.days.map((d) => (d.day_index === 0 ? { ...d, net_hours: n } : d));
-        const topic = { id: 1 + (n % 2), topic: `t${n}`, priority: null, subject_id: null, accuracy_target: null, rounds: [] };
+        const topic = { id: 1 + (n % 2), topic: `t${n}`, priority: null, subject_id: null, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1, rounds: [] };
         const patch: StatePatch =
           choice === 'day' ? { days: days(initial) } : choice === 'topic' ? { topic } : { removedTopicId: 1 };
         void run(choice === 'day' ? (s) => ({ ...s, days: days(s) }) : null, () => ask<StatePatch>(false, patch));

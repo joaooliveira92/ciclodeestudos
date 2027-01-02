@@ -51,7 +51,7 @@ const topic = (id: number, dates: string[], priority: QuestionTopic['priority'] 
   topic: `T${id}`,
   priority,
   subject_id: 1,
-  accuracy_target: null,
+  accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1,
   rounds: Array.from({ length: ROUND_COUNT }, (_, i) =>
     dates[i] ? { date: dates[i], total: 10, correct: 8 } : { date: null, total: null, correct: null },
   ),

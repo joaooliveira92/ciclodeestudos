@@ -1,6 +1,7 @@
 import type en from '../../en-US/state/useStudyCycle';
 
 const pt: typeof en = {
+  leftCycle: (name: string) => `“${name}” saiu do ciclo. Continua no catálogo.`,
   topicDeleted: (name: string) => `Assunto “${name}” excluído`,
   activityDeleted: 'Atividade excluída',
   cursorMoved: '“Onde continuar” atualizado',

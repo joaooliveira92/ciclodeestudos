@@ -22,7 +22,7 @@ import {
 const TODAY = '2026-03-01';
 
 const subject = (id: number, patch: Partial<Subject> = {}): Subject => ({
-  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, ...patch,
+  id, name: `S${id}`, emphasis: 1, sort_order: id, module_id: null, points: null, weight: null, accuracy_target: null, color: null, activated_on: null, active_days: 0, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1, ...patch,
 });
 const week = (hours: number): Day[] => Array.from({ length: 7 }, (_, i) => ({ day_index: i, day_label: '', net_hours: hours }));
 
@@ -71,7 +71,7 @@ describe('the study phase', () => {
 
   it('schedules no review in the sprint, whatever the intervals', () => {
     const topic = {
-      id: 1, topic: 'T', priority: null, subject_id: null, accuracy_target: null,
+      id: 1, topic: 'T', priority: null, subject_id: null, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1,
       rounds: Array.from({ length: ROUND_COUNT }, (_, i) => ({ date: i === 0 ? addDays(TODAY, -20) : null, total: null, correct: null })),
     };
     const gaps = (phase: 'pre' | 'post') => reviewSchedule(phase, [1, 7]);
@@ -84,7 +84,7 @@ describe('the study phase', () => {
 const YESTERDAY = addDays(TODAY, -1);
 
 const topic = (id: number, subject_id: number, results: { date?: string | null; total?: number; correct?: number } = {}): QuestionTopic => ({
-  id, topic: `T${id}`, priority: null, subject_id, accuracy_target: null,
+  id, topic: `T${id}`, priority: null, subject_id, accuracy_target: null, parent_topic_id: null, sort_order: 0, is_custom: 1,
   rounds: Array.from({ length: ROUND_COUNT }, (_, i) =>
     i === 0
       ? { date: results.date ?? null, total: results.total ?? null, correct: results.correct ?? null }
@@ -210,7 +210,7 @@ describe('switching phases', () => {
     expect(state().subjects[0]).toMatchObject({ emphasis: 1.5, foundation_emphasis: 1 });
     expect(state().profile.study_phase).toBe('post');
     repo.setStudyPhase(db, 'pre', foundationEmphases(state().subjects), TODAY);
-    expect(state().subjects[0]).toMatchObject({ emphasis: 1, foundation_emphasis: null });
+    expect(state().subjects[0]).toMatchObject({ emphasis: 1, foundation_emphasis: null, short_name: '', is_custom: 1, in_cycle: 1 });
   });
 
   it('takes the queued subjects in, as the notice is out', () => {

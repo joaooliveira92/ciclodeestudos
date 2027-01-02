@@ -26,4 +26,11 @@ export default {
   notABackup: 'The file is not a Study Cycle backup.',
   badBackup: 'The backup has invalid data. Nothing was changed.',
   newerBackup: 'The backup was made by a newer version of the app. Reload the page and try again.',
+  emptyName: 'Enter a name.',
+  duplicateName: (name: string) => `There is already an entry called “${name}” here.`,
+  copyName: (name: string) => `${name} (copy)`,
+  goneArea: 'That area no longer exists.',
+  goneTopic: 'That topic no longer exists.',
+  badParent: 'A subtopic goes under a topic of the same subject.',
+  badWeight: 'The weight must be above zero.',
 };

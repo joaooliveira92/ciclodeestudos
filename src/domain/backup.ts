@@ -9,7 +9,11 @@ export const SNOOZE_DAYS = 3;
 
 /** Whether anything was recorded that couldn't simply be typed in again. */
 export const hasHistory = ({ studyLog, activities, mockExams, questions }: AppState) =>
-  studyLog.length > 0 || activities.length > 0 || mockExams.length > 0 || questions.length > 0;
+  studyLog.length > 0 ||
+  activities.length > 0 ||
+  mockExams.length > 0 ||
+  // The catalog's own topics appear with their subject: only a study or a result on one is history.
+  questions.some((t) => t.is_custom || t.rounds.some((r) => r.date !== null || r.total !== null));
 
 /** `last` is the day of the last export on this device, and `snoozed` the day the reminder was put off. */
 export function backupDue(last: string | null, snoozed: string | null, today: string) {

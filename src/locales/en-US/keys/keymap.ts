@@ -28,6 +28,7 @@ export default {
     'go-annual': 'Year view',
     'go-statistics': 'Statistics',
     'go-mocks': 'Mock exams',
+    'go-catalog': 'Areas, subjects and topics',
     profile: 'Student profile',
     'next-page': 'Next page',
     'prev-page': 'Previous page',

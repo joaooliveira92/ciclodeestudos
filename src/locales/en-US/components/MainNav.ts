@@ -15,6 +15,8 @@ export default {
   mocks: 'Mock exams',
   activities: 'Activities',
   progress: 'Progress',
+  catalog: 'Catalog',
+  catalogName: 'Areas, subjects and topics',
   mainNav: 'Main navigation',
   pagesOf: (section: string) => `${section} pages`,
 };

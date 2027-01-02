@@ -28,6 +28,13 @@ const pt: typeof en = {
   notABackup: 'O arquivo não é um backup do Ciclo Pré.',
   badBackup: 'O backup tem dados inválidos. Nada foi alterado.',
   newerBackup: 'O backup foi feito por uma versão mais nova do app. Recarregue a página e tente de novo.',
+  emptyName: 'Informe um nome.',
+  duplicateName: (name: string) => `Já existe um item chamado “${name}” aqui.`,
+  copyName: (name: string) => `${name} (cópia)`,
+  goneArea: 'Essa área não existe mais.',
+  goneTopic: 'Esse tópico não existe mais.',
+  badParent: 'Um subtópico fica sob um tópico da mesma disciplina.',
+  badWeight: 'O peso deve ser maior que zero.',
 };
 
 export default pt;
