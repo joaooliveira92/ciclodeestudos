@@ -4,7 +4,7 @@ import { isNameTaken, normalize } from '../domain/catalog';
 import { lazy, loadFailed } from '../lazy';
 import { Catalog } from '../state/catalog';
 import { SelectMenu } from './SelectMenu';
-import SubjectAutocomplete from './shadcn-space/autocomplete/autocomplete-07';
+import { SubjectAutocomplete } from './SubjectAutocomplete';
 import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/SubjectTopicFields';
