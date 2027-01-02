@@ -25,7 +25,7 @@ import { isNameTaken } from '../domain/catalog';
 import { formatDecimal, formatEmphasis, formatForInput } from '../domain/format';
 import type { Offer } from '../domain/offer';
 import type { Split } from '../domain/split';
-import { activeCap, CORE_CAP, CORE_DAYS, CORE_MIN, FULL_CAP, isQueued, planDay, ROSTER } from '../domain/plan';
+import { GAP_DAYS, isQueued, planDay, START_SIZE } from '../domain/plan';
 import { commitLessons, commitPoints, commitWeight, EMPHASIS_MAX, EMPHASIS_MIN } from '../domain/parse';
 import { suggestEmphases, totalPoints } from '../domain/relevance';
 import { COLOR_SLOTS } from '../domain/subjectColor';
@@ -80,7 +80,7 @@ export interface ManagerActions {
   onSetEmphases: (changes: EmphasisChange[]) => void;
   onTargetChange: (target: number | null) => void;
   onSetPlan: (on: boolean) => void;
-  onActivate: (id: number, override: boolean) => void;
+  onActivate: (id: number) => void;
   onQueue: (id: number) => void;
   onLessons: (id: number, patch: Pick<ProgressPatch, 'totalLessons' | 'currentLesson'>) => void;
 }
@@ -525,20 +525,24 @@ export function SubjectManager(props: Props) {
   const { planStart, phase } = props;
   const today = useToday();
   const active = subjects.filter((s) => isActive(s) && !isQueued(s, planStart)).length;
-  const cap = planStart === null ? null : activeCap(planStart, today);
   const [showQueued, setShowQueued] = useState(loadShowQueued);
   // One still unnamed is never hidden: it is waiting to be typed in.
   const waits = (s: Subject) => isActive(s) && isQueued(s, planStart);
   const queuedCount = subjects.filter(waits).length;
 
   const activateSubject = async (subject: Subject) => {
-    const over = cap !== null && active >= cap;
-    // Past the core's minimum, an addition the plan would not make yet is confirmed too.
-    const early = !over && active >= CORE_MIN ? props.offer?.holdback : null;
-    const question = over
-      ? { title: msg.overCapQuestion, description: msg.overCapWarning(cap) }
-      : early && { title: msg.earlyQuestion, description: whyHeld(early) };
-    if (!question || (await confirm({ ...question, confirmLabel: msg.activate, tone: 'default' }))) props.onActivate(subject.id, over);
+    // Filling the plan's first places is not asked about.
+    const early = active >= START_SIZE ? props.offer?.holdback : null;
+    if (!early || (await confirm({ title: msg.earlyQuestion, description: whyHeld(early), confirmLabel: msg.activate, tone: 'default' }))) props.onActivate(subject.id);
+  };
+
+  const startPlan = async () => {
+    // Nothing waits during a sprint to the exam.
+    const waiting = phase === 'post' ? [] : subjects.filter(isActive).slice(START_SIZE).map((s) => s.name);
+    const yes =
+      waiting.length === 0 ||
+      (await confirm({ title: msg.startQuestion, description: msg.startWarning(START_SIZE, waiting.join(', ')), confirmLabel: msg.startPlan, tone: 'default' }));
+    if (yes) props.onSetPlan(true);
   };
 
   const stopPlan = async () => {
@@ -594,16 +598,16 @@ export function SubjectManager(props: Props) {
                   class="inline-flex size-6 cursor-help items-center justify-center rounded-md text-fg-3 outline-none hover:text-fg focus-visible:ring-3 focus-visible:ring-ring/50"
                   trigger={<Info size={14} aria-hidden="true" />}
                 >
-                  <Explanation title={msg.plan}>{msg.planHelp(CORE_CAP, CORE_DAYS, ROSTER, FULL_CAP, PACE_DAYS + 1)}</Explanation>
+                  <Explanation title={msg.plan}>{msg.planHelp(START_SIZE, PACE_DAYS + 1, GAP_DAYS)}</Explanation>
                 </HoverPanel>
               </div>
               <p class="text-xs text-fg-2">
                 {planStart === null
-                  ? msg.planOff(CORE_CAP)
-                  : `${phase === 'post' ? msg.postEdital : msg.preEdital} · ${msg.planStatus(planDay(planStart, today), active, cap!)}`}
+                  ? msg.planOff(START_SIZE)
+                  : `${phase === 'post' ? msg.postEdital : msg.preEdital} · ${msg.planStatus(planDay(planStart, today), active)}`}
               </p>
             </div>
-            <button type="button" class="btn" onClick={planStart === null ? () => props.onSetPlan(true) : stopPlan}>
+            <button type="button" class="btn" onClick={planStart === null ? startPlan : stopPlan}>
               {planStart === null ? msg.startPlan : msg.stopPlan}
             </button>
             {queuedCount > 0 && (
@@ -620,7 +624,7 @@ export function SubjectManager(props: Props) {
             )}
             {props.offer && (
               <div class="w-full border-t border-line pt-2">
-                <PlanOffer offer={props.offer} onActivate={(ids) => ids.forEach((id) => props.onActivate(id, false))} />
+                <PlanOffer offer={props.offer} onActivate={props.onActivate} />
               </div>
             )}
           </section>

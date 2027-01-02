@@ -123,7 +123,7 @@ interface Props {
   offer: Offer | null;
   /** The plan's theory and questions, by subject. */
   splits: Map<number, Split>;
-  onActivate: (ids: number[]) => void;
+  onActivate: (id: number) => void;
   onSetPhase: (phase: StudyPhase, changes: EmphasisChange[]) => void;
 }
 

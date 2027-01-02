@@ -1,12 +1,13 @@
 /**
- * Which queued subjects the progressive plan offers next, and what holds them back. An offer is advice: the
+ * Which queued subject the progressive plan offers next, and what holds them back. An offer is advice: the
  * student can activate any queued subject by hand. Nothing about offers is stored.
  */
 import type { AppState } from '../db/types';
 import { isActive } from './calc';
 import { addDays, totalHours } from './calendar';
+import { rampedDays } from './onboarding';
 import { phaseDays } from './phase';
-import { CORE_CAP, CORE_DAYS, isQueued, nextBatchDay, planDay, scheduledRoster } from './plan';
+import { GAP_DAYS, isQueued, planDay } from './plan';
 
 /** How far back consistency is judged. */
 export const PACE_DAYS = 28;
@@ -14,19 +15,19 @@ export const PACE_DAYS = 28;
 export const PACE_PERCENT = 80;
 export type OfferBlock =
   /** The plan is too new to judge the pace; offers start on `day`. */
-  | { kind: 'core'; day: number }
+  | { kind: 'early'; day: number }
   | { kind: 'exam' }
-  /** This batch is in the cycle. `day`: when the next one is due, null once the last one was. */
-  | { kind: 'schedule'; day: number | null }
+  /** One was added lately; the next is offered on `day`. */
+  | { kind: 'spacing'; day: number }
   | { kind: 'pace'; percent: number }
   | { kind: 'unstudied'; names: string[] };
 
 export interface Offer {
-  /** The batch due, from the front of the queue, which keeps the order of the subjects; at least one. */
-  subjects: { id: number; name: string }[];
-  /** Null when they are ready to be activated. */
+  /** The front of the queue, which keeps the order of the subjects. */
+  subject: { id: number; name: string };
+  /** Null when it is ready to be activated. */
   blocked: OfferBlock | null;
-  /** Why activating by hand would be early, whatever the schedule says; null when it would not. */
+  /** Why activating by hand would be early, however lately one was added; null when it would not. */
   holdback: OfferBlock | null;
 }
 
@@ -46,7 +47,7 @@ export function nextOffer({ subjects, profile, days, studyLog }: Read, today: st
   const held = (): OfferBlock | null => {
     // A sprint takes up nothing new.
     if (phase === 'post') return { kind: 'exam' };
-    if (day <= PACE_DAYS) return { kind: 'core', day: PACE_DAYS + 1 };
+    if (day <= PACE_DAYS) return { kind: 'early', day: PACE_DAYS + 1 };
 
     const earliest = addDays(today, 1 - PACE_DAYS);
     const from = earliest > start ? earliest : start;
@@ -56,7 +57,7 @@ export function nextOffer({ subjects, profile, days, studyLog }: Read, today: st
     // Today can still be studied, so its hours are not asked for yet.
     const dates: string[] = [];
     for (let date = from; date < today; date = addDays(date, 1)) dates.push(date);
-    const planned = totalHours(phaseDays(days, phase), dates) * 60;
+    const planned = dates.reduce((sum, date) => sum + totalHours(phaseDays(rampedDays(profile, days, date), phase), [date]), 0) * 60;
     const done = recent.reduce((sum, e) => sum + e.minutes, 0);
     if (planned > 0 && done * 100 < planned * PACE_PERCENT) return { kind: 'pace', percent: Math.floor((done * 100) / planned) };
 
@@ -66,12 +67,10 @@ export function nextOffer({ subjects, profile, days, studyLog }: Read, today: st
   };
 
   const holdback = held();
-  // The core fills one subject at a time; after it, the schedule sets the batches.
-  const due = day <= CORE_DAYS ? Math.min(1, CORE_CAP - active.length) : scheduledRoster(day) - active.length;
-  const waiting = holdback?.kind !== 'exam' && due <= 0;
-  return {
-    subjects: queue.slice(0, Math.max(1, due)).map(({ id, name }) => ({ id, name })),
-    blocked: waiting ? { kind: 'schedule', day: nextBatchDay(day) } : holdback,
-    holdback,
-  };
+  // Stored dates compare as text.
+  const last = active.reduce((latest, s) => (s.activated_on! > latest ? s.activated_on! : latest), '');
+  const due = last && addDays(last, GAP_DAYS);
+  const spacing: OfferBlock | null = due > today ? { kind: 'spacing', day: planDay(start, due) } : null;
+  const { id, name } = queue[0];
+  return { subject: { id, name }, blocked: holdback ?? spacing, holdback };
 }

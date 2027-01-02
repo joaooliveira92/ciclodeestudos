@@ -2,14 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { AppState, Day, Subject } from '../src/db/types';
 import { nextOffer } from '../src/domain/offer';
 
-// Monday 2026-01-05, with an hour planned every day. TODAY is Day 71, in the first batch.
+// Monday 2026-01-05, with an hour planned every day. TODAY is Day 71.
 const START = '2026-01-05';
 const TODAY = '2026-03-16';
 const DAY_28 = '2026-02-01';
 const DAY_29 = '2026-02-02';
-const DAY_60 = '2026-03-05';
-const DAY_61 = '2026-03-06';
-const DAY_151 = '2026-06-04';
 const days: Day[] = Array.from({ length: 7 }, (_, i) => ({ day_index: i, day_label: '', net_hours: 1 }));
 
 const subject = (id: number, activated_on: string | null): Subject => ({
@@ -36,13 +33,11 @@ const offer = (given: Given = {}, today = TODAY) =>
     },
     today,
   );
-const names = (result: ReturnType<typeof offer>) => result!.subjects.map((s) => s.name);
 
-describe('the batch the plan offers', () => {
-  it('brings the roster to 9, from the front of the queue', () => {
-    const result = offer({ subjects: [...range(1, 6, START), subject(9, null), subject(8, null), subject(7, null), subject(10, null)] });
-    expect(names(result)).toEqual(['S7', 'S8', 'S9']);
-    expect(result).toMatchObject({ blocked: null, holdback: null });
+describe('the subject the plan offers', () => {
+  it('is the front of the queue', () => {
+    const result = offer({ subjects: [...range(1, 6, START), subject(9, null), subject(8, null), subject(7, null)] });
+    expect(result).toEqual({ subject: { id: 7, name: 'S7' }, blocked: null, holdback: null });
   });
 
   it('is nothing without a plan or a queue', () => {
@@ -51,30 +46,30 @@ describe('the batch the plan offers', () => {
   });
 
   it('offers nothing before 28 days of the plan', () => {
-    expect(offer({}, DAY_28)?.blocked).toEqual({ kind: 'core', day: 29 });
-  });
-
-  it('offers one core subject at a time from day 29, to whoever keeps up', () => {
+    expect(offer({}, DAY_28)?.blocked).toEqual({ kind: 'early', day: 29 });
     const log = studied(300, 1, 2, 3, 4, 5, 6).map((e) => ({ ...e, date: DAY_28 }));
-    const result = offer({ studyLog: log }, DAY_29);
-    expect(result).toMatchObject({ blocked: null, holdback: null });
-    expect(names(result)).toEqual(['S7']);
-    expect(offer({ studyLog: [] }, DAY_60)?.blocked).toEqual({ kind: 'pace', percent: 0 });
+    expect(offer({ studyLog: log }, DAY_29)).toMatchObject({ blocked: null, holdback: null });
   });
 
-  it('stops the core at 8 until the first batch', () => {
-    const eight = [...range(1, 8, START), ...range(9, 12, null)];
-    expect(offer({ subjects: eight }, DAY_28)?.blocked).toEqual({ kind: 'schedule', day: 61 });
-    expect(offer({ subjects: eight }, DAY_60)?.blocked).toEqual({ kind: 'schedule', day: 61 });
-    expect(names(offer({ subjects: eight }, DAY_61))).toEqual(['S9']);
+  it('waits 10 days after the last addition', () => {
+    const added = (on: string) => offer({ subjects: [...range(1, 5, START), subject(6, on), subject(7, null)] });
+    // Day 71, less 9 and less 10.
+    expect(added('2026-03-07')).toMatchObject({ blocked: { kind: 'spacing', day: 72 }, holdback: null });
+    expect(added('2026-03-06')).toMatchObject({ blocked: null });
   });
 
-  it('waits for the next batch once the roster is reached, and grows it to 18', () => {
-    const nine = [...range(1, 9, START), ...range(10, 30, null)];
-    const log = studied(200, ...range(1, 9, START).map((s) => s.id));
-    expect(offer({ subjects: nine, studyLog: log })).toMatchObject({ blocked: { kind: 'schedule', day: 91 }, holdback: null });
-    expect(names(offer({ subjects: nine }, DAY_151))).toHaveLength(9);
-    expect(offer({ subjects: [...range(1, 18, START), ...range(19, 30, null)] }, DAY_151)?.blocked).toEqual({ kind: 'schedule', day: null });
+  it('goes on past any number of subjects', () => {
+    const log = studied(100, ...range(1, 30, START).map((s) => s.id));
+    expect(offer({ subjects: [...range(1, 30, START), subject(31, null)], studyLog: log })?.blocked).toBeNull();
+  });
+
+  it('asks of each week of the ramp-up the hours it had then', () => {
+    // Four weeks at half an hour before the hour a day of now: 900 planned minutes of the 27 days, not 1620.
+    const profile = { plan_start: '2026-02-17', study_phase: 'pre', ramp_start: '2026-02-17', ramp_hours: '0.5,0.5,0.5,0.5,1', ramp_applied: 1 } as AppState['profile'];
+    const subjects = [subject(1, '2026-02-17'), subject(2, null)];
+    const pace = (minutes: number) => nextOffer({ days, profile, subjects, studyLog: studied(minutes, 1) }, '2026-03-20')?.holdback;
+    expect(pace(720)).toBeNull();
+    expect(pace(719)).toEqual({ kind: 'pace', percent: 79 });
   });
 
   it('does not count the time on a queued subject toward the pace', () => {

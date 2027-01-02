@@ -10,12 +10,12 @@ const NAMED = 3;
 
 export function whyHeld(block: OfferBlock) {
   switch (block.kind) {
-    case 'core':
-      return msg.core(block.day);
+    case 'early':
+      return msg.early(block.day);
     case 'exam':
       return msg.exam;
-    case 'schedule':
-      return block.day === null ? msg.scheduleDone : msg.schedule(block.day);
+    case 'spacing':
+      return msg.spacing(block.day);
     case 'pace':
       return msg.pace(PACE_PERCENT, PACE_DAYS, block.percent);
     case 'unstudied':
@@ -23,22 +23,21 @@ export function whyHeld(block: OfferBlock) {
   }
 }
 
-/** The batch the plan offers next, with the button that takes it, or what holds it back. */
-export function PlanOffer({ offer, onActivate }: { offer: Offer; onActivate: (ids: number[]) => void }) {
-  const { subjects, blocked } = offer;
-  const names = subjects.map((s) => s.name);
+/** The subject the plan offers next, with the button that takes it, or what holds it back. */
+export function PlanOffer({ offer, onActivate }: { offer: Offer; onActivate: (id: number) => void }) {
+  const { subject, blocked } = offer;
   if (blocked) {
     return (
       <p class="text-xs text-fg-2">
-        {msg.next(names[0])} {whyHeld(blocked)}
+        {msg.next(subject.name)} {whyHeld(blocked)}
       </p>
     );
   }
   return (
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <p class="min-w-0 font-medium">{msg.ready(names.join(', '), names.length)}</p>
-      <button type="button" class="btn-primary" onClick={() => onActivate(subjects.map((s) => s.id))}>
-        {names.length === 1 ? msg.activate(names[0]) : msg.activateBatch(names.length)}
+      <p class="min-w-0 font-medium">{msg.ready(subject.name)}</p>
+      <button type="button" class="btn-primary" onClick={() => onActivate(subject.id)}>
+        {msg.activate(subject.name)}
       </button>
     </div>
   );

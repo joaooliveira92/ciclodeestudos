@@ -4,7 +4,7 @@ import { isActive } from '../domain/calc';
 import { isNameTaken, normalize } from '../domain/catalog';
 import { mockProblem } from '../domain/mock';
 import { defaultPhase, daysToExam } from '../domain/phase';
-import { activeCap, isQueued } from '../domain/plan';
+import { isQueued, START_SIZE } from '../domain/plan';
 import { rampAdvised, rampSchedule, rampStep } from '../domain/onboarding';
 import { checkRound, sessionPass } from '../domain/questions';
 import { clampHours, HOURS_MAX } from '../domain/parse';
@@ -547,7 +547,8 @@ const activate = (db: Database, id: number, today: string) =>
   db.exec({ sql: 'UPDATE subjects SET activated_on = ? WHERE id = ? AND activated_on IS NULL', bind: [today, id] });
 
 /**
- * Starting keeps in the cycle what the plan holds, in order, and queues the rest. Stopping brings every subject
+ * Starting keeps in the cycle the first subjects, in order, and queues the rest; a sprint to the exam keeps them
+ * all. Stopping brings every subject
  * back and dates its return, so that a later start counts the time it was in the cycle and none it waited.
  */
 function writePlan(db: Database, start: string | null, today: string) {
@@ -570,7 +571,8 @@ function writePlan(db: Database, start: string | null, today: string) {
     bind: [start],
   });
   db.exec('UPDATE subjects SET activated_on = NULL');
-  for (const subject of orderedSubjects(db).filter(isActive).slice(0, activeCap(start, start))) activate(db, subject.id, start);
+  const size = SLICES.profile(db).study_phase === 'post' ? undefined : START_SIZE;
+  for (const subject of orderedSubjects(db).filter(isActive).slice(0, size)) activate(db, subject.id, start);
 }
 
 export function setPlan(db: Database, on: boolean, today: string) {
@@ -582,16 +584,12 @@ export function setPlan(db: Database, on: boolean, today: string) {
   });
 }
 
-export function activateSubject(db: Database, id: number, today: string, override = false) {
+export function activateSubject(db: Database, id: number, today: string) {
   if (!isDay(today)) throw new Error(msg.badPlanDate);
   db.transaction(() => {
     const { plan_start } = SLICES.profile(db);
-    const subjects = orderedSubjects(db);
-    const subject = subjects.find((s) => s.id === id);
+    const subject = orderedSubjects(db).find((s) => s.id === id);
     if (plan_start === null || !subject || !isActive(subject) || !isQueued(subject, plan_start)) return;
-    const cap = activeCap(plan_start, today);
-    const active = subjects.filter((s) => isActive(s) && !isQueued(s, plan_start)).length;
-    if (active >= cap && !override) throw new Error(msg.overCap(cap));
     activate(db, id, today);
   });
 }
@@ -823,6 +821,8 @@ export function completeOnboarding(db: Database, input: OnboardingInput, today: 
     }
     if (queued.length === 0) return;
     writePlan(db, today, today);
+    // The notice is out, so nothing waits in the queue.
+    if (SLICES.profile(db).study_phase === 'post') return;
     for (const subject of orderedSubjects(db)) {
       if (queued.some((name) => normalize(name) === normalize(subject.name))) queueSubject(db, subject.id, today);
     }

@@ -19,25 +19,22 @@ test('a tax student starts with six subjects in the cycle and two queued, and ac
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const manager = page.getByRole('dialog');
   const plan = manager.getByRole('region', { name: 'Progressive plan' });
-  await expect(plan).toContainText('Pre-notice (pré-edital) · day 1 · 6 of 8 active');
+  await expect(plan).toContainText('Pre-notice (pré-edital) · day 1 · 6 active');
   await manager.getByRole('button', { name: 'Activate Auditoria' }).click();
-  const early = page.getByRole('alertdialog');
-  await expect(early).toContainText('offered from day 29');
-  await early.getByRole('button', { name: 'Activate' }).click();
-  await expect(plan).toContainText('7 of 8 active');
+  await expect(plan).toContainText('7 active');
   await page.reload();
   await page.getByRole('button', { name: 'Manage subjects' }).click();
-  await expect(plan).toContainText('7 of 8 active');
+  await expect(plan).toContainText('7 active');
 });
 
-test('the plan asks before going over its limit, and stopping it brings every subject back', async ({ page }) => {
+test('the plan asks before an early ninth subject, and stopping it brings every subject back', async ({ page }) => {
   await fillWeek(page, 4);
   for (let i = 1; i <= 8; i++) await addSubject(page, `Core ${i}`);
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   const manager = page.getByRole('dialog');
   const plan = manager.getByRole('region', { name: 'Progressive plan' });
   await manager.getByRole('button', { name: 'Start plan' }).click();
-  await expect(plan).toContainText('8 of 8 active');
+  await expect(plan).toContainText('8 active');
   await manager.getByRole('button', { name: 'Close' }).click();
   await expect(manager).toBeHidden();
 
@@ -50,9 +47,9 @@ test('the plan asks before going over its limit, and stopping it brings every su
   await page.getByRole('button', { name: 'Manage subjects' }).click();
   await manager.getByRole('button', { name: 'Activate Ninth' }).click();
   const question = page.getByRole('alertdialog');
-  await expect(question).toContainText('up to 8 active subjects');
+  await expect(question).toContainText('offered from day 29');
   await question.getByRole('button', { name: 'Activate' }).click();
-  await expect(plan).toContainText('9 of 8 active');
+  await expect(plan).toContainText('9 active');
 
   // Queued subjects can be left out of the list, and the choice is remembered.
   await manager.getByRole('button', { name: 'Actions for Ninth' }).click();
@@ -76,7 +73,20 @@ test('the plan asks before going over its limit, and stopping it brings every su
   await expect(manager.getByRole('img', { name: 'Saved for later' })).toHaveCount(0);
 });
 
-test('after the core days the next batch is offered on today', async ({ page }) => {
+test('starting the plan asks first when subjects would wait', async ({ page }) => {
+  await fillWeek(page, 4);
+  for (let i = 1; i <= 9; i++) await addSubject(page, `Core ${i}`);
+  await page.getByRole('button', { name: 'Manage subjects' }).click();
+  const manager = page.getByRole('dialog');
+  const plan = manager.getByRole('region', { name: 'Progressive plan' });
+  await manager.getByRole('button', { name: 'Start plan' }).click();
+  const question = page.getByRole('alertdialog');
+  await expect(question).toContainText('no time: Core 9.');
+  await question.getByRole('button', { name: 'Start plan' }).click();
+  await expect(plan).toContainText('8 active');
+});
+
+test('the next subject is offered on today to whoever keeps up', async ({ page }) => {
   await page.clock.install({ time: new Date('2030-03-11T15:00:00Z') });
   await fillWeek(page, 0.25);
   await addSubject(page, 'Notarial Practice');
@@ -103,7 +113,7 @@ test('after the core days the next batch is offered on today', async ({ page }) 
   await expect(page.getByRole('dialog')).toContainText('Aim: 50% theory, 50% questions.');
   await page.keyboard.press('Escape');
   const offer = page.getByRole('region', { name: 'Progressive plan' });
-  await expect(offer).toContainText('Banks, Databases can join the cycle together');
-  await offer.getByRole('button', { name: 'Add 2 subjects to the cycle' }).click();
+  await expect(offer).toContainText('Banks can join the cycle');
+  await offer.getByRole('button', { name: 'Add Banks to the cycle' }).click();
   await expect(offer).toBeHidden();
 });
