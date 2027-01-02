@@ -30,7 +30,7 @@ const pt: typeof en = {
   apply: (name) => `Alterar ${name}`,
   joining: (names: string) => `Deixadas para depois, e que entram no ciclo: ${names}.`,
   waiting: (names: string) => `Deixadas para depois, portanto sem tempo algum: ${names}.`,
-  uncovered: (n: number) => (n === 1 ? '1 tópico ainda não coberto.' : `${n} tópicos ainda não cobertos.`),
+  uncovered: (n: number) => (n === 1 ? '1 assunto ainda não coberto.' : `${n} assuntos ainda não cobertos.`),
   coverage: (needed: string, done: string) => `Cobri-los antes da revisão final exige ${needed} por semana; ultimamente você cobriu ${done} por semana.`,
   change: (before, after) => `${before} → ${after}`,
   minutes: (count) => `${count} min`,

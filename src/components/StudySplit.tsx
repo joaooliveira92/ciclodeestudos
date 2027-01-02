@@ -16,10 +16,10 @@ export function describeSplit(split: Split) {
 }
 
 /** A subject's theory and questions: the target, what was done lately and the mode that is behind. */
-export function StudySplit({ split, class: className = '' }: { split: Split; class?: string }) {
+export function StudySplit({ split }: { split: Split }) {
   const { target, actual, behind } = split;
   return (
-    <p class={className}>
+    <p>
       {msg.target(target, 100 - target)} {actual === null ? msg.nothing(SPLIT_DAYS) : msg.actual(SPLIT_DAYS, actual, 100 - actual)}
       {behind && <strong class="ml-1 font-medium text-fg">{msg.next[behind]}</strong>}
       {split.review && <span class="mt-1 block">{advice(split)}</span>}

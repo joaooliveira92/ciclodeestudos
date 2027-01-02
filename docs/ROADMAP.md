@@ -8,7 +8,6 @@ In order. Items come from gaps noted in pull requests, `INVARIANTS.md` and a rev
 
 ## Next
 
-- [ ] **Check the post-notice screens** on a phone and in Portuguese; only English at desktop width was looked at.
 - [ ] **Performance refactor:** batches 3 and 6 of `REFACTOR_PLAN.md` are pending.
 - [x] **"Review today" after midnight** (F14): the filter keeps the day it was chosen on.
 - [x] **A failed database upgrade** (F15) should say so, not open an empty app.

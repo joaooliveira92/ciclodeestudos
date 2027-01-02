@@ -19,7 +19,7 @@ const pt: typeof en = {
   actions: 'Ações',
   maintenance: 'Manutenção',
   uncovered: (n: number) => `${n} a cobrir`,
-  weak: (n: number) => (n === 1 ? '1 tópico fraco' : `${n} tópicos fracos`),
+  weak: (n: number) => (n === 1 ? '1 assunto fraco' : `${n} assuntos fracos`),
   noTopics: 'Nenhum assunto cadastrado ainda.',
   studied: 'Assuntos estudados',
   of: 'de',

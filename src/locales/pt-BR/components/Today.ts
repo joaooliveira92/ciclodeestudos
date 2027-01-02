@@ -10,6 +10,7 @@ const pt: typeof en = {
   weak: 'Fracos ultimamente, vale olhar neste bloco',
   planOffer: 'Plano progressivo',
   now: 'Agora',
+  how: 'Como estudar este bloco',
   study: 'Estude agora',
   continuing: 'Continue o bloco que ficou pela metade.',
   nextInCycle: 'Próximo bloco do seu ciclo.',

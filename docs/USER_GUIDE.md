@@ -149,8 +149,8 @@ The plan offers its batch on `Today` and in `Manage subjects`, where it also say
 the last 28 days, 80% of the planned time studied on active subjects and every one of them studied. The post-notice
 [phase](#study-phase) offers none; `Activate` still works by hand.
 
-Each subject of the cycle has an aim for theory and questions, shown on `Today` for the subject to study and, in
-`Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% over
+Each subject of the cycle has an aim for theory and questions, shown on `Today`, under the "i" of the subject to
+study, and, in `Manage subjects`, by pointing at the target icon on its row. The aim is 70% theory at the start, sliding to 30% over
 the 120 days since the subject joined the plan, or since its first session without one. `Lessons read`, typed on the
 subject's row, can make it slide up to twice as fast. In the pre-notice phase, when the accuracy of the last 30 days is
 below the subject's target and no better than in the 30 days before (with at least 10 answers in each), the aim gets 10

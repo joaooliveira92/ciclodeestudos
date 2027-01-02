@@ -10,7 +10,7 @@ const pt: typeof en = {
   hit: 'acerto',
   hits: 'acertos',
   outOf: 'em',
-  target: 'target',
+  target: 'meta',
   counts: (correct: string, total: string, target: number) => `${correct} acertos em ${total} questões · meta ${target}`,
   performance: (accuracy: string, counts: string) => `Desempenho: ${accuracy}, ${counts}`,
   bySignup: 'Ordem de cadastro',
