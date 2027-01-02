@@ -3,7 +3,18 @@
  * translation: it stays in Portuguese in either language, as the exam notices are.
  */
 import catalog from './catalog';
-import editais from './editais';
+import {
+  accessibility, accounting, administrative, advertising, archiveLaw, archiveTechnology, archives, architecture, auditing,
+  bankAccounting, brazilianEconomy, budgeting, businessLaw, civil, civilProcedure, communication, computing, constitutional,
+  construction, costAccounting, criminal, criminalProcedure, dataAnalysis, dataEngineering, databases, development,
+  developmentBanks, diversity, economics, english, environmentalLaw, finance, financialLaw, financialMathematics,
+  financialSystem, governance, governmentAuditing, infrastructure, innovation, internationalEconomics, internationalLaw,
+  journalism, laborLaw, legislativeProcess, logistics, machineLearning, macroeconomics, management, marketing, mathematics,
+  media, mentalHealth, microeconomics, networks, orgPsychology, people, portuguese, programming, projectAnalysis, projects,
+  publicAccounting, publicEconomics, publicPolicy, reasoning, securities, security, sectors, softwareEngineering, statistics,
+  sustainability, tax, taxAccounting, taxLegislation, urbanDevelopment,
+} from './subjects';
+import * as defined from './subjects';
 
 export interface SeedSubject {
   name: string;
@@ -20,167 +31,57 @@ export interface SeedArea {
   subjects: { subject: SeedSubject; weight: number; queued?: boolean }[];
 }
 
-const subject = (name: string, shortName: string, topics: string[]): SeedSubject => ({ name, shortName, topics });
+const byName = new Map(Object.values(defined).map((s) => [s.name, s]));
 
-const portuguese = subject('Língua Portuguesa', 'Português', [
-  'Compreensão e interpretação de textos',
-  'Tipologia e gêneros textuais',
-  'Coesão e coerência',
-  'Concordância verbal e nominal',
-  'Regência e crase',
-  'Pontuação',
-]);
-const constitutional = subject('Direito Constitucional', 'Constitucional', [
-  'Princípios fundamentais',
-  'Direitos e garantias fundamentais',
-  'Organização do Estado',
-  'Poder Legislativo e processo legislativo',
-  'Poder Judiciário e funções essenciais à Justiça',
-  'Controle de constitucionalidade',
-]);
-const administrative = subject('Direito Administrativo', 'Administrativo', [
-  'Princípios da Administração Pública',
-  'Atos Administrativos',
-  'Licitações e Contratos (Lei nº 14.133/2021)',
-  'Agentes Públicos',
-  'Improbidade Administrativa (Lei nº 8.429/1992)',
-  'Controle da Administração Pública',
-]);
-const reasoning = subject('Raciocínio Lógico-Matemático', 'RLM', [
-  'Proposições, conectivos e tabelas-verdade',
-  'Equivalências e negações lógicas',
-  'Lógica de argumentação',
-  'Razão, proporção e porcentagem',
-  'Análise combinatória e probabilidade',
-]);
-
-const tax = subject('Direito Tributário', 'Tributário', [
-  'Sistema Tributário Nacional',
-  'Competência tributária, princípios e imunidades',
-  'Obrigação e fato gerador',
-  'Crédito tributário e lançamento',
-  'Suspensão, extinção e exclusão do crédito',
-  'Responsabilidade tributária',
-]);
-const accounting = subject('Contabilidade Geral e Avançada', 'Contabilidade', [
-  'Estrutura conceitual (CPC 00)',
-  'Balanço patrimonial e demonstração do resultado',
-  'Demonstração dos fluxos de caixa',
-  'Ativo imobilizado, intangível e redução ao valor recuperável',
-  'Instrumentos financeiros',
-  'Consolidação e equivalência patrimonial',
-]);
-const auditing = subject('Auditoria', 'Auditoria', [
-  'Normas brasileiras de auditoria (NBC TA)',
-  'Planejamento, materialidade e risco',
-  'Controle interno',
-  'Evidências e procedimentos de auditoria',
-  'Amostragem',
-  'Relatório do auditor independente',
-]);
-const taxLegislation = subject('Legislação Tributária', 'Leg. Tributária', [
-  'Imposto sobre a Renda (IRPF e IRPJ)',
-  'IPI e legislação aduaneira',
-  'PIS/Pasep e Cofins',
-  'ICMS e Lei Complementar nº 87/1996',
-  'Simples Nacional (LC nº 123/2006)',
-  'Reforma tributária: IBS e CBS',
-]);
-
-const civilProcedure = subject('Direito Processual Civil', 'Proc. Civil', [
-  'Normas fundamentais, jurisdição e competência',
-  'Sujeitos do processo e intervenção de terceiros',
-  'Tutela provisória',
-  'Procedimento comum e provas',
-  'Sentença e coisa julgada',
-  'Recursos e cumprimento de sentença',
-]);
-const criminalProcedure = subject('Direito Processual Penal', 'Proc. Penal', [
-  'Inquérito policial',
-  'Ação penal',
-  'Competência',
-  'Provas',
-  'Prisões, medidas cautelares e liberdade provisória',
-  'Procedimentos, nulidades e recursos',
-]);
-const civil = subject('Direito Civil', 'Civil', [
-  'LINDB e parte geral',
-  'Fatos e negócios jurídicos',
-  'Prescrição e decadência',
-  'Obrigações e contratos',
-  'Responsabilidade civil',
-  'Direito das coisas, família e sucessões',
-]);
-const criminal = subject('Direito Penal', 'Penal', [
-  'Aplicação da lei penal',
-  'Teoria do crime',
-  'Concurso de pessoas e de crimes',
-  'Penas e extinção da punibilidade',
-  'Crimes contra a pessoa e o patrimônio',
-  'Crimes contra a Administração Pública',
-]);
-
-const legislativeProcess = subject('Regimento Interno e Processo Legislativo', 'Regimento', [
-  'Órgãos da Casa Legislativa e suas competências',
-  'Comissões permanentes e temporárias',
-  'Proposições e sua tramitação',
-  'Discussão, votação e quóruns',
-  'Espécies normativas e veto',
-  'Orçamento no Congresso Nacional',
-]);
-const budgeting = subject('Administração Financeira e Orçamentária (AFO)', 'AFO', [
-  'Princípios orçamentários',
-  'PPA, LDO e LOA',
-  'Receita pública',
-  'Despesa pública e restos a pagar',
-  'Créditos adicionais',
-  'Lei de Responsabilidade Fiscal (LC nº 101/2000)',
-]);
-
-const softwareEngineering = subject('Engenharia de Software', 'Eng. Software', [
-  'Processos e metodologias ágeis',
-  'Engenharia de requisitos',
-  'Arquitetura e padrões de projeto',
-  'Testes e qualidade de software',
-  'DevOps, integração e entrega contínuas',
-  'Análise de pontos de função',
-]);
-const databases = subject('Banco de Dados', 'BD', [
-  'Modelagem entidade-relacionamento',
-  'Modelo relacional e normalização',
-  'Linguagem SQL',
-  'Transações e concorrência',
-  'Data warehouse e modelagem dimensional',
-]);
-const security = subject('Segurança da Informação', 'Segurança', [
-  'Confidencialidade, integridade e disponibilidade',
-  'ABNT NBR ISO/IEC 27001 e 27002',
-  'Criptografia e certificação digital',
-  'Gestão de riscos e de incidentes',
-  'Lei Geral de Proteção de Dados (Lei nº 13.709/2018)',
-]);
-const governance = subject('Governança de TIC e Contratações (Lei nº 14.133/2021 e IN SGD/ME nº 94/2022)', 'Governança de TIC', [
-  'COBIT 2019',
-  'ITIL 4',
-  'Gerenciamento de projetos (PMBOK)',
-  'Planejamento da contratação de TIC (IN SGD/ME nº 94/2022)',
-  'Gestão e fiscalização de contratos (Lei nº 14.133/2021)',
-]);
-
-/** A discipline of the suggestions catalog, with the first topics of its list. */
+/** A discipline of the suggestions catalog: the one defined in `subjects`, or else the first topics of its list. */
 const listed = (id: keyof typeof catalog.subjects): SeedSubject => {
   const { name, topics } = catalog.subjects[id];
-  return subject(name, '', topics.split('; ').slice(0, 6));
+  return byName.get(name) ?? { name, shortName: '', topics: topics.split('; ').slice(0, 6) };
 };
 
 const weighted = (weight: number, ...subjects: SeedSubject[]) => subjects.map((subject) => ({ subject, weight }));
+/** Offered by the area, but waiting in the progressive plan, so its core stays small. */
+const later = (...subjects: SeedSubject[]) => subjects.map((subject) => ({ subject, weight: 1, queued: true }));
 
-const others = (slug: string, name: string, ids: (keyof typeof catalog.subjects)[]): SeedArea => ({
+const others = (slug: string, name: string, ids: (keyof typeof catalog.subjects)[], ...more: SeedSubject[]): SeedArea => ({
   slug,
   name,
   description: '',
-  subjects: weighted(1, ...ids.map(listed)),
+  subjects: weighted(1, ...ids.map(listed), ...more),
 });
+
+const field = (slug: string, name: string, ...groups: [weight: number, ...subjects: SeedSubject[]][]): SeedArea => ({
+  slug,
+  name,
+  description: '',
+  subjects: groups.flatMap(([weight, ...subjects]) => weighted(weight, ...subjects)),
+});
+
+/** The fields that arrived when the areas of single exam notices were merged. */
+export const fields: SeedArea[] = [
+  field('contabilidade-e-auditoria', 'Contabilidade e Auditoria',
+    [3, accounting, publicAccounting],
+    [2, auditing, governmentAuditing, costAccounting, bankAccounting, taxAccounting],
+    [1, portuguese, budgeting, securities, sustainability]),
+  field('economia-e-financas', 'Economia e Finanças',
+    [3, microeconomics, macroeconomics, finance],
+    [2, statistics, brazilianEconomy, internationalEconomics, publicEconomics, development, securities, projectAnalysis],
+    [1, portuguese, reasoning, economics, financialMathematics, bankAccounting]),
+  field('ciencia-de-dados', 'Ciência de Dados',
+    [3, machineLearning, programming, statistics],
+    [2, mathematics, dataEngineering, dataAnalysis, databases],
+    [1, portuguese, reasoning, english, projects]),
+  field('engenharia', 'Engenharia',
+    [2, statistics, economics, financialMathematics, costAccounting, management, projectAnalysis, sectors],
+    [2, finance, sustainability, projects, innovation],
+    [1, portuguese, english]),
+  field('arquitetura-e-urbanismo', 'Arquitetura e Urbanismo',
+    [3, architecture, urbanDevelopment, construction], [2, accessibility], [1, portuguese]),
+  field('arquivologia', 'Arquivologia', [3, archives, archiveTechnology, archiveLaw], [1, portuguese]),
+  field('comunicacao-social', 'Comunicação Social',
+    [3, communication, journalism, advertising], [2, media, marketing], [1, portuguese, english, sustainability]),
+  field('psicologia', 'Psicologia', [3, orgPsychology, mentalHealth], [2, people], [1, portuguese, diversity]),
+];
 
 const areas: SeedArea[] = [
   {
@@ -213,6 +114,7 @@ const areas: SeedArea[] = [
       ...weighted(3, constitutional, civil, civilProcedure, criminal, criminalProcedure),
       ...weighted(2, administrative),
       ...weighted(1, portuguese),
+      ...later(businessLaw, financialLaw, laborLaw, environmentalLaw, internationalLaw),
     ],
   },
   {
@@ -233,17 +135,18 @@ const areas: SeedArea[] = [
       ...weighted(3, softwareEngineering, databases, security, governance),
       ...weighted(2, portuguese),
       ...weighted(1, constitutional, administrative, reasoning),
+      ...later(programming, computing, networks, infrastructure, dataAnalysis),
     ],
   },
   others('medicina', 'Medicina', ['internalMedicine', 'generalSurgery', 'pediatrics', 'gynecologyAndObstetrics', 'publicHealthAndTheSus', 'epidemiology']),
   others('controle', 'Controle (TCU, TCE, CGU)', ['governmentAuditing', 'publicSectorAccounting', 'externalOversight', 'publicProcurement', 'dataAnalysis']),
   others('policial', 'Policial (PF, PRF, PC, PM)', ['criminalLaw', 'criminalProcedure', 'specialCriminalLaws', 'generalAccounting', 'computingBasics', 'trafficLaw', 'physicalFitnessTest']),
-  others('administrativa', 'Administrativa (Executivos e Autarquias)', ['generalManagement', 'publicAdministration', 'archivalScience', 'publicProcurement', 'peopleManagement']),
-  others('bancaria', 'Bancária (BB, Caixa, BNDES)', ['bankingKnowledge', 'financialMarkets', 'salesAndNegotiation', 'financialMathematics', 'currentAffairs']),
+  others('administrativa', 'Administrativa (Executivos e Autarquias)', ['generalManagement', 'publicAdministration', 'archivalScience', 'publicProcurement', 'peopleManagement'], management, marketing, logistics, projects, budgeting),
+  others('bancaria', 'Bancária (BB, Caixa, BNDES)', ['bankingKnowledge', 'financialMarkets', 'salesAndNegotiation', 'financialMathematics', 'currentAffairs'], financialSystem, securities, developmentBanks, publicPolicy, english, sustainability),
   others('agencias-reguladoras', 'Agências Reguladoras', ['regulation', 'administrativeLaw', 'economics', 'publicPolicy', 'specificLegislation']),
   others('diplomacia', 'Diplomacia (CACD)', ['history', 'internationalPolitics', 'economics', 'portugueseLanguage', 'essayWriting', 'englishLanguage', 'spanishLanguage', 'frenchLanguage']),
   others('educacao', 'Educação (Professores e Pedagogos)', ['didactics', 'educationFrameworkLaw', 'nationalCurriculum', 'pedagogy', 'educationLegislation']),
-  ...editais,
+  ...fields,
 ];
 
 export default areas;

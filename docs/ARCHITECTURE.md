@@ -92,7 +92,7 @@ tells the database worker, so its refusals match. So no module may read a text w
 
 `src/locales/pt-BR/legacy.ts` is not a translation: it holds the Portuguese values the app once stored or linked to, so
 that saved data, backups and bookmarks keep working.
-Neither are `src/locales/pt-BR/seed.ts` and `editais.ts`: the default catalog is domain data, in Portuguese in either
+Neither are `src/locales/pt-BR/seed.ts` and `subjects.ts`: the default catalog is domain data, in Portuguese in either
 language.
 
 ## Keyboard commands
