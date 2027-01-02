@@ -1,4 +1,4 @@
-import { CalendarDays, CircleQuestionMark, Library, RefreshCw, Sun, TrendingUp, type LucideIcon } from 'lucide-preact';
+import { CalendarDays, CircleQuestionMark, RefreshCw, Sun, TrendingUp, type LucideIcon } from 'lucide-preact';
 import { ACTIVITY_FORMS, ACTIVITY_VIEWS, PROGRESS_VIEWS, type View } from '../state/useView';
 import { useThumb } from '../state/useThumb';
 import { preloadView } from '../views';
@@ -31,11 +31,10 @@ const tabsOf = (views: readonly (typeof ACTIVITY_VIEWS | typeof PROGRESS_VIEWS)[
 
 const SECTIONS = localized((): readonly Section[] => [
   { label: msg.today, icon: Sun, tabs: [['today', msg.today]] },
-  { label: msg.cycle, icon: RefreshCw, tabs: [['cycle', msg.availability], ['length', msg.length]] },
+  { label: msg.cycle, icon: RefreshCw, tabs: [['cycle', msg.availability], ['length', msg.length], ['catalog', msg.catalog]] },
   { label: msg.questions, icon: CircleQuestionMark, name: msg.questionControl, tabs: [['questions', msg.topics], ['statistics', msg.stats], ['mocks', msg.mocks]] },
   { label: msg.activities, icon: CalendarDays, tabs: tabsOf(ACTIVITY_VIEWS), also: ACTIVITY_FORMS },
   { label: msg.progress, icon: TrendingUp, tabs: tabsOf(PROGRESS_VIEWS) },
-  { label: msg.catalog, icon: Library, name: msg.catalogName, tabs: [['catalog', msg.catalogName]] },
 ]);
 
 const holds = (section: Section, view: View) =>
