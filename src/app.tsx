@@ -48,7 +48,7 @@ const pageTitles = (): Record<View, string> => msg.titles;
 
 export function App() {
   const { state, blocked, status, error, actions } = useStudyCycle();
-  const { view, subjectId, topicId, activityId } = useView();
+  const { view, subjectId, subjectIds, topicId, activityId } = useView();
   useAutoBackup(state, actions.exportData);
   // The page the timer bar was asked for on; leaving it puts the bar away.
   const [choosingOn, setChoosingOn] = useState<View | null>(null);
@@ -185,6 +185,7 @@ export function App() {
               <ExecutionViews
                 view={view}
                 subjectId={subjectId}
+                subjectIds={subjectIds}
                 topicId={topicId}
                 activityId={activityId}
                 state={{ ...state, questions }}

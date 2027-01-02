@@ -1,5 +1,7 @@
+import { subMonths } from 'date-fns';
 import type { QuestionTopic, Subject } from '../db/types';
 import { isActive } from './calc';
+import { dateOf, isoOf } from './date';
 import type { PracticeResult } from './practice';
 import { accuracy, addDays, daysBetween, dueDates, openDates, topicStatus, topicTotals } from './questions';
 import { common } from '../i18n/common';
@@ -46,6 +48,47 @@ export function series(passes: Bucket[], from: string, to: string, unit: 'day' |
     bucket.correct += pass.correct;
   });
   return [...buckets.values()];
+}
+
+export const PERIODS = ['today', 'yesterday', 'last7', 'last15', 'month', 'lastMonth', 'last6Months', 'lastYear', 'all', 'custom'] as const;
+export type Period = (typeof PERIODS)[number];
+
+/**
+ * The first and last day of a period, both included. "Last N" counts back from today, today included;
+ * "last month" is the calendar month before this one. `all` spans the dates given, and today.
+ */
+export function periodRange(
+  period: Period,
+  today: string,
+  custom: { from: string; to: string },
+  dates: string[],
+): [from: string, to: string] {
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const monthsBack = (months: number) => addDays(isoOf(subMonths(dateOf(today), months)), 1);
+  switch (period) {
+    case 'today':
+      return [today, today];
+    case 'yesterday':
+      return [addDays(today, -1), addDays(today, -1)];
+    case 'last7':
+      return [addDays(today, -6), today];
+    case 'last15':
+      return [addDays(today, -14), today];
+    case 'month':
+      return [monthStart, today];
+    case 'lastMonth': {
+      const end = addDays(monthStart, -1);
+      return [`${end.slice(0, 7)}-01`, end];
+    }
+    case 'last6Months':
+      return [monthsBack(6), today];
+    case 'lastYear':
+      return [monthsBack(12), today];
+    case 'all':
+      return dates.reduce<[string, string]>(([from, to], date) => [date < from ? date : from, date > to ? date : to], [today, today]);
+    case 'custom':
+      return [custom.from, custom.to];
+  }
 }
 
 /** `days` counts both ends, as the spreadsheet does. */

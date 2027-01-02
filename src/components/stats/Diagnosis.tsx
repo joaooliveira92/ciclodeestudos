@@ -19,7 +19,7 @@ import type { QuestionTopic } from '../../db/types';
 import { effortGap, mastery, retention, TOPIC_STATES, topicStates, type SubjectRow, type TopicState } from '../../domain/analytics';
 import { formatAccuracy, roundLabels } from '../../domain/questions';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
-import { ChartCard, focusable, Legend, Tip, tipOf } from './kit';
+import { ChartCard, focusable, inFocus, Legend, Tip, tipOf, toggled } from './kit';
 import { SlidingNumber } from '../SlidingNumber';
 import { common } from '../../i18n/common';
 import { localized, messages } from '../../i18n/locale';
@@ -34,10 +34,11 @@ interface Props {
   topics: QuestionTopic[];
   byPoints: boolean;
   target: number;
-  /** The target of the subject in focus, or the general one. */
+  /** The target of the one subject in focus, or the general one. */
   focusTarget: number;
-  focus: number | null;
-  onFocus: (id: number | null) => void;
+  /** The subjects in focus; none means all. */
+  focus: number[];
+  onFocus: (ids: number[]) => void;
   today: string;
   gaps: number[];
 }
@@ -79,13 +80,13 @@ function Effort({ rows, byPoints, focus, onFocus, gaps }: Props) {
             barSize={14}
             isAnimationActive={false}
             class="cursor-pointer"
-            onClick={(d: { payload?: { row: SubjectRow } }) => onFocus(d.payload!.row.id === focus ? null : d.payload!.row.id)}
+            onClick={(d: { payload?: { row: SubjectRow } }) => onFocus(toggled(focus, d.payload!.row.id))}
             shape={(props: any) => {
               const left = Math.min(props.x, props.x + props.width);
               const width = Math.abs(props.width);
               const over = props.payload.gap > 0;
               return (
-                <g opacity={focus === null || props.payload.row.id === focus ? 1 : 0.3}>
+                <g opacity={inFocus(focus, props.payload.row.id) ? 1 : 0.3}>
                   <rect x={left} y={props.y} width={width} height={props.height} rx={3} fill={over ? 'var(--series)' : 'var(--series-2)'} />
                   <text x={over ? left + width + 6 : left - 6} y={props.y + props.height / 2} text-anchor={over ? 'start' : 'end'} dominant-baseline="central" class="fill-foreground">
                     {props.payload.label}
@@ -214,7 +215,7 @@ function Mastery({ rows, target, focus, today, gaps }: Props) {
                 fillOpacity={0.14}
                 isAnimationActive={false}
                 dot={(props: any) => (
-                  <circle key={props.key} cx={props.cx} cy={props.cy} r={data[props.index]?.id === focus ? 6 : 3} fill={s.color} />
+                  <circle key={props.key} cx={props.cx} cy={props.cy} r={focus.includes(data[props.index]?.id) ? 6 : 3} fill={s.color} />
                 )}
               />
             ))}

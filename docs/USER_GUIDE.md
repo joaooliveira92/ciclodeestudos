@@ -234,8 +234,10 @@ how many reviews there are (1 to 10); results recorded for a review later droppe
 It also projects a score from each subject's points and accuracy, ranks what is left to gain against the
 target set in `Settings` > `Accuracy target` (85% by default), and simulates the review backlog. A subject or a
 topic can have its own target, typed under `Subjects and topics` (a topic's also in its edit dialog); the topic's wins
-over its subject's, which wins over the general one. Figures about a whole subject use the subject's. Choosing a
-subject narrows the page to it (`#statistics/3`). On `Progress`, `By subject` ranks the subjects by share of correct
+over its subject's, which wins over the general one. Figures about a whole subject use the subject's. At the top of the page, choose the period and any number of subjects (none means all; `#statistics/3,5`).
+The period (today, yesterday, last 7 or 15 days, this or last month, last 6 months, last year, all time or two dates
+of your own) sets the questions and time studied shown first; the charts below it show where you stand today and
+follow only the subjects. On `Progress`, `By subject` ranks the subjects by share of correct
 answers, worst or best first, and each opens onto its topics, the weakest first.
 
 The first session saved with a topic, timed or typed, is that topic's first study, which schedules its first review,

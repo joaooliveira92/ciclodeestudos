@@ -3,7 +3,7 @@ import { MIN_SAMPLE, nextSteps, projection, ranking, type SubjectRow } from '../
 import { formatDecimal } from '../../domain/format';
 import { formatAccuracy } from '../../domain/questions';
 import { ChartContainer, ChartTooltip } from '../ui/chart';
-import { ChartCard, focusable, Tip, tipOf } from './kit';
+import { ChartCard, focusable, inFocus, Tip, tipOf, toggled } from './kit';
 import { AccuracyTicker } from '../shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from '../SlidingNumber';
 import { common } from '../../i18n/common';
@@ -17,14 +17,15 @@ export interface VerdictProps {
   rows: SubjectRow[];
   byPoints: boolean;
   target: number;
-  focus: number | null;
-  onFocus: (id: number | null) => void;
+  /** The subjects in focus; none means all. */
+  focus: number[];
+  onFocus: (ids: number[]) => void;
 }
 
 const one = (n: number) => formatDecimal(Math.round(n * 10) / 10);
 
 function Gauge({ rows, byPoints, focus }: VerdictProps) {
-  const shown = focus === null ? rows : rows.filter((r) => r.id === focus);
+  const shown = focus.length ? rows.filter((r) => focus.includes(r.id)) : rows;
   const p = projection(shown);
   const unit = byPoints ? msg.points : msg.emphasis;
   const arc = (values: number[], fills: string[], inner: string, outer: string) => (
@@ -111,11 +112,11 @@ function Stake({ rows, byPoints, target, focus, onFocus }: VerdictProps) {
             barSize={14}
             isAnimationActive={false}
             class="cursor-pointer"
-            onClick={(d: { payload?: { row: SubjectRow } }) => onFocus(d.payload!.row.id === focus ? null : d.payload!.row.id)}
+            onClick={(d: { payload?: { row: SubjectRow } }) => onFocus(toggled(focus, d.payload!.row.id))}
             shape={(props: any) => (
               // The label is drawn here: see the note in kit.tsx.
               <g>
-                <rect x={props.x} y={props.y} width={props.width} height={props.height} rx={3} fill="var(--series)" opacity={focus === null || props.payload.row.id === focus ? 1 : 0.3} />
+                <rect x={props.x} y={props.y} width={props.width} height={props.height} rx={3} fill="var(--series)" opacity={inFocus(focus, props.payload.row.id) ? 1 : 0.3} />
                 <text x={props.x + props.width + 6} y={props.y + props.height / 2} dominant-baseline="central" class="fill-foreground">
                   {props.payload.label}
                 </text>
@@ -129,7 +130,7 @@ function Stake({ rows, byPoints, target, focus, onFocus }: VerdictProps) {
 }
 
 function Steps({ rows, byPoints, target, focus }: VerdictProps) {
-  const steps = nextSteps(focus === null ? rows : rows.filter((r) => r.id === focus), target);
+  const steps = nextSteps(focus.length ? rows.filter((r) => focus.includes(r.id)) : rows, target);
   return (
     <ChartCard
       class="max-lg:-order-1 lg:col-span-6"

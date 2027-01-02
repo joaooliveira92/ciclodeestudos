@@ -7,15 +7,15 @@ import type { Day, QuestionTopic, StudentProfile, StudyLogEntry, Subject } from 
 import { scoresByPoints, subjectRows } from '../domain/analytics';
 import { isActive, weeklyHours } from '../domain/calc';
 import { formatDate, formatDayMonth } from '../domain/date';
-import { formatDecimal } from '../domain/format';
+import { formatDecimal, formatMinutes } from '../domain/format';
 import { accuracy, addDays, formatAccuracy, reviewStatuses } from '../domain/questions';
 import type { PracticeResult } from '../domain/practice';
-import { bySubject, datedPasses, periodSummary, series, upcomingReviews, type Bucket } from '../domain/stats';
+import { bySubject, datedPasses, periodRange, PERIODS, periodSummary, series, upcomingReviews, type Bucket, type Period } from '../domain/stats';
 import { BarChart } from './BarChart';
 import { DatePicker } from './DatePicker';
 import { Field } from './Field';
 import { PanelHeader } from './PanelHeader';
-import { SubjectFilter } from './SubjectFilter';
+import { SubjectPicker } from './SubjectPicker';
 import { SelectMenu } from './SelectMenu';
 import { Diagnosis } from './stats/Diagnosis';
 import { Pressure } from './stats/Pressure';
@@ -23,7 +23,6 @@ import { Verdict } from './stats/Verdict';
 import { useToday } from '../state/useToday';
 import { AccuracyTicker } from './shadcn-space/number-ticker/number-ticker-04';
 import { SlidingNumber } from './SlidingNumber';
-import { common } from '../i18n/common';
 import { messages } from '../i18n/locale';
 import en from '../locales/en-US/components/QuestionStats';
 import pt from '../locales/pt-BR/components/QuestionStats';
@@ -31,7 +30,6 @@ import pt from '../locales/pt-BR/components/QuestionStats';
 const msg = messages(en, pt);
 
 
-type Period = '30' | '90' | 'all' | 'custom';
 type Unit = 'day' | 'week';
 
 /** Past this many days, daily columns get too thin to read. */
@@ -68,33 +66,27 @@ type Props = {
   studyLog: StudyLogEntry[];
   /** Questions answered outside the ledger's passes. */
   extra: PracticeResult[];
-  /** The subject in focus, from the address. */
-  subjectId: number | null;
+  /** The subjects in focus, from the address; none means all. */
+  subjectIds: number[];
 };
 
-const focusOn = (id: number | null) => {
-  location.hash = id === null ? 'statistics' : `statistics/${id}`;
+const focusOn = (ids: number[]) => {
+  location.hash = ids.length ? `statistics/${ids.join(',')}` : 'statistics';
 };
 
-/**
- * The questions of a chosen period. The choice lives here, so that changing it leaves the other
- * charts of the page alone.
- */
-function PeriodPanel({ dated, undated, target }: { dated: Bucket[]; undated: number; target: number }) {
+/** What was done in the chosen period. */
+function PeriodPanel({ dated, undated, log, target, from, to }: {
+  dated: Bucket[];
+  undated: number;
+  log: StudyLogEntry[];
+  target: number;
+  from: string;
+  to: string;
+}) {
   const tone = useTone();
-  const today = useToday();
-  const [period, setPeriod] = useState<Period>('30');
-  const [custom, setCustom] = useState({ from: addDays(today, -30), to: today });
   const [chosenUnit, setUnit] = useState<Unit>('day');
   const [cumulative, setCumulative] = useState(false);
-  const days = dated.map((p) => p.date).sort();
-  const [from, to] =
-    period === 'custom'
-      ? [custom.from, custom.to]
-      : period === 'all'
-        ? [days[0] ?? today, days.at(-1)! > today ? days.at(-1)! : today]
-        : // Today and the days before it, counted as the spreadsheet does.
-          [addDays(today, -Number(period)), today];
+  const minutes = log.reduce((sum, e) => (e.date >= from && e.date <= to ? sum + e.minutes : sum), 0);
 
   const summary = periodSummary(dated, from, to);
   const unit: Unit = summary.days > MAX_DAILY ? 'week' : chosenUnit;
@@ -104,37 +96,11 @@ function PeriodPanel({ dated, undated, target }: { dated: Bucket[]; undated: num
 
   return (
     <section class="panel" aria-labelledby="stats-title">
-      <PanelHeader id="stats-title" eyebrow={msg.stats} title={msg.inPeriod}>
-        <div class="flex flex-wrap items-end gap-2">
-          <SelectMenu
-            class="field"
-            aria-label={msg.period}
-            value={period}
-            options={[
-              { value: '30', label: msg.last30 },
-              { value: '90', label: msg.last90 },
-              { value: 'all', label: msg.fromStart },
-              { value: 'custom', label: msg.pick },
-            ]}
-            onChange={(value) => setPeriod(value as Period)}
-          />
-          {period === 'custom' &&
-            (['from', 'to'] as const).map((key) => (
-              <Field key={key} label={key === 'from' ? msg.from : msg.to}>
-                <DatePicker
-                  label={key === 'from' ? msg.from : msg.to}
-                  class="field"
-                  clearable={false}
-                  value={custom[key]}
-                  onChange={(date) => date && setCustom({ ...custom, [key]: date })}
-                />
-              </Field>
-            ))}
-        </div>
-      </PanelHeader>
+      <PanelHeader id="stats-title" eyebrow={msg.stats} title={msg.inPeriod} />
 
       <div class="space-y-5 p-5">
-        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" data-tiles>
+        <dl class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" data-tiles>
+          <Tile label={msg.studyTime}>{formatMinutes(minutes)}</Tile>
           <Tile label={msg.questions}>
             <SlidingNumber value={formatDecimal(summary.total)} />
           </Tile>
@@ -221,8 +187,10 @@ function PeriodPanel({ dated, undated, target }: { dated: Bucket[]; undated: num
   );
 }
 
-export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, extra, subjectId }: Props) {
+export function QuestionStats({ questions, subjects, gaps, target, days: week, profile, studyLog, extra, subjectIds }: Props) {
   const today = useToday();
+  const [period, setPeriod] = useState<Period>('all');
+  const [custom, setCustom] = useState({ from: addDays(today, -30), to: today });
 
   if (questions.length === 0 && studyLog.length === 0 && extra.length === 0) {
     return (
@@ -243,35 +211,55 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
   }
 
   const named = subjects.filter(isActive);
-  // An address left over from a deleted subject shows everything.
-  const focus = named.some((s) => s.id === subjectId) ? subjectId : null;
-  const topics = focus === null ? questions : questions.filter((t) => t.subject_id === focus);
-  const log = focus === null ? studyLog : studyLog.filter((e) => e.subject_id === focus);
+  // An address left over from a deleted subject is ignored; with none left, everything shows.
+  const focus = subjectIds.filter((id) => named.some((s) => s.id === id));
+  const chosen = new Set<number | null>(focus);
+  const topics = focus.length ? questions.filter((t) => chosen.has(t.subject_id)) : questions;
+  const log = focus.length ? studyLog.filter((e) => chosen.has(e.subject_id)) : studyLog;
   const rows = subjectRows(subjects, questions, today, gaps, extra);
   const ownTarget = new Map(named.map((s) => [s.id, s.accuracy_target]));
-  // The subject in focus brings its own target to what is about it alone.
-  const inFocus = ownTarget.get(focus!) ?? target;
+  // A single subject in focus brings its own target to what is about it alone.
+  const inFocus = (focus.length === 1 ? ownTarget.get(focus[0]) : null) ?? target;
   const byPoints = scoresByPoints(subjects);
   const subjectTotals = bySubject(subjects, questions, today, gaps, extra);
 
-  const answered = focus === null ? extra : extra.filter((r) => r.subjectId === focus);
+  const answered = focus.length ? extra.filter((r) => chosen.has(r.subjectId)) : extra;
   const { dated, undated } = datedPasses(topics, gaps, answered);
   const lateReviews = topics.flatMap((q) => reviewStatuses(q, today, gaps)).filter((s) => s === 'late').length;
   const upcoming = upcomingReviews(topics, today, 8, gaps);
   const reviews = gaps.length > 0;
+  const [from, to] = periodRange(period, today, custom, [...dated, ...log].map((e) => e.date));
   const dayName = (i: number, date: string) => (i === 0 ? msg.today : i === 1 ? msg.tomorrow : formatDayMonth(date));
 
   return (
     <AccuracyTarget.Provider value={inFocus}>
-      {named.length > 0 && (
-        <div class="sm:max-w-sm">
-          <SubjectFilter
-            value={focus}
-            choices={[{ id: null, name: common.all, topics: questions.length, late: 0 }, ...subjectTotals.filter((r) => r.id !== null)]}
-            onChange={focusOn}
+      <div class="flex flex-wrap items-end gap-3" role="group" aria-label={msg.filters}>
+        <Field label={msg.period}>
+          <SelectMenu
+            class="field min-w-44"
+            value={period}
+            options={PERIODS.map((value) => ({ value, label: msg.periods[value] }))}
+            onChange={(value) => setPeriod(value as Period)}
           />
-        </div>
-      )}
+        </Field>
+        {period === 'custom' &&
+          (['from', 'to'] as const).map((key) => (
+            <Field key={key} label={key === 'from' ? msg.from : msg.to}>
+              <DatePicker
+                label={key === 'from' ? msg.from : msg.to}
+                class="field"
+                clearable={false}
+                value={custom[key]}
+                onChange={(date) => date && setCustom({ ...custom, [key]: date })}
+              />
+            </Field>
+          ))}
+        {named.length > 0 && (
+          <SubjectPicker value={focus} choices={subjectTotals.flatMap((r) => (r.id === null ? [] : [{ id: r.id, name: r.name }]))} onChange={focusOn} />
+        )}
+      </div>
+      <PeriodPanel dated={dated} undated={undated} log={log} target={inFocus} from={from} to={to} />
+      <p class="text-xs text-fg-2">{msg.standing}</p>
       <Verdict rows={rows} byPoints={byPoints} target={target} focus={focus} onFocus={focusOn} />
       <Diagnosis rows={rows} topics={topics} byPoints={byPoints} target={target} focusTarget={inFocus} focus={focus} onFocus={focusOn} today={today} gaps={gaps} />
       <Pressure
@@ -281,10 +269,8 @@ export function QuestionStats({ questions, subjects, gaps, target, days: week, p
         examDate={profile.exam_date}
         log={log}
         extra={answered}
-        planned={focus === null ? weeklyHours(week) : null}
+        planned={focus.length ? null : weeklyHours(week)}
       />
-
-      <PeriodPanel dated={dated} undated={undated} target={inFocus} />
 
       {reviews && (
         <section class="panel" aria-labelledby="upcoming-title">

@@ -89,14 +89,29 @@ test('the statistics follow the data, the subject in focus and the target', asyn
   await expect(page.locator('[data-steps] li')).toHaveCount(2);
   await expect(card('Emphasis at stake')).toContainText('95% correct');
 
-  const subject = page.getByRole('combobox', { name: 'Filter by subject' });
-  await subject.fill('germ');
-  await page.getByRole('option', { name: /^German/ }).click();
-  await expect(subject).toHaveValue('German');
+  // Any number of subjects can be chosen; the menu stays open between them.
+  await page.getByRole('button', { name: 'Subjects: All subjects' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'German' }).click();
   await expect(page).toHaveURL(/#statistics\/\d+$/);
+  await page.getByRole('menuitemcheckbox', { name: 'Notarial Practice' }).click();
+  await expect(page).toHaveURL(/#statistics\/\d+,\d+$/);
+  await expect(page.locator('[data-tiles]')).toContainText('80');
+  await page.getByRole('menuitemcheckbox', { name: 'Notarial Practice' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Subjects: German' })).toBeVisible();
   await expect(page.locator('[data-projection]')).toContainText('90.0%');
   await expect(page.locator('[data-tiles]')).toContainText('40');
+
+  // The period narrows what was done, not where the student stands.
+  await choose(page.getByRole('combobox', { name: 'Period' }), 'Yesterday');
+  await expect(page.getByText('No dated questions in this period.')).toBeVisible();
+  await expect(page.locator('[data-projection]')).toContainText('90.0%');
+  await choose(page.getByRole('combobox', { name: 'Period' }), 'Today');
+  await expect(page.locator('[data-tiles]')).toContainText('40');
   await page.goBack();
+  await page.goBack();
+  await page.goBack();
+  await expect(page).toHaveURL(/#statistics$/);
   await expect(page.locator('[data-projection]')).toContainText('70.0%');
 
   await card('Retention curve').getByRole('button', { name: 'Table' }).click();
